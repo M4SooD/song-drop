@@ -65,21 +65,25 @@ export async function onRequestPost(context) {
       }
     }
 
-    // 2. Handle channel posts (e.g., Vault ID check or new songs posted to main channel)
-    if (update.channel_post) {
-      const post = update.channel_post;
+    // 2. Handle channel posts & edits (Vault ID check, or new/edited songs in main channel)
+    const post = update.channel_post || update.edited_channel_post;
+    if (post) {
+      const isEdit = Boolean(update.edited_channel_post);
       const postText = (post.text || "").trim();
 
-      if (postText === "/id") {
+      if (!isEdit && postText === "/id") {
         await sendMsg(tgApiBase, post.chat.id, `Channel ID:\n<code>${post.chat.id}</code>`);
         return new Response("OK", { status: 200 });
       }
 
-      // If posted in main channel with audio, cache file_id & record new track in KV
       if (post.audio && env.POABM_KV) {
         const channelUsername = (post.chat.username || "").toLowerCase();
         if (channelUsername === "picturesofabrokenmind" || String(post.chat.id) === String(env.CHANNEL_ID)) {
-          await env.POABM_KV.put(`meta_${post.message_id}`, JSON.stringify({ fileId: post.audio.file_id, filePath: null, expiresAt: 0 }));
+          const isTooLarge = post.audio.file_size && post.audio.file_size > 20 * 1024 * 1024;
+          const metaVal = isTooLarge
+            ? { tooLarge: true }
+            : { fileId: post.audio.file_id, filePath: null, expiresAt: 0 };
+          await env.POABM_KV.put(`meta_${post.message_id}`, JSON.stringify(metaVal));
           await recordNewTrackInKV(env.POABM_KV, post);
         }
       }
@@ -103,43 +107,319 @@ async function sendMsg(apiBase, chatId, text) {
   });
 }
 
+const FEMALE_ARTISTS = [
+  "london grammar", "angel olsen", "phoebe bridgers", "alexandra savior",
+  "laura marling", "mitski", "portishead", "mazzy star", "billie eilish",
+  "lorde", "karen o", "ex:re", "lykke li", "fka twigs", "anika", "ghostly kisess",
+  "ghostly kisses", "holly miranda", "grimes", "adele", "st. vincent",
+  "julia jacklin", "alice phoebe lou", "julien baker", "goldfrapp", "sloppy jane",
+  "men i trust", "lingua ignota", "big thief", "björk", "bjork", "lana del rey",
+  "clairo", "laufey", "beabadoobee", "japanese breakfast", "ethel cain",
+  "lucy dacus", "jessica pratt", "fiona apple", "beth gibbons", "aurora",
+  "nilüfer yanya", "weyes blood", "the marías", "kali uchis", "ichiko aoba",
+  "adrianne lenker", "natalia lafourcade", "charlotte gainsbourg", "róisín murphy",
+  "pinkpantheress", "lady gaga", "magdalena bay", "little dragon", "little simz",
+  "florence + the machine", "cat power", "christine and the queens",
+  "slowdive", "alvvays", "beach house", "chelsea wolfe", "poppy", "joan baez",
+  "nina simone", "ella fitzgerald", "sade", "dinah washington", "etta james",
+  "roberta flack", "joni james", "joni mitchell", "sza", "jorja smith", "kelela",
+  "rina sawayama", "sharon van etten", "spellling", "the last dinner party",
+  "lambrini girls", "anna calvi", "amanda palmer", "pj harvey", "tsar b",
+  "the dø", "iamthemorning", "darya dadvar", "sevdaliza", "agnes obel",
+  "emiliana torrini", "susanne sundfør", "regina spektor", "feist", "tori amos",
+  "kate bush", "marissa nadler", "emma ruth rundle"
+];
+
+const GENRE_MAP = {
+  indierock: "Indie Rock", indie: "Indie Rock", poprock: "Indie Rock",
+  alternativerock: "Alternative Rock", alternative: "Alternative Rock", softrock: "Alternative Rock", rock: "Alternative Rock",
+  indiepop: "Indie Pop", bedroompop: "Indie Pop", jazzpop: "Indie Pop", pop: "Indie Pop",
+  progressiverock: "Progressive Rock", brutalprog: "Progressive Rock", symphonicrock: "Progressive Rock",
+  artrock: "Art Rock", experimentalrock: "Art Rock", pianorock: "Art Rock",
+  triphop: "Trip-Hop", downtempo: "Trip-Hop",
+  hiphop: "Hip-Hop", conscioushiphop: "Hip-Hop", alternativehiphop: "Hip-Hop",
+  southernhiphop: "Hip-Hop", westhiphip: "Hip-Hop", westcoasthiphop: "Hip-Hop",
+  gangstarap: "Hip-Hop", jazzrap: "Hip-Hop", darktrap: "Hip-Hop", rapfars: "Hip-Hop", ukhiphop: "Hip-Hop",
+  artpop: "Art Pop", progressivepop: "Art Pop",
+  baroquepop: "Chamber & Art Pop", chamberpop: "Chamber & Art Pop",
+  indiefolk: "Indie Folk", folk: "Indie Folk", contemporaryfolk: "Indie Folk", chamberfolk: "Indie Folk", folkpop: "Indie Folk",
+  singersongwriter: "Singer-Songwriter", acoustic: "Singer-Songwriter",
+  neoclassical: "Neo-Classical", modernclassical: "Neo-Classical", classical: "Neo-Classical", piano: "Neo-Classical",
+  electronic: "Electronic & Dance", electronica: "Electronic & Dance", eelectronica: "Electronic & Dance",
+  indieelectronic: "Electronic & Dance", indietronica: "Electronic & Dance", deephouse: "Electronic & Dance",
+  funkyhouse: "Electronic & Dance", electrohouse: "Electronic & Dance", progressivehouse: "Electronic & Dance",
+  stutterhouse: "Electronic & Dance", nudisco: "Electronic & Dance", frenchtouch: "Electronic & Dance",
+  dancepop: "Electronic & Dance", electrowave: "Electronic & Dance", electronicrock: "Electronic & Dance",
+  eelectronicrock: "Electronic & Dance", afrobeat: "Electronic & Dance",
+  dreampop: "Dream Pop & Shoegaze", shoegaze: "Dream Pop & Shoegaze", blackgaze: "Dream Pop & Shoegaze",
+  psychedelicrock: "Psychedelic", neopsychedelia: "Psychedelic", psychedelicpop: "Psychedelic",
+  psychedelia: "Psychedelic", sampledelia: "Psychedelic", psychedelicsoul: "Psychedelic",
+  britpop: "Britpop",
+  synthpop: "Synth-Pop", electropop: "Synth-Pop", synthfunk: "Synth-Pop",
+  vocaljazz: "Jazz & Blues", jazz: "Jazz & Blues", souljazz: "Jazz & Blues", jazzfusion: "Jazz & Blues",
+  indiejazz: "Jazz & Blues", bossanova: "Jazz & Blues", blues: "Jazz & Blues",
+  bluesrock: "Blues & Classic Rock",
+  boogierock: "Garage & Hard Rock", funkrock: "Garage & Hard Rock", hardrock: "Garage & Hard Rock",
+  garagerock: "Garage & Hard Rock", garagepunk: "Garage & Hard Rock", punkrock: "Garage & Hard Rock",
+  surfpunk: "Garage & Hard Rock", grunge: "Garage & Hard Rock", glamrock: "Garage & Hard Rock",
+  postrock: "Post-Rock & Ambient", ambient: "Post-Rock & Ambient",
+  rnb: "R&B & Soul", neosoul: "R&B & Soul", contemporaryrnb: "R&B & Soul",
+  alternativernb: "R&B & Soul", smoothsoul: "R&B & Soul", popsoul: "R&B & Soul",
+  postpunk: "Post-Punk", postpunkrevival: "Post-Punk", dancepunkrevival: "Post-Punk",
+  progressivemetal: "Metal & Heavy", alternativemetal: "Metal & Heavy", stonermetal: "Metal & Heavy",
+  gothicmetal: "Metal & Heavy", posthardcore: "Metal & Heavy",
+  slowcore: "Slowcore",
+  soundtracks: "Soundtracks & Scores", ost: "Soundtracks & Scores"
+};
+
+const PLAYLIST_HASHTAGS = {
+  "#tearsofsolitude": "Tears of Solitude",
+  "#melancholicmuses": "Melancholic Muses",
+  "#heartstrings": "Heartstrings",
+  "#modernserenity": "Modern Serenity",
+  "#feelpeace": "Feel Peace",
+  "#ironpulse": "Iron Pulse",
+  "#tripthelightfantastic": "Trip The Light Fantastic",
+  "#theprogpassage": "The Prog Passage",
+  "#progstation": "The Prog Passage",
+  "#coverversions": "Cover Versions",
+  "#madeiniran": "Made in Iran",
+  "#soundtracks": "Soundtracks",
+  "#ost": "Soundtracks",
+  "#jupiterjazz": "Jupiter Jazz",
+  "#ragingriffs": "Raging Riffs",
+  "#hiphophustle": "Hip-Hop Hustle",
+  "#hiphopheartache": "Hip-Hop Heartache",
+  "#rhythmandblues": "Rhythm & Blues",
+  "#2026highlights": "2026 Highlights",
+  "#2026highlight": "2026 Highlights",
+  "#2025highlights": "2025 Highlights",
+  "#2025highlight": "2025 Highlights"
+};
+
+function isFemaleArtist(artistStr) {
+  const lower = (artistStr || "").toLowerCase();
+  return FEMALE_ARTISTS.some(fa => lower.includes(fa));
+}
+
+function normalizePlaylistName(name) {
+  const trimmed = (name || "").trim();
+  if (!trimmed || trimmed.startsWith("http") || trimmed.startsWith("@")) return null;
+  if (trimmed === "2025 Highlight" || trimmed === "2025 Highlights") return "2025 Highlights";
+  if (trimmed === "2026 Highlight" || trimmed === "2026 Highlights") return "2026 Highlights";
+  return trimmed;
+}
+
+function extractTrackTaxonomy(post) {
+  const caption = post.caption || "";
+  const entities = post.caption_entities || [];
+
+  const artistMatch = caption.match(/Artist\s*:\s*(.+)/i);
+  const songMatch = caption.match(/Song\s*:\s*(.+)/i);
+  const albumMatch = caption.match(/Album\s*:\s*(.+)/i);
+
+  const artist = artistMatch ? artistMatch[1].split("\n")[0].trim() : (post.audio.performer || "Unknown Artist");
+  const title = songMatch ? songMatch[1].split("\n")[0].trim() : (post.audio.title || "Unknown Track");
+  const album = albumMatch ? albumMatch[1].split("\n")[0].trim() : null;
+
+  const explicitPlaylists = new Set();
+  let spotifyUrl = null;
+
+  // 1. Extract clickable Spotify links & playlist names from Telegram caption entities
+  for (const ent of entities) {
+    const seg = caption.slice(ent.offset, ent.offset + ent.length).trim();
+    if (ent.type === "text_link" && ent.url && ent.url.includes("spotify.com")) {
+      if (!spotifyUrl) spotifyUrl = ent.url;
+      if (!seg.startsWith("@") && seg.length > 2) {
+        for (const p of seg.split("|")) {
+          const clean = normalizePlaylistName(p);
+          if (clean) explicitPlaylists.add(clean);
+        }
+      }
+    } else if (ent.type === "url" && seg.includes("spotify.com") && !spotifyUrl) {
+      spotifyUrl = seg;
+    }
+  }
+
+  // 2. Extract plain text Playlist: ... lines
+  const plRegex = /Playlist\s*:\s*\[?([^\]\r\n]+)\]?/gi;
+  let pm;
+  while ((pm = plRegex.exec(caption)) !== null) {
+    const cleanPl = pm[1].replace(/\[.*?\]\(.*?\)/g, "").split("(")[0].trim();
+    for (const p of cleanPl.split("|")) {
+      const clean = normalizePlaylistName(p);
+      if (clean) explicitPlaylists.add(clean);
+    }
+  }
+
+  // 3. Extract raw & canonical genres from Genre: lines and #hashtags
+  const rawGenres = new Set();
+  const genRegex = /Genre\s*:\s*(#?\w+)/gi;
+  let gm;
+  while ((gm = genRegex.exec(caption)) !== null) {
+    rawGenres.add(gm[1].replace(/^#/, "").toLowerCase());
+  }
+
+  const hashtags = (caption.match(/#\w+/g) || []).map(h => h.toLowerCase());
+  for (const ht of hashtags) {
+    const cleanHt = ht.slice(1);
+    if (GENRE_MAP[cleanHt]) rawGenres.add(cleanHt);
+    if (PLAYLIST_HASHTAGS[ht]) explicitPlaylists.add(PLAYLIST_HASHTAGS[ht]);
+  }
+
+  const canonicalGenres = new Set();
+  for (const rg of rawGenres) {
+    if (GENRE_MAP[rg]) canonicalGenres.add(GENRE_MAP[rg]);
+  }
+
+  // 4. Legacy Mood Hashtag Rules (#SadnessTime, #HappySad, #AutumnPlaylist, #Dope, #CheerUp)
+  if (hashtags.includes("#sadnesstime")) {
+    explicitPlaylists.add(isFemaleArtist(artist) ? "Melancholic Muses" : "Tears of Solitude");
+  }
+  if (hashtags.includes("#happysad")) {
+    explicitPlaylists.add("Heartstrings");
+  }
+  if (hashtags.includes("#autumnplaylist")) {
+    explicitPlaylists.add(isFemaleArtist(artist) ? "Melancholic Muses" : "Heartstrings");
+  }
+  if (hashtags.includes("#dope")) {
+    const has = arr => arr.some(g => rawGenres.has(g));
+    if (has(["rnb", "alternativernb", "neosoul", "contemporaryrnb"])) {
+      explicitPlaylists.add("Rhythm & Blues");
+    } else if (has(["psychedelicpop", "indiepop"])) {
+      explicitPlaylists.add("Trip The Light Fantastic");
+    } else {
+      explicitPlaylists.add("Hip-Hop Hustle");
+    }
+  }
+  if (hashtags.includes("#cheerup")) {
+    const rockSet = new Set(["indierock", "alternativerock", "hardrock", "garagerock", "punkrock", "psychedelicrock", "artrock", "progressiverock", "bluesrock", "glamrock", "postpunk", "funkrock", "surfpunk", "postpunkrevival", "experimentalrock", "neopsychedelia"]);
+    const hipSet = new Set(["hiphop", "ukhiphop", "alternativehiphop"]);
+    const rnbSet = new Set(["rnb", "contemporaryrnb", "neosoul"]);
+    if ([...hipSet].some(g => rawGenres.has(g))) {
+      explicitPlaylists.add("Hip-Hop Hustle");
+    } else if ([...rnbSet].some(g => rawGenres.has(g))) {
+      explicitPlaylists.add("Rhythm & Blues");
+    } else if ([...rockSet].some(g => rawGenres.has(g))) {
+      explicitPlaylists.add("Iron Pulse");
+    } else {
+      explicitPlaylists.add("Trip The Light Fantastic");
+    }
+  }
+
+  return {
+    artist,
+    title,
+    album,
+    genres: [...canonicalGenres].sort(),
+    playlists: [...explicitPlaylists].sort(),
+    spotify_url: spotifyUrl
+  };
+}
+
+function cleanQueryPart(s) {
+  return (s || "")
+    .replace(/[\(\[\{].*?[\)\]\}]/g, "")
+    .replace(/\b(feat\.?|ft\.?|with|&)\b.*/i, "")
+    .trim();
+}
+
+function wordsMatch(expected, actual) {
+  if (!expected || !actual) return false;
+  const eWords = expected.toLowerCase().match(/[a-z0-9\u0600-\u06FF]+/g) || [];
+  const aSet = new Set(actual.toLowerCase().match(/[a-z0-9\u0600-\u06FF]+/g) || []);
+  if (eWords.length === 0) return actual.toLowerCase().includes(expected.toLowerCase());
+  return eWords.some(w => aSet.has(w));
+}
+
+async function fetchCoverArt(artist, title) {
+  const qArt = cleanQueryPart(artist);
+  const qTitle = cleanQueryPart(title);
+  if (!qTitle || qTitle === "Unknown Track" || !qArt || qArt === "Unknown Artist") return null;
+
+  const opts = {
+    signal: AbortSignal.timeout(2500),
+    headers: { "User-Agent": "Mozilla/5.0" }
+  };
+  const q = encodeURIComponent(`${qArt} ${qTitle}`.trim());
+
+  // 1. Try Deezer public search first (matches fetch_artwork.py word matching)
+  try {
+    const dzRes = await fetch(`https://api.deezer.com/search?q=${q}&limit=3`, opts);
+    if (dzRes.ok) {
+      const dzData = await dzRes.json();
+      for (const item of (dzData.data || [])) {
+        if (wordsMatch(qArt, item.artist?.name) && wordsMatch(qTitle, item.title)) {
+          return item.album?.cover_big || item.album?.cover_medium || item.album?.cover || null;
+        }
+      }
+    }
+  } catch (e) {}
+
+  // 2. Fallback to iTunes Search API
+  try {
+    const itRes = await fetch(`https://itunes.apple.com/search?term=${q}&entity=song&limit=3`, opts);
+    if (itRes.ok) {
+      const itData = await itRes.json();
+      for (const item of (itData.results || [])) {
+        if (wordsMatch(qArt, item.artistName) && wordsMatch(qTitle, item.trackName)) {
+          if (item.artworkUrl100) {
+            return item.artworkUrl100.replace("100x100bb", "500x500bb");
+          }
+        }
+      }
+    }
+  } catch (e) {}
+
+  return null;
+}
+
 async function recordNewTrackInKV(kv, post) {
   try {
-    const caption = post.caption || "";
-    const artistMatch = caption.match(/Artist\s*:\s*(.+)/i);
-    const songMatch = caption.match(/Song\s*:\s*(.+)/i);
-    const albumMatch = caption.match(/Album\s*:\s*(.+)/i);
-
-    const artist = artistMatch ? artistMatch[1].split("\n")[0].trim() : (post.audio.performer || "Unknown Artist");
-    const title = songMatch ? songMatch[1].split("\n")[0].trim() : (post.audio.title || "Unknown Track");
-    const album = albumMatch ? albumMatch[1].split("\n")[0].trim() : null;
+    const meta = extractTrackTaxonomy(post);
     const dur = post.audio.duration || 0;
     const m = Math.floor(dur / 60);
     const s = dur % 60;
     const fmtDur = `${m < 10 ? "0" : ""}${m}:${s < 10 ? "0" : ""}${s}`;
 
-    const newTrack = {
-      id: `track_${post.message_id}`,
-      message_id: post.message_id,
-      artist,
-      title,
-      album,
-      duration: dur,
-      duration_formatted: fmtDur,
-      genres: [],
-      playlists: [],
-      post_date: new Date(post.date * 1000).toISOString(),
-      year: String(new Date(post.date * 1000).getFullYear()),
-      telegram_url: `https://t.me/PicturesOfABrokenMind/${post.message_id}`,
-      caption,
-      cover_url: null
-    };
-
     const existingRaw = await kv.get("new_tracks_list");
     const list = existingRaw ? JSON.parse(existingRaw) : [];
-    if (!list.some(t => t.id === newTrack.id)) {
-      list.unshift(newTrack);
-      await kv.put("new_tracks_list", JSON.stringify(list.slice(0, 200)));
+    const trackId = `track_${post.message_id}`;
+    const existingIdx = list.findIndex(t => t.id === trackId);
+    const prev = existingIdx >= 0 ? list[existingIdx] : null;
+
+    let coverUrl = null;
+    if (prev && prev.cover_url && prev.artist === meta.artist && prev.title === meta.title) {
+      coverUrl = prev.cover_url;
+    } else {
+      coverUrl = await fetchCoverArt(meta.artist, meta.title);
     }
+
+    const newTrack = {
+      id: trackId,
+      message_id: post.message_id,
+      artist: meta.artist,
+      title: meta.title,
+      album: meta.album,
+      duration: dur,
+      duration_formatted: fmtDur,
+      genres: meta.genres,
+      playlists: meta.playlists,
+      post_date: new Date(post.date * 1000).toISOString(),
+      year: String(new Date(post.date * 1000).getFullYear()),
+      spotify_url: meta.spotify_url,
+      telegram_url: `https://t.me/PicturesOfABrokenMind/${post.message_id}`,
+      caption: post.caption || "",
+      cover_url: coverUrl
+    };
+
+    if (existingIdx >= 0) {
+      list[existingIdx] = newTrack;
+    } else {
+      list.unshift(newTrack);
+    }
+
+    list.sort((a, b) => (b.message_id || 0) - (a.message_id || 0));
+    await kv.put("new_tracks_list", JSON.stringify(list.slice(0, 1000)));
   } catch (e) {}
 }

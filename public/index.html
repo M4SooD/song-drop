@@ -511,7 +511,40 @@
           if (newData.tracks && newData.tracks.length > 0) {
             const existingIds = new Set(allTracks.map(t => t.id));
             const uniqueNew = newData.tracks.filter(t => !existingIds.has(t.id));
-            allTracks = [...uniqueNew, ...allTracks];
+            if (uniqueNew.length > 0) {
+              allTracks = [...uniqueNew, ...allTracks];
+              const artistMap = new Map(allArtists.map(a => [a.name.toLowerCase(), a]));
+              for (const t of uniqueNew) {
+                for (const pl of (t.playlists || [])) {
+                  catalog.playlists[pl] = (catalog.playlists[pl] || 0) + 1;
+                }
+                for (const g of (t.genres || [])) {
+                  if (catalog.genres[g]) {
+                    catalog.genres[g].count = (catalog.genres[g].count || 0) + 1;
+                  } else {
+                    catalog.genres[g] = { count: 1, desc: `Curated tracks representing the essence of ${g}.`, gradient: 'from-slate-800 to-zinc-900' };
+                  }
+                }
+                if (t.year) {
+                  catalog.years[t.year] = (catalog.years[t.year] || 0) + 1;
+                }
+                if (t.artist) {
+                  const ak = t.artist.toLowerCase();
+                  const existingArt = artistMap.get(ak);
+                  if (existingArt) {
+                    existingArt.count = (existingArt.count || 0) + 1;
+                    if (!existingArt.img && t.cover_url) existingArt.img = t.cover_url;
+                  } else {
+                    const artObj = { name: t.artist, count: 1, img: t.cover_url || null };
+                    allArtists.push(artObj);
+                    artistMap.set(ak, artObj);
+                  }
+                }
+              }
+              const sortedYears = {};
+              Object.keys(catalog.years).sort((a, b) => b.localeCompare(a)).forEach(y => { sortedYears[y] = catalog.years[y]; });
+              catalog.years = sortedYears;
+            }
           }
         }
 
