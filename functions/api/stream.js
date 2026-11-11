@@ -112,54 +112,136 @@ export async function onRequest(context) {
       return jsonResp({ ok: true, warmed: true });
     }
 
-    // Determine proper audio MIME type (Telegram CDN returns application/octet-stream!)
     const audioMime = getAudioMime(filePath);
     const tgFileUrl = `https://api.telegram.org/file/bot${env.BOT_TOKEN}/${filePath}`;
-    const fetchHeaders = {};
-
-    // Cap open-ended Range requests to 512 KB chunks for fast start & snappy seeking
-    const CHUNK_SIZE = 524288; // 512 KB
     const rawRange = request.headers.get("Range");
-
-    if (rawRange) {
-      const match = rawRange.match(/bytes=(\d+)-(\d*)/);
-      if (match) {
-        const start = parseInt(match[1], 10);
-        const reqEnd = match[2] ? parseInt(match[2], 10) : null;
-        const cappedEnd = (reqEnd !== null && (reqEnd - start + 1) <= CHUNK_SIZE)
-          ? reqEnd
-          : (start + CHUNK_SIZE - 1);
-        fetchHeaders["Range"] = `bytes=${start}-${cappedEnd}`;
-      } else {
-        fetchHeaders["Range"] = rawRange;
-      }
-    }
-
-    const upstream = await fetch(tgFileUrl, {
-      method: request.method === "HEAD" ? "HEAD" : "GET",
-      headers: fetchHeaders
-    });
-
-    if (!upstream.ok && upstream.status !== 206) {
-      if (env.POABM_KV && upstream.status === 404) {
-        context.waitUntil(
-          env.POABM_KV.put(`meta_${msgId}`, JSON.stringify({ fileId, filePath: null, expiresAt: 0 }))
-        );
-      }
-      return jsonResp({ ok: false, error: "Upstream audio fetch failed" }, upstream.status);
-    }
 
     const respHeaders = new Headers();
     respHeaders.set("Content-Type", audioMime);
     respHeaders.set("Accept-Ranges", "bytes");
     respHeaders.set("Cache-Control", "public, max-age=3600");
     respHeaders.set("Access-Control-Allow-Origin", "*");
+    respHeaders.set("Access-Control-Expose-Headers", "Content-Range, Content-Length, Accept-Ranges");
 
+    // Parse Range header
+    if (rawRange) {
+      const match = rawRange.match(/bytes=(\d+)-(\d*)/);
+      if (match) {
+        const start = parseInt(match[1], 10);
+        const reqEnd = match[2] ? parseInt(match[2], 10) : null;
+
+        // Case A: Open-ended Range (e.g. Chrome bytes=0-) or small bounded Range (<= 1MB)
+        const INTERNAL_CHUNK = 1048576; // 1 MB
+        const CHROME_CAP = 524288; // 512 KB
+
+        if (reqEnd === null) {
+          const cappedEnd = start + CHROME_CAP - 1;
+          const upstream = await fetch(tgFileUrl, {
+            method: request.method === "HEAD" ? "HEAD" : "GET",
+            headers: { "Range": `bytes=${start}-${cappedEnd}` }
+          });
+          if (!upstream.ok && upstream.status !== 206) {
+            return handleUpstreamError(upstream.status, env, msgId, fileId);
+          }
+          copyRangeHeaders(upstream.headers, respHeaders);
+          return new Response(request.method === "HEAD" ? null : upstream.body, {
+            status: upstream.status,
+            headers: respHeaders
+          });
+        }
+
+        // Case B: Bounded Range <= 1MB (e.g. iOS probe bytes=0-1 or small range)
+        if ((reqEnd - start + 1) <= INTERNAL_CHUNK) {
+          const upstream = await fetch(tgFileUrl, {
+            method: request.method === "HEAD" ? "HEAD" : "GET",
+            headers: { "Range": `bytes=${start}-${reqEnd}` }
+          });
+          if (!upstream.ok && upstream.status !== 206) {
+            return handleUpstreamError(upstream.status, env, msgId, fileId);
+          }
+          copyRangeHeaders(upstream.headers, respHeaders);
+          return new Response(request.method === "HEAD" ? null : upstream.body, {
+            status: upstream.status,
+            headers: respHeaders
+          });
+        }
+
+        // Case C: Large Bounded Range (e.g. iOS AVPlayer asking for bytes=0-8230912)
+        // Return exact requested range headers, but stream internally in fast 1MB chunks!
+        const firstEnd = start + INTERNAL_CHUNK - 1;
+        const firstRes = await fetch(tgFileUrl, {
+          method: request.method === "HEAD" ? "HEAD" : "GET",
+          headers: { "Range": `bytes=${start}-${firstEnd}` }
+        });
+        if (!firstRes.ok && firstRes.status !== 206) {
+          return handleUpstreamError(firstRes.status, env, msgId, fileId);
+        }
+
+        const cr = firstRes.headers.get("Content-Range") || "";
+        const crMatch = cr.match(/bytes \d+-\d+\/(\d+)/);
+        const totalSize = crMatch ? parseInt(crMatch[1], 10) : (reqEnd + 1);
+        const actualEnd = Math.min(reqEnd, totalSize - 1);
+
+        respHeaders.set("Content-Range", `bytes ${start}-${actualEnd}/${totalSize}`);
+        respHeaders.set("Content-Length", String(actualEnd - start + 1));
+
+        if (request.method === "HEAD") {
+          return new Response(null, { status: 206, headers: respHeaders });
+        }
+
+        if (actualEnd <= firstEnd) {
+          return new Response(firstRes.body, { status: 206, headers: respHeaders });
+        }
+
+        // Stream firstRes + subsequent 1MB chunks smoothly
+        let cancelled = false;
+        const stream = new ReadableStream({
+          async start(controller) {
+            try {
+              const reader0 = firstRes.body.getReader();
+              while (!cancelled) {
+                const { done, value } = await reader0.read();
+                if (done) break;
+                controller.enqueue(value);
+              }
+              let offset = firstEnd + 1;
+              while (!cancelled && offset <= actualEnd) {
+                const chunkEnd = Math.min(offset + INTERNAL_CHUNK - 1, actualEnd);
+                const chunkRes = await fetch(tgFileUrl, {
+                  headers: { "Range": `bytes=${offset}-${chunkEnd}` }
+                });
+                if (!chunkRes.ok && chunkRes.status !== 206) break;
+                const reader = chunkRes.body.getReader();
+                while (!cancelled) {
+                  const { done, value } = await reader.read();
+                  if (done) break;
+                  controller.enqueue(value);
+                }
+                offset = chunkEnd + 1;
+              }
+              if (!cancelled) controller.close();
+            } catch (e) {
+              if (!cancelled) controller.error(e);
+            }
+          },
+          cancel() {
+            cancelled = true;
+          }
+        });
+
+        return new Response(stream, { status: 206, headers: respHeaders });
+      }
+    }
+
+    // Fallback: No Range header
+    const upstream = await fetch(tgFileUrl, {
+      method: request.method === "HEAD" ? "HEAD" : "GET"
+    });
+    if (!upstream.ok) {
+      return handleUpstreamError(upstream.status, env, msgId, fileId);
+    }
     const contentLength = upstream.headers.get("Content-Length");
     if (contentLength) respHeaders.set("Content-Length", contentLength);
-
-    const contentRange = upstream.headers.get("Content-Range");
-    if (contentRange) respHeaders.set("Content-Range", contentRange);
 
     return new Response(request.method === "HEAD" ? null : upstream.body, {
       status: upstream.status,
@@ -169,6 +251,21 @@ export async function onRequest(context) {
   } catch (err) {
     return jsonResp({ ok: false, error: "Stream error: " + err.message }, 500);
   }
+}
+
+function copyRangeHeaders(src, dst) {
+  const cl = src.headers.get("Content-Length");
+  if (cl) dst.set("Content-Length", cl);
+  const cr = src.headers.get("Content-Range");
+  if (cr) dst.set("Content-Range", cr);
+}
+
+function handleUpstreamError(status, env, msgId, fileId) {
+  if (env.POABM_KV && status === 404) {
+    return env.POABM_KV.put(`meta_${msgId}`, JSON.stringify({ fileId, filePath: null, expiresAt: 0 }))
+      .then(() => jsonResp({ ok: false, error: "Upstream audio path expired, please retry" }, 404));
+  }
+  return jsonResp({ ok: false, error: "Upstream audio fetch failed" }, status);
 }
 
 function getAudioMime(filePath) {

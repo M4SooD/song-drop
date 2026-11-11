@@ -367,48 +367,49 @@
   </nav>
 
   <!-- FULL-SCREEN PLAYER -->
-  <div id="fullscreen-player" class="fixed inset-0 z-50 bg-[#07080c]/96 backdrop-blur-3xl flex flex-col justify-between p-5 sm:p-8 transition-transform duration-500 translate-y-full overflow-hidden">
-    <div class="flex items-center justify-between w-full max-w-xl mx-auto">
-      <button onclick="closeFullScreenPlayer()" class="p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all">
-        <i data-lucide="chevron-down" class="w-6 h-6"></i>
+  <div id="fullscreen-player" class="fixed inset-0 z-50 w-full bg-[#07080c]/96 backdrop-blur-3xl flex flex-col justify-between px-4 py-4 sm:p-8 transition-transform duration-500 translate-y-full overflow-hidden">
+    <div class="flex items-center justify-between w-full max-w-xl mx-auto gap-2 min-w-0">
+      <button onclick="closeFullScreenPlayer()" class="p-2 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all flex-shrink-0">
+        <i data-lucide="chevron-down" class="w-5 h-5 sm:w-6 sm:h-6"></i>
       </button>
 
-      <div class="text-center">
-        <span class="text-[10px] tracking-widest uppercase font-semibold text-brand-muted block" id="fs-header-subtitle">PICTURES OF A BROKEN MIND</span>
-        <h4 class="text-xs font-bold text-white truncate max-w-[200px]" id="fs-header-title">Now Playing</h4>
+      <div class="text-center min-w-0 flex-1 px-1">
+        <span class="text-[9px] sm:text-[10px] tracking-widest uppercase font-semibold text-brand-muted block truncate" id="fs-header-subtitle">PICTURES OF A BROKEN MIND</span>
+        <h4 class="text-xs font-bold text-white truncate" id="fs-header-title">Now Playing</h4>
       </div>
 
-      <div class="flex items-center gap-1.5">
-        <button onclick="sendCurrentTrackToTelegram()" class="p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-sky-400 transition-all" title="Send file to Telegram Chat">
-          <i data-lucide="download" class="w-5 h-5"></i>
+      <div class="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
+        <button onclick="sendCurrentTrackToTelegram()" class="p-2 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-sky-400 transition-all" title="Send file to Telegram Chat">
+          <i data-lucide="download" class="w-4 h-4 sm:w-5 sm:h-5"></i>
         </button>
-        <button onclick="toggleLyricsView()" id="btn-toggle-lyrics" class="p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all" title="Lyrics">
-          <i data-lucide="quote" class="w-5 h-5"></i>
+        <button onclick="toggleLyricsView()" id="btn-toggle-lyrics" class="p-2 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all" title="Lyrics">
+          <i data-lucide="quote" class="w-4 h-4 sm:w-5 sm:h-5"></i>
         </button>
-        <a id="fs-tg-link" href="#" target="_blank" class="p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-sky-400 transition-all" title="Original Post">
-          <i data-lucide="send" class="w-5 h-5"></i>
+        <a id="fs-tg-link" href="#" target="_blank" class="p-2 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-sky-400 transition-all" title="Original Post">
+          <i data-lucide="send" class="w-4 h-4 sm:w-5 sm:h-5"></i>
         </a>
       </div>
     </div>
 
-    <div class="my-auto py-4 max-w-md mx-auto w-full flex flex-col items-center">
-      <div id="fs-art-container" class="relative w-64 h-64 sm:w-80 sm:h-80 rounded-3xl overflow-hidden soft-shadow border border-white/10 bg-brand-800">
+    <div class="my-auto py-3 max-w-md mx-auto w-full flex flex-col items-center min-w-0">
+      <div id="fs-art-container" class="relative w-[min(70vw,280px)] h-[min(70vw,280px)] sm:w-80 sm:h-80 rounded-3xl overflow-hidden soft-shadow border border-white/10 bg-brand-800">
         <img id="fs-artwork" src="/assets/logo.png" class="w-full h-full object-cover">
       </div>
 
-      <div id="fs-lyrics-container" class="hidden w-full h-72 sm:h-80 overflow-y-auto px-4 py-6 rounded-3xl bg-brand-800/60 border border-white/5 text-center flex flex-col justify-start gap-4 hide-scrollbar">
+      <div id="fs-lyrics-container" class="hidden w-full h-64 sm:h-80 overflow-y-auto px-4 py-6 rounded-3xl bg-brand-800/60 border border-white/5 text-center flex flex-col justify-start gap-4 hide-scrollbar">
         <div id="fs-lyrics-content" class="space-y-4 my-auto"></div>
       </div>
     </div>
 
-    <div class="max-w-xl mx-auto w-full pb-4">
-      <div class="flex items-center justify-between gap-4 mb-4">
+    <div class="max-w-xl mx-auto w-full pb-3 min-w-0">
+      <div class="flex items-start justify-between gap-3 mb-3 min-w-0">
         <div class="min-w-0 flex-1">
-          <h2 class="text-lg sm:text-2xl font-bold text-white truncate tracking-tight" id="fs-title">Song Title</h2>
-          <p class="text-sm text-brand-muted truncate mt-0.5 cursor-pointer hover:underline hover:text-white" onclick="navigateToArtistFromFS()" id="fs-artist">Artist</p>
+          <h2 class="text-base sm:text-2xl font-bold text-white truncate tracking-tight" id="fs-title">Song Title</h2>
+          <button onclick="navigateToArtistFromFS()" id="fs-artist" class="text-sm font-semibold text-slate-200 hover:text-white truncate block max-w-full text-left mt-0.5"></button>
+          <p id="fs-album" class="text-xs text-brand-muted truncate mt-0.5"></p>
         </div>
-        <button onclick="toggleFavoriteCurrent(event)" class="p-3 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-rose-400 transition-colors">
-          <i data-lucide="heart" class="w-6 h-6" id="fs-heart-icon"></i>
+        <button onclick="toggleFavoriteCurrent(event)" class="p-2.5 sm:p-3 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-rose-400 transition-colors flex-shrink-0">
+          <i data-lucide="heart" class="w-5 h-5 sm:w-6 sm:h-6" id="fs-heart-icon"></i>
         </button>
       </div>
 
@@ -531,7 +532,8 @@
           document.getElementById('mini-artist').textContent = initial.artist;
           document.getElementById('fs-artwork').src = getTrackCover(initial);
           document.getElementById('fs-title').textContent = initial.title;
-          document.getElementById('fs-artist').textContent = initial.artist + (initial.album ? ' — ' + initial.album : '');
+          document.getElementById('fs-artist').textContent = initial.artist;
+          document.getElementById('fs-album').textContent = initial.album || '';
           document.getElementById('fs-total-time').textContent = initial.duration_formatted;
           document.getElementById('fs-tg-link').href = initial.telegram_url;
           populateLyrics(initial);
@@ -952,6 +954,15 @@
 
     async function loadTrack(track) {
       const myToken = ++currentLoadToken;
+      const streamUrl = `/api/stream?msg_id=${track.message_id}&f=audio.mp3`;
+
+      // Start playback synchronously on user tap before any DOM rebuilds (Critical for iOS 15!)
+      clearInterval(simTimer);
+      usingRealAudio = true;
+      currentSeconds = 0;
+      audioEl.src = streamUrl;
+      const playPromise = audioEl.play();
+
       hideToast();
       const coverSrc = getTrackCover(track);
       document.getElementById('mini-cover').src = coverSrc;
@@ -960,7 +971,8 @@
 
       document.getElementById('fs-artwork').src = coverSrc;
       document.getElementById('fs-title').textContent = track.title;
-      document.getElementById('fs-artist').textContent = track.artist + (track.album ? ' — ' + track.album : '');
+      document.getElementById('fs-artist').textContent = track.artist;
+      document.getElementById('fs-album').textContent = track.album || '';
       document.getElementById('fs-curr-time').textContent = '00:00';
       document.getElementById('fs-total-time').textContent = track.duration_formatted;
       document.getElementById('mini-progress-bar').style.width = '0%';
@@ -973,47 +985,55 @@
       updateMediaSession(track);
       setLoadingSpinner(true);
 
-      clearInterval(simTimer);
-      audioEl.pause();
-      currentSeconds = 0;
       isPlaying = true;
       updatePlayIcons();
       refreshCurrentView();
 
-      const streamUrl = `/api/stream?msg_id=${track.message_id}&f=audio.mp3`;
-
       try {
-        usingRealAudio = true;
-        audioEl.src = streamUrl;
-        await audioEl.play();
+        await playPromise;
         if (myToken !== currentLoadToken) return;
         setLoadingSpinner(false);
       } catch (err) {
         if (myToken !== currentLoadToken) return;
+        if (err && err.name === 'AbortError') return;
+
+        // Offline local file:// preview fallback
+        if (window.location.protocol === 'file:') {
+          setLoadingSpinner(false);
+          if (track.preview_url) {
+            audioEl.src = track.preview_url;
+            audioEl.play().catch(() => { if (myToken === currentLoadToken) fallbackToSim(track); });
+          } else {
+            fallbackToSim(track);
+          }
+          return;
+        }
+
+        if (err && err.name === 'NotAllowedError') {
+          setLoadingSpinner(false);
+          isPlaying = false;
+          updatePlayIcons();
+          showToast("Tap Play button to start audio.");
+          return;
+        }
+
         try {
           const check = await fetch(streamUrl, { method: 'HEAD' });
           if (myToken !== currentLoadToken) return;
           if (check.status === 413) {
             setLoadingSpinner(false);
-            showToast("Track exceeds Telegram 20MB streaming limit.", () => sendCurrentTrackToTelegram(), "Send to Chat");
-            if (track.preview_url) {
-              audioEl.src = track.preview_url;
-              audioEl.play().catch(() => { if (myToken === currentLoadToken) fallbackToSim(track); });
-            } else {
-              fallbackToSim(track);
-            }
+            isPlaying = false;
+            updatePlayIcons();
+            showToast("Track exceeds 20MB streaming limit.", () => sendCurrentTrackToTelegram(), "Send to Chat");
             return;
           }
         } catch(e) {}
 
         if (myToken !== currentLoadToken) return;
         setLoadingSpinner(false);
-        if (track.preview_url) {
-          audioEl.src = track.preview_url;
-          audioEl.play().catch(() => { if (myToken === currentLoadToken) fallbackToSim(track); });
-        } else {
-          fallbackToSim(track);
-        }
+        isPlaying = false;
+        updatePlayIcons();
+        showToast("Could not stream track directly.", () => sendCurrentTrackToTelegram(), "Send to Chat");
       }
     }
 
@@ -1117,8 +1137,15 @@
       }
       isPlaying = !isPlaying;
       if (isPlaying) {
-        if (usingRealAudio) audioEl.play().catch(() => fallbackToSim(track));
-        else startSimTimer(track.duration);
+        if (usingRealAudio) {
+          if (audioEl.error) { loadTrack(track); return; }
+          audioEl.play().catch(() => {
+            if (window.location.protocol === 'file:') fallbackToSim(track);
+            else { isPlaying = false; updatePlayIcons(); showToast("Playback blocked — tap Play again."); }
+          });
+        } else {
+          startSimTimer(track.duration);
+        }
       } else {
         if (usingRealAudio) audioEl.pause();
         else clearInterval(simTimer);
