@@ -1,0 +1,15 @@
+.env
+.dev.vars
+.wrangler/
+node_modules/
+__pycache__/
+*.pyc
+*.log
+*.ps1
+*.txt
+*.py
+/assets/
+/catalog.json
+/curated_catalog.json
+/artwork_cache.json
+/index.html

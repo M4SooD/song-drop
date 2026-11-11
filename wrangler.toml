@@ -1,0 +1,6 @@
+name = "poabm-music"
+pages_build_output_dir = "public"
+compatibility_date = "2025-01-01"
+
+# Bind your Cloudflare KV namespace in Cloudflare Dashboard -> Settings -> Functions -> KV namespace bindings
+# Variable name: POABM_KV

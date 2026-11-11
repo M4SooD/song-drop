@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Pictures of a Broken Mind</title>
+  
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'] },
+          colors: {
+            brand: {
+              950: '#050608',
+              900: '#08090d',
+              800: '#10121a',
+              700: '#171a24',
+              600: '#202432',
+              border: 'rgba(255, 255, 255, 0.08)',
+              muted: '#848d9f'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      background-color: #07080c;
+      color: #f1f5f9;
+      overflow-x: hidden;
+      min-height: 100vh;
+      padding-bottom: 145px;
+    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #232736; border-radius: 9999px; }
+    .glass-nav {
+      background: rgba(8, 9, 13, 0.86);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .glass-bottom-bar {
+      background: rgba(8, 9, 13, 0.94);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .glass-mini-player {
+      background: rgba(20, 23, 34, 0.92);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 12px 35px -8px rgba(0, 0, 0, 0.75);
+    }
+    .glass-panel {
+      background: rgba(16, 18, 26, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .glass-panel:hover {
+      background: rgba(24, 27, 38, 0.9);
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .soft-shadow { box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.7); }
+  </style>
+</head>
+
+<body class="selection:bg-slate-700 selection:text-white">
+
+  <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+    <div id="ambient-glow" class="absolute -top-32 left-1/2 -translate-x-1/2 w-[750px] h-[450px] rounded-full blur-[160px] opacity-25 transition-all duration-1000" style="background-color: #334155;"></div>
+  </div>
+
+  <!-- Toast Banner for Large Files / Errors -->
+  <div id="toast-banner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] glass-mini-player rounded-2xl p-3.5 border border-white/15 flex items-center justify-between gap-3 shadow-2xl">
+    <p id="toast-msg" class="text-xs text-slate-200"></p>
+    <div class="flex items-center gap-2 flex-shrink-0">
+      <button id="toast-action-btn" class="hidden px-3 py-1.5 rounded-xl bg-white text-black text-xs font-bold">Send to Chat</button>
+      <button onclick="hideToast()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+  </div>
+
+  <header class="sticky top-0 z-30 glass-nav">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="btn-nav-back" onclick="navigateBack()" class="hidden p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all flex-shrink-0" title="Back">
+          <i data-lucide="chevron-left" class="w-5 h-5"></i>
+        </button>
+
+        <div class="flex items-center gap-2.5 cursor-pointer min-w-0" onclick="switchTab('home')">
+          <img src="/assets/logo.png" alt="POABM" class="w-9 h-9 rounded-xl object-cover border border-white/10 flex-shrink-0">
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-bold text-white tracking-tight truncate">Pictures of a Broken Mind</h1>
+            <p id="header-sub" class="text-[10px] text-brand-muted truncate">Loading archive...</p>
+          </div>
+        </div>
+      </div>
+
+      <a href="https://t.me/PicturesOfABrokenMind" target="_blank" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-200 transition-all flex-shrink-0">
+        <i data-lucide="send" class="w-3.5 h-3.5 text-sky-400"></i>
+        <span class="hidden sm:inline">Channel</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="relative z-10 max-w-5xl mx-auto px-4 pt-5">
+
+    <!-- Loading Indicator -->
+    <div id="loading-screen" class="py-24 text-center space-y-3">
+      <div class="w-10 h-10 border-2 border-white/20 border-t-white rounded-full animate-spin mx-auto"></div>
+      <p class="text-xs text-brand-muted">Loading 9 years of music...</p>
+    </div>
+
+    <!-- TAB 1: HOME -->
+    <section id="view-home" class="hidden space-y-8">
+      <div onclick="startRadio()" class="cursor-pointer group relative overflow-hidden rounded-3xl p-5 sm:p-6 bg-gradient-to-r from-slate-800/90 via-zinc-900/90 to-brand-800 border border-white/10 soft-shadow flex items-center justify-between gap-4 hover:border-white/20 transition-all">
+        <div class="space-y-1.5 relative z-10">
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 text-[10px] font-bold uppercase tracking-wider text-sky-300">
+            <i data-lucide="radio" class="w-3 h-3"></i>
+            <span>Endless Mix</span>
+          </div>
+          <h2 class="text-lg sm:text-2xl font-extrabold text-white tracking-tight">POABM Radio</h2>
+          <p class="text-xs text-slate-300 max-w-md">One-tap endless shuffle across 9 years of curated music.</p>
+        </div>
+        <button class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white text-black flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform shadow-xl relative z-10">
+          <i data-lucide="shuffle" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+        </button>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-base sm:text-lg font-bold text-white tracking-tight">Curated Playlists</h2>
+          <button onclick="switchTab('library', 'playlists')" class="text-xs font-semibold text-brand-muted hover:text-white transition-colors">See all</button>
+        </div>
+        <div class="flex sm:grid sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 overflow-x-auto pb-2 sm:overflow-visible hide-scrollbar" id="home-playlists-strip"></div>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-base sm:text-lg font-bold text-white tracking-tight">Latest Additions</h2>
+          <button onclick="navigateTo('all-tracks')" class="text-xs font-semibold text-brand-muted hover:text-white transition-colors" id="btn-see-all-tracks">See all</button>
+        </div>
+        <div class="space-y-1" id="home-latest-tracks"></div>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-base sm:text-lg font-bold text-white tracking-tight">Featured Artists</h2>
+          <button onclick="switchTab('library', 'artists')" class="text-xs font-semibold text-brand-muted hover:text-white transition-colors">Browse all</button>
+        </div>
+        <div class="flex items-start gap-4 overflow-x-auto pb-2 hide-scrollbar" id="home-artists-strip"></div>
+      </div>
+
+      <div>
+        <div class="mb-3">
+          <h2 class="text-base sm:text-lg font-bold text-white tracking-tight">Time Machine</h2>
+          <p class="text-xs text-brand-muted">Revisit the sound of each year in the channel</p>
+        </div>
+        <div class="flex items-center gap-2 overflow-x-auto pb-2 hide-scrollbar" id="home-years-strip"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: EXPLORE -->
+    <section id="view-explore" class="hidden space-y-6">
+      <div class="sticky top-[61px] z-20 pt-1 pb-2 bg-brand-900/95 backdrop-blur-md">
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+          <input type="text" id="explore-search-input" placeholder="What do you want to listen to?" class="w-full bg-brand-700 text-sm rounded-2xl pr-10 pl-11 py-3 text-white placeholder-slate-400 border border-white/10 focus:border-white/30 focus:outline-none transition-all">
+          <button id="explore-clear-btn" class="hidden absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+      </div>
+
+      <div id="explore-results-container" class="hidden space-y-3">
+        <h3 class="text-sm font-bold text-white" id="explore-results-count">Results</h3>
+        <div class="space-y-1" id="explore-results-list"></div>
+      </div>
+
+      <div id="explore-genres-container" class="space-y-3">
+        <h2 class="text-base sm:text-lg font-bold text-white tracking-tight">Browse by Genre</h2>
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3" id="explore-genres-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LIBRARY -->
+    <section id="view-library" class="hidden space-y-5">
+      <div class="flex items-center gap-2 border-b border-brand-border pb-3">
+        <button onclick="switchLibrarySubtab('playlists')" id="lib-tab-playlists" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-white text-black">Playlists</button>
+        <button onclick="switchLibrarySubtab('artists')" id="lib-tab-artists" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-700 text-slate-300 hover:text-white">Artists</button>
+        <button onclick="switchLibrarySubtab('favorites')" id="lib-tab-favorites" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-700 text-slate-300 hover:text-white">Liked Songs</button>
+      </div>
+
+      <div id="lib-content-playlists" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5"></div>
+
+      <div id="lib-content-artists" class="hidden space-y-4">
+        <input type="text" id="artist-filter-input" placeholder="Filter artists..." class="w-full max-w-sm bg-brand-800 text-xs rounded-xl px-4 py-2.5 text-white placeholder-slate-500 border border-white/10 focus:outline-none focus:border-white/25">
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3" id="lib-artists-grid"></div>
+      </div>
+
+      <div id="lib-content-favorites" class="hidden space-y-2"></div>
+    </section>
+
+    <!-- DETAIL VIEW: PLAYLIST -->
+    <section id="view-playlist" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row items-center sm:items-end gap-5 p-6 rounded-3xl bg-brand-800/80 border border-white/5 soft-shadow">
+        <div class="w-40 h-40 sm:w-48 sm:h-48 rounded-2xl overflow-hidden bg-brand-700 flex-shrink-0 soft-shadow border border-white/10">
+          <img id="pl-hero-img" src="" class="w-full h-full object-cover">
+        </div>
+        <div class="flex-1 text-center sm:text-left space-y-2">
+          <span class="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Curated Playlist</span>
+          <h1 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight" id="pl-hero-title"></h1>
+          <p class="text-xs sm:text-sm text-slate-300 max-w-xl" id="pl-hero-desc"></p>
+          <p class="text-xs text-brand-muted" id="pl-hero-stats"></p>
+          <div class="pt-2 flex items-center justify-center sm:justify-start gap-3">
+            <button onclick="playViewQueue(false)" class="px-6 py-2.5 rounded-full bg-white text-black font-bold text-xs sm:text-sm hover:scale-105 transition-transform flex items-center gap-2 shadow-lg">
+              <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+              <span>Play</span>
+            </button>
+            <button onclick="playViewQueue(true)" class="p-2.5 rounded-full bg-brand-700 hover:bg-brand-600 text-slate-200 transition-colors" title="Shuffle">
+              <i data-lucide="shuffle" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="space-y-1" id="pl-tracks-list"></div>
+    </section>
+
+    <!-- DETAIL VIEW: ARTIST -->
+    <section id="view-artist" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row items-center sm:items-end gap-5 p-6 rounded-3xl bg-brand-800/80 border border-white/5 soft-shadow">
+        <div class="w-36 h-36 sm:w-44 sm:h-44 rounded-full overflow-hidden bg-brand-700 flex-shrink-0 soft-shadow border-2 border-white/10">
+          <img id="artist-hero-img" src="" class="w-full h-full object-cover">
+        </div>
+        <div class="flex-1 text-center sm:text-left space-y-2">
+          <span class="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-sky-400">
+            <i data-lucide="badge-check" class="w-3.5 h-3.5"></i>
+            <span>Artist</span>
+          </span>
+          <h1 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight" id="artist-hero-name"></h1>
+          <p class="text-xs text-brand-muted" id="artist-hero-stats"></p>
+          <div id="artist-genres-list" class="flex flex-wrap justify-center sm:justify-start gap-1.5 pt-1"></div>
+          <div class="pt-2 flex items-center justify-center sm:justify-start gap-3">
+            <button onclick="playViewQueue(false)" class="px-6 py-2.5 rounded-full bg-white text-black font-bold text-xs sm:text-sm hover:scale-105 transition-transform flex items-center gap-2 shadow-lg">
+              <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+              <span>Play All</span>
+            </button>
+            <button onclick="playViewQueue(true)" class="p-2.5 rounded-full bg-brand-700 hover:bg-brand-600 text-slate-200 transition-colors">
+              <i data-lucide="shuffle" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="space-y-1" id="artist-tracks-list"></div>
+    </section>
+
+    <!-- DETAIL VIEW: GENRE -->
+    <section id="view-genre" class="hidden space-y-6">
+      <div id="genre-hero-card" class="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-slate-800 to-brand-900 border border-white/10 soft-shadow space-y-3">
+        <span class="text-[10px] font-bold uppercase tracking-widest text-white/60">Genre Guide</span>
+        <h1 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight" id="genre-hero-name"></h1>
+        <p class="text-xs sm:text-sm text-slate-200/90 max-w-2xl leading-relaxed" id="genre-hero-desc"></p>
+        <p class="text-xs text-white/60" id="genre-hero-stats"></p>
+        <div class="pt-2 flex items-center gap-3">
+          <button onclick="playViewQueue(false)" class="px-6 py-2.5 rounded-full bg-white text-black font-bold text-xs sm:text-sm hover:scale-105 transition-transform flex items-center gap-2 shadow-lg">
+            <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+            <span>Play Genre</span>
+          </button>
+          <button onclick="playViewQueue(true)" class="p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">
+            <i data-lucide="shuffle" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-bold uppercase tracking-wider text-brand-muted mb-2.5">Key Artists in this Genre</h3>
+        <div class="flex items-center gap-3 overflow-x-auto pb-2 hide-scrollbar" id="genre-key-artists"></div>
+      </div>
+      <div class="space-y-1" id="genre-tracks-list"></div>
+    </section>
+
+    <!-- DETAIL VIEW: YEAR / ALL TRACKS -->
+    <section id="view-list" class="hidden space-y-5">
+      <div class="p-6 rounded-3xl bg-brand-800/80 border border-white/5 soft-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-brand-muted" id="list-hero-subtitle">Archive</span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mt-0.5" id="list-hero-title"></h1>
+          <p class="text-xs text-brand-muted mt-1" id="list-hero-stats"></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="playViewQueue(false)" class="px-5 py-2.5 rounded-full bg-white text-black font-bold text-xs sm:text-sm hover:scale-105 transition-transform flex items-center gap-2 shadow">
+            <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+            <span>Play</span>
+          </button>
+          <button onclick="playViewQueue(true)" class="p-2.5 rounded-full bg-brand-700 hover:bg-brand-600 text-slate-200 transition-colors">
+            <i data-lucide="shuffle" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div class="space-y-1" id="list-tracks-container"></div>
+    </section>
+
+  </main>
+
+  <!-- FLOATING MINI PLAYER -->
+  <div class="fixed bottom-[64px] left-2 right-2 sm:left-1/2 sm:-translate-x-1/2 sm:max-w-3xl z-40">
+    <div onclick="openFullScreenPlayer(event)" class="glass-mini-player rounded-2xl p-2.5 sm:px-3.5 flex items-center justify-between gap-3 cursor-pointer">
+      <div class="flex items-center gap-3 min-w-0 flex-1">
+        <div class="relative w-11 h-11 flex-shrink-0">
+          <img id="mini-cover" src="/assets/logo.png" class="w-full h-full rounded-xl object-cover bg-brand-700 border border-white/10">
+          <div id="mini-loading-spinner" class="hidden absolute inset-0 bg-black/60 rounded-xl flex items-center justify-center">
+            <div class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+          </div>
+        </div>
+        <div class="min-w-0 flex-1">
+          <h4 class="text-xs sm:text-sm font-bold text-white truncate" id="mini-title">Loading...</h4>
+          <p class="text-[11px] text-brand-muted truncate" id="mini-artist">Pictures of a Broken Mind</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1 sm:gap-2 flex-shrink-0" onclick="event.stopPropagation()">
+        <button onclick="toggleFavoriteCurrent(event)" class="p-2 text-slate-400 hover:text-rose-400 transition-colors">
+          <i data-lucide="heart" class="w-4 h-4" id="mini-heart-icon"></i>
+        </button>
+        <button onclick="prevTrack()" class="hidden sm:flex p-2 text-slate-300 hover:text-white transition-colors">
+          <i data-lucide="skip-back" class="w-4 h-4"></i>
+        </button>
+        <button onclick="togglePlay()" class="w-9 h-9 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 active:scale-95 transition-all shadow">
+          <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5" id="btn-mini-play-icon"></i>
+        </button>
+        <button onclick="nextTrack()" class="p-2 text-slate-300 hover:text-white transition-colors">
+          <i data-lucide="skip-forward" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+    <div class="mx-4 h-[2px] bg-white/10 rounded-full overflow-hidden -mt-[2px] relative z-10 pointer-events-none">
+      <div id="mini-progress-bar" class="h-full bg-white transition-all duration-300" style="width: 0%;"></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAVIGATION BAR -->
+  <nav class="fixed bottom-0 inset-x-0 h-[58px] glass-bottom-bar z-40 flex items-center justify-around px-2">
+    <button onclick="switchTab('home')" id="nav-btn-home" class="flex flex-col items-center justify-center gap-1 w-20 text-white transition-colors">
+      <i data-lucide="home" class="w-5 h-5"></i>
+      <span class="text-[10px] font-semibold">Home</span>
+    </button>
+    <button onclick="switchTab('explore')" id="nav-btn-explore" class="flex flex-col items-center justify-center gap-1 w-20 text-brand-muted hover:text-white transition-colors">
+      <i data-lucide="search" class="w-5 h-5"></i>
+      <span class="text-[10px] font-semibold">Explore</span>
+    </button>
+    <button onclick="switchTab('library')" id="nav-btn-library" class="flex flex-col items-center justify-center gap-1 w-20 text-brand-muted hover:text-white transition-colors">
+      <i data-lucide="library" class="w-5 h-5"></i>
+      <span class="text-[10px] font-semibold">Library</span>
+    </button>
+  </nav>
+
+  <!-- FULL-SCREEN PLAYER -->
+  <div id="fullscreen-player" class="fixed inset-0 z-50 bg-[#07080c]/96 backdrop-blur-3xl flex flex-col justify-between p-5 sm:p-8 transition-transform duration-500 translate-y-full overflow-hidden">
+    <div class="flex items-center justify-between w-full max-w-xl mx-auto">
+      <button onclick="closeFullScreenPlayer()" class="p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all">
+        <i data-lucide="chevron-down" class="w-6 h-6"></i>
+      </button>
+
+      <div class="text-center">
+        <span class="text-[10px] tracking-widest uppercase font-semibold text-brand-muted block" id="fs-header-subtitle">PICTURES OF A BROKEN MIND</span>
+        <h4 class="text-xs font-bold text-white truncate max-w-[200px]" id="fs-header-title">Now Playing</h4>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button onclick="sendCurrentTrackToTelegram()" class="p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-sky-400 transition-all" title="Send file to Telegram Chat">
+          <i data-lucide="download" class="w-5 h-5"></i>
+        </button>
+        <button onclick="toggleLyricsView()" id="btn-toggle-lyrics" class="p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all" title="Lyrics">
+          <i data-lucide="quote" class="w-5 h-5"></i>
+        </button>
+        <a id="fs-tg-link" href="#" target="_blank" class="p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-sky-400 transition-all" title="Original Post">
+          <i data-lucide="send" class="w-5 h-5"></i>
+        </a>
+      </div>
+    </div>
+
+    <div class="my-auto py-4 max-w-md mx-auto w-full flex flex-col items-center">
+      <div id="fs-art-container" class="relative w-64 h-64 sm:w-80 sm:h-80 rounded-3xl overflow-hidden soft-shadow border border-white/10 bg-brand-800">
+        <img id="fs-artwork" src="/assets/logo.png" class="w-full h-full object-cover">
+      </div>
+
+      <div id="fs-lyrics-container" class="hidden w-full h-72 sm:h-80 overflow-y-auto px-4 py-6 rounded-3xl bg-brand-800/60 border border-white/5 text-center flex flex-col justify-start gap-4 hide-scrollbar">
+        <div id="fs-lyrics-content" class="space-y-4 my-auto"></div>
+      </div>
+    </div>
+
+    <div class="max-w-xl mx-auto w-full pb-4">
+      <div class="flex items-center justify-between gap-4 mb-4">
+        <div class="min-w-0 flex-1">
+          <h2 class="text-lg sm:text-2xl font-bold text-white truncate tracking-tight" id="fs-title">Song Title</h2>
+          <p class="text-sm text-brand-muted truncate mt-0.5 cursor-pointer hover:underline hover:text-white" onclick="navigateToArtistFromFS()" id="fs-artist">Artist</p>
+        </div>
+        <button onclick="toggleFavoriteCurrent(event)" class="p-3 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-rose-400 transition-colors">
+          <i data-lucide="heart" class="w-6 h-6" id="fs-heart-icon"></i>
+        </button>
+      </div>
+
+      <div class="space-y-1.5 mb-6">
+        <div class="relative w-full h-1.5 bg-brand-600 rounded-full cursor-pointer group" onclick="seekAudio(event)">
+          <div class="h-full bg-white rounded-full relative" style="width: 0%;" id="fs-progress-bar">
+            <span class="absolute -right-1.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 bg-white rounded-full shadow-lg"></span>
+          </div>
+        </div>
+        <div class="flex justify-between text-xs text-brand-muted">
+          <span id="fs-curr-time">00:00</span>
+          <span id="fs-total-time">00:00</span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between max-w-sm mx-auto">
+        <button onclick="toggleShuffle()" id="btn-fs-shuffle" class="p-2.5 text-slate-400 hover:text-white transition-colors">
+          <i data-lucide="shuffle" class="w-5 h-5"></i>
+        </button>
+        <button onclick="prevTrack()" class="p-2.5 text-slate-200 hover:text-white transition-colors">
+          <i data-lucide="skip-back" class="w-7 h-7"></i>
+        </button>
+        <button onclick="togglePlay()" class="w-16 h-16 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 active:scale-95 transition-all shadow-xl">
+          <i data-lucide="play" class="w-7 h-7 fill-current ml-1" id="fs-play-icon"></i>
+        </button>
+        <button onclick="nextTrack()" class="p-2.5 text-slate-200 hover:text-white transition-colors">
+          <i data-lucide="skip-forward" class="w-7 h-7"></i>
+        </button>
+        <button onclick="toggleRepeat()" id="btn-fs-repeat" class="p-2.5 text-slate-400 hover:text-white transition-colors">
+          <i data-lucide="repeat" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="audio-engine" preload="none" playsinline></audio>
+
+  <script>
+    const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      tg.BackButton.onClick(() => navigateBack());
+    }
+
+    function haptic(type = 'light') {
+      if (tg && tg.HapticFeedback) {
+        try { tg.HapticFeedback.impactOccurred(type); } catch(e) {}
+      }
+    }
+
+    const audioEl = document.getElementById('audio-engine');
+    let catalog = null;
+    let plConfig = {};
+    let allArtists = [];
+    let allTracks = [];
+    let viewTracks = [];
+    let playingQueue = [];
+    let currentIndex = 0;
+
+    let isPlaying = false;
+    let isShuffle = false;
+    let isRepeat = false;
+    let isLyricsMode = false;
+    let navHistory = [{ view: 'home', param: null }];
+    let currentView = 'home';
+    let currentPlaylistTarget = null;
+    let currentArtistTarget = null;
+    let currentGenreTarget = null;
+    let currentListTarget = null;
+    let currentLibTab = 'playlists';
+
+    let favorites = JSON.parse(localStorage.getItem('poabm_favorites') || '[]');
+    let simTimer = null;
+    let currentSeconds = 0;
+    let usingRealAudio = false;
+    let listLimit = 100;
+    let currentLoadToken = 0;
+
+    async function initApp() {
+      try {
+        const [catRes, newRes] = await Promise.all([
+          fetch('/data/catalog.json'),
+          fetch('/api/new-tracks').catch(() => null)
+        ]);
+        catalog = await catRes.json();
+        plConfig = catalog.playlist_config || {};
+        allArtists = catalog.all_artists || [];
+        allTracks = catalog.tracks || [];
+
+        if (newRes && newRes.ok) {
+          const newData = await newRes.json();
+          if (newData.tracks && newData.tracks.length > 0) {
+            const existingIds = new Set(allTracks.map(t => t.id));
+            const uniqueNew = newData.tracks.filter(t => !existingIds.has(t.id));
+            allTracks = [...uniqueNew, ...allTracks];
+          }
+        }
+
+        document.getElementById('header-sub').textContent = `${allTracks.length.toLocaleString()} Tracks • 9-Year Archive`;
+        document.getElementById('btn-see-all-tracks').textContent = `See all ${allTracks.length.toLocaleString()}`;
+        document.getElementById('loading-screen').classList.add('hidden');
+        document.getElementById('view-home').classList.remove('hidden');
+
+        viewTracks = allTracks.slice(0, 100);
+        playingQueue = [...allTracks];
+
+        renderHome();
+        const initial = allTracks[0];
+        if (initial) {
+          document.getElementById('mini-cover').src = getTrackCover(initial);
+          document.getElementById('mini-title').textContent = initial.title;
+          document.getElementById('mini-artist').textContent = initial.artist;
+          document.getElementById('fs-artwork').src = getTrackCover(initial);
+          document.getElementById('fs-title').textContent = initial.title;
+          document.getElementById('fs-artist').textContent = initial.artist + (initial.album ? ' — ' + initial.album : '');
+          document.getElementById('fs-total-time').textContent = initial.duration_formatted;
+          document.getElementById('fs-tg-link').href = initial.telegram_url;
+          populateLyrics(initial);
+          updateHeartIcons(initial.id);
+        }
+        lucide.createIcons();
+      } catch (e) {
+        document.getElementById('loading-screen').innerHTML = `<p class="text-sm text-rose-400">Failed to load archive. Please reload.</p>`;
+      }
+    }
+
+    function safeEnc(str) {
+      return encodeURIComponent(str || '').replace(/'/g, '%27').replace(/"/g, '%22');
+    }
+    function escHtml(str) {
+      return (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function getTrackCover(track) {
+      if (track.cover_url) return track.cover_url;
+      if (track.playlists && track.playlists.length > 0) {
+        for (const pl of track.playlists) {
+          if (plConfig[pl]) return plConfig[pl].cover;
+        }
+      }
+      return '/assets/logo.png';
+    }
+    function getPlaylistCover(plName) {
+      return plConfig[plName] ? plConfig[plName].cover : '/assets/logo.png';
+    }
+    function getArtistImage(artistName) {
+      const found = allArtists.find(a => a.name.toLowerCase() === artistName.toLowerCase());
+      if (found && found.img) return found.img;
+      const track = allTracks.find(t => t.artist.toLowerCase() === artistName.toLowerCase() && t.cover_url);
+      return track ? track.cover_url : '/assets/logo.png';
+    }
+
+    function switchTab(tab, subtab = null) {
+      haptic('light');
+      navHistory = [{ view: tab, param: subtab }];
+      applyRoute(tab, subtab);
+    }
+    function navigateTo(view, param = null) {
+      haptic('light');
+      navHistory.push({ view, param: param ? decodeURIComponent(param) : null });
+      applyRoute(view, param ? decodeURIComponent(param) : null);
+    }
+    function navigateBack() {
+      if (navHistory.length > 1) {
+        navHistory.pop();
+        const prev = navHistory[navHistory.length - 1];
+        applyRoute(prev.view, prev.param);
+      } else {
+        applyRoute('home', null);
+      }
+    }
+
+    function applyRoute(view, param) {
+      currentView = view;
+      ['home', 'explore', 'library', 'playlist', 'artist', 'genre', 'list'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+      });
+      const isRootTab = ['home', 'explore', 'library'].includes(view);
+      document.getElementById('btn-nav-back').classList.toggle('hidden', isRootTab);
+      if (tg) {
+        if (isRootTab) tg.BackButton.hide();
+        else tg.BackButton.show();
+      }
+      ['home', 'explore', 'library'].forEach(t => {
+        const btn = document.getElementById(`nav-btn-${t}`);
+        const isActive = (view === t) || (t === 'library' && ['playlist', 'artist'].includes(view)) || (t === 'explore' && view === 'genre');
+        btn.classList.toggle('text-white', isActive);
+        btn.classList.toggle('text-brand-muted', !isActive);
+      });
+      window.scrollTo({ top: 0, behavior: 'instant' });
+
+      if (view === 'home') { updateAmbientGlow('#334155'); renderHome(); }
+      else if (view === 'explore') {
+        updateAmbientGlow('#1e293b');
+        renderExploreGenres();
+        if (exSearchInput.value.trim()) exSearchInput.dispatchEvent(new Event('input'));
+      }
+      else if (view === 'library') { updateAmbientGlow('#1f2937'); switchLibrarySubtab(param || currentLibTab); }
+      else if (view === 'playlist') renderPlaylistDetail(param);
+      else if (view === 'artist') renderArtistDetail(param);
+      else if (view === 'genre') renderGenreDetail(param);
+      else if (view === 'list') renderListView(param);
+    }
+
+    function renderHome() {
+      const orderedPlaylists = Object.keys(plConfig);
+      document.getElementById('home-playlists-strip').innerHTML = orderedPlaylists.slice(0, 10).map(pl => {
+        const count = catalog.playlists[pl] || 0;
+        const cover = getPlaylistCover(pl);
+        return `
+          <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" class="group flex-shrink-0 w-36 sm:w-auto cursor-pointer rounded-2xl p-2 glass-panel transition-all hover:-translate-y-1">
+            <div class="w-full aspect-square rounded-xl overflow-hidden mb-2 relative bg-brand-700 soft-shadow">
+              <img src="${cover}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+            </div>
+            <h3 class="text-xs font-bold text-white truncate">${escHtml(pl)}</h3>
+            <p class="text-[10px] text-brand-muted mt-0.5">${count} tracks</p>
+          </div>
+        `;
+      }).join('');
+
+      const latest = allTracks.slice(0, 6);
+      viewTracks = allTracks.slice(0, 100);
+      document.getElementById('home-latest-tracks').innerHTML = latest.map(t => renderTrackRow(t)).join('');
+
+      document.getElementById('home-artists-strip').innerHTML = allArtists.slice(0, 15).map(art => {
+        const img = art.img || getArtistImage(art.name);
+        return `
+          <div onclick="navigateTo('artist', '${safeEnc(art.name)}')" class="group flex-shrink-0 w-24 flex flex-col items-center text-center cursor-pointer gap-2">
+            <div class="w-20 h-20 rounded-full overflow-hidden bg-brand-700 border border-white/10 soft-shadow group-hover:scale-105 transition-transform">
+              <img src="${img}" loading="lazy" class="w-full h-full object-cover">
+            </div>
+            <span class="text-xs font-semibold text-slate-200 group-hover:text-white line-clamp-1">${escHtml(art.name)}</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('home-years-strip').innerHTML = Object.entries(catalog.years).map(([yr, count]) => `
+        <button onclick="navigateTo('list', 'year:${yr}')" class="flex-shrink-0 px-4 py-2.5 rounded-2xl glass-panel hover:bg-brand-600 text-left transition-all">
+          <div class="text-sm font-extrabold text-white">${yr}</div>
+          <div class="text-[10px] text-brand-muted">${count} tracks</div>
+        </button>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    function renderExploreGenres() {
+      document.getElementById('explore-genres-grid').innerHTML = Object.entries(catalog.genres).map(([gName, info]) => `
+        <div onclick="navigateTo('genre', '${safeEnc(gName)}')" class="group cursor-pointer relative overflow-hidden rounded-2xl p-4 h-24 sm:h-28 bg-gradient-to-br ${info.gradient} border border-white/10 hover:border-white/25 transition-all flex flex-col justify-between soft-shadow">
+          <h3 class="text-sm sm:text-base font-extrabold text-white tracking-tight leading-snug">${escHtml(gName)}</h3>
+          <div class="flex items-center justify-between text-[10px] text-white/60 font-medium">
+            <span>Explore genre</span>
+            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"></i>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    const exSearchInput = document.getElementById('explore-search-input');
+    const exClearBtn = document.getElementById('explore-clear-btn');
+    exSearchInput.addEventListener('input', (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      exClearBtn.classList.toggle('hidden', !q);
+      document.getElementById('explore-genres-container').classList.toggle('hidden', Boolean(q));
+      document.getElementById('explore-results-container').classList.toggle('hidden', !q);
+      if (q) {
+        const matched = allTracks.filter(t =>
+          t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q) ||
+          (t.album && t.album.toLowerCase().includes(q)) || t.genres.some(g => g.toLowerCase().includes(q))
+        );
+        viewTracks = matched;
+        document.getElementById('explore-results-count').textContent = `${matched.length} matches`;
+        document.getElementById('explore-results-list').innerHTML = matched.slice(0, 100).map(t => renderTrackRow(t)).join('');
+        lucide.createIcons();
+      }
+    });
+    exClearBtn.addEventListener('click', () => {
+      exSearchInput.value = '';
+      exSearchInput.dispatchEvent(new Event('input'));
+    });
+
+    function switchLibrarySubtab(tab) {
+      currentLibTab = tab;
+      ['playlists', 'artists', 'favorites'].forEach(t => {
+        const btn = document.getElementById(`lib-tab-${t}`);
+        const isActive = t === tab;
+        btn.classList.toggle('bg-white', isActive);
+        btn.classList.toggle('text-black', isActive);
+        btn.classList.toggle('bg-brand-700', !isActive);
+        btn.classList.toggle('text-slate-300', !isActive);
+        document.getElementById(`lib-content-${t}`).classList.toggle('hidden', !isActive);
+      });
+
+      if (tab === 'playlists') {
+        document.getElementById('lib-content-playlists').innerHTML = Object.keys(plConfig).map(pl => {
+          const count = catalog.playlists[pl] || 0;
+          return `
+            <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" class="group cursor-pointer rounded-2xl p-2.5 glass-panel transition-all hover:-translate-y-1">
+              <div class="w-full aspect-square rounded-xl overflow-hidden mb-2 bg-brand-700 soft-shadow">
+                <img src="${getPlaylistCover(pl)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+              </div>
+              <h3 class="text-xs sm:text-sm font-bold text-white truncate">${escHtml(pl)}</h3>
+              <p class="text-[10px] text-brand-muted mt-0.5">${count} tracks</p>
+            </div>
+          `;
+        }).join('');
+      } else if (tab === 'artists') {
+        renderLibraryArtists('');
+      } else if (tab === 'favorites') {
+        const favTracks = allTracks.filter(t => favorites.includes(t.id));
+        viewTracks = favTracks;
+        const box = document.getElementById('lib-content-favorites');
+        box.innerHTML = favTracks.length === 0
+          ? `<div class="py-16 text-center text-brand-muted text-sm">Tap the heart icon on any track to save it here.</div>`
+          : favTracks.map(t => renderTrackRow(t)).join('');
+      }
+      lucide.createIcons();
+    }
+
+    function renderLibraryArtists(query) {
+      const q = query.toLowerCase();
+      const filtered = allArtists.filter(a => a.name.toLowerCase().includes(q)).slice(0, 120);
+      document.getElementById('lib-artists-grid').innerHTML = filtered.map(art => `
+        <div onclick="navigateTo('artist', '${safeEnc(art.name)}')" class="flex items-center gap-3 p-2.5 rounded-2xl glass-panel cursor-pointer transition-all">
+          <img src="${art.img || getArtistImage(art.name)}" loading="lazy" class="w-11 h-11 rounded-full object-cover bg-brand-700 border border-white/10 flex-shrink-0">
+          <div class="min-w-0">
+            <h4 class="text-xs font-bold text-white truncate">${escHtml(art.name)}</h4>
+            <p class="text-[10px] text-brand-muted">${art.count} tracks</p>
+          </div>
+        </div>
+      `).join('');
+    }
+    document.getElementById('artist-filter-input').addEventListener('input', e => renderLibraryArtists(e.target.value.trim()));
+
+    function renderTrackRow(t) {
+      const activeTrack = playingQueue[currentIndex];
+      const isCurrent = isPlaying && activeTrack && activeTrack.id === t.id;
+      const isFav = favorites.includes(t.id);
+      return `
+        <div onclick="playTrackFromView('${t.id}')" class="group flex items-center justify-between gap-3 p-2 sm:p-2.5 rounded-xl transition-all cursor-pointer border ${isCurrent ? 'bg-brand-700/90 border-white/20 text-white' : 'glass-panel border-transparent hover:border-white/10 text-slate-300'}">
+          <div class="flex items-center gap-3 min-w-0 flex-1">
+            <div class="relative w-11 h-11 rounded-lg overflow-hidden bg-brand-700 border border-white/10 flex-shrink-0">
+              <img src="${getTrackCover(t)}" loading="lazy" class="w-full h-full object-cover">
+              <div class="absolute inset-0 bg-black/40 flex items-center justify-center ${isCurrent ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} transition-opacity">
+                ${isCurrent ? '<i data-lucide="volume-2" class="w-4 h-4 text-white animate-pulse"></i>' : '<i data-lucide="play" class="w-4 h-4 fill-current text-white"></i>'}
+              </div>
+            </div>
+            <div class="min-w-0 flex-1">
+              <h4 class="text-xs sm:text-sm font-semibold truncate ${isCurrent ? 'text-white' : 'text-slate-100'}">${escHtml(t.title)}</h4>
+              <div class="flex items-center gap-1.5 text-[11px] text-brand-muted mt-0.5 truncate">
+                <span onclick="event.stopPropagation(); navigateTo('artist', '${safeEnc(t.artist)}')" class="text-slate-300 hover:text-white hover:underline">${escHtml(t.artist)}</span>
+                ${t.album ? `<span>•</span><span class="text-slate-500 truncate">${escHtml(t.album)}</span>` : ''}
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 text-xs text-brand-muted flex-shrink-0">
+            <span class="hidden sm:inline text-[11px]">${t.duration_formatted}</span>
+            <button onclick="toggleFavorite(event, '${t.id}')" class="p-1.5 rounded-lg hover:bg-white/10 transition-colors ${isFav ? 'text-rose-400' : 'text-slate-500 hover:text-white'}">
+              <i data-lucide="heart" class="w-3.5 h-3.5 ${isFav ? 'fill-current' : ''}"></i>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPlaylistDetail(plName) {
+      currentPlaylistTarget = plName;
+      const conf = plConfig[plName] || {};
+      const tracks = allTracks.filter(t => t.playlists.includes(plName));
+      viewTracks = tracks;
+      document.getElementById('pl-hero-img').src = getPlaylistCover(plName);
+      document.getElementById('pl-hero-title').textContent = plName;
+      document.getElementById('pl-hero-desc').textContent = conf.desc || '';
+      const totalMin = Math.floor(tracks.reduce((a, t) => a + t.duration, 0) / 60);
+      document.getElementById('pl-hero-stats').textContent = `${tracks.length} tracks • ${totalMin} min`;
+      updateAmbientGlow(conf.color || '#334155');
+      document.getElementById('pl-tracks-list').innerHTML = tracks.map(t => renderTrackRow(t)).join('');
+      lucide.createIcons();
+    }
+
+    function renderArtistDetail(artistName) {
+      currentArtistTarget = artistName;
+      const tracks = allTracks.filter(t => t.artist.toLowerCase() === artistName.toLowerCase());
+      viewTracks = tracks;
+      document.getElementById('artist-hero-img').src = getArtistImage(artistName);
+      document.getElementById('artist-hero-name').textContent = artistName;
+      document.getElementById('artist-hero-stats').textContent = `${tracks.length} tracks in POABM Archive`;
+      const genres = new Set();
+      tracks.forEach(t => t.genres.forEach(g => genres.add(g)));
+      document.getElementById('artist-genres-list').innerHTML = Array.from(genres).slice(0, 5).map(g => `
+        <button onclick="navigateTo('genre', '${safeEnc(g)}')" class="text-[10px] px-2.5 py-0.5 rounded-full bg-white/5 hover:bg-white/15 text-slate-300 border border-white/10 transition-colors">${escHtml(g)}</button>
+      `).join('');
+      updateAmbientGlow('#1e293b');
+      document.getElementById('artist-tracks-list').innerHTML = tracks.map(t => renderTrackRow(t)).join('');
+      lucide.createIcons();
+    }
+
+    function renderGenreDetail(genreName) {
+      currentGenreTarget = genreName;
+      const info = catalog.genres[genreName] || { desc: '', gradient: 'from-slate-800 to-brand-900' };
+      const tracks = allTracks.filter(t => t.genres.includes(genreName));
+      viewTracks = tracks;
+      document.getElementById('genre-hero-card').className = `p-6 sm:p-8 rounded-3xl bg-gradient-to-br ${info.gradient} border border-white/10 soft-shadow space-y-3`;
+      document.getElementById('genre-hero-name').textContent = genreName;
+      document.getElementById('genre-hero-desc').textContent = info.desc;
+      document.getElementById('genre-hero-stats').textContent = `${tracks.length} tracks in archive`;
+
+      const artCounts = {};
+      tracks.forEach(t => { artCounts[t.artist] = (artCounts[t.artist] || 0) + 1; });
+      const topGenreArtists = Object.entries(artCounts).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      document.getElementById('genre-key-artists').innerHTML = topGenreArtists.map(([aName]) => `
+        <div onclick="navigateTo('artist', '${safeEnc(aName)}')" class="flex-shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-full glass-panel cursor-pointer hover:bg-brand-600 transition-colors">
+          <img src="${getArtistImage(aName)}" loading="lazy" class="w-6 h-6 rounded-full object-cover">
+          <span class="text-xs font-semibold text-white whitespace-nowrap">${escHtml(aName)}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('genre-tracks-list').innerHTML = tracks.map(t => renderTrackRow(t)).join('');
+      lucide.createIcons();
+    }
+
+    function renderListView(param, keepLimit = false) {
+      if (!keepLimit) listLimit = 100;
+      currentListTarget = param;
+      let tracks = allTracks;
+      if (param && param.startsWith('year:')) {
+        const yr = param.split(':')[1];
+        tracks = allTracks.filter(t => t.year === yr);
+        document.getElementById('list-hero-subtitle').textContent = 'Time Machine';
+        document.getElementById('list-hero-title').textContent = `Year ${yr}`;
+      } else {
+        document.getElementById('list-hero-subtitle').textContent = 'Full Catalog';
+        document.getElementById('list-hero-title').textContent = 'All Tracks';
+      }
+      viewTracks = tracks;
+      document.getElementById('list-hero-stats').textContent = `${tracks.length} tracks`;
+      let html = tracks.slice(0, listLimit).map(t => renderTrackRow(t)).join('');
+      if (tracks.length > listLimit) {
+        html += `<div class="pt-4 text-center"><button onclick="loadMoreListTracks()" class="px-6 py-2.5 rounded-full bg-brand-700 hover:bg-brand-600 text-xs font-bold text-white border border-white/10">Show More (${tracks.length - listLimit} remaining)</button></div>`;
+      }
+      document.getElementById('list-tracks-container').innerHTML = html;
+      lucide.createIcons();
+    }
+    function loadMoreListTracks() { listLimit += 150; renderListView(currentListTarget, true); }
+
+    // ================= CLOUDFLARE REAL STREAMING ENGINE =================
+    function startRadio() {
+      haptic('medium');
+      playingQueue = [...allTracks].sort(() => Math.random() - 0.5);
+      currentIndex = 0;
+      loadTrack(playingQueue[0]);
+    }
+    function playTrackFromView(trackId) {
+      haptic('light');
+      playingQueue = [...viewTracks];
+      const idx = playingQueue.findIndex(t => t.id === trackId);
+      if (idx !== -1) { currentIndex = idx; loadTrack(playingQueue[currentIndex]); }
+    }
+    function playViewQueue(shuffle = false) {
+      haptic('medium');
+      if (!viewTracks || viewTracks.length === 0) return;
+      playingQueue = shuffle ? [...viewTracks].sort(() => Math.random() - 0.5) : [...viewTracks];
+      isShuffle = shuffle;
+      currentIndex = 0;
+      loadTrack(playingQueue[0]);
+    }
+
+    async function loadTrack(track) {
+      const myToken = ++currentLoadToken;
+      hideToast();
+      const coverSrc = getTrackCover(track);
+      document.getElementById('mini-cover').src = coverSrc;
+      document.getElementById('mini-title').textContent = track.title;
+      document.getElementById('mini-artist').textContent = track.artist;
+
+      document.getElementById('fs-artwork').src = coverSrc;
+      document.getElementById('fs-title').textContent = track.title;
+      document.getElementById('fs-artist').textContent = track.artist + (track.album ? ' — ' + track.album : '');
+      document.getElementById('fs-total-time').textContent = track.duration_formatted;
+      document.getElementById('fs-tg-link').href = track.telegram_url;
+      document.getElementById('fs-header-subtitle').textContent = track.playlists.length > 0 ? track.playlists[0] : 'PICTURES OF A BROKEN MIND';
+
+      populateLyrics(track);
+      updateHeartIcons(track.id);
+      setLoadingSpinner(true);
+
+      clearInterval(simTimer);
+      audioEl.pause();
+      currentSeconds = 0;
+      isPlaying = true;
+      updatePlayIcons();
+      refreshCurrentView();
+
+      const streamUrl = `/api/stream?msg_id=${track.message_id}`;
+
+      try {
+        usingRealAudio = true;
+        audioEl.src = streamUrl;
+        await audioEl.play();
+        if (myToken !== currentLoadToken) return;
+        setLoadingSpinner(false);
+      } catch (err) {
+        if (myToken !== currentLoadToken) return;
+        try {
+          const check = await fetch(streamUrl, { method: 'HEAD' });
+          if (myToken !== currentLoadToken) return;
+          if (check.status === 413) {
+            setLoadingSpinner(false);
+            showToast("Track exceeds Telegram 20MB streaming limit.", () => sendCurrentTrackToTelegram(), "Send to Chat");
+            if (track.preview_url) {
+              audioEl.src = track.preview_url;
+              audioEl.play().catch(() => { if (myToken === currentLoadToken) fallbackToSim(track); });
+            } else {
+              fallbackToSim(track);
+            }
+            return;
+          }
+        } catch(e) {}
+
+        if (myToken !== currentLoadToken) return;
+        setLoadingSpinner(false);
+        if (track.preview_url) {
+          audioEl.src = track.preview_url;
+          audioEl.play().catch(() => { if (myToken === currentLoadToken) fallbackToSim(track); });
+        } else {
+          fallbackToSim(track);
+        }
+      }
+    }
+
+    function fallbackToSim(track) {
+      usingRealAudio = false;
+      startSimTimer(track.duration);
+    }
+
+    function setLoadingSpinner(show) {
+      document.getElementById('mini-loading-spinner').classList.toggle('hidden', !show);
+    }
+
+    audioEl.addEventListener('playing', () => setLoadingSpinner(false));
+    audioEl.addEventListener('waiting', () => setLoadingSpinner(true));
+    audioEl.addEventListener('timeupdate', () => {
+      if (!usingRealAudio || !isPlaying) return;
+      const cur = audioEl.currentTime;
+      const dur = audioEl.duration || (playingQueue[currentIndex]?.duration || 210);
+      const pct = (cur / dur) * 100;
+      document.getElementById('mini-progress-bar').style.width = pct + '%';
+      document.getElementById('fs-progress-bar').style.width = pct + '%';
+      document.getElementById('fs-curr-time').textContent = formatSeconds(cur);
+      if (audioEl.duration && isFinite(audioEl.duration)) {
+        document.getElementById('fs-total-time').textContent = formatSeconds(audioEl.duration);
+      }
+    });
+    audioEl.addEventListener('ended', () => {
+      if (isRepeat) { audioEl.currentTime = 0; audioEl.play(); }
+      else nextTrack();
+    });
+
+    function startSimTimer(totalSec) {
+      const safeDur = totalSec > 0 ? totalSec : 210;
+      clearInterval(simTimer);
+      simTimer = setInterval(() => {
+        currentSeconds++;
+        if (currentSeconds > safeDur) {
+          if (isRepeat) currentSeconds = 0;
+          else { nextTrack(); return; }
+        }
+        const pct = (currentSeconds / safeDur) * 100;
+        document.getElementById('mini-progress-bar').style.width = pct + '%';
+        document.getElementById('fs-progress-bar').style.width = pct + '%';
+        document.getElementById('fs-curr-time').textContent = formatSeconds(currentSeconds);
+      }, 1000);
+    }
+
+    function togglePlay() {
+      haptic('light');
+      if (playingQueue.length === 0) return;
+      isPlaying = !isPlaying;
+      const track = playingQueue[currentIndex];
+      if (isPlaying) {
+        if (usingRealAudio) audioEl.play().catch(() => fallbackToSim(track));
+        else startSimTimer(track.duration);
+      } else {
+        if (usingRealAudio) audioEl.pause();
+        else clearInterval(simTimer);
+      }
+      updatePlayIcons();
+      refreshCurrentView();
+    }
+
+    function updatePlayIcons() {
+      [document.getElementById('btn-mini-play-icon'), document.getElementById('fs-play-icon')].forEach(icon => {
+        icon.setAttribute('data-lucide', isPlaying ? 'pause' : 'play');
+      });
+      lucide.createIcons();
+    }
+
+    function nextTrack() {
+      haptic('light');
+      if (playingQueue.length === 0) return;
+      currentIndex = isShuffle ? Math.floor(Math.random() * playingQueue.length) : ((currentIndex < playingQueue.length - 1) ? currentIndex + 1 : 0);
+      loadTrack(playingQueue[currentIndex]);
+    }
+    function prevTrack() {
+      haptic('light');
+      if (playingQueue.length === 0) return;
+      currentIndex = (currentIndex > 0) ? currentIndex - 1 : playingQueue.length - 1;
+      loadTrack(playingQueue[currentIndex]);
+    }
+    function toggleShuffle() {
+      isShuffle = !isShuffle;
+      document.getElementById('btn-fs-shuffle').classList.toggle('text-white', isShuffle);
+    }
+    function toggleRepeat() {
+      isRepeat = !isRepeat;
+      document.getElementById('btn-fs-repeat').classList.toggle('text-white', isRepeat);
+    }
+    function seekAudio(e) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      if (usingRealAudio && audioEl.duration && isFinite(audioEl.duration)) {
+        audioEl.currentTime = pct * audioEl.duration;
+      } else {
+        const t = playingQueue[currentIndex];
+        const safeDur = (t && t.duration > 0) ? t.duration : 210;
+        currentSeconds = Math.floor(pct * safeDur);
+        document.getElementById('mini-progress-bar').style.width = (pct * 100) + '%';
+        document.getElementById('fs-progress-bar').style.width = (pct * 100) + '%';
+        document.getElementById('fs-curr-time').textContent = formatSeconds(currentSeconds);
+      }
+    }
+    function formatSeconds(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    async function sendCurrentTrackToTelegram() {
+      const track = playingQueue[currentIndex];
+      if (!track) return;
+      if (!tg || !tg.initData) {
+        showToast("Open this Mini App inside Telegram to receive files in your chat.");
+        return;
+      }
+      showToast("Sending track to your Telegram chat...");
+      try {
+        const res = await fetch('/api/send-track', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ msg_id: track.message_id, initData: tg.initData })
+        });
+        const data = await res.json();
+        showToast(data.ok ? "Sent to your Telegram chat!" : (data.error || "Could not send file."));
+      } catch (e) {
+        showToast("Network error while sending file.");
+      }
+    }
+
+    function showToast(msg, actionCb = null, actionLabel = "Action") {
+      const banner = document.getElementById('toast-banner');
+      document.getElementById('toast-msg').textContent = msg;
+      const btn = document.getElementById('toast-action-btn');
+      if (actionCb) {
+        btn.textContent = actionLabel;
+        btn.onclick = actionCb;
+        btn.classList.remove('hidden');
+      } else {
+        btn.classList.add('hidden');
+      }
+      banner.classList.remove('hidden');
+    }
+    function hideToast() { document.getElementById('toast-banner').classList.add('hidden'); }
+
+    function refreshCurrentView() {
+      if (currentView === 'home') renderHome();
+      else if (currentView === 'explore' && exSearchInput.value.trim()) exSearchInput.dispatchEvent(new Event('input'));
+      else if (currentView === 'playlist') renderPlaylistDetail(currentPlaylistTarget);
+      else if (currentView === 'artist') renderArtistDetail(currentArtistTarget);
+      else if (currentView === 'genre') renderGenreDetail(currentGenreTarget);
+      else if (currentView === 'list') renderListView(currentListTarget, true);
+      else if (currentView === 'library' && currentLibTab === 'favorites') switchLibrarySubtab('favorites');
+    }
+
+    function populateLyrics(track) {
+      document.getElementById('fs-lyrics-content').innerHTML = `
+        <div class="py-12 text-center text-slate-400 space-y-2">
+          <i data-lucide="quote" class="w-8 h-8 mx-auto text-slate-600 mb-2"></i>
+          <p class="text-sm font-semibold text-slate-200">Synced Lyrics Coming Soon</p>
+          <p class="text-xs text-brand-muted">Full track & discussion available on Telegram</p>
+          <a href="${track.telegram_url}" target="_blank" class="inline-block mt-3 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs text-white transition-all">Open in Telegram</a>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+    function toggleLyricsView() {
+      isLyricsMode = !isLyricsMode;
+      document.getElementById('fs-art-container').classList.toggle('hidden', isLyricsMode);
+      document.getElementById('fs-lyrics-container').classList.toggle('hidden', !isLyricsMode);
+      const btn = document.getElementById('btn-toggle-lyrics');
+      btn.classList.toggle('bg-white', isLyricsMode);
+      btn.classList.toggle('text-black', isLyricsMode);
+      btn.classList.toggle('bg-white/5', !isLyricsMode);
+      btn.classList.toggle('text-slate-300', !isLyricsMode);
+    }
+    function navigateToArtistFromFS() {
+      const track = playingQueue[currentIndex];
+      closeFullScreenPlayer();
+      navigateTo('artist', safeEnc(track.artist));
+    }
+    function toggleFavorite(e, trackId) {
+      e.stopPropagation();
+      haptic('medium');
+      const idx = favorites.indexOf(trackId);
+      if (idx > -1) favorites.splice(idx, 1);
+      else favorites.push(trackId);
+      localStorage.setItem('poabm_favorites', JSON.stringify(favorites));
+      updateHeartIcons(trackId);
+      refreshCurrentView();
+    }
+    function toggleFavoriteCurrent(e) {
+      e.stopPropagation();
+      if (playingQueue.length === 0) return;
+      toggleFavorite(e, playingQueue[currentIndex].id);
+    }
+    function updateHeartIcons(trackId) {
+      const isFav = favorites.includes(trackId);
+      [document.getElementById('mini-heart-icon'), document.getElementById('fs-heart-icon')].forEach(h => {
+        h.classList.toggle('text-rose-400', isFav);
+        h.classList.toggle('fill-current', isFav);
+        h.classList.toggle('text-slate-400', !isFav);
+      });
+    }
+    function openFullScreenPlayer(e) {
+      if (e.target.closest('a') || e.target.closest('button')) return;
+      document.getElementById('fullscreen-player').classList.remove('translate-y-full');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeFullScreenPlayer() {
+      document.getElementById('fullscreen-player').classList.add('translate-y-full');
+      document.body.style.overflow = '';
+      if (isLyricsMode) toggleLyricsView();
+    }
+    function updateAmbientGlow(color) {
+      document.getElementById('ambient-glow').style.backgroundColor = color || '#334155';
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
