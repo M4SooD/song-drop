@@ -413,9 +413,9 @@
       </div>
 
       <div class="space-y-1.5 mb-6">
-        <div class="py-2.5 cursor-pointer group" onclick="seekAudio(event)" ontouchstart="seekAudio(event)">
+        <div class="py-3 cursor-pointer group touch-none" onpointerdown="seekAudio(event)">
           <div class="relative w-full h-1.5 bg-brand-600 rounded-full">
-            <div class="h-full bg-white rounded-full relative" style="width: 0%;" id="fs-progress-bar">
+            <div class="h-full bg-white rounded-full relative transition-all duration-75" style="width: 0%;" id="fs-progress-bar">
               <span class="absolute -right-1.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 bg-white rounded-full shadow-lg"></span>
             </div>
           </div>
@@ -436,6 +436,7 @@
         </button>
         <button onclick="togglePlay()" class="w-16 h-16 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 active:scale-95 transition-all shadow-xl">
           <i data-lucide="play" class="w-7 h-7 fill-current ml-1" id="fs-play-icon"></i>
+          <div id="fs-loading-spinner" class="hidden w-6 h-6 border-2 border-black/25 border-t-black rounded-full animate-spin"></div>
         </button>
         <button onclick="nextTrack()" class="p-2.5 text-slate-200 hover:text-white active:scale-90 transition-all">
           <i data-lucide="skip-forward" class="w-7 h-7"></i>
@@ -979,7 +980,7 @@
       updatePlayIcons();
       refreshCurrentView();
 
-      const streamUrl = `/api/stream?msg_id=${track.message_id}`;
+      const streamUrl = `/api/stream?msg_id=${track.message_id}&f=audio.mp3`;
 
       try {
         usingRealAudio = true;
@@ -1021,8 +1022,16 @@
       startSimTimer(track.duration);
     }
 
+    let isBuffering = false;
     function setLoadingSpinner(show) {
+      isBuffering = show;
       document.getElementById('mini-loading-spinner').classList.toggle('hidden', !show);
+      const fsSpin = document.getElementById('fs-loading-spinner');
+      const fsIcon = document.getElementById('fs-play-icon');
+      if (fsSpin && fsIcon) {
+        fsSpin.classList.toggle('hidden', !show);
+        fsIcon.classList.toggle('hidden', show);
+      }
     }
 
     const warmedIds = new Set();
@@ -1044,6 +1053,8 @@
       setLoadingSpinner(false);
       prewarmUpcoming();
     });
+    audioEl.addEventListener('canplay', () => setLoadingSpinner(false));
+    audioEl.addEventListener('seeked', () => setLoadingSpinner(false));
     audioEl.addEventListener('waiting', () => setLoadingSpinner(true));
     audioEl.addEventListener('timeupdate', () => {
       if (!usingRealAudio || !isPlaying) return;
@@ -1121,6 +1132,8 @@
         icon.setAttribute('data-lucide', isPlaying ? 'pause' : 'play');
       });
       lucide.createIcons();
+      const fsIcon = document.getElementById('fs-play-icon');
+      if (fsIcon) fsIcon.classList.toggle('hidden', isBuffering);
     }
 
     function nextTrack() {
@@ -1165,15 +1178,21 @@
       const rect = e.currentTarget.getBoundingClientRect();
       const clientX = (e.touches && e.touches.length > 0) ? e.touches[0].clientX : e.clientX;
       const pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-      if (usingRealAudio && audioEl.duration && isFinite(audioEl.duration)) {
-        audioEl.currentTime = pct * audioEl.duration;
+      const t = playingQueue[currentIndex];
+      const safeDur = (usingRealAudio && audioEl.duration && isFinite(audioEl.duration))
+        ? audioEl.duration
+        : ((t && t.duration > 0) ? t.duration : 210);
+      const targetTime = pct * safeDur;
+
+      document.getElementById('mini-progress-bar').style.width = (pct * 100) + '%';
+      document.getElementById('fs-progress-bar').style.width = (pct * 100) + '%';
+      document.getElementById('fs-curr-time').textContent = formatSeconds(targetTime);
+
+      if (usingRealAudio && audioEl.readyState >= 1) {
+        setLoadingSpinner(true);
+        audioEl.currentTime = targetTime;
       } else {
-        const t = playingQueue[currentIndex];
-        const safeDur = (t && t.duration > 0) ? t.duration : 210;
-        currentSeconds = Math.floor(pct * safeDur);
-        document.getElementById('mini-progress-bar').style.width = (pct * 100) + '%';
-        document.getElementById('fs-progress-bar').style.width = (pct * 100) + '%';
-        document.getElementById('fs-curr-time').textContent = formatSeconds(currentSeconds);
+        currentSeconds = Math.floor(targetTime);
       }
     }
     function formatSeconds(sec) {

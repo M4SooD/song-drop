@@ -99,36 +99,45 @@ export async function onRequest(context) {
       needsKvWrite = true;
     }
 
-    // Save asynchronously so we never block streaming start!
     if (needsKvWrite && env.POABM_KV) {
       const newMeta = {
         fileId,
         filePath,
-        expiresAt: now + 45 * 60 * 1000 // 45 minutes
+        expiresAt: now + 45 * 60 * 1000
       };
       context.waitUntil(env.POABM_KV.put(`meta_${msgId}`, JSON.stringify(newMeta)));
     }
 
-    // If background pre-warm request, stop here (0 KB audio downloaded!)
     if (isWarm) {
       return jsonResp({ ok: true, warmed: true });
     }
 
-    // 3. Stream from Telegram File CDN with Range support & Edge Caching
+    // Determine proper audio MIME type (Telegram CDN returns application/octet-stream!)
+    const audioMime = getAudioMime(filePath);
     const tgFileUrl = `https://api.telegram.org/file/bot${env.BOT_TOKEN}/${filePath}`;
     const fetchHeaders = {};
-    const rangeHeader = request.headers.get("Range");
-    if (rangeHeader) {
-      fetchHeaders["Range"] = rangeHeader;
+
+    // Cap open-ended Range requests to 512 KB chunks for fast start & snappy seeking
+    const CHUNK_SIZE = 524288; // 512 KB
+    const rawRange = request.headers.get("Range");
+
+    if (rawRange) {
+      const match = rawRange.match(/bytes=(\d+)-(\d*)/);
+      if (match) {
+        const start = parseInt(match[1], 10);
+        const reqEnd = match[2] ? parseInt(match[2], 10) : null;
+        const cappedEnd = (reqEnd !== null && (reqEnd - start + 1) <= CHUNK_SIZE)
+          ? reqEnd
+          : (start + CHUNK_SIZE - 1);
+        fetchHeaders["Range"] = `bytes=${start}-${cappedEnd}`;
+      } else {
+        fetchHeaders["Range"] = rawRange;
+      }
     }
 
     const upstream = await fetch(tgFileUrl, {
       method: request.method === "HEAD" ? "HEAD" : "GET",
-      headers: fetchHeaders,
-      cf: {
-        cacheEverything: true,
-        cacheTtl: 3600
-      }
+      headers: fetchHeaders
     });
 
     if (!upstream.ok && upstream.status !== 206) {
@@ -141,7 +150,7 @@ export async function onRequest(context) {
     }
 
     const respHeaders = new Headers();
-    respHeaders.set("Content-Type", upstream.headers.get("Content-Type") || "audio/mpeg");
+    respHeaders.set("Content-Type", audioMime);
     respHeaders.set("Accept-Ranges", "bytes");
     respHeaders.set("Cache-Control", "public, max-age=3600");
     respHeaders.set("Access-Control-Allow-Origin", "*");
@@ -160,6 +169,15 @@ export async function onRequest(context) {
   } catch (err) {
     return jsonResp({ ok: false, error: "Stream error: " + err.message }, 500);
   }
+}
+
+function getAudioMime(filePath) {
+  const lower = (filePath || "").toLowerCase();
+  if (lower.endsWith(".m4a") || lower.endsWith(".mp4")) return "audio/mp4";
+  if (lower.endsWith(".ogg") || lower.endsWith(".oga") || lower.endsWith(".opus")) return "audio/ogg";
+  if (lower.endsWith(".flac")) return "audio/flac";
+  if (lower.endsWith(".wav")) return "audio/wav";
+  return "audio/mpeg";
 }
 
 function jsonResp(obj, status = 200) {
