@@ -450,7 +450,7 @@
     </div>
   </div>
 
-  <audio id="audio-engine" preload="auto" playsinline></audio>
+  <audio id="audio-engine" preload="auto" playsinline webkit-playsinline></audio>
 
   <script>
     const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
@@ -1033,7 +1033,8 @@
         setLoadingSpinner(false);
         isPlaying = false;
         updatePlayIcons();
-        showToast("Could not stream track directly.", () => sendCurrentTrackToTelegram(), "Send to Chat");
+        const errCode = audioEl.error ? ('E' + audioEl.error.code) : (err && err.name ? err.name : 'ERR');
+        showToast(`Could not stream track directly (${errCode}).`, () => sendCurrentTrackToTelegram(), "Send to Chat");
       }
     }
 

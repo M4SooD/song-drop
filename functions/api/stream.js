@@ -128,7 +128,11 @@ export async function onRequest(context) {
       const match = rawRange.match(/bytes=(\d+)-(\d*)/);
       if (match) {
         const start = parseInt(match[1], 10);
-        const reqEnd = match[2] ? parseInt(match[2], 10) : null;
+        const reqEnd = match[2] !== "" ? parseInt(match[2], 10) : null;
+
+        if (reqEnd !== null && reqEnd < start) {
+          return new Response("Invalid Range", { status: 416 });
+        }
 
         // Case A: Open-ended Range (e.g. Chrome bytes=0-) or small bounded Range (<= 1MB)
         const INTERNAL_CHUNK = 1048576; // 1 MB
@@ -181,9 +185,10 @@ export async function onRequest(context) {
         const crMatch = cr.match(/bytes \d+-\d+\/(\d+)/);
         const totalSize = crMatch ? parseInt(crMatch[1], 10) : (reqEnd + 1);
         const actualEnd = Math.min(reqEnd, totalSize - 1);
+        const expectedLen = actualEnd - start + 1;
 
         respHeaders.set("Content-Range", `bytes ${start}-${actualEnd}/${totalSize}`);
-        respHeaders.set("Content-Length", String(actualEnd - start + 1));
+        respHeaders.set("Content-Length", String(expectedLen));
 
         if (request.method === "HEAD") {
           return new Response(null, { status: 206, headers: respHeaders });
@@ -193,14 +198,24 @@ export async function onRequest(context) {
           return new Response(firstRes.body, { status: 206, headers: respHeaders });
         }
 
-        // Stream firstRes + subsequent 1MB chunks smoothly
+        // Use FixedLengthStream when available so Cloudflare preserves Content-Length (critical for iOS AVPlayer)
+        if (typeof FixedLengthStream === "function") {
+          const { readable, writable } = new FixedLengthStream(expectedLen);
+          const writer = writable.getWriter();
+          context.waitUntil(
+            pumpMultiChunks(tgFileUrl, firstRes.body, firstEnd + 1, actualEnd, INTERNAL_CHUNK, writer, expectedLen)
+          );
+          return new Response(readable, { status: 206, headers: respHeaders });
+        }
+
+        // Fallback ReadableStream if FixedLengthStream is unavailable
         let cancelled = false;
         const stream = new ReadableStream({
           async start(controller) {
             try {
-              const reader0 = firstRes.body.getReader();
+              const r0 = firstRes.body.getReader();
               while (!cancelled) {
-                const { done, value } = await reader0.read();
+                const { done, value } = await r0.read();
                 if (done) break;
                 controller.enqueue(value);
               }
@@ -211,9 +226,9 @@ export async function onRequest(context) {
                   headers: { "Range": `bytes=${offset}-${chunkEnd}` }
                 });
                 if (!chunkRes.ok && chunkRes.status !== 206) break;
-                const reader = chunkRes.body.getReader();
+                const r = chunkRes.body.getReader();
                 while (!cancelled) {
-                  const { done, value } = await reader.read();
+                  const { done, value } = await r.read();
                   if (done) break;
                   controller.enqueue(value);
                 }
@@ -253,11 +268,58 @@ export async function onRequest(context) {
   }
 }
 
-function copyRangeHeaders(src, dst) {
-  const cl = src.headers.get("Content-Length");
+function copyRangeHeaders(srcHeaders, dst) {
+  const cl = srcHeaders.get("Content-Length");
   if (cl) dst.set("Content-Length", cl);
-  const cr = src.headers.get("Content-Range");
+  const cr = srcHeaders.get("Content-Range");
   if (cr) dst.set("Content-Range", cr);
+}
+
+async function pumpBodyToWriter(body, writer, remaining) {
+  if (!body || remaining <= 0) return 0;
+  const reader = body.getReader();
+  let written = 0;
+  try {
+    while (written < remaining) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = value.byteLength > (remaining - written)
+        ? value.subarray(0, remaining - written)
+        : value;
+      await writer.write(chunk);
+      written += chunk.byteLength;
+    }
+    return written;
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+}
+
+async function pumpMultiChunks(tgFileUrl, firstBody, nextOffset, actualEnd, chunkSize, writer, expectedLen) {
+  let written = 0;
+  try {
+    written += await pumpBodyToWriter(firstBody, writer, expectedLen - written);
+    let offset = nextOffset;
+    while (offset <= actualEnd && written < expectedLen) {
+      const chunkEnd = Math.min(offset + chunkSize - 1, actualEnd);
+      const chunkRes = await fetch(tgFileUrl, {
+        headers: { "Range": `bytes=${offset}-${chunkEnd}` }
+      });
+      if (!chunkRes.ok && chunkRes.status !== 206) {
+        await writer.abort(new Error("Upstream chunk failed")).catch(() => {});
+        return;
+      }
+      written += await pumpBodyToWriter(chunkRes.body, writer, expectedLen - written);
+      offset = chunkEnd + 1;
+    }
+    if (written === expectedLen) {
+      await writer.close();
+    } else {
+      await writer.abort(new Error("Incomplete upstream stream")).catch(() => {});
+    }
+  } catch (err) {
+    await writer.abort(err).catch(() => {});
+  }
 }
 
 function handleUpstreamError(status, env, msgId, fileId) {
