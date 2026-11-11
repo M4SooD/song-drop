@@ -413,9 +413,11 @@
       </div>
 
       <div class="space-y-1.5 mb-6">
-        <div class="relative w-full h-1.5 bg-brand-600 rounded-full cursor-pointer group" onclick="seekAudio(event)">
-          <div class="h-full bg-white rounded-full relative" style="width: 0%;" id="fs-progress-bar">
-            <span class="absolute -right-1.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 bg-white rounded-full shadow-lg"></span>
+        <div class="py-2.5 cursor-pointer group" onclick="seekAudio(event)" ontouchstart="seekAudio(event)">
+          <div class="relative w-full h-1.5 bg-brand-600 rounded-full">
+            <div class="h-full bg-white rounded-full relative" style="width: 0%;" id="fs-progress-bar">
+              <span class="absolute -right-1.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 bg-white rounded-full shadow-lg"></span>
+            </div>
           </div>
         </div>
         <div class="flex justify-between text-xs text-brand-muted">
@@ -425,20 +427,22 @@
       </div>
 
       <div class="flex items-center justify-between max-w-sm mx-auto">
-        <button onclick="toggleShuffle()" id="btn-fs-shuffle" class="p-2.5 text-slate-400 hover:text-white transition-colors">
+        <button onclick="toggleShuffle()" id="btn-fs-shuffle" class="relative p-2.5 rounded-xl text-slate-400 hover:text-white transition-all">
           <i data-lucide="shuffle" class="w-5 h-5"></i>
+          <span id="dot-shuffle" class="hidden absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-sky-400"></span>
         </button>
-        <button onclick="prevTrack()" class="p-2.5 text-slate-200 hover:text-white transition-colors">
+        <button onclick="prevTrack()" class="p-2.5 text-slate-200 hover:text-white active:scale-90 transition-all">
           <i data-lucide="skip-back" class="w-7 h-7"></i>
         </button>
         <button onclick="togglePlay()" class="w-16 h-16 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 active:scale-95 transition-all shadow-xl">
           <i data-lucide="play" class="w-7 h-7 fill-current ml-1" id="fs-play-icon"></i>
         </button>
-        <button onclick="nextTrack()" class="p-2.5 text-slate-200 hover:text-white transition-colors">
+        <button onclick="nextTrack()" class="p-2.5 text-slate-200 hover:text-white active:scale-90 transition-all">
           <i data-lucide="skip-forward" class="w-7 h-7"></i>
         </button>
-        <button onclick="toggleRepeat()" id="btn-fs-repeat" class="p-2.5 text-slate-400 hover:text-white transition-colors">
-          <i data-lucide="repeat" class="w-5 h-5"></i>
+        <button onclick="toggleRepeat()" id="btn-fs-repeat" class="relative p-2.5 rounded-xl text-slate-400 hover:text-white transition-all">
+          <i data-lucide="repeat" class="w-5 h-5" id="icon-fs-repeat"></i>
+          <span id="dot-repeat" class="hidden absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-sky-400"></span>
         </button>
       </div>
     </div>
@@ -466,12 +470,13 @@
     let allArtists = [];
     let allTracks = [];
     let viewTracks = [];
+    let originalQueue = [];
     let playingQueue = [];
     let currentIndex = 0;
 
     let isPlaying = false;
     let isShuffle = false;
-    let isRepeat = false;
+    let repeatMode = 'off'; // 'off' | 'all' | 'one'
     let isLyricsMode = false;
     let navHistory = [{ view: 'home', param: null }];
     let currentView = 'home';
@@ -514,6 +519,7 @@
         document.getElementById('view-home').classList.remove('hidden');
 
         viewTracks = allTracks.slice(0, 100);
+        originalQueue = [...allTracks];
         playingQueue = [...allTracks];
 
         renderHome();
@@ -862,25 +868,85 @@
     function loadMoreListTracks() { listLimit += 150; renderListView(currentListTarget, true); }
 
     // ================= CLOUDFLARE REAL STREAMING ENGINE =================
+    function shuffleArray(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function updateShuffleRepeatUI() {
+      const shBtn = document.getElementById('btn-fs-shuffle');
+      const shDot = document.getElementById('dot-shuffle');
+      shBtn.classList.toggle('text-sky-400', isShuffle);
+      shBtn.classList.toggle('bg-white/10', isShuffle);
+      shBtn.classList.toggle('text-slate-400', !isShuffle);
+      shDot.classList.toggle('hidden', !isShuffle);
+
+      const rpBtn = document.getElementById('btn-fs-repeat');
+      const rpDot = document.getElementById('dot-repeat');
+      const rpIcon = document.getElementById('icon-fs-repeat');
+      const isRpActive = repeatMode !== 'off';
+      rpBtn.classList.toggle('text-sky-400', isRpActive);
+      rpBtn.classList.toggle('bg-white/10', isRpActive);
+      rpBtn.classList.toggle('text-slate-400', !isRpActive);
+      rpDot.classList.toggle('hidden', !isRpActive);
+      rpIcon.setAttribute('data-lucide', repeatMode === 'one' ? 'repeat-1' : 'repeat');
+      lucide.createIcons();
+    }
+
     function startRadio() {
       haptic('medium');
-      playingQueue = [...allTracks].sort(() => Math.random() - 0.5);
+      originalQueue = [...allTracks];
+      isShuffle = true;
+      playingQueue = shuffleArray(originalQueue);
       currentIndex = 0;
+      updateShuffleRepeatUI();
       loadTrack(playingQueue[0]);
     }
     function playTrackFromView(trackId) {
       haptic('light');
-      playingQueue = [...viewTracks];
-      const idx = playingQueue.findIndex(t => t.id === trackId);
-      if (idx !== -1) { currentIndex = idx; loadTrack(playingQueue[currentIndex]); }
+      originalQueue = [...viewTracks];
+      const clicked = originalQueue.find(t => t.id === trackId);
+      if (!clicked) return;
+      if (isShuffle) {
+        const rest = originalQueue.filter(t => t.id !== trackId);
+        playingQueue = [clicked, ...shuffleArray(rest)];
+        currentIndex = 0;
+      } else {
+        playingQueue = [...originalQueue];
+        currentIndex = playingQueue.findIndex(t => t.id === trackId);
+      }
+      loadTrack(playingQueue[currentIndex]);
     }
     function playViewQueue(shuffle = false) {
       haptic('medium');
       if (!viewTracks || viewTracks.length === 0) return;
-      playingQueue = shuffle ? [...viewTracks].sort(() => Math.random() - 0.5) : [...viewTracks];
+      originalQueue = [...viewTracks];
       isShuffle = shuffle;
+      playingQueue = shuffle ? shuffleArray(originalQueue) : [...originalQueue];
       currentIndex = 0;
+      updateShuffleRepeatUI();
       loadTrack(playingQueue[0]);
+    }
+
+    function updateMediaSession(track) {
+      if ('mediaSession' in navigator) {
+        try {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: track.title,
+            artist: track.artist,
+            album: track.album || 'Pictures of a Broken Mind',
+            artwork: [{ src: getTrackCover(track), sizes: '512x512', type: 'image/jpeg' }]
+          });
+          navigator.mediaSession.setActionHandler('play', () => togglePlay());
+          navigator.mediaSession.setActionHandler('pause', () => togglePlay());
+          navigator.mediaSession.setActionHandler('previoustrack', () => prevTrack());
+          navigator.mediaSession.setActionHandler('nexttrack', () => nextTrack());
+        } catch(e) {}
+      }
     }
 
     async function loadTrack(track) {
@@ -894,12 +960,16 @@
       document.getElementById('fs-artwork').src = coverSrc;
       document.getElementById('fs-title').textContent = track.title;
       document.getElementById('fs-artist').textContent = track.artist + (track.album ? ' — ' + track.album : '');
+      document.getElementById('fs-curr-time').textContent = '00:00';
       document.getElementById('fs-total-time').textContent = track.duration_formatted;
+      document.getElementById('mini-progress-bar').style.width = '0%';
+      document.getElementById('fs-progress-bar').style.width = '0%';
       document.getElementById('fs-tg-link').href = track.telegram_url;
       document.getElementById('fs-header-subtitle').textContent = track.playlists.length > 0 ? track.playlists[0] : 'PICTURES OF A BROKEN MIND';
 
       populateLyrics(track);
       updateHeartIcons(track.id);
+      updateMediaSession(track);
       setLoadingSpinner(true);
 
       clearInterval(simTimer);
@@ -978,8 +1048,8 @@
     audioEl.addEventListener('timeupdate', () => {
       if (!usingRealAudio || !isPlaying) return;
       const cur = audioEl.currentTime;
-      const dur = audioEl.duration || (playingQueue[currentIndex]?.duration || 210);
-      const pct = (cur / dur) * 100;
+      const dur = (audioEl.duration && isFinite(audioEl.duration)) ? audioEl.duration : (playingQueue[currentIndex]?.duration || 210);
+      const pct = Math.min(100, (cur / dur) * 100);
       document.getElementById('mini-progress-bar').style.width = pct + '%';
       document.getElementById('fs-progress-bar').style.width = pct + '%';
       document.getElementById('fs-curr-time').textContent = formatSeconds(cur);
@@ -988,8 +1058,16 @@
       }
     });
     audioEl.addEventListener('ended', () => {
-      if (isRepeat) { audioEl.currentTime = 0; audioEl.play(); }
-      else nextTrack();
+      if (repeatMode === 'one') {
+        audioEl.currentTime = 0;
+        audioEl.play().catch(() => {});
+      } else if (repeatMode === 'off' && currentIndex >= playingQueue.length - 1) {
+        isPlaying = false;
+        updatePlayIcons();
+        refreshCurrentView();
+      } else {
+        nextTrack();
+      }
     });
 
     function startSimTimer(totalSec) {
@@ -998,8 +1076,17 @@
       simTimer = setInterval(() => {
         currentSeconds++;
         if (currentSeconds > safeDur) {
-          if (isRepeat) currentSeconds = 0;
-          else { nextTrack(); return; }
+          if (repeatMode === 'one') { currentSeconds = 0; }
+          else if (repeatMode === 'off' && currentIndex >= playingQueue.length - 1) {
+            clearInterval(simTimer);
+            isPlaying = false;
+            updatePlayIcons();
+            refreshCurrentView();
+            return;
+          } else {
+            nextTrack();
+            return;
+          }
         }
         const pct = (currentSeconds / safeDur) * 100;
         document.getElementById('mini-progress-bar').style.width = pct + '%';
@@ -1011,8 +1098,13 @@
     function togglePlay() {
       haptic('light');
       if (playingQueue.length === 0) return;
-      isPlaying = !isPlaying;
       const track = playingQueue[currentIndex];
+      // If nothing has been loaded into audio element yet, load & stream it!
+      if (!audioEl.getAttribute('src') && !isPlaying) {
+        loadTrack(track);
+        return;
+      }
+      isPlaying = !isPlaying;
       if (isPlaying) {
         if (usingRealAudio) audioEl.play().catch(() => fallbackToSim(track));
         else startSimTimer(track.duration);
@@ -1034,26 +1126,45 @@
     function nextTrack() {
       haptic('light');
       if (playingQueue.length === 0) return;
-      currentIndex = isShuffle ? Math.floor(Math.random() * playingQueue.length) : ((currentIndex < playingQueue.length - 1) ? currentIndex + 1 : 0);
+      currentIndex = (currentIndex < playingQueue.length - 1) ? currentIndex + 1 : 0;
       loadTrack(playingQueue[currentIndex]);
     }
     function prevTrack() {
       haptic('light');
       if (playingQueue.length === 0) return;
+      if (usingRealAudio && audioEl.currentTime > 4) {
+        audioEl.currentTime = 0;
+        return;
+      }
       currentIndex = (currentIndex > 0) ? currentIndex - 1 : playingQueue.length - 1;
       loadTrack(playingQueue[currentIndex]);
     }
     function toggleShuffle() {
+      haptic('light');
       isShuffle = !isShuffle;
-      document.getElementById('btn-fs-shuffle').classList.toggle('text-white', isShuffle);
+      const currentTrack = playingQueue[currentIndex];
+      if (isShuffle && currentTrack) {
+        const rest = originalQueue.filter(t => t.id !== currentTrack.id);
+        playingQueue = [currentTrack, ...shuffleArray(rest)];
+        currentIndex = 0;
+      } else if (!isShuffle && originalQueue.length > 0 && currentTrack) {
+        playingQueue = [...originalQueue];
+        const idx = playingQueue.findIndex(t => t.id === currentTrack.id);
+        currentIndex = idx !== -1 ? idx : 0;
+      }
+      updateShuffleRepeatUI();
+      prewarmUpcoming();
     }
     function toggleRepeat() {
-      isRepeat = !isRepeat;
-      document.getElementById('btn-fs-repeat').classList.toggle('text-white', isRepeat);
+      haptic('light');
+      const modes = ['off', 'all', 'one'];
+      repeatMode = modes[(modes.indexOf(repeatMode) + 1) % modes.length];
+      updateShuffleRepeatUI();
     }
     function seekAudio(e) {
       const rect = e.currentTarget.getBoundingClientRect();
-      const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const clientX = (e.touches && e.touches.length > 0) ? e.touches[0].clientX : e.clientX;
+      const pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
       if (usingRealAudio && audioEl.duration && isFinite(audioEl.duration)) {
         audioEl.currentTime = pct * audioEl.duration;
       } else {
