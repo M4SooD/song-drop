@@ -444,7 +444,7 @@
     </div>
   </div>
 
-  <audio id="audio-engine" preload="none" playsinline></audio>
+  <audio id="audio-engine" preload="auto" playsinline></audio>
 
   <script>
     const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
@@ -787,6 +787,8 @@
       document.getElementById('pl-hero-stats').textContent = `${tracks.length} tracks • ${totalMin} min`;
       updateAmbientGlow(conf.color || '#334155');
       document.getElementById('pl-tracks-list').innerHTML = tracks.map(t => renderTrackRow(t)).join('');
+      if (tracks[0]) warmTrack(tracks[0].message_id);
+      if (tracks[1]) setTimeout(() => warmTrack(tracks[1].message_id), 400);
       lucide.createIcons();
     }
 
@@ -804,6 +806,8 @@
       `).join('');
       updateAmbientGlow('#1e293b');
       document.getElementById('artist-tracks-list').innerHTML = tracks.map(t => renderTrackRow(t)).join('');
+      if (tracks[0]) warmTrack(tracks[0].message_id);
+      if (tracks[1]) setTimeout(() => warmTrack(tracks[1].message_id), 400);
       lucide.createIcons();
     }
 
@@ -828,6 +832,8 @@
       `).join('');
 
       document.getElementById('genre-tracks-list').innerHTML = tracks.map(t => renderTrackRow(t)).join('');
+      if (tracks[0]) warmTrack(tracks[0].message_id);
+      if (tracks[1]) setTimeout(() => warmTrack(tracks[1].message_id), 400);
       lucide.createIcons();
     }
 
@@ -949,7 +955,25 @@
       document.getElementById('mini-loading-spinner').classList.toggle('hidden', !show);
     }
 
-    audioEl.addEventListener('playing', () => setLoadingSpinner(false));
+    const warmedIds = new Set();
+    function warmTrack(msgId) {
+      if (!msgId || warmedIds.has(msgId)) return;
+      warmedIds.add(msgId);
+      fetch(`/api/stream?msg_id=${msgId}&warm=1`).catch(() => {});
+    }
+
+    function prewarmUpcoming() {
+      if (playingQueue.length <= 1) return;
+      const n1 = playingQueue[(currentIndex + 1) % playingQueue.length];
+      const n2 = playingQueue[(currentIndex + 2) % playingQueue.length];
+      if (n1) setTimeout(() => warmTrack(n1.message_id), 200);
+      if (n2) setTimeout(() => warmTrack(n2.message_id), 800);
+    }
+
+    audioEl.addEventListener('playing', () => {
+      setLoadingSpinner(false);
+      prewarmUpcoming();
+    });
     audioEl.addEventListener('waiting', () => setLoadingSpinner(true));
     audioEl.addEventListener('timeupdate', () => {
       if (!usingRealAudio || !isPlaying) return;

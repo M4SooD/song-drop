@@ -79,7 +79,7 @@ export async function onRequestPost(context) {
       if (post.audio && env.POABM_KV) {
         const channelUsername = (post.chat.username || "").toLowerCase();
         if (channelUsername === "picturesofabrokenmind" || String(post.chat.id) === String(env.CHANNEL_ID)) {
-          await env.POABM_KV.put(`fid_${post.message_id}`, post.audio.file_id);
+          await env.POABM_KV.put(`meta_${post.message_id}`, JSON.stringify({ fileId: post.audio.file_id, filePath: null, expiresAt: 0 }));
           await recordNewTrackInKV(env.POABM_KV, post);
         }
       }
