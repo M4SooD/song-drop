@@ -444,9 +444,9 @@
   </nav>
 
   <!-- FULL-SCREEN PLAYER -->
-  <div id="fullscreen-player" onclick="handleFsBackdropClick(event)" class="fixed inset-0 z-50 w-full bg-[#07080c]/96 backdrop-blur-3xl flex flex-col justify-between px-3.5 sm:px-8 safe-fs-player transition-transform duration-500 translate-y-full overflow-y-auto overflow-x-hidden">
-    <div class="flex items-center justify-between w-full max-w-xl mx-auto gap-2 min-w-0">
-      <button onclick="closeFullScreenPlayer()" class="p-2 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all flex-shrink-0">
+  <div id="fullscreen-player" onclick="handleFsBackdropClick(event)" style="background: rgba(7, 8, 12, 0.98);" class="fixed inset-0 z-50 w-full bg-[#07080c] backdrop-blur-3xl flex flex-col justify-between px-3.5 sm:px-8 safe-fs-player transition-transform duration-500 translate-y-full overflow-y-auto overflow-x-hidden">
+    <div class="flex items-center justify-between w-full max-w-xl mx-auto gap-1.5 sm:gap-2 min-w-0">
+      <button onclick="closeFullScreenPlayer()" class="p-1.5 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all flex-shrink-0">
         <i data-lucide="chevron-down" class="w-5 h-5 sm:w-6 sm:h-6"></i>
       </button>
 
@@ -456,16 +456,16 @@
       </div>
 
       <div class="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
-        <button onclick="sendCurrentTrackToTelegram()" class="p-2 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-sky-400 transition-all" title="Send file to Telegram Chat">
+        <button onclick="sendCurrentTrackToTelegram()" class="p-1.5 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-sky-400 transition-all" title="Send file to Telegram Chat">
           <i data-lucide="download" class="w-4 h-4 sm:w-5 sm:h-5"></i>
         </button>
-        <button onclick="toggleInfoView()" id="btn-toggle-info" class="p-2 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all" title="Track Info & Notes">
+        <button onclick="toggleInfoView()" id="btn-toggle-info" class="p-1.5 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all" title="Track Info & Notes">
           <i data-lucide="info" class="w-4 h-4 sm:w-5 sm:h-5"></i>
         </button>
-        <button onclick="shareCurrentTrack()" class="p-2 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all" title="Share Track">
+        <button onclick="shareCurrentTrack()" class="p-1.5 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all" title="Share Track">
           <i data-lucide="share-2" class="w-4 h-4 sm:w-5 sm:h-5"></i>
         </button>
-        <a id="fs-tg-link" href="#" target="_blank" class="p-2 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-sky-400 transition-all" title="Open in Telegram">
+        <a id="fs-tg-link" href="#" target="_blank" class="p-1.5 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-sky-400 transition-all" title="Open in Telegram">
           <i data-lucide="send" class="w-4 h-4 sm:w-5 sm:h-5"></i>
         </a>
       </div>
@@ -1968,7 +1968,7 @@
       });
     }
     function openFullScreenPlayer(e) {
-      if (e.target.closest('a') || e.target.closest('button')) return;
+      if (e && (e.target.closest('a') || e.target.closest('button'))) return;
       document.getElementById('fullscreen-player').classList.remove('translate-y-full');
       document.body.style.overflow = 'hidden';
     }
