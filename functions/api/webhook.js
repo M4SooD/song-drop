@@ -86,18 +86,24 @@ export async function onRequestPost(context) {
 async function handleChannelOrVaultPost(env, post, tgApiBase, isEdit) {
   if (post.from && post.from.is_bot) return;
 
+  const channelUsername = (post.chat.username || "").toLowerCase();
+  const isMainChannel = channelUsername === "picturesofabrokenmind" || String(post.chat.id) === String(env.CHANNEL_ID);
+  const isVault = !isMainChannel && env.VAULT_CHAT_ID && String(post.chat.id) === String(env.VAULT_CHAT_ID);
+
   const postText = (post.text || "").trim();
   if (!isEdit && postText === "/id") {
     await sendMsg(tgApiBase, post.chat.id, `Channel ID:\n<code>${post.chat.id}</code>`);
     return;
   }
 
+  // Admin management commands inside Vault only
+  if (!isEdit && isVault && env.POABM_KV && postText.startsWith("/")) {
+    if (await handleVaultCommand(env.POABM_KV, post, postText, tgApiBase)) {
+      return;
+    }
+  }
+
   if (!post.audio || !env.POABM_KV) return;
-
-  const channelUsername = (post.chat.username || "").toLowerCase();
-  const isMainChannel = channelUsername === "picturesofabrokenmind" || String(post.chat.id) === String(env.CHANNEL_ID);
-  const isVault = !isMainChannel && env.VAULT_CHAT_ID && String(post.chat.id) === String(env.VAULT_CHAT_ID);
-
   if (!isMainChannel && !isVault) return;
 
   const msgKey = isVault ? `v_${post.message_id}` : post.message_id;
@@ -394,6 +400,80 @@ async function fetchCoverArt(artist, title) {
   return null;
 }
 
+function normalizeTrackKey(artist, title) {
+  const clean = s => (s || "")
+    .toLowerCase()
+    .replace(/[\(\[\{].*?[\)\]\}]/g, "")
+    .replace(/[^a-z0-9\u0600-\u06FF]/g, "");
+  return `${clean(artist)}:::${clean(title)}`;
+}
+
+async function handleVaultCommand(kv, post, postText, tgApiBase) {
+  const parts = postText.split(/\s+/);
+  const cmd = parts[0].split("@")[0].toLowerCase();
+  if (!["/del", "/clean_dupes", "/list_new"].includes(cmd)) return false;
+
+  const raw = await kv.get("new_tracks_list");
+  const list = raw ? JSON.parse(raw) : [];
+
+  if (cmd === "/list_new") {
+    if (list.length === 0) {
+      await sendMsg(tgApiBase, post.chat.id, "No new tracks in KV yet.");
+      return true;
+    }
+    const lines = list.slice(0, 15).map(t =>
+      `• <code>${t.message_id}</code> — ${t.artist} - ${t.title}`
+    );
+    await sendMsg(tgApiBase, post.chat.id, `<b>Latest KV Tracks (${list.length}):</b>\n${lines.join("\n")}\n\nTo remove one: <code>/del ID</code>`);
+    return true;
+  }
+
+  if (cmd === "/clean_dupes") {
+    const seen = new Set();
+    const kept = [];
+    let removed = 0;
+    for (const t of list) {
+      const k = normalizeTrackKey(t.artist, t.title);
+      if (k !== ":::" && seen.has(k)) {
+        removed++;
+        if (kv.delete) await kv.delete(`meta_${t.message_id}`).catch(() => {});
+      } else {
+        seen.add(k);
+        kept.push(t);
+      }
+    }
+    await kv.put("new_tracks_list", JSON.stringify(kept));
+    await sendMsg(tgApiBase, post.chat.id, `Cleaned <b>${removed}</b> duplicate(s). Remaining KV tracks: <b>${kept.length}</b>.`);
+    return true;
+  }
+
+  if (cmd === "/del") {
+    let targetArg = (parts[1] || "").replace(/^track_/, "");
+    if (!targetArg && post.reply_to_message) {
+      targetArg = `v_${post.reply_to_message.message_id}`;
+    }
+    if (!targetArg) {
+      await sendMsg(tgApiBase, post.chat.id, "Reply to a track with <code>/del</code> or pass an ID like <code>/del v_12</code>.");
+      return true;
+    }
+    const idx = list.findIndex(t =>
+      String(t.message_id) === targetArg ||
+      (post.reply_to_message && String(t.message_id) === String(post.reply_to_message.message_id))
+    );
+    if (idx === -1) {
+      await sendMsg(tgApiBase, post.chat.id, `Track <code>${targetArg}</code> not found in KV list.`);
+      return true;
+    }
+    const [removedItem] = list.splice(idx, 1);
+    await kv.put("new_tracks_list", JSON.stringify(list));
+    if (kv.delete) await kv.delete(`meta_${removedItem.message_id}`).catch(() => {});
+    await sendMsg(tgApiBase, post.chat.id, `Deleted <b>${removedItem.artist} - ${removedItem.title}</b> (<code>${removedItem.message_id}</code>).`);
+    return true;
+  }
+
+  return false;
+}
+
 async function recordNewTrackInKV(kv, post, isVault = false) {
   try {
     const meta = extractTrackTaxonomy(post);
@@ -406,8 +486,10 @@ async function recordNewTrackInKV(kv, post, isVault = false) {
     const list = existingRaw ? JSON.parse(existingRaw) : [];
     const msgKey = isVault ? `v_${post.message_id}` : post.message_id;
     const trackId = `track_${msgKey}`;
-    const existingIdx = list.findIndex(t => t.id === trackId);
-    const prev = existingIdx >= 0 ? list[existingIdx] : null;
+    const normKey = normalizeTrackKey(meta.artist, meta.title);
+
+    const prev = list.find(t => t.id === trackId)
+      || (normKey !== ":::" ? list.find(t => normalizeTrackKey(t.artist, t.title) === normKey) : null);
 
     let coverUrl = null;
     if (prev && prev.cover_url && prev.artist === meta.artist && prev.title === meta.title) {
@@ -438,17 +520,22 @@ async function recordNewTrackInKV(kv, post, isVault = false) {
       cover_url: coverUrl
     };
 
-    if (existingIdx >= 0) {
-      list[existingIdx] = newTrack;
-    } else {
-      list.unshift(newTrack);
+    const filtered = [];
+    for (const t of list) {
+      if (t.id === trackId) continue;
+      if (normKey !== ":::" && normalizeTrackKey(t.artist, t.title) === normKey) {
+        if (kv.delete) await kv.delete(`meta_${t.message_id}`).catch(() => {});
+        continue;
+      }
+      filtered.push(t);
     }
+    filtered.unshift(newTrack);
 
-    list.sort((a, b) => {
+    filtered.sort((a, b) => {
       const tDiff = (Date.parse(b.post_date) || 0) - (Date.parse(a.post_date) || 0);
       if (tDiff !== 0) return tDiff;
       return String(b.message_id).localeCompare(String(a.message_id), undefined, { numeric: true });
     });
-    await kv.put("new_tracks_list", JSON.stringify(list.slice(0, 1000)));
+    await kv.put("new_tracks_list", JSON.stringify(filtered.slice(0, 1000)));
   } catch (e) {}
 }

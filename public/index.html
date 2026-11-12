@@ -150,7 +150,7 @@
         <div class="flex sm:grid sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 overflow-x-auto pb-2 sm:overflow-visible hide-scrollbar" id="home-playlists-strip"></div>
       </div>
 
-      <div id="home-highlights-section">
+      <div id="home-highlights-section" class="hidden">
         <div class="flex items-center justify-between mb-3">
           <div>
             <h2 class="text-base sm:text-lg font-bold text-white tracking-tight">Yearly Highlights</h2>
@@ -520,8 +520,18 @@
         if (newRes && newRes.ok) {
           const newData = await newRes.json();
           if (newData.tracks && newData.tracks.length > 0) {
+            const normPart = s => (s || '').toLowerCase().replace(/[\(\[\{].*?[\)\]\}]/g, '').replace(/[^a-z0-9؀-ۿ]/g, '');
+            const normTrack = t => `${normPart(t.artist)}:::${normPart(t.title)}`;
             const existingIds = new Set(allTracks.map(t => t.id));
-            const uniqueNew = newData.tracks.filter(t => !existingIds.has(t.id));
+            const seenNorms = new Set(allTracks.map(normTrack));
+            const uniqueNew = [];
+            for (const t of newData.tracks) {
+              const nk = normTrack(t);
+              if (existingIds.has(t.id) || (nk !== ':::' && seenNorms.has(nk))) continue;
+              existingIds.add(t.id);
+              seenNorms.add(nk);
+              uniqueNew.push(t);
+            }
             if (uniqueNew.length > 0) {
               allTracks = [...uniqueNew, ...allTracks];
               const artistMap = new Map(allArtists.map(a => [a.name.toLowerCase(), a]));
@@ -689,6 +699,8 @@
       `;
     }
 
+    const SHOW_YEARLY_HIGHLIGHTS = false;
+
     function renderHome() {
       const allPls = Object.keys(plConfig);
       const isHighlightPl = pl => /^20\d{2}\s+Highlights?$/i.test(pl);
@@ -697,7 +709,7 @@
 
       document.getElementById('home-playlists-strip').innerHTML = curatedPls.slice(0, 10).map(renderPlaylistCard).join('');
       const hlSec = document.getElementById('home-highlights-section');
-      if (highlightPls.length > 0) {
+      if (SHOW_YEARLY_HIGHLIGHTS && highlightPls.length > 0) {
         hlSec.classList.remove('hidden');
         document.getElementById('home-highlights-strip').innerHTML = highlightPls.map(renderPlaylistCard).join('');
       } else {
