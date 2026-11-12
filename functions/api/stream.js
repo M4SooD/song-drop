@@ -1,5 +1,3 @@
-const warmingInFlight = new Set();
-
 export async function onRequest(context) {
   const { request, env } = context;
   const url = new URL(request.url);
@@ -14,21 +12,7 @@ export async function onRequest(context) {
     return jsonResp({ ok: false, error: "Server configuration incomplete" }, 500);
   }
 
-  const cache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
-  const isCustomHost = !url.hostname.endsWith(".pages.dev");
-  const cacheUrl = `${url.origin}/api/stream?msg_id=${msgId}`;
   const rawRange = request.headers.get("Range");
-
-  // Fast-path: Serve directly from Cloudflare Edge Cache (0 KV reads, 0 Telegram calls)
-  if (cache && !isWarm) {
-    try {
-      const hit = await matchEdgeCache(cache, cacheUrl, rawRange);
-      if (hit) {
-        return formatCacheHit(hit, request.method);
-      }
-    } catch (e) {}
-  }
-
   const channelId = env.CHANNEL_ID || "@PicturesOfABrokenMind";
   const tgApiBase = `https://api.telegram.org/bot${env.BOT_TOKEN}`;
   const now = Date.now();
@@ -132,19 +116,15 @@ export async function onRequest(context) {
     const tgFileUrl = `https://api.telegram.org/file/bot${env.BOT_TOKEN}/${filePath}`;
 
     if (isWarm) {
-      if (cache && isCustomHost) {
-        triggerEdgeCacheFill(context, cache, cacheUrl, tgFileUrl, audioMime, msgId);
-      }
       return jsonResp({ ok: true, warmed: true });
     }
 
     const respHeaders = new Headers();
     respHeaders.set("Content-Type", audioMime);
     respHeaders.set("Accept-Ranges", "bytes");
-    respHeaders.set("Cache-Control", "public, max-age=604800");
+    respHeaders.set("Cache-Control", "public, max-age=3600");
     respHeaders.set("Access-Control-Allow-Origin", "*");
     respHeaders.set("Access-Control-Expose-Headers", "Content-Range, Content-Length, Accept-Ranges");
-    respHeaders.set("X-Cache", "MISS");
 
     // Parse Range header
     if (rawRange) {
@@ -155,11 +135,6 @@ export async function onRequest(context) {
 
         if (reqEnd !== null && reqEnd < start) {
           return new Response("Invalid Range", { status: 416 });
-        }
-
-        // Background-fill edge cache on initial playback start (custom domains only)
-        if (cache && isCustomHost && request.method === "GET" && start === 0 && (reqEnd === null || reqEnd > 1)) {
-          triggerEdgeCacheFill(context, cache, cacheUrl, tgFileUrl, audioMime, msgId);
         }
 
         // Case A: Open-ended Range (e.g. Chrome bytes=0-) or small bounded Range (<= 1MB)
@@ -277,9 +252,6 @@ export async function onRequest(context) {
     }
 
     // Fallback: No Range header
-    if (cache && isCustomHost && request.method === "GET") {
-      triggerEdgeCacheFill(context, cache, cacheUrl, tgFileUrl, audioMime, msgId);
-    }
     const upstream = await fetch(tgFileUrl, {
       method: request.method === "HEAD" ? "HEAD" : "GET"
     });
@@ -378,89 +350,4 @@ function jsonResp(obj, status = 200) {
       "Access-Control-Allow-Origin": "*"
     }
   });
-}
-
-async function matchEdgeCache(cache, cacheUrl, rawRange) {
-  const req = new Request(cacheUrl, {
-    method: "GET",
-    headers: rawRange ? { "Range": rawRange } : {}
-  });
-  return await cache.match(req);
-}
-
-function formatCacheHit(hit, method) {
-  const h = new Headers(hit.headers);
-  h.set("Accept-Ranges", "bytes");
-  h.set("Access-Control-Allow-Origin", "*");
-  h.set("Access-Control-Expose-Headers", "Content-Range, Content-Length, Accept-Ranges");
-  h.set("X-Cache", "HIT");
-  if (method === "HEAD") {
-    if (hit.body) hit.body.cancel().catch(() => {});
-    return new Response(null, { status: hit.status, headers: h });
-  }
-  return new Response(hit.body, { status: hit.status, headers: h });
-}
-
-function triggerEdgeCacheFill(context, cache, cacheUrl, tgFileUrl, audioMime, msgId) {
-  if (warmingInFlight.has(msgId)) return;
-  warmingInFlight.add(msgId);
-  context.waitUntil(
-    fillEdgeCache(cache, cacheUrl, tgFileUrl, audioMime)
-      .catch(() => {})
-      .finally(() => warmingInFlight.delete(msgId))
-  );
-}
-
-async function fillEdgeCache(cache, cacheUrl, tgFileUrl, audioMime) {
-  const cacheKey = new Request(cacheUrl);
-  const existing = await cache.match(cacheKey);
-  if (existing) {
-    if (existing.body) existing.body.cancel().catch(() => {});
-    return;
-  }
-
-  const CACHE_CHUNK = 2097152; // 2 MB chunks keep subrequests <= 10 for 20MB tracks
-  const firstEnd = CACHE_CHUNK - 1;
-  const firstRes = await fetch(tgFileUrl, {
-    headers: { "Range": `bytes=0-${firstEnd}` }
-  });
-  if (!firstRes.ok && firstRes.status !== 206) {
-    if (firstRes.body) firstRes.body.cancel().catch(() => {});
-    return;
-  }
-
-  const cr = firstRes.headers.get("Content-Range") || "";
-  const crMatch = cr.match(/bytes \d+-\d+\/(\d+)/);
-  const totalSize = crMatch
-    ? parseInt(crMatch[1], 10)
-    : parseInt(firstRes.headers.get("Content-Length") || "0", 10);
-
-  if (!totalSize || totalSize <= 0 || totalSize > 20 * 1024 * 1024) {
-    if (firstRes.body) firstRes.body.cancel().catch(() => {});
-    return;
-  }
-
-  const cacheHeaders = new Headers({
-    "Content-Type": audioMime,
-    "Content-Length": String(totalSize),
-    "Accept-Ranges": "bytes",
-    "Cache-Control": "public, max-age=604800",
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Expose-Headers": "Content-Range, Content-Length, Accept-Ranges"
-  });
-
-  if (totalSize <= CACHE_CHUNK) {
-    await cache.put(cacheKey, new Response(firstRes.body, { status: 200, headers: cacheHeaders }));
-    return;
-  }
-
-  if (typeof FixedLengthStream === "function") {
-    const { readable, writable } = new FixedLengthStream(totalSize);
-    const writer = writable.getWriter();
-    const pumpPromise = pumpMultiChunks(tgFileUrl, firstRes.body, CACHE_CHUNK, totalSize - 1, CACHE_CHUNK, writer, totalSize);
-    const putPromise = cache.put(cacheKey, new Response(readable, { status: 200, headers: cacheHeaders }));
-    await Promise.all([pumpPromise, putPromise]);
-  } else {
-    if (firstRes.body) firstRes.body.cancel().catch(() => {});
-  }
 }
