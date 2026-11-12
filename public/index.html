@@ -510,7 +510,7 @@
       try {
         const [catRes, newRes] = await Promise.all([
           fetch('/data/catalog.json'),
-          fetch('/api/new-tracks').catch(() => null)
+          fetch(`/api/new-tracks?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null)
         ]);
         catalog = await catRes.json();
         plConfig = catalog.playlist_config || {};
@@ -523,30 +523,53 @@
             const normPart = s => (s || '').toLowerCase().replace(/[\(\[\{].*?[\)\]\}]/g, '').replace(/[^a-z0-9؀-ۿ]/g, '');
             const normTrack = t => `${normPart(t.artist)}:::${normPart(t.title)}`;
             const existingIds = new Set(allTracks.map(t => t.id));
-            const seenNorms = new Set(allTracks.map(normTrack));
-            const uniqueNew = [];
-            for (const t of newData.tracks) {
+            const normToTrack = new Map();
+            for (const t of allTracks) {
               const nk = normTrack(t);
-              if (existingIds.has(t.id) || (nk !== ':::' && seenNorms.has(nk))) continue;
+              if (nk !== ':::') normToTrack.set(nk, t);
+            }
+            const uniqueNew = [];
+            const artistMap = new Map(allArtists.map(a => [a.name.toLowerCase(), a]));
+            const addPlaylistToConfig = (pl, cover) => {
+              catalog.playlists[pl] = (catalog.playlists[pl] || 0) + 1;
+              if (!plConfig[pl]) {
+                plConfig[pl] = { cover: cover || '/assets/logo.png', desc: `Curated collection • ${pl}`, color: '#1e293b' };
+              } else if (plConfig[pl].cover === '/assets/logo.png' && cover) {
+                plConfig[pl].cover = cover;
+              }
+            };
+
+            for (const t of newData.tracks) {
+              if (existingIds.has(t.id)) continue;
+              const nk = normTrack(t);
+              const existingSame = nk !== ':::' ? normToTrack.get(nk) : null;
+              if (existingSame) {
+                // Merge newly assigned playlists/genres/cover onto existing catalog track
+                for (const pl of (t.playlists || [])) {
+                  if (!existingSame.playlists.includes(pl)) {
+                    existingSame.playlists.push(pl);
+                    addPlaylistToConfig(pl, existingSame.cover_url || t.cover_url);
+                  }
+                }
+                for (const g of (t.genres || [])) {
+                  if (!existingSame.genres.includes(g)) {
+                    existingSame.genres.push(g);
+                    if (catalog.genres[g]) catalog.genres[g].count = (catalog.genres[g].count || 0) + 1;
+                  }
+                }
+                if (!existingSame.cover_url && t.cover_url) existingSame.cover_url = t.cover_url;
+                continue;
+              }
               existingIds.add(t.id);
-              seenNorms.add(nk);
+              if (nk !== ':::') normToTrack.set(nk, t);
               uniqueNew.push(t);
             }
+
             if (uniqueNew.length > 0) {
               allTracks = [...uniqueNew, ...allTracks];
-              const artistMap = new Map(allArtists.map(a => [a.name.toLowerCase(), a]));
               for (const t of uniqueNew) {
                 for (const pl of (t.playlists || [])) {
-                  catalog.playlists[pl] = (catalog.playlists[pl] || 0) + 1;
-                  if (!plConfig[pl]) {
-                    plConfig[pl] = {
-                      cover: t.cover_url || '/assets/logo.png',
-                      desc: `Curated collection • ${pl}`,
-                      color: '#1e293b'
-                    };
-                  } else if (plConfig[pl].cover === '/assets/logo.png' && t.cover_url) {
-                    plConfig[pl].cover = t.cover_url;
-                  }
+                  addPlaylistToConfig(pl, t.cover_url);
                 }
                 for (const g of (t.genres || [])) {
                   if (catalog.genres[g]) {

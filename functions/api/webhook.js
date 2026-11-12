@@ -103,17 +103,18 @@ async function handleChannelOrVaultPost(env, post, tgApiBase, isEdit) {
     }
   }
 
-  if (!post.audio || !env.POABM_KV) return;
+  const audioMedia = post.audio || (post.document && (post.document.mime_type || "").startsWith("audio/") ? post.document : null);
+  if (!audioMedia || !env.POABM_KV) return;
   if (!isMainChannel && !isVault) return;
 
   const msgKey = isVault ? `v_${post.message_id}` : post.message_id;
-  const isTooLarge = post.audio.file_size && post.audio.file_size > 20 * 1024 * 1024;
+  const isTooLarge = audioMedia.file_size && audioMedia.file_size > 20 * 1024 * 1024;
   const metaVal = isTooLarge
     ? { tooLarge: true }
-    : { fileId: post.audio.file_id, filePath: null, expiresAt: 0 };
+    : { fileId: audioMedia.file_id, filePath: null, expiresAt: 0 };
 
   await env.POABM_KV.put(`meta_${msgKey}`, JSON.stringify(metaVal));
-  await recordNewTrackInKV(env.POABM_KV, post, isVault);
+  await recordNewTrackInKV(env.POABM_KV, { ...post, audio: audioMedia }, isVault);
 }
 
 async function sendMsg(apiBase, chatId, text) {
