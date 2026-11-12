@@ -444,7 +444,7 @@
   </nav>
 
   <!-- FULL-SCREEN PLAYER -->
-  <div id="fullscreen-player" class="fixed inset-0 z-50 w-full bg-[#07080c]/96 backdrop-blur-3xl flex flex-col justify-between px-3.5 sm:px-8 safe-fs-player transition-transform duration-500 translate-y-full overflow-y-auto overflow-x-hidden">
+  <div id="fullscreen-player" onclick="handleFsBackdropClick(event)" class="fixed inset-0 z-50 w-full bg-[#07080c]/96 backdrop-blur-3xl flex flex-col justify-between px-3.5 sm:px-8 safe-fs-player transition-transform duration-500 translate-y-full overflow-y-auto overflow-x-hidden">
     <div class="flex items-center justify-between w-full max-w-xl mx-auto gap-2 min-w-0">
       <button onclick="closeFullScreenPlayer()" class="p-2 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all flex-shrink-0">
         <i data-lucide="chevron-down" class="w-5 h-5 sm:w-6 sm:h-6"></i>
@@ -1672,6 +1672,13 @@
     function toggleInfoView() {
       haptic('light');
       setFsPanelMode(fsPanelMode === 'info' ? 'art' : 'info');
+    }
+
+    function handleFsBackdropClick(e) {
+      if (fsPanelMode === 'art') return;
+      if (e.target.closest('button, a, input, #fs-info-container, #fs-lyrics-container, #fs-queue-container, #fs-progress-wrap')) return;
+      haptic('light');
+      setFsPanelMode('art');
     }
 
     function toggleQueueView() {
