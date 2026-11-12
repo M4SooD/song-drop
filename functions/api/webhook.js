@@ -219,7 +219,14 @@ const PLAYLIST_HASHTAGS = {
   "#latenighthalkharab": "Late Night Hal Kharab",
   "#ohsuchaspring": "Oh Such A Spring",
   "#sweetsong": "Sweet Song",
-  "#loudplaces": "Loud Places"
+  "#loudplaces": "Loud Places",
+  "#2000s": "2000s Highlights",
+  "#2000shighlights": "2000s Highlights",
+  "#90s": "90s Highlights",
+  "#90shighlights": "90s Highlights",
+  "#80s": "80s & Earlier",
+  "#80shighlights": "80s & Earlier",
+  "#80sandearlier": "80s & Earlier"
 };
 
 function isFemaleArtist(artistStr) {
