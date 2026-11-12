@@ -9,7 +9,7 @@ export async function onRequestPost(context) {
     const body = await request.json();
     const { msg_id, initData } = body;
 
-    if (!msg_id || !/^\d+$/.test(String(msg_id))) {
+    if (!msg_id || !/^(?:v_)?\d+$/.test(String(msg_id))) {
       return jsonResp({ ok: false, error: "Invalid msg_id" }, 400);
     }
 
@@ -18,7 +18,13 @@ export async function onRequestPost(context) {
       return jsonResp({ ok: false, error: "Please open this app inside Telegram to send files directly to your chat." }, 401);
     }
 
-    const channelId = env.CHANNEL_ID || "@PicturesOfABrokenMind";
+    const strId = String(msg_id);
+    const isVaultTrack = strId.startsWith("v_");
+    if (isVaultTrack && !env.VAULT_CHAT_ID) {
+      return jsonResp({ ok: false, error: "VAULT_CHAT_ID not configured" }, 500);
+    }
+    const sourceChatId = isVaultTrack ? env.VAULT_CHAT_ID : (env.CHANNEL_ID || "@PicturesOfABrokenMind");
+    const numericMsgId = Number(isVaultTrack ? strId.slice(2) : strId);
     const tgApiBase = `https://api.telegram.org/bot${env.BOT_TOKEN}`;
 
     const copyRes = await fetch(`${tgApiBase}/copyMessage`, {
@@ -26,8 +32,8 @@ export async function onRequestPost(context) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         chat_id: user.id,
-        from_chat_id: channelId,
-        message_id: Number(msg_id)
+        from_chat_id: sourceChatId,
+        message_id: numericMsgId
       })
     });
     const copyData = await copyRes.json();

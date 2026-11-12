@@ -6,7 +6,7 @@ export async function onRequest(context) {
   const msgId = url.searchParams.get("msg_id");
   const isWarm = url.searchParams.get("warm") === "1";
 
-  if (!msgId || !/^\d+$/.test(msgId)) {
+  if (!msgId || !/^(?:v_)?\d+$/.test(msgId)) {
     return jsonResp({ ok: false, error: "Invalid or missing msg_id" }, 400);
   }
 
@@ -52,13 +52,16 @@ export async function onRequest(context) {
 
     // 1. Resolve file_id if not cached yet
     if (!fileId) {
+      const isVaultTrack = msgId.startsWith("v_");
+      const rawMsgNum = Number(isVaultTrack ? msgId.slice(2) : msgId);
+      const fromChatId = isVaultTrack ? env.VAULT_CHAT_ID : channelId;
       const fwdRes = await fetch(`${tgApiBase}/forwardMessage`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           chat_id: env.VAULT_CHAT_ID,
-          from_chat_id: channelId,
-          message_id: Number(msgId),
+          from_chat_id: fromChatId,
+          message_id: rawMsgNum,
           disable_notification: true
         })
       });

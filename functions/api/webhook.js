@@ -9,90 +9,105 @@ export async function onRequestPost(context) {
   try {
     const update = await request.json();
 
-    // 1. Handle direct messages to the bot
-    if (update.message) {
-      const msg = update.message;
+    // 1. Handle direct/private messages to the bot
+    const dmOrGroup = update.message || update.edited_message;
+    if (dmOrGroup) {
+      const msg = dmOrGroup;
       const chatId = msg.chat.id;
       const text = (msg.text || "").trim();
 
-      // Helper for finding Vault chat ID by forwarding a message from Vault to bot
-      if (msg.forward_origin && msg.forward_origin.chat) {
-        const fwdChat = msg.forward_origin.chat;
-        await sendMsg(tgApiBase, chatId, `Forwarded Chat ID:\n<code>${fwdChat.id}</code>\nTitle: ${fwdChat.title || ""}`);
-        return new Response("OK", { status: 200 });
-      }
-      if (msg.forward_from_chat) {
-        await sendMsg(tgApiBase, chatId, `Forwarded Chat ID:\n<code>${msg.forward_from_chat.id}</code>\nTitle: ${msg.forward_from_chat.title || ""}`);
-        return new Response("OK", { status: 200 });
-      }
+      if (msg.chat.type === "private") {
+        // Helper for finding Vault chat ID by forwarding a message from Vault to bot
+        if (msg.forward_origin && msg.forward_origin.chat) {
+          const fwdChat = msg.forward_origin.chat;
+          await sendMsg(tgApiBase, chatId, `Forwarded Chat ID:\n<code>${fwdChat.id}</code>\nTitle: ${fwdChat.title || ""}`);
+          return new Response("OK", { status: 200 });
+        }
+        if (msg.forward_from_chat) {
+          await sendMsg(tgApiBase, chatId, `Forwarded Chat ID:\n<code>${msg.forward_from_chat.id}</code>\nTitle: ${msg.forward_from_chat.title || ""}`);
+          return new Response("OK", { status: 200 });
+        }
 
-      if (text === "/id") {
-        await sendMsg(tgApiBase, chatId, `This chat ID is:\n<code>${chatId}</code>`);
-        return new Response("OK", { status: 200 });
-      }
+        if (text === "/id") {
+          await sendMsg(tgApiBase, chatId, `This chat ID is:\n<code>${chatId}</code>`);
+          return new Response("OK", { status: 200 });
+        }
 
-      if (text.startsWith("/start")) {
-        const welcome =
-          `🎧 <b>Pictures of a Broken Mind</b>\n\n` +
-          `Welcome to the 9-year music archive.\n` +
-          `Browse 2,347 curated tracks, mood collections, and artist discographies directly inside Telegram.`;
+        if (text.startsWith("/start")) {
+          const welcome =
+            `🎧 <b>Pictures of a Broken Mind</b>\n\n` +
+            `Welcome to the 9-year music archive.\n` +
+            `Browse 2,347 curated tracks, mood collections, and artist discographies directly inside Telegram.`;
 
-        await fetch(`${tgApiBase}/sendMessage`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            chat_id: chatId,
-            text: welcome,
-            parse_mode: "HTML",
-            reply_markup: {
-              inline_keyboard: [
-                [
-                  {
-                    text: "🎵 Open Music Player",
-                    web_app: { url: appUrl }
-                  }
-                ],
-                [
-                  {
-                    text: "📢 Telegram Channel",
-                    url: "https://t.me/PicturesOfABrokenMind"
-                  }
+          await fetch(`${tgApiBase}/sendMessage`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              chat_id: chatId,
+              text: welcome,
+              parse_mode: "HTML",
+              reply_markup: {
+                inline_keyboard: [
+                  [
+                    {
+                      text: "🎵 Open Music Player",
+                      web_app: { url: appUrl }
+                    }
+                  ],
+                  [
+                    {
+                      text: "📢 Telegram Channel",
+                      url: "https://t.me/PicturesOfABrokenMind"
+                    }
+                  ]
                 ]
-              ]
-            }
-          })
-        });
+              }
+            })
+          });
+        }
+      } else if (env.VAULT_CHAT_ID && String(chatId) === String(env.VAULT_CHAT_ID)) {
+        // Handle supergroup Vault uploads/edits cleanly
+        await handleChannelOrVaultPost(env, msg, tgApiBase, Boolean(update.edited_message));
       }
     }
 
-    // 2. Handle channel posts & edits (Vault ID check, or new/edited songs in main channel)
+    // 2. Handle channel posts & edits (main channel OR private channel Vault)
     const post = update.channel_post || update.edited_channel_post;
     if (post) {
-      const isEdit = Boolean(update.edited_channel_post);
-      const postText = (post.text || "").trim();
-
-      if (!isEdit && postText === "/id") {
-        await sendMsg(tgApiBase, post.chat.id, `Channel ID:\n<code>${post.chat.id}</code>`);
-        return new Response("OK", { status: 200 });
-      }
-
-      if (post.audio && env.POABM_KV) {
-        const channelUsername = (post.chat.username || "").toLowerCase();
-        if (channelUsername === "picturesofabrokenmind" || String(post.chat.id) === String(env.CHANNEL_ID)) {
-          const isTooLarge = post.audio.file_size && post.audio.file_size > 20 * 1024 * 1024;
-          const metaVal = isTooLarge
-            ? { tooLarge: true }
-            : { fileId: post.audio.file_id, filePath: null, expiresAt: 0 };
-          await env.POABM_KV.put(`meta_${post.message_id}`, JSON.stringify(metaVal));
-          await recordNewTrackInKV(env.POABM_KV, post);
-        }
-      }
+      await handleChannelOrVaultPost(env, post, tgApiBase, Boolean(update.edited_channel_post));
     }
 
     return new Response("OK", { status: 200 });
   } catch (err) {
     return new Response("OK", { status: 200 });
   }
+}
+
+async function handleChannelOrVaultPost(env, post, tgApiBase, isEdit) {
+  if (post.from && post.from.is_bot) return;
+
+  const postText = (post.text || "").trim();
+  if (!isEdit && postText === "/id") {
+    await sendMsg(tgApiBase, post.chat.id, `Channel ID:\n<code>${post.chat.id}</code>`);
+    return;
+  }
+
+  if (!post.audio || !env.POABM_KV) return;
+
+  const channelUsername = (post.chat.username || "").toLowerCase();
+  const isMainChannel = channelUsername === "picturesofabrokenmind" || String(post.chat.id) === String(env.CHANNEL_ID);
+  const isVault = !isMainChannel && env.VAULT_CHAT_ID && String(post.chat.id) === String(env.VAULT_CHAT_ID);
+
+  if (!isMainChannel && !isVault) return;
+
+  const msgKey = isVault ? `v_${post.message_id}` : post.message_id;
+  const isTooLarge = post.audio.file_size && post.audio.file_size > 20 * 1024 * 1024;
+  const metaVal = isTooLarge
+    ? { tooLarge: true }
+    : { fileId: post.audio.file_id, filePath: null, expiresAt: 0 };
+
+  await env.POABM_KV.put(`meta_${msgKey}`, JSON.stringify(metaVal));
+  await recordNewTrackInKV(env.POABM_KV, post, isVault);
 }
 
 async function sendMsg(apiBase, chatId, text) {
@@ -180,6 +195,7 @@ const PLAYLIST_HASHTAGS = {
   "#feelpeace": "Feel Peace",
   "#ironpulse": "Iron Pulse",
   "#tripthelightfantastic": "Trip The Light Fantastic",
+  "#housemusicallnightlong": "Trip The Light Fantastic",
   "#theprogpassage": "The Prog Passage",
   "#progstation": "The Prog Passage",
   "#coverversions": "Cover Versions",
@@ -188,13 +204,15 @@ const PLAYLIST_HASHTAGS = {
   "#ost": "Soundtracks",
   "#jupiterjazz": "Jupiter Jazz",
   "#ragingriffs": "Raging Riffs",
+  "#fokingguitarriffs": "Raging Riffs",
   "#hiphophustle": "Hip-Hop Hustle",
   "#hiphopheartache": "Hip-Hop Heartache",
   "#rhythmandblues": "Rhythm & Blues",
-  "#2026highlights": "2026 Highlights",
-  "#2026highlight": "2026 Highlights",
-  "#2025highlights": "2025 Highlights",
-  "#2025highlight": "2025 Highlights"
+  "#chansons": "Chansons",
+  "#latenighthalkharab": "Late Night Hal Kharab",
+  "#ohsuchaspring": "Oh Such A Spring",
+  "#sweetsong": "Sweet Song",
+  "#loudplaces": "Loud Places"
 };
 
 function isFemaleArtist(artistStr) {
@@ -205,8 +223,8 @@ function isFemaleArtist(artistStr) {
 function normalizePlaylistName(name) {
   const trimmed = (name || "").trim();
   if (!trimmed || trimmed.startsWith("http") || trimmed.startsWith("@")) return null;
-  if (trimmed === "2025 Highlight" || trimmed === "2025 Highlights") return "2025 Highlights";
-  if (trimmed === "2026 Highlight" || trimmed === "2026 Highlights") return "2026 Highlights";
+  const yrMatch = trimmed.match(/^(20\d{2})\s+highlights?$/i);
+  if (yrMatch) return `${yrMatch[1]} Highlights`;
   return trimmed;
 }
 
@@ -265,6 +283,8 @@ function extractTrackTaxonomy(post) {
     const cleanHt = ht.slice(1);
     if (GENRE_MAP[cleanHt]) rawGenres.add(cleanHt);
     if (PLAYLIST_HASHTAGS[ht]) explicitPlaylists.add(PLAYLIST_HASHTAGS[ht]);
+    const hlMatch = ht.match(/^#(20\d{2})highlights?$/);
+    if (hlMatch) explicitPlaylists.add(`${hlMatch[1]} Highlights`);
   }
 
   const canonicalGenres = new Set();
@@ -374,7 +394,7 @@ async function fetchCoverArt(artist, title) {
   return null;
 }
 
-async function recordNewTrackInKV(kv, post) {
+async function recordNewTrackInKV(kv, post, isVault = false) {
   try {
     const meta = extractTrackTaxonomy(post);
     const dur = post.audio.duration || 0;
@@ -384,7 +404,8 @@ async function recordNewTrackInKV(kv, post) {
 
     const existingRaw = await kv.get("new_tracks_list");
     const list = existingRaw ? JSON.parse(existingRaw) : [];
-    const trackId = `track_${post.message_id}`;
+    const msgKey = isVault ? `v_${post.message_id}` : post.message_id;
+    const trackId = `track_${msgKey}`;
     const existingIdx = list.findIndex(t => t.id === trackId);
     const prev = existingIdx >= 0 ? list[existingIdx] : null;
 
@@ -395,9 +416,10 @@ async function recordNewTrackInKV(kv, post) {
       coverUrl = await fetchCoverArt(meta.artist, meta.title);
     }
 
+    const postIso = new Date(post.date * 1000).toISOString();
     const newTrack = {
       id: trackId,
-      message_id: post.message_id,
+      message_id: msgKey,
       artist: meta.artist,
       title: meta.title,
       album: meta.album,
@@ -405,10 +427,13 @@ async function recordNewTrackInKV(kv, post) {
       duration_formatted: fmtDur,
       genres: meta.genres,
       playlists: meta.playlists,
-      post_date: new Date(post.date * 1000).toISOString(),
+      post_date: postIso,
       year: String(new Date(post.date * 1000).getFullYear()),
       spotify_url: meta.spotify_url,
-      telegram_url: `https://t.me/PicturesOfABrokenMind/${post.message_id}`,
+      telegram_url: isVault
+        ? "https://t.me/PicturesOfABrokenMind"
+        : `https://t.me/PicturesOfABrokenMind/${post.message_id}`,
+      app_only: isVault,
       caption: post.caption || "",
       cover_url: coverUrl
     };
@@ -419,7 +444,11 @@ async function recordNewTrackInKV(kv, post) {
       list.unshift(newTrack);
     }
 
-    list.sort((a, b) => (b.message_id || 0) - (a.message_id || 0));
+    list.sort((a, b) => {
+      const tDiff = (Date.parse(b.post_date) || 0) - (Date.parse(a.post_date) || 0);
+      if (tDiff !== 0) return tDiff;
+      return String(b.message_id).localeCompare(String(a.message_id), undefined, { numeric: true });
+    });
     await kv.put("new_tracks_list", JSON.stringify(list.slice(0, 1000)));
   } catch (e) {}
 }
