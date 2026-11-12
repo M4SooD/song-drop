@@ -52,8 +52,37 @@
       height: calc(58px + env(safe-area-inset-bottom, 0px));
     }
     .safe-fs-player {
-      padding-top: max(1rem, env(safe-area-inset-top, 1rem));
-      padding-bottom: max(1rem, env(safe-area-inset-bottom, 1rem));
+      padding-top: max(0.75rem, env(safe-area-inset-top, 0.75rem));
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0.75rem));
+    }
+    .fs-art-box {
+      width: min(62vw, 35vh, 270px);
+      height: min(62vw, 35vh, 270px);
+    }
+    .fs-panel-box {
+      width: 100%;
+      height: min(62vw, 35vh, 270px);
+    }
+    @media (min-width: 640px) {
+      .fs-art-box { width: 20rem; height: 20rem; }
+      .fs-panel-box { height: 20rem; }
+    }
+    @media (max-height: 660px) {
+      .safe-fs-player {
+        padding-top: max(0.5rem, env(safe-area-inset-top, 0.5rem));
+        padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0.5rem));
+      }
+      .fs-art-box { width: min(52vw, 31vh, 210px); height: min(52vw, 31vh, 210px); }
+      .fs-panel-box { height: min(52vw, 31vh, 210px); }
+      #fs-stage-wrap { padding-top: 0.35rem; padding-bottom: 0.35rem; }
+      #fs-meta-row { margin-bottom: 0.35rem; }
+      #fs-progress-wrap { margin-bottom: 0.5rem; }
+      #fs-transport-row { margin-bottom: 0.45rem; }
+      #fs-play-btn { width: 3.25rem; height: 3.25rem; }
+    }
+    @media (max-width: 350px) {
+      #fs-util-slider-wrap { max-width: 96px; }
+      .fs-util-btn { padding: 0.35rem 0.45rem; }
     }
     .vol-slider {
       -webkit-appearance: none;
@@ -415,7 +444,7 @@
   </nav>
 
   <!-- FULL-SCREEN PLAYER -->
-  <div id="fullscreen-player" class="fixed inset-0 z-50 w-full bg-[#07080c]/96 backdrop-blur-3xl flex flex-col justify-between px-4 safe-fs-player sm:p-8 transition-transform duration-500 translate-y-full overflow-hidden">
+  <div id="fullscreen-player" class="fixed inset-0 z-50 w-full bg-[#07080c]/96 backdrop-blur-3xl flex flex-col justify-between px-3.5 sm:px-8 safe-fs-player transition-transform duration-500 translate-y-full overflow-y-auto overflow-x-hidden">
     <div class="flex items-center justify-between w-full max-w-xl mx-auto gap-2 min-w-0">
       <button onclick="closeFullScreenPlayer()" class="p-2 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all flex-shrink-0">
         <i data-lucide="chevron-down" class="w-5 h-5 sm:w-6 sm:h-6"></i>
@@ -442,16 +471,24 @@
       </div>
     </div>
 
-    <div class="my-auto py-3 max-w-md mx-auto w-full flex flex-col items-center min-w-0">
-      <div id="fs-art-container" class="relative w-[min(68vw,270px)] h-[min(68vw,270px)] sm:w-80 sm:h-80 rounded-3xl overflow-hidden soft-shadow border border-white/10 bg-brand-800">
+    <div id="fs-stage-wrap" class="my-auto py-3 max-w-md mx-auto w-full flex flex-col items-center min-w-0">
+      <div id="fs-art-container" class="relative fs-art-box rounded-3xl overflow-hidden soft-shadow border border-white/10 bg-brand-800">
         <img id="fs-artwork" src="/assets/logo.png" class="w-full h-full object-cover">
       </div>
 
-      <div id="fs-info-container" class="hidden w-full h-64 sm:h-80 overflow-y-auto px-4 py-5 rounded-3xl bg-brand-800/75 border border-white/10 text-left flex flex-col gap-3 hide-scrollbar">
+      <div id="fs-info-container" class="hidden fs-panel-box overflow-y-auto px-4 py-4 rounded-3xl bg-brand-800/75 border border-white/10 text-left flex flex-col gap-3 hide-scrollbar">
         <div id="fs-info-content" class="space-y-3"></div>
       </div>
 
-      <div id="fs-queue-container" class="hidden w-full h-64 sm:h-80 overflow-y-auto px-3 py-4 rounded-3xl bg-brand-800/75 border border-white/10 flex flex-col gap-2 hide-scrollbar">
+      <div id="fs-lyrics-container" class="hidden fs-panel-box overflow-y-auto px-4 py-4 rounded-3xl bg-brand-800/75 border border-white/10 flex flex-col gap-2 hide-scrollbar">
+        <div class="flex items-center justify-between pb-1.5 border-b border-white/10 flex-shrink-0">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Lyrics</span>
+          <span class="text-[10px] text-brand-muted" id="fs-lyrics-meta">LRCLIB</span>
+        </div>
+        <div id="fs-lyrics-body" class="space-y-2 py-2 text-center"></div>
+      </div>
+
+      <div id="fs-queue-container" class="hidden fs-panel-box overflow-y-auto px-3 py-4 rounded-3xl bg-brand-800/75 border border-white/10 flex flex-col gap-2 hide-scrollbar">
         <div class="flex items-center justify-between px-1 pb-1 border-b border-white/10">
           <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Up Next Queue</span>
           <span class="text-[11px] text-brand-muted" id="fs-queue-meta"></span>
@@ -460,8 +497,8 @@
       </div>
     </div>
 
-    <div class="max-w-xl mx-auto w-full pb-2 min-w-0">
-      <div class="flex items-start justify-between gap-3 mb-2.5 min-w-0">
+    <div class="max-w-xl mx-auto w-full pb-1 min-w-0">
+      <div id="fs-meta-row" class="flex items-start justify-between gap-3 mb-2.5 min-w-0">
         <div class="min-w-0 flex-1">
           <h2 class="text-base sm:text-2xl font-bold text-white truncate tracking-tight" id="fs-title">Song Title</h2>
           <button onclick="navigateToArtistFromFS()" id="fs-artist" class="text-sm font-semibold text-slate-200 hover:text-white truncate block max-w-full text-left mt-0.5"></button>
@@ -472,7 +509,7 @@
         </button>
       </div>
 
-      <div class="space-y-1.5 mb-4">
+      <div id="fs-progress-wrap" class="space-y-1.5 mb-4">
         <div class="py-2.5 cursor-pointer group touch-none" onpointerdown="seekAudio(event)">
           <div class="relative w-full h-1.5 bg-brand-600 rounded-full">
             <div class="h-full bg-white rounded-full relative transition-all duration-75" style="width: 0%;" id="fs-progress-bar">
@@ -486,7 +523,7 @@
         </div>
       </div>
 
-      <div class="flex items-center justify-between max-w-sm mx-auto mb-3">
+      <div id="fs-transport-row" class="flex items-center justify-between max-w-sm mx-auto mb-3">
         <button onclick="toggleShuffle()" id="btn-fs-shuffle" class="relative p-2.5 rounded-xl text-slate-400 hover:text-white transition-all">
           <i data-lucide="shuffle" class="w-5 h-5"></i>
           <span id="dot-shuffle" class="hidden absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-sky-400"></span>
@@ -494,7 +531,7 @@
         <button onclick="prevTrack()" class="p-2.5 text-slate-200 hover:text-white active:scale-90 transition-all">
           <i data-lucide="skip-back" class="w-7 h-7"></i>
         </button>
-        <button onclick="togglePlay()" class="w-16 h-16 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 active:scale-95 transition-all shadow-xl">
+        <button id="fs-play-btn" onclick="togglePlay()" class="w-16 h-16 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 active:scale-95 transition-all shadow-xl">
           <i data-lucide="play" class="w-7 h-7 fill-current ml-1" id="fs-play-icon"></i>
           <div id="fs-loading-spinner" class="hidden w-6 h-6 border-2 border-black/25 border-t-black rounded-full animate-spin"></div>
         </button>
@@ -507,19 +544,23 @@
         </button>
       </div>
 
-      <div class="flex items-center justify-between gap-3 pt-2 border-t border-white/5">
-        <div class="flex items-center gap-2 flex-1 max-w-[170px] min-w-0">
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/5">
+        <div id="fs-util-slider-wrap" class="flex items-center gap-1.5 flex-1 max-w-[140px] sm:max-w-[170px] min-w-0">
           <button onclick="toggleMute()" id="btn-mute" class="p-1.5 rounded-lg text-slate-400 hover:text-white transition-colors flex-shrink-0" title="Volume / Mute">
             <i data-lucide="volume-2" class="w-4 h-4" id="icon-volume"></i>
           </button>
           <input type="range" id="fs-volume-slider" min="0" max="100" value="100" oninput="setVolume(this.value)" class="vol-slider w-full cursor-pointer" aria-label="Volume">
         </div>
-        <div class="flex items-center gap-1.5 flex-shrink-0">
-          <button onclick="cycleSleepTimer()" id="btn-sleep-timer" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white text-[11px] font-semibold transition-all" title="Sleep Timer">
+        <div class="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
+          <button onclick="toggleLyricsView()" id="btn-toggle-lyrics" class="fs-util-btn flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white text-[11px] font-semibold transition-all" title="Synced Lyrics">
+            <i data-lucide="quote" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Lyrics</span>
+          </button>
+          <button onclick="cycleSleepTimer()" id="btn-sleep-timer" class="fs-util-btn flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white text-[11px] font-semibold transition-all" title="Sleep Timer">
             <i data-lucide="moon" class="w-3.5 h-3.5"></i>
             <span id="sleep-badge" class="hidden text-sky-400"></span>
           </button>
-          <button onclick="toggleQueueView()" id="btn-toggle-queue" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white text-[11px] font-semibold transition-all" title="Up Next Queue">
+          <button onclick="toggleQueueView()" id="btn-toggle-queue" class="fs-util-btn flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white text-[11px] font-semibold transition-all" title="Up Next Queue">
             <i data-lucide="list-music" class="w-3.5 h-3.5"></i>
             <span class="hidden sm:inline">Queue</span>
           </button>
@@ -1225,6 +1266,8 @@
 
       populateInfo(track);
       renderQueuePanel();
+      if (fsPanelMode === 'lyrics') loadTrackLyrics(track);
+      else resetLyricsPanel(track);
       updateHeartIcons(track.id);
       updateMediaSession(track);
       setLoadingSpinner(true);
@@ -1332,6 +1375,7 @@
       if (audioEl.duration && isFinite(audioEl.duration)) {
         document.getElementById('fs-total-time').textContent = formatSeconds(audioEl.duration);
       }
+      if (fsPanelMode === 'lyrics') syncActiveLyricLine(cur);
     });
     audioEl.addEventListener('ended', () => {
       if (sleepMode === 'end') {
@@ -1603,6 +1647,7 @@
       fsPanelMode = mode;
       document.getElementById('fs-art-container').classList.toggle('hidden', mode !== 'art');
       document.getElementById('fs-info-container').classList.toggle('hidden', mode !== 'info');
+      document.getElementById('fs-lyrics-container').classList.toggle('hidden', mode !== 'lyrics');
       document.getElementById('fs-queue-container').classList.toggle('hidden', mode !== 'queue');
 
       const infoBtn = document.getElementById('btn-toggle-info');
@@ -1610,6 +1655,12 @@
       infoBtn.classList.toggle('text-black', mode === 'info');
       infoBtn.classList.toggle('bg-white/5', mode !== 'info');
       infoBtn.classList.toggle('text-slate-300', mode !== 'info');
+
+      const lyrBtn = document.getElementById('btn-toggle-lyrics');
+      lyrBtn.classList.toggle('bg-white', mode === 'lyrics');
+      lyrBtn.classList.toggle('text-black', mode === 'lyrics');
+      lyrBtn.classList.toggle('bg-white/5', mode !== 'lyrics');
+      lyrBtn.classList.toggle('text-slate-400', mode !== 'lyrics');
 
       const qBtn = document.getElementById('btn-toggle-queue');
       qBtn.classList.toggle('bg-white', mode === 'queue');
@@ -1627,6 +1678,154 @@
       haptic('light');
       if (fsPanelMode !== 'queue') renderQueuePanel();
       setFsPanelMode(fsPanelMode === 'queue' ? 'art' : 'queue');
+    }
+
+    const lyricsCache = {};
+    let activeLyricsTrackId = null;
+    let parsedSyncedLines = [];
+    let lastActiveLyricIdx = -1;
+
+    function cleanLyricStr(s) {
+      return (s || '').replace(/\s*\((?:feat\.|ft\.|with|remaster(?:ed)?|live|version|cover|explicit|deluxe|bonus)[^)]*\)/gi, '')
+        .replace(/\s*\[[^\]]*\]/g, '').trim();
+    }
+
+    function parseLRC(lrc) {
+      const rows = [];
+      for (const raw of (lrc || '').split('\n')) {
+        const m = raw.match(/\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)/);
+        if (!m) continue;
+        const time = Number(m[1]) * 60 + Number(m[2]);
+        const text = m[3].trim();
+        if (text) rows.push({ time, text });
+      }
+      return rows.sort((a, b) => a.time - b.time);
+    }
+
+    function resetLyricsPanel(track) {
+      activeLyricsTrackId = track ? track.id : null;
+      parsedSyncedLines = [];
+      lastActiveLyricIdx = -1;
+      const body = document.getElementById('fs-lyrics-body');
+      const meta = document.getElementById('fs-lyrics-meta');
+      if (body) body.innerHTML = `<p class="text-xs text-brand-muted py-6">Tap to fetch synced lyrics.</p>`;
+      if (meta) meta.textContent = 'LRCLIB';
+    }
+
+    function seekToLyric(sec) {
+      if (!usingRealAudio) return;
+      haptic('light');
+      audioEl.currentTime = Math.max(0, sec);
+      syncActiveLyricLine(sec);
+    }
+
+    function renderLyricsResult(entry, track) {
+      const body = document.getElementById('fs-lyrics-body');
+      const meta = document.getElementById('fs-lyrics-meta');
+      activeLyricsTrackId = track.id;
+      lastActiveLyricIdx = -1;
+
+      if (entry && entry.syncedLyrics) {
+        parsedSyncedLines = parseLRC(entry.syncedLyrics);
+        if (parsedSyncedLines.length > 0) {
+          meta.textContent = 'Synced';
+          body.innerHTML = parsedSyncedLines.map((l, i) =>
+            `<p id="lyr-line-${i}" onclick="seekToLyric(${l.time})" class="text-sm sm:text-base font-medium text-slate-400 hover:text-white cursor-pointer transition-all py-1 px-2 rounded-lg">${escHtml(l.text)}</p>`
+          ).join('');
+          syncActiveLyricLine(audioEl.currentTime || 0);
+          return;
+        }
+      }
+      parsedSyncedLines = [];
+      if (entry && entry.plainLyrics) {
+        meta.textContent = 'Plain Text';
+        body.innerHTML = entry.plainLyrics.split('\n').map(line =>
+          `<p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${line.trim() ? escHtml(line) : '&nbsp;'}</p>`
+        ).join('');
+        return;
+      }
+      meta.textContent = 'Unavailable';
+      body.innerHTML = `
+        <div class="py-6 space-y-3">
+          <p class="text-xs text-brand-muted">No lyrics found on LRCLIB for this track.</p>
+          <button onclick="setFsPanelMode('info')" class="text-[11px] font-semibold px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">View Track Info</button>
+        </div>`;
+    }
+
+    function syncActiveLyricLine(sec) {
+      if (!parsedSyncedLines.length) return;
+      let idx = -1;
+      for (let i = 0; i < parsedSyncedLines.length; i++) {
+        if (parsedSyncedLines[i].time <= sec + 0.25) idx = i;
+        else break;
+      }
+      if (idx === lastActiveLyricIdx) return;
+      if (lastActiveLyricIdx >= 0) {
+        const prev = document.getElementById(`lyr-line-${lastActiveLyricIdx}`);
+        if (prev) {
+          prev.classList.remove('text-white', 'font-bold', 'scale-[1.03]');
+          prev.classList.add('text-slate-400', 'font-medium');
+        }
+      }
+      lastActiveLyricIdx = idx;
+      if (idx >= 0) {
+        const el = document.getElementById(`lyr-line-${idx}`);
+        if (el) {
+          el.classList.remove('text-slate-400', 'font-medium');
+          el.classList.add('text-white', 'font-bold', 'scale-[1.03]');
+          el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }
+      }
+    }
+
+    async function loadTrackLyrics(track) {
+      if (!track) return;
+      const body = document.getElementById('fs-lyrics-body');
+      const meta = document.getElementById('fs-lyrics-meta');
+      if (lyricsCache[track.id]) {
+        renderLyricsResult(lyricsCache[track.id], track);
+        return;
+      }
+      meta.textContent = 'Searching...';
+      body.innerHTML = `<div class="py-8 flex flex-col items-center gap-2"><div class="w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin"></div><p class="text-xs text-brand-muted">Fetching synced lyrics...</p></div>`;
+
+      const artist = cleanLyricStr((track.artist || '').split(',')[0]);
+      const title = cleanLyricStr(track.title || '');
+      let found = null;
+      try {
+        const qs = new URLSearchParams({ artist_name: artist, track_name: title });
+        if (track.duration) qs.set('duration', String(Math.round(track.duration)));
+        const r = await fetch(`https://lrclib.net/api/get?${qs.toString()}`);
+        if (r.ok) found = await r.json();
+      } catch(e) {}
+
+      if (!found || (!found.syncedLyrics && !found.plainLyrics)) {
+        try {
+          const sq = new URLSearchParams({ q: `${artist} ${title}` });
+          const r2 = await fetch(`https://lrclib.net/api/search?${sq.toString()}`);
+          if (r2.ok) {
+            const arr = await r2.json();
+            if (Array.isArray(arr) && arr.length > 0) {
+              found = arr.find(x => x.syncedLyrics) || arr.find(x => x.plainLyrics) || null;
+            }
+          }
+        } catch(e) {}
+      }
+
+      lyricsCache[track.id] = found || { empty: true };
+      const cur = playingQueue[currentIndex];
+      if (cur && cur.id === track.id) renderLyricsResult(found, track);
+    }
+
+    function toggleLyricsView() {
+      haptic('light');
+      if (fsPanelMode === 'lyrics') {
+        setFsPanelMode('art');
+      } else {
+        setFsPanelMode('lyrics');
+        const track = playingQueue[currentIndex];
+        if (track && activeLyricsTrackId !== track.id) loadTrackLyrics(track);
+      }
     }
 
     let lastVolIcon = '';
