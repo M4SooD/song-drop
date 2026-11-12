@@ -1267,7 +1267,7 @@
       populateInfo(track);
       renderQueuePanel();
       if (fsPanelMode === 'lyrics') loadTrackLyrics(track);
-      else resetLyricsPanel(track);
+      else resetLyricsPanel();
       updateHeartIcons(track.id);
       updateMediaSession(track);
       setLoadingSpinner(true);
@@ -1702,13 +1702,13 @@
       return rows.sort((a, b) => a.time - b.time);
     }
 
-    function resetLyricsPanel(track) {
-      activeLyricsTrackId = track ? track.id : null;
+    function resetLyricsPanel() {
+      activeLyricsTrackId = null;
       parsedSyncedLines = [];
       lastActiveLyricIdx = -1;
       const body = document.getElementById('fs-lyrics-body');
       const meta = document.getElementById('fs-lyrics-meta');
-      if (body) body.innerHTML = `<p class="text-xs text-brand-muted py-6">Tap to fetch synced lyrics.</p>`;
+      if (body) body.innerHTML = `<button onclick="loadTrackLyrics(playingQueue[currentIndex])" class="text-xs text-slate-300 hover:text-white underline underline-offset-4 py-6">Tap to fetch synced lyrics</button>`;
       if (meta) meta.textContent = 'LRCLIB';
     }
 
@@ -1792,12 +1792,27 @@
       const artist = cleanLyricStr((track.artist || '').split(',')[0]);
       const title = cleanLyricStr(track.title || '');
       let found = null;
-      try {
-        const qs = new URLSearchParams({ artist_name: artist, track_name: title });
-        if (track.duration) qs.set('duration', String(Math.round(track.duration)));
-        const r = await fetch(`https://lrclib.net/api/get?${qs.toString()}`);
-        if (r.ok) found = await r.json();
-      } catch(e) {}
+
+      if (window.location.protocol !== 'file:') {
+        try {
+          const qs = new URLSearchParams({ artist, title });
+          if (track.duration) qs.set('duration', String(Math.round(track.duration)));
+          const r = await fetch(`/api/lyrics?${qs.toString()}`);
+          if (r.ok) {
+            const d = await r.json();
+            if (d && (d.syncedLyrics || d.plainLyrics)) found = d;
+          }
+        } catch(e) {}
+      }
+
+      if (!found) {
+        try {
+          const qs = new URLSearchParams({ artist_name: artist, track_name: title });
+          if (track.duration) qs.set('duration', String(Math.round(track.duration)));
+          const r = await fetch(`https://lrclib.net/api/get?${qs.toString()}`);
+          if (r.ok) found = await r.json();
+        } catch(e) {}
+      }
 
       if (!found || (!found.syncedLyrics && !found.plainLyrics)) {
         try {
