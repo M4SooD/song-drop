@@ -704,7 +704,8 @@
           document.getElementById('fs-album').textContent = initial.album || '';
           document.getElementById('fs-total-time').textContent = initial.duration_formatted;
           document.getElementById('fs-tg-link').href = initial.telegram_url;
-          document.getElementById('fs-header-subtitle').textContent = initial.playlists.length > 0 ? initial.playlists[0] : 'PICTURES OF A BROKEN MIND';
+          const initVisPls = visiblePlaylists(initial.playlists);
+          document.getElementById('fs-header-subtitle').textContent = initVisPls.length > 0 ? initVisPls[0] : 'PICTURES OF A BROKEN MIND';
           populateInfo(initial);
           renderQueuePanel();
           updateHeartIcons(initial.id);
@@ -725,7 +726,7 @@
       if (track.cover_url) return track.cover_url;
       if (track.playlists && track.playlists.length > 0) {
         for (const pl of track.playlists) {
-          if (plConfig[pl]) return plConfig[pl].cover;
+          if (!HIDDEN_PLAYLISTS.has(pl) && plConfig[pl]) return plConfig[pl].cover;
         }
       }
       return '/assets/logo.png';
@@ -808,6 +809,8 @@
     }
 
     const SHOW_YEARLY_HIGHLIGHTS = true;
+    const HIDDEN_PLAYLISTS = new Set(['Made in Iran']);
+    const visiblePlaylists = (list) => (list || []).filter(pl => !HIDDEN_PLAYLISTS.has(pl));
 
     function highlightSortKey(pl) {
       const m = pl.match(/^(20\d{2})\s+Highlights?$/i);
@@ -819,7 +822,7 @@
     }
 
     function renderHome() {
-      const allPls = Object.keys(plConfig);
+      const allPls = visiblePlaylists(Object.keys(plConfig));
       const isHighlightPl = pl => /^(20\d{2}|2000s|90s)\s+Highlights?$|^80s\s*&\s*Earlier$/i.test(pl);
       const curatedPls = allPls.filter(pl => !isHighlightPl(pl));
       const highlightPls = allPls.filter(isHighlightPl).sort((a, b) => highlightSortKey(b) - highlightSortKey(a));
@@ -880,7 +883,7 @@
       document.getElementById('explore-genres-container').classList.toggle('hidden', Boolean(q));
       document.getElementById('explore-results-container').classList.toggle('hidden', !q);
       if (q) {
-        const matchedPlaylists = Object.keys(plConfig).filter(pl => pl.toLowerCase().includes(q)).slice(0, 6);
+        const matchedPlaylists = visiblePlaylists(Object.keys(plConfig)).filter(pl => pl.toLowerCase().includes(q)).slice(0, 6);
         const matchedArtists = allArtists.filter(a => a.name.toLowerCase().includes(q)).slice(0, 6);
         const entWrap = document.getElementById('explore-entities-wrap');
         let entHtml = '';
@@ -949,7 +952,7 @@
       });
 
       if (tab === 'playlists') {
-        document.getElementById('lib-content-playlists').innerHTML = Object.keys(plConfig).map(pl => {
+        document.getElementById('lib-content-playlists').innerHTML = visiblePlaylists(Object.keys(plConfig)).map(pl => {
           const count = catalog.playlists[pl] || 0;
           return `
             <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" class="group cursor-pointer rounded-2xl p-2.5 glass-panel transition-all hover:-translate-y-1">
@@ -1216,7 +1219,8 @@
       document.getElementById('mini-progress-bar').style.width = '0%';
       document.getElementById('fs-progress-bar').style.width = '0%';
       document.getElementById('fs-tg-link').href = track.telegram_url;
-      document.getElementById('fs-header-subtitle').textContent = track.playlists.length > 0 ? track.playlists[0] : 'PICTURES OF A BROKEN MIND';
+      const visPls = visiblePlaylists(track.playlists);
+      document.getElementById('fs-header-subtitle').textContent = visPls.length > 0 ? visPls[0] : 'PICTURES OF A BROKEN MIND';
       try { localStorage.setItem('poabm_last_track', track.id); } catch(e) {}
 
       populateInfo(track);
@@ -1530,7 +1534,7 @@
       const genreChips = (track.genres || []).map(g =>
         `<button onclick="closeFullScreenPlayer(); navigateTo('genre', '${safeEnc(g)}')" class="text-[11px] px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 transition-colors">${escHtml(g)}</button>`
       ).join('');
-      const plChips = (track.playlists || []).map(pl =>
+      const plChips = visiblePlaylists(track.playlists).map(pl =>
         `<button onclick="closeFullScreenPlayer(); navigateTo('playlist', '${safeEnc(pl)}')" class="text-[11px] px-2.5 py-1 rounded-full bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-400/20 transition-colors">${escHtml(pl)}</button>`
       ).join('');
       const badges = [
