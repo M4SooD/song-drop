@@ -1,5 +1,13 @@
-const CACHE_NAME = "poabm-shell-v1";
-const PRECACHE = ["/", "/manifest.webmanifest", "/assets/logo.png", "/assets/icon-192.png"];
+const CACHE_NAME = "poabm-shell-v2";
+const PRECACHE = [
+  "/",
+  "/manifest.webmanifest",
+  "/assets/logo.png",
+  "/assets/icon-192.png",
+  "/assets/telegram-web-app.js",
+  "/assets/tailwind.min.js",
+  "/assets/lucide.min.js"
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
