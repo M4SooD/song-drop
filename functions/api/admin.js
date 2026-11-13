@@ -1,0 +1,259 @@
+export async function onRequestOptions() {
+  return new Response(null, {
+    headers: {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization, x-admin-secret, x-telegram-init-data"
+    }
+  });
+}
+
+export async function onRequestGet(context) {
+  const { request, env } = context;
+  const auth = await checkAuth(request, env);
+  if (!auth.ok) {
+    return jsonResp({ ok: false, error: auth.error }, 401);
+  }
+
+  let overrides = { track_overrides: {}, hidden_playlists: ["Made in Iran"], custom_playlists: {} };
+  let newTracks = [];
+
+  if (env.POABM_KV) {
+    try {
+      const [rawOverrides, rawNewTracks] = await Promise.all([
+        env.POABM_KV.get("catalog_overrides"),
+        env.POABM_KV.get("new_tracks_list")
+      ]);
+      if (rawOverrides) {
+        const parsed = JSON.parse(rawOverrides);
+        overrides = {
+          track_overrides: parsed.track_overrides || {},
+          hidden_playlists: Array.isArray(parsed.hidden_playlists) ? parsed.hidden_playlists : ["Made in Iran"],
+          custom_playlists: parsed.custom_playlists || {}
+        };
+      }
+      if (rawNewTracks) {
+        newTracks = JSON.parse(rawNewTracks);
+      }
+    } catch (e) {}
+  }
+
+  return jsonResp({
+    ok: true,
+    authenticated: true,
+    admin: auth.admin,
+    catalog_overrides: overrides,
+    new_tracks: newTracks,
+    kv_bound: Boolean(env.POABM_KV),
+    admin_user_id_configured: Boolean(env.ADMIN_USER_ID),
+    admin_secret_configured: Boolean(env.ADMIN_SECRET)
+  });
+}
+
+export async function onRequestPost(context) {
+  const { request, env } = context;
+  const auth = await checkAuth(request, env);
+  if (!auth.ok) {
+    return jsonResp({ ok: false, error: auth.error }, 401);
+  }
+
+  if (!env.POABM_KV) {
+    return jsonResp({ ok: false, error: "Workers KV (POABM_KV) is not bound" }, 500);
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch (e) {
+    return jsonResp({ ok: false, error: "Invalid JSON body" }, 400);
+  }
+
+  const action = body.action;
+  let overrides = { track_overrides: {}, hidden_playlists: ["Made in Iran"], custom_playlists: {} };
+  try {
+    const raw = await env.POABM_KV.get("catalog_overrides");
+    if (raw) {
+      const p = JSON.parse(raw);
+      overrides.track_overrides = p.track_overrides || {};
+      overrides.hidden_playlists = Array.isArray(p.hidden_playlists) ? p.hidden_playlists : ["Made in Iran"];
+      overrides.custom_playlists = p.custom_playlists || {};
+    }
+  } catch (e) {}
+
+  if (action === "save_track_override") {
+    const { track_id, playlists, genres, hidden, notes, cover_url, artist, title, year } = body;
+    if (!track_id) return jsonResp({ ok: false, error: "track_id required" }, 400);
+
+    overrides.track_overrides[String(track_id)] = {
+      playlists: Array.isArray(playlists) ? playlists : [],
+      genres: Array.isArray(genres) ? genres : [],
+      hidden: Boolean(hidden),
+      cover_url: cover_url || undefined,
+      artist: artist || undefined,
+      title: title || undefined,
+      year: year ? Number(year) : undefined,
+      notes: notes || undefined,
+      updated_at: Date.now()
+    };
+
+    await env.POABM_KV.put("catalog_overrides", JSON.stringify(overrides));
+    return jsonResp({ ok: true, track_id, override: overrides.track_overrides[String(track_id)] });
+  }
+
+  if (action === "reset_track_override") {
+    const { track_id } = body;
+    if (!track_id) return jsonResp({ ok: false, error: "track_id required" }, 400);
+
+    if (overrides.track_overrides && overrides.track_overrides[String(track_id)]) {
+      delete overrides.track_overrides[String(track_id)];
+      await env.POABM_KV.put("catalog_overrides", JSON.stringify(overrides));
+    }
+    return jsonResp({ ok: true, track_id });
+  }
+
+  if (action === "toggle_playlist_visibility") {
+    const { playlist, hidden } = body;
+    if (!playlist) return jsonResp({ ok: false, error: "playlist name required" }, 400);
+
+    const set = new Set(overrides.hidden_playlists || ["Made in Iran"]);
+    if (hidden) {
+      set.add(playlist);
+    } else {
+      set.delete(playlist);
+    }
+    overrides.hidden_playlists = Array.from(set);
+    await env.POABM_KV.put("catalog_overrides", JSON.stringify(overrides));
+    return jsonResp({ ok: true, hidden_playlists: overrides.hidden_playlists });
+  }
+
+  if (action === "save_custom_playlist") {
+    const { name, desc, color, cover } = body;
+    if (!name || typeof name !== "string") return jsonResp({ ok: false, error: "Playlist name required" }, 400);
+
+    overrides.custom_playlists[name.trim()] = {
+      name: name.trim(),
+      desc: desc ? desc.trim() : `Curated collection • ${name.trim()}`,
+      color: color || "#1e293b",
+      cover: cover || "/assets/logo.png",
+      updated_at: Date.now()
+    };
+    await env.POABM_KV.put("catalog_overrides", JSON.stringify(overrides));
+    return jsonResp({ ok: true, custom_playlists: overrides.custom_playlists });
+  }
+
+  if (action === "delete_custom_playlist") {
+    const { name } = body;
+    if (overrides.custom_playlists && overrides.custom_playlists[name]) {
+      delete overrides.custom_playlists[name];
+      await env.POABM_KV.put("catalog_overrides", JSON.stringify(overrides));
+    }
+    return jsonResp({ ok: true });
+  }
+
+  if (action === "delete_kv_track") {
+    const { track_id } = body;
+    if (!track_id) return jsonResp({ ok: false, error: "track_id required" }, 400);
+
+    const raw = await env.POABM_KV.get("new_tracks_list");
+    let list = raw ? JSON.parse(raw) : [];
+    const origLen = list.length;
+    list = list.filter(t => String(t.message_id) !== String(track_id) && String(t.id) !== String(track_id));
+    await env.POABM_KV.put("new_tracks_list", JSON.stringify(list));
+
+    if (env.POABM_KV.delete) {
+      await env.POABM_KV.delete(`meta_${track_id}`).catch(() => {});
+      if (String(track_id).startsWith("v_")) {
+        await env.POABM_KV.delete(`meta_${String(track_id).slice(2)}`).catch(() => {});
+      }
+    }
+    return jsonResp({ ok: true, removed: origLen - list.length });
+  }
+
+  return jsonResp({ ok: false, error: `Unknown action: ${action}` }, 400);
+}
+
+async function checkAuth(request, env) {
+  const reqUrl = new URL(request.url);
+  const secretHeader = request.headers.get("x-admin-secret");
+  const authHeader = request.headers.get("authorization");
+  const bearerToken = authHeader && authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
+  const providedSecret = secretHeader || bearerToken || reqUrl.searchParams.get("secret");
+
+  const configuredSecret = env.ADMIN_SECRET || "poabm2026";
+  if (providedSecret && providedSecret === configuredSecret) {
+    return { ok: true, admin: { type: "secret", name: "Passcode Admin" } };
+  }
+
+  // Check Telegram initData verification
+  const initData = request.headers.get("x-telegram-init-data") || reqUrl.searchParams.get("initData");
+  if (initData && env.BOT_TOKEN) {
+    const tgUser = await verifyInitData(initData, env.BOT_TOKEN);
+    if (tgUser && tgUser.id) {
+      if (env.ADMIN_USER_ID) {
+        if (String(tgUser.id) === String(env.ADMIN_USER_ID)) {
+          return { ok: true, admin: { type: "telegram", id: tgUser.id, name: tgUser.first_name || tgUser.username || "Telegram Admin" } };
+        }
+      } else {
+        // If ADMIN_USER_ID not explicitly configured yet, accept valid Telegram user
+        return { ok: true, admin: { type: "telegram", id: tgUser.id, name: tgUser.first_name || tgUser.username || "Telegram Admin" } };
+      }
+    }
+  }
+
+  return { ok: false, error: "Invalid admin passcode or unauthorized Telegram session" };
+}
+
+async function verifyInitData(initData, botToken) {
+  if (!initData) return null;
+  try {
+    const params = new URLSearchParams(initData);
+    const hash = params.get("hash");
+    if (!hash) return null;
+
+    params.delete("hash");
+    const keys = Array.from(params.keys()).sort();
+    const dataCheckString = keys.map(k => `${k}=${params.get(k)}`).join("\n");
+
+    const enc = new TextEncoder();
+    const secretKey = await crypto.subtle.importKey(
+      "raw",
+      enc.encode("WebAppData"),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"]
+    );
+    const secretHash = await crypto.subtle.sign("HMAC", secretKey, enc.encode(botToken));
+
+    const dataKey = await crypto.subtle.importKey(
+      "raw",
+      secretHash,
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"]
+    );
+    const signature = await crypto.subtle.sign("HMAC", dataKey, enc.encode(dataCheckString));
+
+    const computedHex = Array.from(new Uint8Array(signature))
+      .map(b => b.toString(16).padStart(2, "0"))
+      .join("");
+
+    if (computedHex !== hash) return null;
+
+    const userJson = params.get("user");
+    return userJson ? JSON.parse(userJson) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function jsonResp(obj, status = 200) {
+  return new Response(JSON.stringify(obj), {
+    status,
+    headers: {
+      "Content-Type": "application/json",
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization, x-admin-secret, x-telegram-init-data"
+    }
+  });
+}

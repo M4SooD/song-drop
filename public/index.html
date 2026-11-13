@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" dir="ltr" class="dark">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -186,10 +187,15 @@
         </div>
       </div>
 
-      <a href="https://t.me/PicturesOfABrokenMind" target="_blank" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-200 transition-all flex-shrink-0">
-        <i data-lucide="send" class="w-3.5 h-3.5 text-sky-400"></i>
-        <span class="hidden sm:inline">Channel</span>
-      </a>
+      <div class="flex items-center gap-2 flex-shrink-0">
+        <button id="btn-admin-header" onclick="openAdminModal()" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-emerald-400 border border-white/10 transition-colors" title="Admin Console">
+          <i data-lucide="shield" class="w-4 h-4"></i>
+        </button>
+        <a href="https://t.me/PicturesOfABrokenMind" target="_blank" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-200 transition-all flex-shrink-0">
+          <i data-lucide="send" class="w-3.5 h-3.5 text-sky-400"></i>
+          <span class="hidden sm:inline">Channel</span>
+        </a>
+      </div>
     </div>
   </header>
 
@@ -285,10 +291,14 @@
 
     <!-- TAB 3: LIBRARY -->
     <section id="view-library" class="hidden space-y-5">
-      <div class="flex items-center gap-2 border-b border-brand-border pb-3">
-        <button onclick="switchLibrarySubtab('playlists')" id="lib-tab-playlists" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-white text-black">Playlists</button>
-        <button onclick="switchLibrarySubtab('artists')" id="lib-tab-artists" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-700 text-slate-300 hover:text-white">Artists</button>
-        <button onclick="switchLibrarySubtab('favorites')" id="lib-tab-favorites" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-700 text-slate-300 hover:text-white">Liked Songs</button>
+      <div class="flex items-center gap-2 border-b border-brand-border pb-3 overflow-x-auto hide-scrollbar">
+        <button onclick="switchLibrarySubtab('playlists')" id="lib-tab-playlists" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-white text-black flex-shrink-0">Playlists</button>
+        <button onclick="switchLibrarySubtab('artists')" id="lib-tab-artists" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-700 text-slate-300 hover:text-white flex-shrink-0">Artists</button>
+        <button onclick="switchLibrarySubtab('favorites')" id="lib-tab-favorites" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-700 text-slate-300 hover:text-white flex-shrink-0">Liked Songs</button>
+        <button onclick="openAdminModal()" class="px-3.5 py-1.5 rounded-full text-xs font-bold transition-all bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 flex items-center gap-1.5 flex-shrink-0">
+          <i data-lucide="shield" class="w-3 h-3"></i>
+          <span>Admin Vault</span>
+        </button>
       </div>
 
       <div id="lib-content-playlists" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5"></div>
@@ -579,6 +589,262 @@
     </div>
   </div>
 
+  <!-- ADMIN PASSCODE LOGIN MODAL -->
+  <div id="admin-login-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div class="relative w-full max-w-sm bg-brand-900 border border-white/10 rounded-3xl p-6 space-y-5 shadow-2xl text-center">
+      <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mx-auto">
+        <i data-lucide="shield" class="w-6 h-6"></i>
+      </div>
+      <div class="space-y-1">
+        <h3 class="text-base font-bold text-white">Admin Console</h3>
+        <p class="text-xs text-brand-muted">Enter admin passcode to manage playlists & KV</p>
+      </div>
+
+      <div class="space-y-3 text-left">
+        <input type="password" id="admin-passcode-input" placeholder="Admin Passcode" class="w-full bg-brand-950 text-xs rounded-xl px-4 py-3 text-white placeholder-slate-500 border border-white/10 focus:outline-none focus:border-emerald-500/50" onkeydown="if(event.key==='Enter') submitAdminLogin()">
+        <p id="admin-login-error" class="hidden text-xs text-rose-400"></p>
+        <button onclick="submitAdminLogin()" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold transition-all shadow-lg shadow-emerald-500/20">
+          Unlock Console
+        </button>
+      </div>
+
+      <div class="pt-2 border-t border-white/5 flex items-center justify-between text-[11px] text-brand-muted">
+        <span>POABM Cloudflare KV</span>
+        <button onclick="closeAdminLoginModal()" class="text-slate-400 hover:text-white">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN DASHBOARD FULL MODAL -->
+  <div id="admin-panel-modal" class="hidden fixed inset-0 z-40 bg-[#07080c] flex flex-col overflow-hidden">
+    <header class="sticky top-0 z-10 glass-nav border-b border-brand-border">
+      <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 flex-shrink-0">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <h2 class="text-sm font-bold text-white tracking-tight flex items-center gap-2 truncate">
+              <span>POABM Admin Console</span>
+              <span class="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Live KV</span>
+            </h2>
+            <p id="admin-status-text" class="text-[10px] text-brand-muted truncate">Connected to Cloudflare Workers KV</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-shrink-0">
+          <button onclick="exportAdminOverridesJson()" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all text-xs flex items-center gap-1" title="Export Overrides JSON">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Export</span>
+          </button>
+          <button onclick="closeAdminDashboard()" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="max-w-5xl mx-auto px-4 pb-2.5 flex items-center gap-2 overflow-x-auto hide-scrollbar">
+        <button onclick="switchAdminTab('curate')" id="adm-tab-curate" class="px-3.5 py-1.5 rounded-full text-xs font-bold transition-all bg-white text-black flex items-center gap-1.5 flex-shrink-0">
+          <i data-lucide="music-2" class="w-3.5 h-3.5"></i>
+          <span>Curate Tracks</span>
+        </button>
+        <button onclick="switchAdminTab('playlists')" id="adm-tab-playlists" class="px-3.5 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-700 text-slate-300 hover:text-white flex items-center gap-1.5 flex-shrink-0">
+          <i data-lucide="folder-kanban" class="w-3.5 h-3.5"></i>
+          <span>Playlists & Visibility</span>
+        </button>
+        <button onclick="switchAdminTab('vault')" id="adm-tab-vault" class="px-3.5 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-700 text-slate-300 hover:text-white flex items-center gap-1.5 flex-shrink-0">
+          <i data-lucide="inbox" class="w-3.5 h-3.5"></i>
+          <span>KV Queue</span>
+          <span id="adm-vault-badge" class="hidden px-1.5 py-0.2 rounded-full bg-sky-500 text-white text-[9px] font-bold">0</span>
+        </button>
+        <button onclick="switchAdminTab('stats')" id="adm-tab-stats" class="px-3.5 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-700 text-slate-300 hover:text-white flex items-center gap-1.5 flex-shrink-0">
+          <i data-lucide="activity" class="w-3.5 h-3.5"></i>
+          <span>System & Stats</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 overflow-y-auto px-4 py-5 max-w-5xl mx-auto w-full space-y-6">
+      <!-- SUBTAB 1: CURATE TRACKS -->
+      <div id="adm-content-curate" class="space-y-4">
+        <div class="flex flex-col sm:flex-row gap-2.5 sm:items-center justify-between">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="admin-track-search" oninput="onAdminTrackSearchInput(this.value)" placeholder="Search any track by artist, title, or playlist..." class="w-full bg-brand-800 text-xs rounded-xl pl-9 pr-4 py-2.5 text-white placeholder-slate-500 border border-white/10 focus:outline-none focus:border-emerald-500/50">
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar flex-shrink-0">
+            <button onclick="filterAdminCurateCategory('all')" id="adm-filter-all" class="px-3 py-1.5 rounded-xl bg-white/10 text-white text-xs font-bold">All</button>
+            <button onclick="filterAdminCurateCategory('uncategorized')" id="adm-filter-uncategorized" class="px-3 py-1.5 rounded-xl bg-brand-800 text-slate-400 hover:text-white text-xs font-semibold">No Playlists</button>
+            <button onclick="filterAdminCurateCategory('overridden')" id="adm-filter-overridden" class="px-3 py-1.5 rounded-xl bg-brand-800 text-slate-400 hover:text-white text-xs font-semibold">KV Modified</button>
+            <button onclick="filterAdminCurateCategory('hidden')" id="adm-filter-hidden" class="px-3 py-1.5 rounded-xl bg-brand-800 text-slate-400 hover:text-white text-xs font-semibold">Hidden Tracks</button>
+          </div>
+        </div>
+        <div id="admin-tracks-count" class="text-xs text-brand-muted">Showing tracks...</div>
+        <div id="admin-tracks-list" class="space-y-2"></div>
+        <div id="admin-tracks-more-wrap" class="text-center pt-2 hidden">
+          <button onclick="loadMoreAdminTracks()" class="px-5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold">Load more</button>
+        </div>
+      </div>
+
+      <!-- SUBTAB 2: PLAYLISTS & VISIBILITY -->
+      <div id="adm-content-playlists" class="hidden space-y-6">
+        <div class="p-4 rounded-2xl bg-brand-800/80 border border-white/5 space-y-3">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-400"></i>
+            <span>Create Custom Playlist</span>
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input type="text" id="adm-new-pl-name" placeholder="Playlist Name (e.g. Persian Indie Rap)" class="bg-brand-950 text-xs rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 border border-white/10 focus:outline-none focus:border-emerald-500/50">
+            <input type="text" id="adm-new-pl-desc" placeholder="Short Description" class="bg-brand-950 text-xs rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 border border-white/10 focus:outline-none focus:border-emerald-500/50">
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input type="text" id="adm-new-pl-cover" placeholder="Cover Image URL (or /assets/covers/...)" class="bg-brand-950 text-xs rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 border border-white/10 focus:outline-none focus:border-emerald-500/50">
+            <div class="flex items-center gap-2">
+              <input type="color" id="adm-new-pl-color" value="#1e293b" class="w-10 h-9 rounded-xl bg-brand-950 border border-white/10 cursor-pointer">
+              <button onclick="saveCustomPlaylistFromAdmin()" class="flex-1 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs transition-colors">
+                Add Playlist
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white">All Playlists & Visibility</h3>
+            <span id="adm-pl-stats" class="text-xs text-brand-muted"></span>
+          </div>
+          <div id="adm-playlists-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+        </div>
+      </div>
+
+      <!-- SUBTAB 3: KV QUEUE / INGESTION -->
+      <div id="adm-content-vault" class="hidden space-y-4">
+        <div class="p-4 rounded-2xl bg-brand-800/80 border border-white/5 flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-white">Incoming KV Tracks</h3>
+            <p class="text-xs text-slate-300 mt-0.5">Tracks uploaded via Telegram webhook stored in Workers KV.</p>
+          </div>
+          <button onclick="refreshAdminVaultTracks()" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white text-xs flex items-center gap-1.5">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>Refresh</span>
+          </button>
+        </div>
+        <div id="adm-vault-tracks-list" class="space-y-2"></div>
+      </div>
+
+      <!-- SUBTAB 4: STATS & SYSTEM -->
+      <div id="adm-content-stats" class="hidden space-y-4">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="p-4 rounded-2xl bg-brand-800/80 border border-white/5 space-y-1">
+            <span class="text-[10px] uppercase font-bold text-brand-muted">Archive Tracks</span>
+            <p id="adm-stat-tracks" class="text-xl font-extrabold text-white">0</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-brand-800/80 border border-white/5 space-y-1">
+            <span class="text-[10px] uppercase font-bold text-brand-muted">Playlists</span>
+            <p id="adm-stat-playlists" class="text-xl font-extrabold text-white">0</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-brand-800/80 border border-white/5 space-y-1">
+            <span class="text-[10px] uppercase font-bold text-brand-muted">KV Overrides</span>
+            <p id="adm-stat-overrides" class="text-xl font-extrabold text-emerald-400">0</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-brand-800/80 border border-white/5 space-y-1">
+            <span class="text-[10px] uppercase font-bold text-brand-muted">Hidden Playlists</span>
+            <p id="adm-stat-hidden-pl" class="text-xl font-extrabold text-amber-400">0</p>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-brand-800/80 border border-white/5 space-y-3">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300">Authentication & Cloudflare Settings</h4>
+          <div class="text-xs space-y-1.5 text-slate-300">
+            <p>• <b>Admin Auth Mode:</b> <span id="adm-auth-mode-label" class="text-emerald-400">Passcode</span></p>
+            <p>• <b>Cloudflare KV:</b> <span class="text-emerald-400 font-semibold">POABM_KV Bound ($0/mo tier)</span></p>
+            <p>• <b>Telegram Bot:</b> <span class="text-sky-400 font-semibold">@TheSongDropBot</span></p>
+            <p class="text-[11px] text-brand-muted pt-2">
+              Tip: To change the admin passcode, add <code>ADMIN_SECRET</code> in Cloudflare Pages Environment Variables. To enable automatic passwordless login inside Telegram, add your numeric Telegram ID as <code>ADMIN_USER_ID</code>.
+            </p>
+          </div>
+          <div class="pt-2 border-t border-white/5 flex items-center justify-between">
+            <button onclick="adminLogout()" class="px-4 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 text-xs font-semibold transition-colors">
+              Log Out Admin
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ADMIN TRACK CURATOR MODAL -->
+  <div id="admin-track-editor-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md">
+    <div class="relative w-full max-w-lg max-h-[90vh] bg-brand-900 border border-white/10 rounded-3xl p-5 sm:p-6 overflow-y-auto space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <i data-lucide="sliders" class="w-4 h-4 text-emerald-400"></i>
+            <span>Curate Track</span>
+          </h3>
+          <p id="ate-track-id" class="text-[10px] text-brand-muted"></p>
+        </div>
+        <button onclick="closeTrackEditor()" class="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-3.5 p-3 rounded-2xl bg-brand-800/80 border border-white/5">
+        <img id="ate-cover" src="/assets/logo.png" class="w-12 h-12 rounded-xl object-cover border border-white/10 flex-shrink-0">
+        <div class="min-w-0 flex-1">
+          <h4 id="ate-title" class="text-sm font-bold text-white truncate"></h4>
+          <p id="ate-artist" class="text-xs text-slate-300 truncate"></p>
+          <p id="ate-meta" class="text-[10px] text-brand-muted mt-0.5"></p>
+        </div>
+        <button id="btn-ate-preview" onclick="toggleEditorPreview()" class="w-9 h-9 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 transition-transform flex-shrink-0" title="Listen / Preview">
+          <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5" id="ate-play-icon"></i>
+        </button>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-bold uppercase tracking-wider text-slate-300">Curated Playlists</label>
+          <span id="ate-pl-count" class="text-[10px] text-emerald-400 font-semibold">0 selected</span>
+        </div>
+        <p class="text-[11px] text-brand-muted">Tap badges to add or remove this track from playlists:</p>
+        <div id="ate-playlists-badges" class="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto p-1.5 rounded-xl bg-brand-950/60 border border-white/5"></div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-bold uppercase tracking-wider text-slate-300">Genres & Tags</label>
+          <span id="ate-genre-count" class="text-[10px] text-sky-400 font-semibold">0 selected</span>
+        </div>
+        <div id="ate-genres-badges" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-1.5 rounded-xl bg-brand-950/60 border border-white/5"></div>
+      </div>
+
+      <div class="p-3 rounded-2xl bg-brand-950/40 border border-white/5 space-y-3">
+        <label class="flex items-center justify-between cursor-pointer">
+          <div>
+            <span class="text-xs font-semibold text-white block">Hide track from public archive</span>
+            <span class="text-[10px] text-brand-muted block">Hides this track from all public playlists, search & radio</span>
+          </div>
+          <input type="checkbox" id="ate-hidden-checkbox" class="w-4 h-4 rounded text-emerald-500 bg-brand-800 border-white/20 focus:ring-0">
+        </label>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
+        <button onclick="resetTrackEditorChanges()" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 text-xs font-medium transition-colors">
+          Reset
+        </button>
+        <div class="flex items-center gap-2">
+          <button onclick="closeTrackEditor()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-semibold transition-colors">
+            Cancel
+          </button>
+          <button id="btn-ate-save" onclick="saveTrackEditorChanges()" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold transition-all flex items-center gap-1.5 shadow-lg shadow-emerald-500/20">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>Save to Cloudflare KV</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <audio id="audio-engine" preload="auto" playsinline webkit-playsinline></audio>
 
   <script>
@@ -642,6 +908,36 @@
 
         if (newRes && newRes.ok) {
           const newData = await newRes.json();
+          if (newData.hidden_playlists && Array.isArray(newData.hidden_playlists)) {
+            HIDDEN_PLAYLISTS = new Set(newData.hidden_playlists);
+          }
+          if (newData.custom_playlists && typeof newData.custom_playlists === 'object') {
+            for (const [cName, cCfg] of Object.entries(newData.custom_playlists)) {
+              if (cCfg && cCfg.name) {
+                if (!catalog.playlists[cCfg.name]) catalog.playlists[cCfg.name] = 0;
+                plConfig[cCfg.name] = {
+                  cover: cCfg.cover || '/assets/logo.png',
+                  desc: cCfg.desc || `Curated collection • ${cCfg.name}`,
+                  color: cCfg.color || '#1e293b'
+                };
+              }
+            }
+          }
+          if (newData.overrides && typeof newData.overrides === 'object') {
+            const trMap = new Map(allTracks.map(t => [String(t.id), t]));
+            for (const [tId, ov] of Object.entries(newData.overrides)) {
+              const tr = trMap.get(String(tId));
+              if (tr && ov) {
+                if (Array.isArray(ov.playlists)) tr.playlists = ov.playlists;
+                if (Array.isArray(ov.genres)) tr.genres = ov.genres;
+                if (typeof ov.hidden === 'boolean') tr.hidden = ov.hidden;
+                if (ov.artist) tr.artist = ov.artist;
+                if (ov.title) tr.title = ov.title;
+                if (ov.year) tr.year = String(ov.year);
+                if (ov.cover_url) tr.cover_url = ov.cover_url;
+              }
+            }
+          }
           if (newData.tracks && newData.tracks.length > 0) {
             const normPart = s => (s || '').toLowerCase().replace(/[\(\[\{].*?[\)\]\}]/g, '').replace(/[^a-z0-9؀-ۿ]/g, '');
             const normTrack = t => `${normPart(t.artist)}:::${normPart(t.title)}`;
@@ -860,7 +1156,7 @@
     }
 
     const SHOW_YEARLY_HIGHLIGHTS = true;
-    const HIDDEN_PLAYLISTS = new Set(['Made in Iran']);
+    let HIDDEN_PLAYLISTS = new Set(['Made in Iran']);
     const visiblePlaylists = (list) => (list || []).filter(pl => !HIDDEN_PLAYLISTS.has(pl));
 
     function highlightSortKey(pl) {
@@ -1989,6 +2285,703 @@
     }
     function updateAmbientGlow(color) {
       document.getElementById('ambient-glow').style.backgroundColor = color || '#334155';
+    }
+
+    // ==========================================
+    // POABM ADMIN CONSOLE (Cloudflare Workers KV)
+    // ==========================================
+    let adminAuth = {
+      token: sessionStorage.getItem('poabm_admin_secret') || '',
+      isAdmin: false,
+      user: null
+    };
+    let adminData = {
+      overrides: {},
+      newTracks: [],
+      hiddenPlaylists: []
+    };
+    let adminCurateCategory = 'all';
+    let adminSearchQuery = '';
+    let adminRenderLimit = 50;
+    let adminCuratingTrack = null;
+
+    async function openAdminModal() {
+      haptic('medium');
+      if (adminAuth.isAdmin) {
+        showAdminDashboard();
+        return;
+      }
+      const success = await testAdminAuth();
+      if (success) {
+        showAdminDashboard();
+      } else {
+        document.getElementById('admin-login-modal').classList.remove('hidden');
+        document.getElementById('admin-login-error').classList.add('hidden');
+        setTimeout(() => {
+          const inp = document.getElementById('admin-passcode-input');
+          if (inp) inp.focus();
+        }, 150);
+      }
+    }
+
+    function closeAdminLoginModal() {
+      document.getElementById('admin-login-modal').classList.add('hidden');
+    }
+
+    async function testAdminAuth(explicitToken = null) {
+      const token = explicitToken || adminAuth.token;
+      const headers = {};
+      if (token) headers['x-admin-secret'] = token;
+      if (tg && tg.initData) headers['x-telegram-init-data'] = tg.initData;
+
+      if (!token && (!tg || !tg.initData)) return false;
+
+      try {
+        const res = await fetch('/api/admin', { headers });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.ok && data.authenticated) {
+            adminAuth.isAdmin = true;
+            adminAuth.user = data.admin;
+            if (token) {
+              adminAuth.token = token;
+              sessionStorage.setItem('poabm_admin_secret', token);
+            }
+            if (data.catalog_overrides) {
+              adminData.overrides = data.catalog_overrides.track_overrides || {};
+              adminData.hiddenPlaylists = data.catalog_overrides.hidden_playlists || [];
+            }
+            if (data.new_tracks) {
+              adminData.newTracks = data.new_tracks;
+            }
+            return true;
+          }
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    async function submitAdminLogin() {
+      const inp = document.getElementById('admin-passcode-input');
+      const err = document.getElementById('admin-login-error');
+      const code = (inp ? inp.value : '').trim();
+      if (!code) {
+        err.textContent = 'Please enter a passcode';
+        err.classList.remove('hidden');
+        return;
+      }
+      err.classList.add('hidden');
+      const ok = await testAdminAuth(code);
+      if (ok) {
+        closeAdminLoginModal();
+        showAdminDashboard();
+        showToast('Admin Console Unlocked');
+      } else {
+        err.textContent = 'Invalid passcode or unauthorized Telegram session';
+        err.classList.remove('hidden');
+      }
+    }
+
+    function showAdminDashboard() {
+      document.getElementById('admin-panel-modal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      const label = document.getElementById('adm-auth-mode-label');
+      if (label && adminAuth.user) {
+        label.textContent = adminAuth.user.type === 'telegram' ? `Telegram ID (${adminAuth.user.name})` : 'Passcode Admin';
+      }
+      renderAdminStats();
+      switchAdminTab('curate');
+      lucide.createIcons();
+    }
+
+    function closeAdminDashboard() {
+      document.getElementById('admin-panel-modal').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function switchAdminTab(tabName) {
+      ['curate', 'playlists', 'vault', 'stats'].forEach(t => {
+        const btn = document.getElementById(`adm-tab-${t}`);
+        const content = document.getElementById(`adm-content-${t}`);
+        if (btn) {
+          if (t === tabName) {
+            btn.className = 'px-3.5 py-1.5 rounded-full text-xs font-bold transition-all bg-white text-black flex items-center gap-1.5 flex-shrink-0';
+          } else {
+            btn.className = 'px-3.5 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-700 text-slate-300 hover:text-white flex items-center gap-1.5 flex-shrink-0';
+          }
+        }
+        if (content) {
+          content.classList.toggle('hidden', t !== tabName);
+        }
+      });
+      if (tabName === 'curate') renderAdminTracks();
+      else if (tabName === 'playlists') renderAdminPlaylists();
+      else if (tabName === 'vault') refreshAdminVaultTracks();
+      else if (tabName === 'stats') renderAdminStats();
+      lucide.createIcons();
+    }
+
+    function onAdminTrackSearchInput(val) {
+      adminSearchQuery = (val || '').toLowerCase().trim();
+      adminRenderLimit = 50;
+      renderAdminTracks();
+    }
+
+    function filterAdminCurateCategory(cat) {
+      adminCurateCategory = cat;
+      ['all', 'uncategorized', 'overridden', 'hidden'].forEach(c => {
+        const b = document.getElementById(`adm-filter-${c}`);
+        if (b) {
+          if (c === cat) {
+            b.className = 'px-3 py-1.5 rounded-xl bg-white/10 text-white text-xs font-bold';
+          } else {
+            b.className = 'px-3 py-1.5 rounded-xl bg-brand-800 text-slate-400 hover:text-white text-xs font-semibold';
+          }
+        }
+      });
+      adminRenderLimit = 50;
+      renderAdminTracks();
+    }
+
+    function loadMoreAdminTracks() {
+      adminRenderLimit += 50;
+      renderAdminTracks();
+    }
+
+    function getAdminFilteredTracks() {
+      return allTracks.filter(t => {
+        if (adminCurateCategory === 'uncategorized') {
+          if (t.playlists && t.playlists.length > 0) return false;
+        } else if (adminCurateCategory === 'overridden') {
+          if (!adminData.overrides || !adminData.overrides[String(t.id)]) return false;
+        } else if (adminCurateCategory === 'hidden') {
+          if (!t.hidden) return false;
+        }
+        if (adminSearchQuery) {
+          const matchArtist = t.artist && t.artist.toLowerCase().includes(adminSearchQuery);
+          const matchTitle = t.title && t.title.toLowerCase().includes(adminSearchQuery);
+          const matchPl = (t.playlists || []).some(p => p.toLowerCase().includes(adminSearchQuery));
+          if (!matchArtist && !matchTitle && !matchPl) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderAdminTracks() {
+      const container = document.getElementById('admin-tracks-list');
+      const countEl = document.getElementById('admin-tracks-count');
+      const moreWrap = document.getElementById('admin-tracks-more-wrap');
+      if (!container) return;
+
+      const filtered = getAdminFilteredTracks();
+      if (countEl) {
+        countEl.textContent = `Found ${filtered.length.toLocaleString()} track(s)${adminCurateCategory !== 'all' ? ` • Filter: ${adminCurateCategory}` : ''}`;
+      }
+
+      const slice = filtered.slice(0, adminRenderLimit);
+      if (slice.length === 0) {
+        container.innerHTML = '<div class="p-8 text-center text-xs text-brand-muted">No tracks match your query or category filter.</div>';
+        if (moreWrap) moreWrap.classList.add('hidden');
+        return;
+      }
+
+      container.innerHTML = slice.map(t => {
+        const cover = t.cover_url || (t.playlists && t.playlists[0] ? getPlaylistCover(t.playlists[0]) : '/assets/logo.png');
+        const isOv = adminData.overrides && adminData.overrides[String(t.id)];
+        const isHid = t.hidden;
+        const plBadges = (t.playlists || []).map(p =>
+          `<span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-[10px] text-slate-300">${escHtml(p)}</span>`
+        ).join(' ');
+
+        return `
+          <div class="p-3 rounded-2xl bg-brand-800/80 border ${isHid ? 'border-amber-500/30 bg-amber-950/10' : (isOv ? 'border-emerald-500/30' : 'border-white/5')} flex items-center justify-between gap-3">
+            <img src="${cover}" class="w-11 h-11 rounded-xl object-cover border border-white/10 flex-shrink-0" loading="lazy">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <h4 class="text-xs sm:text-sm font-bold text-white truncate">${escHtml(t.title)}</h4>
+                ${isHid ? '<span class="px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 text-[9px] font-bold">HIDDEN</span>' : ''}
+                ${isOv ? '<span class="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-bold">KV OVERRIDE</span>' : ''}
+              </div>
+              <p class="text-xs text-slate-300 truncate">${escHtml(t.artist)} • <span class="text-brand-muted">${t.year || ''}</span></p>
+              <div class="flex flex-wrap gap-1 mt-1.5">
+                ${plBadges || '<span class="text-[10px] text-rose-300/80 italic">No playlist assigned</span>'}
+              </div>
+            </div>
+            <button onclick="openTrackEditor('${t.id}')" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-emerald-500 hover:text-black text-slate-200 text-xs font-semibold transition-all flex items-center gap-1.5 flex-shrink-0">
+              <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
+              <span>Curate</span>
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      if (moreWrap) {
+        moreWrap.classList.toggle('hidden', filtered.length <= adminRenderLimit);
+      }
+      lucide.createIcons();
+    }
+
+    function openTrackEditor(trackId) {
+      const t = allTracks.find(item => String(item.id) === String(trackId));
+      if (!t) return;
+
+      adminCuratingTrack = t;
+      adminCuratingTrack._editPlaylists = [...(t.playlists || [])];
+      adminCuratingTrack._editGenres = [...(t.genres || [])];
+
+      document.getElementById('ate-track-id').textContent = `Track ID: ${t.id} • Message ID: ${t.message_id || ''}`;
+      document.getElementById('ate-cover').src = t.cover_url || (t.playlists && t.playlists[0] ? getPlaylistCover(t.playlists[0]) : '/assets/logo.png');
+      document.getElementById('ate-title').textContent = t.title;
+      document.getElementById('ate-artist').textContent = t.artist;
+      document.getElementById('ate-meta').textContent = `${t.year || ''} • ${t.duration_formatted || ''}`;
+      document.getElementById('ate-hidden-checkbox').checked = Boolean(t.hidden);
+
+      renderTrackEditorBadges();
+      document.getElementById('admin-track-editor-modal').classList.remove('hidden');
+      updateEditorPlayIcon(isPlaying && currentTrack && currentTrack.id === t.id);
+      lucide.createIcons();
+    }
+
+    function closeTrackEditor() {
+      document.getElementById('admin-track-editor-modal').classList.add('hidden');
+      adminCuratingTrack = null;
+    }
+
+    function renderTrackEditorBadges() {
+      if (!adminCuratingTrack) return;
+      const allPlNames = Object.keys(plConfig);
+      const selectedPl = new Set(adminCuratingTrack._editPlaylists || []);
+      const plCountEl = document.getElementById('ate-pl-count');
+      if (plCountEl) plCountEl.textContent = `${selectedPl.size} selected`;
+
+      document.getElementById('ate-playlists-badges').innerHTML = allPlNames.map(pl => {
+        const isSel = selectedPl.has(pl);
+        return `
+          <button onclick="toggleTrackEditorPlaylist('${safeEnc(pl)}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition-all flex items-center gap-1 ${isSel ? 'bg-emerald-500 text-black font-bold' : 'bg-white/5 hover:bg-white/10 text-slate-300'}">
+            ${isSel ? '<i data-lucide="check" class="w-3 h-3"></i>' : ''}
+            <span>${escHtml(pl)}</span>
+          </button>
+        `;
+      }).join('');
+
+      const allGenNames = Object.keys(catalog.genres);
+      const selectedGen = new Set(adminCuratingTrack._editGenres || []);
+      const genCountEl = document.getElementById('ate-genre-count');
+      if (genCountEl) genCountEl.textContent = `${selectedGen.size} selected`;
+
+      document.getElementById('ate-genres-badges').innerHTML = allGenNames.map(g => {
+        const isSel = selectedGen.has(g);
+        return `
+          <button onclick="toggleTrackEditorGenre('${safeEnc(g)}')" class="px-2 py-0.5 rounded-lg text-[11px] font-medium transition-all flex items-center gap-1 ${isSel ? 'bg-sky-500 text-white font-bold' : 'bg-white/5 hover:bg-white/10 text-slate-300'}">
+            ${isSel ? '<i data-lucide="check" class="w-3 h-3"></i>' : ''}
+            <span>${escHtml(g)}</span>
+          </button>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function toggleTrackEditorPlaylist(encodedPl) {
+      if (!adminCuratingTrack) return;
+      const pl = decodeURIComponent(encodedPl);
+      adminCuratingTrack._editPlaylists = adminCuratingTrack._editPlaylists || [];
+      const idx = adminCuratingTrack._editPlaylists.indexOf(pl);
+      if (idx >= 0) {
+        adminCuratingTrack._editPlaylists.splice(idx, 1);
+      } else {
+        adminCuratingTrack._editPlaylists.push(pl);
+      }
+      renderTrackEditorBadges();
+    }
+
+    function toggleTrackEditorGenre(encodedGen) {
+      if (!adminCuratingTrack) return;
+      const g = decodeURIComponent(encodedGen);
+      adminCuratingTrack._editGenres = adminCuratingTrack._editGenres || [];
+      const idx = adminCuratingTrack._editGenres.indexOf(g);
+      if (idx >= 0) {
+        adminCuratingTrack._editGenres.splice(idx, 1);
+      } else {
+        adminCuratingTrack._editGenres.push(g);
+      }
+      renderTrackEditorBadges();
+    }
+
+    function toggleEditorPreview() {
+      if (!adminCuratingTrack) return;
+      if (currentTrack && currentTrack.id === adminCuratingTrack.id && isPlaying) {
+        togglePlay();
+        updateEditorPlayIcon(false);
+      } else {
+        playTrack(adminCuratingTrack);
+        updateEditorPlayIcon(true);
+      }
+    }
+
+    function updateEditorPlayIcon(playing) {
+      const icon = document.getElementById('ate-play-icon');
+      if (icon) {
+        icon.setAttribute('data-lucide', playing ? 'pause' : 'play');
+        lucide.createIcons();
+      }
+    }
+
+    async function saveTrackEditorChanges() {
+      if (!adminCuratingTrack) return;
+      const trackId = adminCuratingTrack.id;
+      const isHidden = document.getElementById('ate-hidden-checkbox').checked;
+      const playlists = adminCuratingTrack._editPlaylists || adminCuratingTrack.playlists || [];
+      const genres = adminCuratingTrack._editGenres || adminCuratingTrack.genres || [];
+
+      const btn = document.getElementById('btn-ate-save');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      try {
+        const headers = { 'Content-Type': 'application/json' };
+        if (adminAuth.token) headers['x-admin-secret'] = adminAuth.token;
+        if (tg && tg.initData) headers['x-telegram-init-data'] = tg.initData;
+
+        const res = await fetch('/api/admin', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            action: 'save_track_override',
+            track_id: trackId,
+            playlists,
+            genres,
+            hidden: isHidden
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          adminCuratingTrack.playlists = [...playlists];
+          adminCuratingTrack.genres = [...genres];
+          adminCuratingTrack.hidden = isHidden;
+
+          adminData.overrides = adminData.overrides || {};
+          adminData.overrides[String(trackId)] = data.override;
+
+          showToast('Track overrides saved to Workers KV!');
+          closeTrackEditor();
+          renderAdminTracks();
+          renderAdminStats();
+        } else {
+          showToast(data.error || 'Failed to save track to KV');
+        }
+      } catch (e) {
+        showToast('Network error saving track to KV');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i><span>Save to Cloudflare KV</span>';
+        lucide.createIcons();
+      }
+    }
+
+    async function resetTrackEditorChanges() {
+      if (!adminCuratingTrack) return;
+      const trackId = adminCuratingTrack.id;
+      if (!confirm('Revert all KV overrides for this track back to catalog defaults?')) return;
+
+      try {
+        const headers = { 'Content-Type': 'application/json' };
+        if (adminAuth.token) headers['x-admin-secret'] = adminAuth.token;
+        if (tg && tg.initData) headers['x-telegram-init-data'] = tg.initData;
+
+        const res = await fetch('/api/admin', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            action: 'reset_track_override',
+            track_id: trackId
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          if (adminData.overrides) delete adminData.overrides[String(trackId)];
+          showToast('Track reset to baseline');
+          closeTrackEditor();
+          renderAdminTracks();
+          renderAdminStats();
+        } else {
+          showToast(data.error || 'Failed to reset track');
+        }
+      } catch (e) {
+        showToast('Network error resetting track');
+      }
+    }
+
+    function renderAdminPlaylists() {
+      const container = document.getElementById('adm-playlists-grid');
+      const statsEl = document.getElementById('adm-pl-stats');
+      if (!container) return;
+
+      const allPlNames = Object.keys(plConfig);
+      if (statsEl) {
+        statsEl.textContent = `${allPlNames.length} playlists (${HIDDEN_PLAYLISTS.size} hidden)`;
+      }
+
+      container.innerHTML = allPlNames.map(pl => {
+        const cover = getPlaylistCover(pl);
+        const count = catalog.playlists[pl] || 0;
+        const isHidden = HIDDEN_PLAYLISTS.has(pl);
+
+        return `
+          <div class="p-3 rounded-2xl bg-brand-800/80 border ${isHidden ? 'border-amber-500/30 bg-amber-950/10' : 'border-white/5'} flex items-center justify-between gap-3">
+            <img src="${cover}" class="w-12 h-12 rounded-xl object-cover border border-white/10 flex-shrink-0" loading="lazy">
+            <div class="min-w-0 flex-1">
+              <h4 class="text-xs font-bold text-white truncate">${escHtml(pl)}</h4>
+              <p class="text-[10px] text-brand-muted">${count} tracks</p>
+              <div class="mt-1">
+                ${isHidden
+                  ? '<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[9px] font-bold">HIDDEN</span>'
+                  : '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[9px] font-bold">VISIBLE</span>'
+                }
+              </div>
+            </div>
+            <button onclick="toggleAdminPlaylistVisibility('${safeEnc(pl)}')" class="px-3 py-1.5 rounded-xl ${isHidden ? 'bg-emerald-500 text-black hover:bg-emerald-400' : 'bg-white/10 text-slate-300 hover:text-white hover:bg-white/15'} text-xs font-semibold transition-all flex items-center gap-1 flex-shrink-0">
+              <i data-lucide="${isHidden ? 'eye' : 'eye-off'}" class="w-3.5 h-3.5"></i>
+              <span>${isHidden ? 'Show' : 'Hide'}</span>
+            </button>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    async function toggleAdminPlaylistVisibility(encodedPl) {
+      const pl = decodeURIComponent(encodedPl);
+      const isCurrentlyHidden = HIDDEN_PLAYLISTS.has(pl);
+      const newHidden = !isCurrentlyHidden;
+
+      try {
+        const headers = { 'Content-Type': 'application/json' };
+        if (adminAuth.token) headers['x-admin-secret'] = adminAuth.token;
+        if (tg && tg.initData) headers['x-telegram-init-data'] = tg.initData;
+
+        const res = await fetch('/api/admin', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            action: 'toggle_playlist_visibility',
+            playlist: pl,
+            hidden: newHidden
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          if (newHidden) HIDDEN_PLAYLISTS.add(pl);
+          else HIDDEN_PLAYLISTS.delete(pl);
+          renderAdminPlaylists();
+          renderHome();
+          renderAdminStats();
+          showToast(`"${pl}" is now ${newHidden ? 'hidden' : 'visible'}!`);
+        } else {
+          showToast(data.error || 'Failed to update playlist visibility');
+        }
+      } catch (e) {
+        showToast('Network error updating playlist');
+      }
+    }
+
+    async function saveCustomPlaylistFromAdmin() {
+      const nameInput = document.getElementById('adm-new-pl-name');
+      const descInput = document.getElementById('adm-new-pl-desc');
+      const coverInput = document.getElementById('adm-new-pl-cover');
+      const colorInput = document.getElementById('adm-new-pl-color');
+
+      const name = (nameInput ? nameInput.value : '').trim();
+      const desc = (descInput ? descInput.value : '').trim();
+      const cover = (coverInput ? coverInput.value : '').trim();
+      const color = colorInput ? colorInput.value : '#1e293b';
+
+      if (!name) {
+        showToast('Please enter a playlist name');
+        return;
+      }
+
+      try {
+        const headers = { 'Content-Type': 'application/json' };
+        if (adminAuth.token) headers['x-admin-secret'] = adminAuth.token;
+        if (tg && tg.initData) headers['x-telegram-init-data'] = tg.initData;
+
+        const res = await fetch('/api/admin', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            action: 'save_custom_playlist',
+            name,
+            desc,
+            cover,
+            color
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          catalog.playlists[name] = catalog.playlists[name] || 0;
+          plConfig[name] = {
+            cover: cover || '/assets/logo.png',
+            desc: desc || `Curated collection • ${name}`,
+            color: color || '#1e293b'
+          };
+          nameInput.value = '';
+          descInput.value = '';
+          coverInput.value = '';
+          renderAdminPlaylists();
+          renderHome();
+          renderAdminStats();
+          showToast(`Custom playlist "${name}" created!`);
+        } else {
+          showToast(data.error || 'Failed to create playlist');
+        }
+      } catch (e) {
+        showToast('Network error creating playlist');
+      }
+    }
+
+    async function refreshAdminVaultTracks() {
+      const container = document.getElementById('adm-vault-tracks-list');
+      if (container) {
+        container.innerHTML = '<div class="p-8 text-center text-xs text-brand-muted">Fetching latest KV tracks...</div>';
+      }
+
+      try {
+        const headers = {};
+        if (adminAuth.token) headers['x-admin-secret'] = adminAuth.token;
+        if (tg && tg.initData) headers['x-telegram-init-data'] = tg.initData;
+
+        const res = await fetch('/api/admin', { headers });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.ok && data.new_tracks) {
+            adminData.newTracks = data.new_tracks;
+          }
+        }
+      } catch (e) {}
+
+      renderAdminVaultTracks();
+    }
+
+    function renderAdminVaultTracks() {
+      const container = document.getElementById('adm-vault-tracks-list');
+      const badge = document.getElementById('adm-vault-badge');
+      if (!container) return;
+
+      const list = adminData.newTracks || [];
+      if (badge) {
+        badge.textContent = list.length;
+        badge.classList.toggle('hidden', list.length === 0);
+      }
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="p-8 text-center text-xs text-brand-muted space-y-2">
+            <i data-lucide="inbox" class="w-8 h-8 mx-auto text-slate-600"></i>
+            <p>No new tracks pending in Workers KV.</p>
+            <p class="text-[11px] text-slate-500">Audio uploaded to the Telegram Channel or Vault will appear here automatically.</p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      container.innerHTML = list.map(t => {
+        const cover = t.cover_url || '/assets/logo.png';
+        return `
+          <div class="p-3 rounded-2xl bg-brand-800/80 border border-white/5 flex items-center justify-between gap-3">
+            <img src="${cover}" class="w-12 h-12 rounded-xl object-cover border border-white/10 flex-shrink-0" loading="lazy">
+            <div class="min-w-0 flex-1">
+              <h4 class="text-xs font-bold text-white truncate">${escHtml(t.title || 'Untitled Track')}</h4>
+              <p class="text-xs text-slate-300 truncate">${escHtml(t.artist || 'Unknown Artist')}</p>
+              <p class="text-[10px] text-brand-muted mt-0.5">Msg ID: ${t.message_id || ''} • ${t.post_date ? t.post_date.split('T')[0] : ''}</p>
+            </div>
+            <div class="flex items-center gap-1.5 flex-shrink-0">
+              <button onclick="curateVaultTrack('${t.message_id}')" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold transition-all flex items-center gap-1">
+                <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
+                <span>Curate</span>
+              </button>
+              <button onclick="deleteAdminVaultTrack('${t.message_id}')" class="p-1.5 rounded-xl bg-white/5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 transition-colors" title="Delete from KV">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function curateVaultTrack(msgId) {
+      const t = (adminData.newTracks || []).find(item => String(item.message_id) === String(msgId));
+      if (!t) return;
+      openTrackEditor(t.id || t.message_id);
+    }
+
+    async function deleteAdminVaultTrack(msgId) {
+      if (!confirm(`Delete track ${msgId} from Workers KV?`)) return;
+      try {
+        const headers = { 'Content-Type': 'application/json' };
+        if (adminAuth.token) headers['x-admin-secret'] = adminAuth.token;
+        if (tg && tg.initData) headers['x-telegram-init-data'] = tg.initData;
+
+        const res = await fetch('/api/admin', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            action: 'delete_kv_track',
+            track_id: msgId
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          adminData.newTracks = (adminData.newTracks || []).filter(t => String(t.message_id) !== String(msgId));
+          renderAdminVaultTracks();
+          showToast('Track deleted from Workers KV');
+        } else {
+          showToast(data.error || 'Failed to delete track');
+        }
+      } catch (e) {
+        showToast('Network error deleting track');
+      }
+    }
+
+    function renderAdminStats() {
+      const tracksEl = document.getElementById('adm-stat-tracks');
+      const plEl = document.getElementById('adm-stat-playlists');
+      const ovEl = document.getElementById('adm-stat-overrides');
+      const hidEl = document.getElementById('adm-stat-hidden-pl');
+
+      if (tracksEl) tracksEl.textContent = allTracks.length.toLocaleString();
+      if (plEl) plEl.textContent = Object.keys(plConfig).length;
+      if (ovEl) ovEl.textContent = Object.keys(adminData.overrides || {}).length;
+      if (hidEl) hidEl.textContent = HIDDEN_PLAYLISTS.size;
+    }
+
+    function exportAdminOverridesJson() {
+      const payload = {
+        exported_at: new Date().toISOString(),
+        track_overrides: adminData.overrides || {},
+        hidden_playlists: Array.from(HIDDEN_PLAYLISTS),
+        custom_playlists: Object.fromEntries(
+          Object.entries(plConfig).filter(([k]) => !catalog.playlists[k])
+        )
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `poabm_overrides_${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Overrides exported as JSON!');
+    }
+
+    function adminLogout() {
+      adminAuth.isAdmin = false;
+      adminAuth.token = '';
+      sessionStorage.removeItem('poabm_admin_secret');
+      closeAdminDashboard();
+      showToast('Admin logged out');
     }
 
     if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
