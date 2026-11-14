@@ -13,3 +13,5 @@ __pycache__/
 /curated_catalog.json
 /artwork_cache.json
 /index.html
+
+release_year_cache.json

@@ -124,7 +124,14 @@ export async function onRequest(context) {
     respHeaders.set("Accept-Ranges", "bytes");
     respHeaders.set("Cache-Control", "public, max-age=3600");
     respHeaders.set("Access-Control-Allow-Origin", "*");
-    respHeaders.set("Access-Control-Expose-Headers", "Content-Range, Content-Length, Accept-Ranges");
+    respHeaders.set("Access-Control-Expose-Headers", "Content-Range, Content-Length, Accept-Ranges, Content-Disposition");
+
+    const isDownload = url.searchParams.get("download") === "1";
+    if (isDownload) {
+      const customFn = url.searchParams.get("fn");
+      const cleanFn = customFn ? customFn.replace(/[^a-zA-Z0-9_\- .()]/g, "_") : "track.mp3";
+      respHeaders.set("Content-Disposition", `attachment; filename="${cleanFn}"`);
+    }
 
     // Parse Range header
     if (rawRange) {

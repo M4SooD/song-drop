@@ -1,7 +1,7 @@
 {
-  "name": "Pictures of a Broken Mind",
-  "short_name": "POABM",
-  "description": "Curated 9-year alternative, indie, rock, hip-hop & electronic music archive.",
+  "name": "The Song Drop",
+  "short_name": "SongDrop",
+  "description": "Curated soundscapes, nocturnal master vaults & personal cloud music player.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

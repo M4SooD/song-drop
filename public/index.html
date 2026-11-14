@@ -4,13 +4,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Pictures of a Broken Mind</title>
+  <title>The Song Drop</title>
   
   <!-- PWA & Mobile Web App Meta -->
   <meta name="theme-color" content="#07080c">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="POABM">
+  <meta name="apple-mobile-web-app-title" content="SongDrop">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png">
@@ -179,10 +179,10 @@
         </button>
 
         <div class="flex items-center gap-2.5 cursor-pointer min-w-0" onclick="switchTab('home')">
-          <img src="/assets/logo.png" alt="POABM" class="w-9 h-9 rounded-xl object-cover border border-white/10 flex-shrink-0">
+          <img src="/assets/logo.png" alt="SongDrop" class="w-9 h-9 rounded-xl object-cover border border-white/10 flex-shrink-0">
           <div class="min-w-0">
-            <h1 class="text-sm sm:text-base font-bold text-white tracking-tight truncate">Pictures of a Broken Mind</h1>
-            <p id="header-sub" class="text-[10px] text-brand-muted truncate">Loading archive...</p>
+            <h1 class="text-sm sm:text-base font-bold text-white tracking-tight truncate">The Song Drop</h1>
+            <p id="header-sub" class="text-[10px] text-brand-muted truncate">The Master Vault • 2,347 Curated Drops</p>
           </div>
         </div>
       </div>
@@ -193,7 +193,7 @@
         </button>
         <a href="https://t.me/PicturesOfABrokenMind" target="_blank" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-200 transition-all flex-shrink-0">
           <i data-lucide="send" class="w-3.5 h-3.5 text-sky-400"></i>
-          <span class="hidden sm:inline">Channel</span>
+          <span class="hidden sm:inline">Community</span>
         </a>
       </div>
     </div>
@@ -215,8 +215,8 @@
             <i data-lucide="radio" class="w-3 h-3"></i>
             <span>Endless Mix</span>
           </div>
-          <h2 class="text-lg sm:text-2xl font-extrabold text-white tracking-tight">POABM Radio</h2>
-          <p class="text-xs text-slate-300 max-w-md">One-tap endless shuffle across 9 years of curated music.</p>
+          <h2 class="text-lg sm:text-2xl font-extrabold text-white tracking-tight">The Master Radio</h2>
+          <p class="text-xs text-slate-300 max-w-md">One-tap endless shuffle across 2,347 curated drops.</p>
         </div>
         <button class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white text-black flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform shadow-xl relative z-10">
           <i data-lucide="shuffle" class="w-5 h-5 sm:w-6 sm:h-6"></i>
@@ -225,7 +225,7 @@
 
       <div>
         <div class="flex items-center justify-between mb-3">
-          <h2 class="text-base sm:text-lg font-bold text-white tracking-tight">Curated Playlists</h2>
+          <h2 class="text-base sm:text-lg font-bold text-white tracking-tight">The Master Vault Playlists</h2>
           <button onclick="switchTab('library', 'playlists')" class="text-xs font-semibold text-brand-muted hover:text-white transition-colors">See all</button>
         </div>
         <div class="flex sm:grid sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 overflow-x-auto pb-2 sm:overflow-visible hide-scrollbar" id="home-playlists-strip"></div>
@@ -423,7 +423,7 @@
         </div>
         <div class="min-w-0 flex-1">
           <h4 class="text-xs sm:text-sm font-bold text-white truncate" id="mini-title">Loading...</h4>
-          <p class="text-[11px] text-brand-muted truncate" id="mini-artist">Pictures of a Broken Mind</p>
+          <p class="text-[11px] text-brand-muted truncate" id="mini-artist">The Song Drop</p>
         </div>
       </div>
 
@@ -471,23 +471,24 @@
       </button>
 
       <div class="text-center min-w-0 flex-1 px-1">
-        <span class="text-[9px] sm:text-[10px] tracking-widest uppercase font-semibold text-brand-muted block truncate" id="fs-header-subtitle">PICTURES OF A BROKEN MIND</span>
+        <span class="text-[9px] sm:text-[10px] tracking-widest uppercase font-semibold text-brand-muted block truncate" id="fs-header-subtitle">THE MASTER VAULT</span>
         <h4 class="text-xs font-bold text-white truncate" id="fs-header-title">Now Playing</h4>
       </div>
 
       <div class="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
-        <button onclick="sendCurrentTrackToTelegram()" class="p-1.5 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-sky-400 transition-all" title="Send file to Telegram Chat">
+        <button onclick="downloadCurrentTrackAudio()" class="p-1.5 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-emerald-400 transition-all" title="Direct Download MP3">
           <i data-lucide="download" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+        </button>
+        <button onclick="sendCurrentTrackToTelegram()" class="p-1.5 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-sky-400 transition-all" title="Send to Telegram Chat">
+          <i data-lucide="send" class="w-4 h-4 sm:w-5 sm:h-5"></i>
         </button>
         <button onclick="toggleInfoView()" id="btn-toggle-info" class="p-1.5 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all" title="Track Info & Notes">
           <i data-lucide="info" class="w-4 h-4 sm:w-5 sm:h-5"></i>
         </button>
-        <button onclick="shareCurrentTrack()" class="p-1.5 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all" title="Share Track">
+        <button onclick="openStoryShareModal()" class="p-1.5 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-amber-400 transition-all" title="Story Card & Share">
           <i data-lucide="share-2" class="w-4 h-4 sm:w-5 sm:h-5"></i>
         </button>
-        <a id="fs-tg-link" href="#" target="_blank" class="p-1.5 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-sky-400 transition-all" title="Open in Telegram">
-          <i data-lucide="send" class="w-4 h-4 sm:w-5 sm:h-5"></i>
-        </a>
+        <a id="fs-tg-link" href="#" target="_blank" class="hidden" title="Open in Telegram"></a>
       </div>
     </div>
 
@@ -514,6 +515,23 @@
           <span class="text-[11px] text-brand-muted" id="fs-queue-meta"></span>
         </div>
         <div id="fs-queue-list" class="space-y-1"></div>
+      </div>
+
+      <div id="fs-resonance-container" class="hidden fs-panel-box overflow-y-auto px-3 py-4 rounded-3xl bg-brand-800/75 border border-white/10 flex flex-col gap-2.5 hide-scrollbar">
+        <div class="flex items-center justify-between px-1 pb-2 border-b border-white/10 flex-shrink-0">
+          <div class="min-w-0 flex-1 pr-2">
+            <div class="flex items-center gap-1.5">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
+              <span class="text-xs font-bold uppercase tracking-wider text-white">Resonance Flow</span>
+            </div>
+            <p class="text-[10px] text-brand-muted truncate" id="fs-resonance-subtitle">20 harmonic echoes matching this track</p>
+          </div>
+          <button onclick="playCurrentResonanceQueue()" class="px-3 py-1.5 rounded-full bg-white text-black text-xs font-bold hover:scale-105 active:scale-95 transition-all flex items-center gap-1 shadow-lg flex-shrink-0">
+            <i data-lucide="play" class="w-3 h-3 fill-current"></i>
+            <span>Play 20</span>
+          </button>
+        </div>
+        <div id="fs-resonance-list" class="space-y-1"></div>
       </div>
     </div>
 
@@ -572,15 +590,19 @@
           <input type="range" id="fs-volume-slider" min="0" max="100" value="100" oninput="setVolume(this.value)" class="vol-slider w-full cursor-pointer" aria-label="Volume">
         </div>
         <div class="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
-          <button onclick="toggleLyricsView()" id="btn-toggle-lyrics" class="fs-util-btn flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white text-[11px] font-semibold transition-all" title="Synced Lyrics">
+          <button onclick="toggleResonanceView()" id="btn-toggle-resonance" class="fs-util-btn flex items-center gap-1 px-2 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-amber-400 text-[11px] font-semibold transition-all" title="Resonance Flow (20 Tracks)">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Resonance</span>
+          </button>
+          <button onclick="toggleLyricsView()" id="btn-toggle-lyrics" class="fs-util-btn flex items-center gap-1 px-2 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white text-[11px] font-semibold transition-all" title="Synced Lyrics">
             <i data-lucide="quote" class="w-3.5 h-3.5"></i>
             <span class="hidden sm:inline">Lyrics</span>
           </button>
-          <button onclick="cycleSleepTimer()" id="btn-sleep-timer" class="fs-util-btn flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white text-[11px] font-semibold transition-all" title="Sleep Timer">
+          <button onclick="cycleSleepTimer()" id="btn-sleep-timer" class="fs-util-btn flex items-center gap-1 px-2 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white text-[11px] font-semibold transition-all" title="Sleep Timer">
             <i data-lucide="moon" class="w-3.5 h-3.5"></i>
             <span id="sleep-badge" class="hidden text-sky-400"></span>
           </button>
-          <button onclick="toggleQueueView()" id="btn-toggle-queue" class="fs-util-btn flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white text-[11px] font-semibold transition-all" title="Up Next Queue">
+          <button onclick="toggleQueueView()" id="btn-toggle-queue" class="fs-util-btn flex items-center gap-1 px-2 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white text-[11px] font-semibold transition-all" title="Up Next Queue">
             <i data-lucide="list-music" class="w-3.5 h-3.5"></i>
             <span class="hidden sm:inline">Queue</span>
           </button>
@@ -841,6 +863,44 @@
             <span>Save to Cloudflare KV</span>
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STORY SHARE MODAL (Instagram / Telegram 9:16 Vertical Card) -->
+  <div id="story-share-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md overflow-y-auto">
+    <div class="relative w-full max-w-sm bg-brand-900 border border-white/10 rounded-3xl p-5 space-y-4 shadow-2xl text-center my-auto">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div class="flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+          <h3 class="text-sm font-bold text-white">Story Share Card</h3>
+        </div>
+        <button onclick="closeStoryShareModal()" class="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Preview Canvas Wrapper -->
+      <div class="relative mx-auto rounded-2xl overflow-hidden border border-white/10 shadow-2xl bg-black flex items-center justify-center" style="width: 270px; height: 480px;">
+        <canvas id="story-canvas" width="1080" height="1920" class="w-full h-full object-contain"></canvas>
+        <div id="story-loading" class="hidden absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-2">
+          <div class="w-7 h-7 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+          <span class="text-xs text-brand-muted">Crafting Story Card...</span>
+        </div>
+      </div>
+
+      <div class="space-y-2 pt-1">
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="downloadStoryCard()" class="px-4 py-2.5 rounded-xl bg-white text-black text-xs font-bold hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-1.5 shadow-lg">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Save Image</span>
+          </button>
+          <button onclick="shareStoryCard()" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black text-xs font-bold hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-1.5 shadow-lg shadow-amber-400/20">
+            <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+            <span>Share Story</span>
+          </button>
+        </div>
+        <p class="text-[10px] text-brand-muted">Ready for Instagram, Telegram & WhatsApp Stories (9:16)</p>
       </div>
     </div>
   </div>
@@ -1393,7 +1453,7 @@
       viewTracks = tracks;
       document.getElementById('artist-hero-img').src = getArtistImage(artistName);
       document.getElementById('artist-hero-name').textContent = artistName;
-      document.getElementById('artist-hero-stats').textContent = `${tracks.length} tracks in POABM Archive`;
+      document.getElementById('artist-hero-stats').textContent = `${tracks.length} tracks in The Master Vault`;
       const genres = new Set();
       tracks.forEach(t => t.genres.forEach(g => genres.add(g)));
       document.getElementById('artist-genres-list').innerHTML = Array.from(genres).slice(0, 5).map(g => `
@@ -1529,7 +1589,7 @@
           navigator.mediaSession.metadata = new MediaMetadata({
             title: track.title,
             artist: track.artist,
-            album: track.album || 'Pictures of a Broken Mind',
+            album: track.album || 'The Master Vault',
             artwork: [{ src: getTrackCover(track), sizes: '512x512', type: 'image/jpeg' }]
           });
           navigator.mediaSession.setActionHandler('play', () => togglePlay());
@@ -1567,13 +1627,14 @@
       document.getElementById('fs-progress-bar').style.width = '0%';
       document.getElementById('fs-tg-link').href = track.telegram_url;
       const visPls = visiblePlaylists(track.playlists);
-      document.getElementById('fs-header-subtitle').textContent = visPls.length > 0 ? visPls[0] : 'PICTURES OF A BROKEN MIND';
+      document.getElementById('fs-header-subtitle').textContent = visPls.length > 0 ? visPls[0] : 'THE MASTER VAULT';
       try { localStorage.setItem('poabm_last_track', track.id); } catch(e) {}
 
       populateInfo(track);
       renderQueuePanel();
       if (fsPanelMode === 'lyrics') loadTrackLyrics(track);
       else resetLyricsPanel();
+      if (fsPanelMode === 'resonance') renderResonancePanel(track);
       updateHeartIcons(track.id);
       updateMediaSession(track);
       setLoadingSpinner(true);
@@ -1855,6 +1916,24 @@
       }
     }
 
+    function downloadCurrentTrackAudio() {
+      const track = playingQueue[currentIndex];
+      if (!track) return;
+      haptic('medium');
+      const cleanArtist = (track.artist || 'Artist').replace(/[^a-zA-Z0-9_\- .()]/g, '_').trim();
+      const cleanTitle = (track.title || 'Track').replace(/[^a-zA-Z0-9_\- .()]/g, '_').trim();
+      const fn = `${cleanArtist} - ${cleanTitle}.mp3`;
+      const downloadUrl = `/api/stream?msg_id=${track.message_id}&download=1&fn=${encodeURIComponent(fn)}`;
+
+      const a = document.createElement('a');
+      a.href = downloadUrl;
+      a.download = fn;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast(`Downloading: ${track.artist} — ${track.title}`);
+    }
+
     function showToast(msg, actionCb = null, actionLabel = "Action") {
       const banner = document.getElementById('toast-banner');
       document.getElementById('toast-msg').textContent = msg;
@@ -1955,6 +2034,8 @@
       document.getElementById('fs-info-container').classList.toggle('hidden', mode !== 'info');
       document.getElementById('fs-lyrics-container').classList.toggle('hidden', mode !== 'lyrics');
       document.getElementById('fs-queue-container').classList.toggle('hidden', mode !== 'queue');
+      const resContainer = document.getElementById('fs-resonance-container');
+      if (resContainer) resContainer.classList.toggle('hidden', mode !== 'resonance');
 
       const infoBtn = document.getElementById('btn-toggle-info');
       infoBtn.classList.toggle('bg-white', mode === 'info');
@@ -1973,6 +2054,14 @@
       qBtn.classList.toggle('text-black', mode === 'queue');
       qBtn.classList.toggle('bg-white/5', mode !== 'queue');
       qBtn.classList.toggle('text-slate-400', mode !== 'queue');
+
+      const resBtn = document.getElementById('btn-toggle-resonance');
+      if (resBtn) {
+        resBtn.classList.toggle('bg-white', mode === 'resonance');
+        resBtn.classList.toggle('text-black', mode === 'resonance');
+        resBtn.classList.toggle('bg-white/5', mode !== 'resonance');
+        resBtn.classList.toggle('text-slate-400', mode !== 'resonance');
+      }
     }
 
     function toggleInfoView() {
@@ -1982,7 +2071,7 @@
 
     function handleFsBackdropClick(e) {
       if (fsPanelMode === 'art') return;
-      if (e.target.closest('button, a, input, #fs-info-container, #fs-lyrics-container, #fs-queue-container, #fs-progress-wrap')) return;
+      if (e.target.closest('button, a, input, #fs-info-container, #fs-lyrics-container, #fs-queue-container, #fs-resonance-container, #fs-progress-wrap')) return;
       haptic('light');
       setFsPanelMode('art');
     }
@@ -1991,6 +2080,143 @@
       haptic('light');
       if (fsPanelMode !== 'queue') renderQueuePanel();
       setFsPanelMode(fsPanelMode === 'queue' ? 'art' : 'queue');
+    }
+
+    let currentResonanceQueue = [];
+
+    function getResonanceTracks(targetTrack, limit = 20) {
+      if (!targetTrack || !allTracks || allTracks.length === 0) return [];
+      const targetYear = parseInt(targetTrack.release_year || targetTrack.year || 0, 10);
+      const targetGenres = new Set((targetTrack.genres || []).map(g => g.toLowerCase()));
+      const targetPlaylists = new Set(targetTrack.playlists || []);
+
+      const candidates = allTracks.filter(t => !t.hidden && t.id !== targetTrack.id);
+      const scored = candidates.map(cand => {
+        let score = 0;
+
+        if (cand.playlists && cand.playlists.length) {
+          for (const pl of cand.playlists) {
+            if (targetPlaylists.has(pl)) {
+              score += pl.includes('Highlights') ? 15 : 45;
+            }
+          }
+        }
+
+        if (cand.genres && cand.genres.length) {
+          for (const g of cand.genres) {
+            if (targetGenres.has(g.toLowerCase())) {
+              score += 25;
+            }
+          }
+        }
+
+        const isSameArtist = cand.artist.toLowerCase() === targetTrack.artist.toLowerCase();
+        if (isSameArtist) score += 30;
+
+        const candYear = parseInt(cand.release_year || cand.year || 0, 10);
+        if (targetYear > 0 && candYear > 0) {
+          const diff = Math.abs(targetYear - candYear);
+          if (diff === 0) score += 15;
+          else if (diff <= 2) score += 10;
+          else if (diff <= 5) score += 6;
+        }
+
+        const numId = parseInt(cand.message_id || 0, 10);
+        score += ((numId * 13) % 7);
+
+        return { track: cand, score, isSameArtist };
+      });
+
+      scored.sort((a, b) => b.score - a.score);
+
+      const artistCounts = {};
+      const result = [];
+      for (const item of scored) {
+        const art = item.track.artist.toLowerCase();
+        const maxAllowed = item.isSameArtist ? 3 : 2;
+        const cur = artistCounts[art] || 0;
+        if (cur < maxAllowed) {
+          artistCounts[art] = cur + 1;
+          result.push(item.track);
+          if (result.length >= limit) break;
+        }
+      }
+
+      if (result.length < limit) {
+        for (const cand of candidates) {
+          if (!result.includes(cand)) {
+            result.push(cand);
+            if (result.length >= limit) break;
+          }
+        }
+      }
+
+      return result;
+    }
+
+    function toggleResonanceView() {
+      haptic('light');
+      const currentTrack = playingQueue[currentIndex];
+      if (fsPanelMode !== 'resonance' && currentTrack) {
+        renderResonancePanel(currentTrack);
+      }
+      setFsPanelMode(fsPanelMode === 'resonance' ? 'art' : 'resonance');
+    }
+
+    function renderResonancePanel(targetTrack) {
+      const listEl = document.getElementById('fs-resonance-list');
+      if (!listEl || !targetTrack) return;
+      const resonanceTracks = getResonanceTracks(targetTrack, 20);
+      currentResonanceQueue = resonanceTracks;
+
+      const subEl = document.getElementById('fs-resonance-subtitle');
+      if (subEl) subEl.textContent = `20 echoes attuned to ${targetTrack.artist}`;
+
+      listEl.innerHTML = resonanceTracks.map((t, idx) => {
+        const cover = getTrackCover(t);
+        const year = t.release_year || t.year || '';
+        return `
+          <div onclick="playTrackFromResonance('${t.id}')" class="flex items-center gap-2.5 p-2 rounded-xl hover:bg-white/10 active:bg-white/15 cursor-pointer transition-colors group">
+            <span class="text-[10px] font-mono text-brand-muted w-4 text-center group-hover:text-amber-400">${idx + 1}</span>
+            <img src="${cover}" class="w-9 h-9 rounded-lg object-cover bg-brand-700 border border-white/10 flex-shrink-0" onerror="this.src='/assets/logo.png'">
+            <div class="min-w-0 flex-1">
+              <h5 class="text-xs font-semibold text-white truncate">${escHtml(t.title)}</h5>
+              <p class="text-[10px] text-brand-muted truncate">${escHtml(t.artist)}${year ? ` • ${year}` : ''}</p>
+            </div>
+            <button class="p-1.5 text-slate-400 group-hover:text-amber-400 transition-colors">
+              <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function playTrackFromResonance(trackId) {
+      const t = allTracks.find(item => item.id === trackId);
+      if (!t) return;
+      haptic('medium');
+      const echoQueue = [t, ...currentResonanceQueue.filter(item => item.id !== t.id)];
+      originalQueue = echoQueue;
+      playingQueue = isShuffle ? shuffleArray([...originalQueue]) : [...originalQueue];
+      currentIndex = playingQueue.findIndex(item => item.id === t.id);
+      if (currentIndex === -1) currentIndex = 0;
+      loadTrack(playingQueue[currentIndex]);
+      showToast(`Playing Resonance Echo: ${t.artist} — ${t.title}`);
+    }
+
+    function playCurrentResonanceQueue() {
+      const currentTrack = playingQueue[currentIndex];
+      if (!currentTrack) return;
+      haptic('medium');
+      const resonanceTracks = currentResonanceQueue && currentResonanceQueue.length ? currentResonanceQueue : getResonanceTracks(currentTrack, 20);
+      const newQueue = [currentTrack, ...resonanceTracks];
+      originalQueue = newQueue;
+      playingQueue = isShuffle ? shuffleArray([...originalQueue]) : [...originalQueue];
+      currentIndex = playingQueue.findIndex(item => item.id === currentTrack.id);
+      if (currentIndex === -1) currentIndex = 0;
+      renderQueuePanel();
+      showToast('Queued 20 Resonance Echoes');
     }
 
     const lyricsCache = {};
@@ -2230,7 +2456,7 @@
       const track = playingQueue[currentIndex];
       if (!track) return;
       const url = track.telegram_url || 'https://t.me/PicturesOfABrokenMind';
-      const text = `${track.artist} — ${track.title} (Pictures of a Broken Mind)`;
+      const text = `${track.artist} — ${track.title} (The Song Drop • The Master Vault)`;
       if (navigator.share) {
         try { await navigator.share({ title: track.title, text, url }); return; } catch(e) {}
       }
@@ -2245,6 +2471,285 @@
         showToast(url);
       }
     }
+    let currentStoryTrack = null;
+
+    function openStoryShareModal() {
+      const track = playingQueue[currentIndex];
+      if (!track) return;
+      haptic('light');
+      currentStoryTrack = track;
+      const modal = document.getElementById('story-share-modal');
+      if (modal) modal.classList.remove('hidden');
+      renderStoryCanvas(track);
+    }
+
+    function closeStoryShareModal() {
+      haptic('light');
+      const modal = document.getElementById('story-share-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function renderStoryCanvas(track) {
+      const canvas = document.getElementById('story-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const loading = document.getElementById('story-loading');
+      if (loading) loading.classList.remove('hidden');
+
+      const W = 1080;
+      const H = 1920;
+      canvas.width = W;
+      canvas.height = H;
+
+      // 1. Background gradient
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+      bgGrad.addColorStop(0, '#050608');
+      bgGrad.addColorStop(0.3, '#0a0d14');
+      bgGrad.addColorStop(0.7, '#111420');
+      bgGrad.addColorStop(1, '#050608');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // 2. Ambient radial glow
+      const radGrad = ctx.createRadialGradient(W / 2, 780, 100, W / 2, 780, 650);
+      radGrad.addColorStop(0, 'rgba(56, 189, 248, 0.16)');
+      radGrad.addColorStop(0.5, 'rgba(168, 85, 247, 0.08)');
+      radGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = radGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // 3. Header badge
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.lineWidth = 2;
+      roundRectPath(ctx, W / 2 - 200, 140, 400, 56, 28);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 24px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText('THE SONG DROP', W / 2, 176);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 20px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText('THE MASTER VAULT • 2,347 DROPS', W / 2, 235);
+      ctx.restore();
+
+      // 4. Album Artwork
+      const artSize = 680;
+      const artX = (W - artSize) / 2;
+      const artY = 320;
+      const artRadius = 36;
+      const coverSrc = getTrackCover(track);
+
+      await new Promise(resolve => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          ctx.save();
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+          ctx.shadowBlur = 50;
+          ctx.shadowOffsetY = 25;
+          ctx.fillStyle = '#0f172a';
+          roundRectPath(ctx, artX, artY, artSize, artSize, artRadius);
+          ctx.fill();
+          ctx.restore();
+
+          ctx.save();
+          roundRectPath(ctx, artX, artY, artSize, artSize, artRadius);
+          ctx.clip();
+          ctx.drawImage(img, artX, artY, artSize, artSize);
+          ctx.restore();
+
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+          ctx.lineWidth = 3;
+          roundRectPath(ctx, artX, artY, artSize, artSize, artRadius);
+          ctx.stroke();
+          ctx.restore();
+          resolve();
+        };
+        img.onerror = () => {
+          ctx.save();
+          ctx.fillStyle = '#171a24';
+          roundRectPath(ctx, artX, artY, artSize, artSize, artRadius);
+          ctx.fill();
+          ctx.fillStyle = '#64748b';
+          ctx.font = 'bold 36px "Plus Jakarta Sans", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('SONGDROP', W / 2, artY + artSize / 2);
+          ctx.restore();
+          resolve();
+        };
+        img.src = coverSrc;
+      });
+
+      // 5. Typography
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 50px "Plus Jakarta Sans", system-ui, sans-serif';
+      let titleText = track.title || 'Untitled';
+      if (ctx.measureText(titleText).width > 880) {
+        while (titleText.length > 3 && ctx.measureText(titleText + '...').width > 880) {
+          titleText = titleText.slice(0, -1);
+        }
+        titleText += '...';
+      }
+      ctx.fillText(titleText, W / 2, 1110);
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '600 36px "Plus Jakarta Sans", system-ui, sans-serif';
+      let artistText = track.artist || 'Unknown Artist';
+      if (ctx.measureText(artistText).width > 880) {
+        artistText = artistText.slice(0, 40) + '...';
+      }
+      ctx.fillText(artistText, W / 2, 1175);
+
+      const year = track.release_year || track.year || '';
+      const pl = (track.playlists && track.playlists[0]) || 'Master Vault';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '500 24px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText(`${pl}${year ? ` • ${year}` : ''}`, W / 2, 1225);
+      ctx.restore();
+
+      // 6. Aesthetic Waveform Equalizer
+      ctx.save();
+      const waveBarCount = 32;
+      const waveW = 12;
+      const waveGap = 14;
+      const totalWaveW = waveBarCount * (waveW + waveGap) - waveGap;
+      const waveStartX = (W - totalWaveW) / 2;
+      const waveCenterY = 1350;
+      const numId = parseInt(track.message_id || 1, 10);
+
+      for (let i = 0; i < waveBarCount; i++) {
+        const factor = Math.sin((i / waveBarCount) * Math.PI);
+        const rand = ((numId * (i + 13) * 7) % 60) / 60;
+        const barH = Math.max(16, Math.round(110 * factor * (0.4 + 0.6 * rand)));
+        const bx = waveStartX + i * (waveW + waveGap);
+        const by = waveCenterY - barH / 2;
+
+        const barGrad = ctx.createLinearGradient(0, by, 0, by + barH);
+        barGrad.addColorStop(0, '#38bdf8');
+        barGrad.addColorStop(1, '#a855f7');
+        ctx.fillStyle = barGrad;
+        roundRectPath(ctx, bx, by, waveW, barH, waveW / 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 7. Footer Pill
+      ctx.save();
+      ctx.textAlign = 'center';
+      const pillW = 540;
+      const pillH = 80;
+      const pillX = (W - pillW) / 2;
+      const pillY = 1620;
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.lineWidth = 2;
+      roundRectPath(ctx, pillX, pillY, pillW, pillH, pillH / 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 24px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText('thesongdrop.pages.dev', W / 2, pillY + 49);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '500 20px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText('Tap to listen on Telegram Mini App', W / 2, pillY + 130);
+      ctx.restore();
+
+      if (loading) loading.classList.add('hidden');
+    }
+
+    function roundRectPath(ctx, x, y, width, height, radius) {
+      if (typeof ctx.roundRect === 'function') {
+        ctx.beginPath();
+        ctx.roundRect(x, y, width, height, radius);
+        return;
+      }
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    function downloadStoryCard() {
+      const canvas = document.getElementById('story-canvas');
+      if (!canvas || !currentStoryTrack) return;
+      haptic('medium');
+      const cleanArtist = (currentStoryTrack.artist || 'Artist').replace(/[^a-zA-Z0-9_\- .()]/g, '_').trim();
+      const cleanTitle = (currentStoryTrack.title || 'Track').replace(/[^a-zA-Z0-9_\- .()]/g, '_').trim();
+      const fn = `TheSongDrop_${cleanArtist}_${cleanTitle}_Story.png`;
+
+      try {
+        canvas.toBlob(blob => {
+          if (!blob) {
+            showToast('Could not export story card image');
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fn;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Story Card saved to device!');
+        }, 'image/png');
+      } catch (e) {
+        showToast('Image export restricted by browser');
+      }
+    }
+
+    async function shareStoryCard() {
+      const canvas = document.getElementById('story-canvas');
+      if (!canvas || !currentStoryTrack) return;
+      haptic('medium');
+      const cleanArtist = (currentStoryTrack.artist || 'Artist').replace(/[^a-zA-Z0-9_\- .()]/g, '_').trim();
+      const cleanTitle = (currentStoryTrack.title || 'Track').replace(/[^a-zA-Z0-9_\- .()]/g, '_').trim();
+      const fn = `TheSongDrop_${cleanArtist}_${cleanTitle}_Story.png`;
+
+      try {
+        canvas.toBlob(async blob => {
+          if (!blob) {
+            downloadStoryCard();
+            return;
+          }
+          const file = new File([blob], fn, { type: 'image/png' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            try {
+              await navigator.share({
+                title: `${currentStoryTrack.title} — ${currentStoryTrack.artist}`,
+                text: `Listening to ${currentStoryTrack.artist} — ${currentStoryTrack.title} on The Song Drop`,
+                files: [file]
+              });
+              return;
+            } catch (err) {
+              if (err.name === 'AbortError') return;
+            }
+          }
+          downloadStoryCard();
+        }, 'image/png');
+      } catch (e) {
+        downloadStoryCard();
+      }
+    }
+
     function navigateToArtistFromFS() {
       const track = playingQueue[currentIndex];
       closeFullScreenPlayer();
