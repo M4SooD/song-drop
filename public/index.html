@@ -56,11 +56,14 @@
       padding-bottom: calc(145px + env(safe-area-inset-bottom, 0px));
     }
     .safe-mini-player {
-      bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+      bottom: calc(68px + env(safe-area-inset-bottom, 0px));
     }
     .safe-bottom-nav {
       padding-bottom: env(safe-area-inset-bottom, 0px);
       height: calc(58px + env(safe-area-inset-bottom, 0px));
+    }
+    .fs-util-btn:active {
+      transform: scale(0.92);
     }
     .safe-fs-player {
       padding-top: max(0.75rem, env(safe-area-inset-top, 0.75rem));
@@ -187,6 +190,7 @@
     </div>
   </div>
 
+  <div id="app-root" class="transition-all duration-500 origin-top">
   <header class="sticky top-0 z-30 glass-nav">
     <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
@@ -429,6 +433,7 @@
     </section>
 
   </main>
+  </div><!-- /#app-root -->
 
   <!-- FLOATING MINI PLAYER -->
   <div class="fixed safe-mini-player left-2 right-2 sm:left-1/2 sm:-translate-x-1/2 sm:max-w-3xl z-40">
@@ -473,21 +478,23 @@
     </div>
   </div>
 
-  <!-- BOTTOM NAVIGATION BAR -->
-  <nav class="fixed bottom-0 inset-x-0 safe-bottom-nav glass-bottom-bar z-40 flex items-center justify-around px-2">
-    <button onclick="switchTab('home')" id="nav-btn-home" class="flex flex-col items-center justify-center gap-1 w-20 text-white transition-colors">
-      <i data-lucide="home" class="w-5 h-5"></i>
-      <span class="text-[10px] font-semibold">Home</span>
-    </button>
-    <button onclick="switchTab('explore')" id="nav-btn-explore" class="flex flex-col items-center justify-center gap-1 w-20 text-brand-muted hover:text-white transition-colors">
-      <i data-lucide="search" class="w-5 h-5"></i>
-      <span class="text-[10px] font-semibold">Explore</span>
-    </button>
-    <button onclick="switchTab('library')" id="nav-btn-library" class="flex flex-col items-center justify-center gap-1 w-20 text-brand-muted hover:text-white transition-colors">
-      <i data-lucide="library" class="w-5 h-5"></i>
-      <span class="text-[10px] font-semibold">Library</span>
-    </button>
-  </nav>
+  <!-- FLOATING ISLAND BOTTOM NAVIGATION DOCK -->
+  <div class="fixed bottom-3 inset-x-0 z-40 flex justify-center pointer-events-none px-4">
+    <nav class="pointer-events-auto flex items-center justify-between gap-1 p-1.5 rounded-full glass-bottom-bar border border-white/15 shadow-[0_16px_45px_rgba(0,0,0,0.85)] max-w-xs w-full backdrop-blur-2xl bg-brand-950/90">
+      <button onclick="switchTab('home')" id="nav-btn-home" class="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-white bg-white/10 border border-white/10 transition-all font-bold text-xs shadow-sm">
+        <i data-lucide="home" class="w-4 h-4"></i>
+        <span class="text-[11px] font-semibold">Home</span>
+      </button>
+      <button onclick="switchTab('explore')" id="nav-btn-explore" class="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-slate-400 hover:text-white border border-transparent transition-all font-medium text-xs">
+        <i data-lucide="search" class="w-4 h-4"></i>
+        <span class="text-[11px] font-semibold">Explore</span>
+      </button>
+      <button onclick="switchTab('library')" id="nav-btn-library" class="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-slate-400 hover:text-white border border-transparent transition-all font-medium text-xs">
+        <i data-lucide="library" class="w-4 h-4"></i>
+        <span class="text-[11px] font-semibold">Library</span>
+      </button>
+    </nav>
+  </div>
 
   <!-- FULL-SCREEN PLAYER -->
   <div id="fullscreen-player" onclick="handleFsBackdropClick(event)" style="background: rgba(7, 8, 12, 0.98);" class="fixed inset-0 z-50 w-full bg-[#07080c] backdrop-blur-3xl flex flex-col justify-between px-3.5 sm:px-8 safe-fs-player transition-transform duration-500 translate-y-full overflow-y-auto overflow-x-hidden">
@@ -536,12 +543,17 @@
         </div>
 
         <!-- Main Album Sleeve Cover -->
-        <div class="relative z-10 fs-art-box rounded-3xl overflow-hidden soft-shadow border border-white/15 bg-brand-800 flex-shrink-0">
+        <div id="fs-sleeve-box" class="relative z-10 fs-art-box rounded-3xl overflow-hidden soft-shadow border border-white/15 bg-brand-800 flex-shrink-0 transition-all duration-500">
           <img id="fs-artwork" src="/assets/logo.png" class="w-full h-full object-cover transition-transform duration-700">
           <div class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-[9px] font-bold tracking-wider text-slate-300 uppercase flex items-center gap-1">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
             <span>Master Audio</span>
           </div>
+          <!-- Turntable / Sleeve Flip Button -->
+          <button onclick="toggleTurntableMode(event)" class="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-full bg-black/70 hover:bg-black/90 backdrop-blur-md border border-white/20 text-[9px] font-bold text-amber-300 flex items-center gap-1 shadow-lg z-20 cursor-pointer active:scale-95 transition-all" title="Toggle Vinyl Turntable Mode">
+            <i data-lucide="disc" class="w-3 h-3 text-amber-400"></i>
+            <span id="btn-turntable-label">Turntable</span>
+          </button>
         </div>
       </div>
 
@@ -633,27 +645,27 @@
         </button>
       </div>
 
-      <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/5">
-        <div id="fs-util-slider-wrap" class="flex items-center gap-1.5 flex-1 max-w-[140px] sm:max-w-[170px] min-w-0">
-          <button onclick="toggleMute()" id="btn-mute" class="p-1.5 rounded-lg text-slate-400 hover:text-white transition-colors flex-shrink-0" title="Volume / Mute">
-            <i data-lucide="volume-2" class="w-4 h-4" id="icon-volume"></i>
+      <div class="flex items-center justify-between gap-1.5 sm:gap-2 pt-2 border-t border-white/5">
+        <div id="fs-util-slider-wrap" class="flex items-center gap-1.5 flex-1 max-w-[130px] sm:max-w-[160px] min-w-0 bg-white/5 py-1 px-2 rounded-2xl border border-white/5">
+          <button onclick="toggleMute()" id="btn-mute" class="p-1 rounded-lg text-slate-400 hover:text-white transition-colors flex-shrink-0" title="Volume / Mute">
+            <i data-lucide="volume-2" class="w-3.5 h-3.5 sm:w-4 sm:h-4" id="icon-volume"></i>
           </button>
           <input type="range" id="fs-volume-slider" min="0" max="100" value="100" oninput="setVolume(this.value)" class="vol-slider w-full cursor-pointer" aria-label="Volume">
         </div>
         <div class="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
-          <button onclick="toggleResonanceView()" id="btn-toggle-resonance" class="fs-util-btn flex items-center gap-1 px-2 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-amber-400 text-[11px] font-semibold transition-all" title="Resonance Flow (20 Tracks)">
-            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          <button onclick="toggleResonanceView()" id="btn-toggle-resonance" class="fs-util-btn flex items-center gap-1 px-2.5 py-1.5 rounded-2xl bg-amber-400/10 hover:bg-amber-400/20 text-amber-300 border border-amber-400/25 text-[11px] font-bold transition-all shadow-sm active:scale-95" title="Resonance Flow (20 Tracks)">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
             <span class="hidden sm:inline">Resonance</span>
           </button>
-          <button onclick="toggleLyricsView()" id="btn-toggle-lyrics" class="fs-util-btn flex items-center gap-1 px-2 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white text-[11px] font-semibold transition-all" title="Synced Lyrics">
+          <button onclick="toggleLyricsView()" id="btn-toggle-lyrics" class="fs-util-btn flex items-center gap-1 px-2 py-1.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/5 text-[11px] font-semibold transition-all active:scale-95" title="Synced Lyrics">
             <i data-lucide="quote" class="w-3.5 h-3.5"></i>
             <span class="hidden sm:inline">Lyrics</span>
           </button>
-          <button onclick="cycleSleepTimer()" id="btn-sleep-timer" class="fs-util-btn flex items-center gap-1 px-2 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white text-[11px] font-semibold transition-all" title="Sleep Timer">
+          <button onclick="cycleSleepTimer()" id="btn-sleep-timer" class="fs-util-btn flex items-center gap-1 px-2 py-1.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/5 text-[11px] font-semibold transition-all active:scale-95" title="Sleep Timer">
             <i data-lucide="moon" class="w-3.5 h-3.5"></i>
             <span id="sleep-badge" class="hidden text-sky-400"></span>
           </button>
-          <button onclick="toggleQueueView()" id="btn-toggle-queue" class="fs-util-btn flex items-center gap-1 px-2 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white text-[11px] font-semibold transition-all" title="Up Next Queue">
+          <button onclick="toggleQueueView()" id="btn-toggle-queue" class="fs-util-btn flex items-center gap-1 px-2 py-1.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/5 text-[11px] font-semibold transition-all active:scale-95" title="Up Next Queue">
             <i data-lucide="list-music" class="w-3.5 h-3.5"></i>
             <span class="hidden sm:inline">Queue</span>
           </button>
@@ -1243,7 +1255,11 @@
         const btn = document.getElementById(`nav-btn-${t}`);
         const isActive = (view === t) || (t === 'library' && ['playlist', 'artist'].includes(view)) || (t === 'explore' && view === 'genre');
         btn.classList.toggle('text-white', isActive);
-        btn.classList.toggle('text-brand-muted', !isActive);
+        btn.classList.toggle('bg-white/10', isActive);
+        btn.classList.toggle('border-white/10', isActive);
+        btn.classList.toggle('shadow-sm', isActive);
+        btn.classList.toggle('text-slate-400', !isActive);
+        btn.classList.toggle('border-transparent', !isActive);
       });
       window.scrollTo({ top: 0, behavior: 'instant' });
 
@@ -1686,10 +1702,23 @@
       const albumEl = document.getElementById('fs-album');
       if (albumEl) albumEl.textContent = track.album || '';
 
+      const trackYear = track.release_year || track.year || '';
+      const thematicPl = (track.playlists || []).find(pl => !pl.includes('Highlights') && !/^(\d{4}s?|80s)/i.test(pl));
+      const primaryG = (track.genres && track.genres[0]) || '';
+      const moodText = thematicPl || primaryG || 'Curated Drop';
+
       const moodBadge = document.getElementById('fs-badge-mood');
-      if (moodBadge) moodBadge.textContent = (track.playlists && track.playlists[0]) || 'Master Vault';
+      if (moodBadge) moodBadge.textContent = moodText;
+
       const yearBadge = document.getElementById('fs-badge-year');
-      if (yearBadge) yearBadge.textContent = track.release_year || track.year || 'Vault';
+      if (yearBadge) {
+        if (trackYear && !moodText.includes(trackYear)) {
+          yearBadge.textContent = trackYear;
+          yearBadge.classList.remove('hidden');
+        } else {
+          yearBadge.classList.add('hidden');
+        }
+      }
 
       document.getElementById('fs-curr-time').textContent = '00:00';
       document.getElementById('fs-total-time').textContent = track.duration_formatted;
@@ -1709,7 +1738,6 @@
         'Hip-Hop Hustle': '#ec4899',
         'Folk & Acoustic': '#eab308'
       };
-      const primaryG = (track.genres && track.genres[0]) || '';
       updateAmbientGlow(genreColors[primaryG] || '#334155');
 
       populateInfo(track);
@@ -3112,15 +3140,51 @@
         h.classList.toggle('text-slate-400', !isFav);
       });
     }
+    let isTurntableMode = false;
+    function toggleTurntableMode(e) {
+      if (e) e.stopPropagation();
+      haptic('medium');
+      isTurntableMode = !isTurntableMode;
+      const vinyl = document.getElementById('fs-vinyl-disc');
+      const sleeve = document.getElementById('fs-sleeve-box');
+      const label = document.getElementById('btn-turntable-label');
+
+      if (isTurntableMode) {
+        if (sleeve) {
+          sleeve.classList.add('opacity-0', 'scale-75', 'pointer-events-none');
+        }
+        if (vinyl) {
+          vinyl.classList.remove('-right-4', 'sm:-right-7', 'w-36', 'h-36', 'sm:w-48', 'sm:h-48');
+          vinyl.classList.add('relative', 'w-56', 'h-56', 'sm:w-64', 'sm:h-64', 'scale-110', 'border-amber-400/30', 'shadow-[0_0_60px_rgba(245,158,11,0.25)]', 'pointer-events-auto');
+        }
+        if (label) label.textContent = 'Sleeve';
+        showToast('Audiophile Turntable View Active');
+      } else {
+        if (sleeve) {
+          sleeve.classList.remove('opacity-0', 'scale-75', 'pointer-events-none');
+        }
+        if (vinyl) {
+          vinyl.classList.add('-right-4', 'sm:-right-7', 'w-36', 'h-36', 'sm:w-48', 'sm:h-48');
+          vinyl.classList.remove('relative', 'w-56', 'h-56', 'sm:w-64', 'sm:h-64', 'scale-110', 'border-amber-400/30', 'shadow-[0_0_60px_rgba(245,158,11,0.25)]', 'pointer-events-auto');
+        }
+        if (label) label.textContent = 'Turntable';
+      }
+      lucide.createIcons();
+    }
+
     function openFullScreenPlayer(e) {
       if (e && (e.target.closest('a') || e.target.closest('button'))) return;
       document.getElementById('fullscreen-player').classList.remove('translate-y-full');
       document.body.style.overflow = 'hidden';
+      const root = document.getElementById('app-root');
+      if (root) root.classList.add('scale-[0.96]', 'opacity-60', 'blur-[1px]');
     }
     function closeFullScreenPlayer() {
       document.getElementById('fullscreen-player').classList.add('translate-y-full');
       document.body.style.overflow = '';
       if (fsPanelMode !== 'art') setFsPanelMode('art');
+      const root = document.getElementById('app-root');
+      if (root) root.classList.remove('scale-[0.96]', 'opacity-60', 'blur-[1px]');
     }
     function updateAmbientGlow(color) {
       const glowColor = color || '#334155';
