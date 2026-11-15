@@ -239,10 +239,10 @@
           <i data-lucide="chevron-left" class="w-5 h-5"></i>
         </button>
 
-        <div class="flex items-center gap-2.5 cursor-pointer min-w-0" onclick="switchTab('home')">
-          <img src="/assets/logo.png" alt="SongDrop" class="w-9 h-9 rounded-xl object-cover border border-white/10 flex-shrink-0">
+        <div class="flex items-center gap-2.5 cursor-pointer min-w-0 group" onclick="switchTab('home')">
+          <img src="/assets/logo.png" alt="The Song Drop" class="w-9 h-9 rounded-2xl object-cover border border-white/15 shadow-md flex-shrink-0 group-hover:scale-105 active:scale-95 transition-all">
           <div class="min-w-0">
-            <h1 class="text-sm sm:text-base font-bold text-white tracking-tight truncate">The Song Drop</h1>
+            <h1 class="text-sm sm:text-base font-bold text-white tracking-tight truncate group-hover:text-amber-300 transition-colors">The Song Drop</h1>
             <p id="header-sub" class="text-[10px] text-brand-muted truncate">The Master Vault • 2,347 Curated Drops</p>
           </div>
         </div>
@@ -322,12 +322,6 @@
         <div class="flex items-start gap-4 overflow-x-auto pb-2 hide-scrollbar" id="home-artists-strip"></div>
       </div>
 
-      <div>
-        <div class="mb-3">
-          <h2 class="text-base sm:text-lg font-bold text-white tracking-tight">Time Machine</h2>
-          <p class="text-xs text-brand-muted">Chronological soundscapes & sonic eras</p>
-        </div>
-        <div class="flex items-center gap-2 overflow-x-auto pb-2 hide-scrollbar" id="home-years-strip"></div>
       </div>
     </section>
 
@@ -1446,12 +1440,7 @@
         `;
       }).join('');
 
-      document.getElementById('home-years-strip').innerHTML = Object.entries(catalog.years).map(([yr, count]) => `
-        <button onclick="navigateTo('list', 'year:${yr}')" class="flex-shrink-0 px-4 py-2.5 rounded-2xl glass-panel hover:bg-brand-600 text-left transition-all">
-          <div class="text-sm font-extrabold text-white">${yr}</div>
-          <div class="text-[10px] text-brand-muted">${count} tracks</div>
-        </button>
-      `).join('');
+      // Time machine removed from home screen in favor of curated Highlights Playlists
 
       lucide.createIcons();
     }
