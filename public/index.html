@@ -2535,17 +2535,20 @@
 
     function addCurrentResonanceToQueue() {
       haptic('medium');
-      if (!currentResonanceQueue || !currentResonanceQueue.length) return;
-      const existingIds = new Set(playingQueue.map(t => t.id));
-      const newTracks = currentResonanceQueue.filter(t => !existingIds.has(t.id));
-      if (!newTracks.length) {
-        showToast('All Echoes are already in Queue');
-        return;
-      }
-      originalQueue.push(...newTracks);
-      playingQueue.push(...newTracks);
+      const currentTrack = playingQueue[currentIndex];
+      if (!currentResonanceQueue || !currentResonanceQueue.length || !currentTrack) return;
+
+      const echoesToAdd = currentResonanceQueue.filter(t => t.id !== currentTrack.id);
+      if (!echoesToAdd.length) return;
+
+      const echoIdSet = new Set(echoesToAdd.map(t => t.id));
+      const before = playingQueue.slice(0, currentIndex + 1);
+      const after = playingQueue.slice(currentIndex + 1).filter(t => !echoIdSet.has(t.id));
+
+      playingQueue = [...before, ...echoesToAdd, ...after];
+      originalQueue = [...playingQueue];
       renderQueuePanel();
-      showToast(`Added ${newTracks.length} Echoes to Queue`);
+      showToast(`Added ${echoesToAdd.length} Echoes to Up Next Queue`);
     }
 
     function playCurrentResonanceQueue() {
