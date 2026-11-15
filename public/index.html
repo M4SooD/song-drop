@@ -269,46 +269,19 @@
     </div>
 
     <!-- TAB 1: HOME -->
+    <!-- TAB 1: HOME -->
     <section id="view-home" class="hidden space-y-7">
       
-      <!-- 1. Vibe & Mood Quick Filter Bar -->
-      <div class="flex items-center gap-2 overflow-x-auto pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 hide-scrollbar" id="home-mood-pills">
-        <button onclick="filterHomeMood('all', this)" class="mood-pill active px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-white text-black shadow-md flex-shrink-0 flex items-center gap-1.5">
-          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-          <span>All Vault</span>
-        </button>
-        <button onclick="filterHomeMood('melancholy', this)" class="mood-pill px-3.5 py-1.5 rounded-full text-xs font-medium transition-all bg-brand-800/80 hover:bg-brand-700 text-slate-300 hover:text-white border border-white/10 flex-shrink-0 flex items-center gap-1.5">
-          <span>🌙</span>
-          <span>Nocturnal & Melancholy</span>
-        </button>
-        <button onclick="filterHomeMood('acoustic', this)" class="mood-pill px-3.5 py-1.5 rounded-full text-xs font-medium transition-all bg-brand-800/80 hover:bg-brand-700 text-slate-300 hover:text-white border border-white/10 flex-shrink-0 flex items-center gap-1.5">
-          <span>☕</span>
-          <span>Intimate Acoustic</span>
-        </button>
-        <button onclick="filterHomeMood('dreampop', this)" class="mood-pill px-3.5 py-1.5 rounded-full text-xs font-medium transition-all bg-brand-800/80 hover:bg-brand-700 text-slate-300 hover:text-white border border-white/10 flex-shrink-0 flex items-center gap-1.5">
-          <span>⚡</span>
-          <span>Dream Pop & Shoegaze</span>
-        </button>
-        <button onclick="filterHomeMood('ambient', this)" class="mood-pill px-3.5 py-1.5 rounded-full text-xs font-medium transition-all bg-brand-800/80 hover:bg-brand-700 text-slate-300 hover:text-white border border-white/10 flex-shrink-0 flex items-center gap-1.5">
-          <span>🌧️</span>
-          <span>Atmospheric & Ambient</span>
-        </button>
-        <button onclick="filterHomeMood('covers', this)" class="mood-pill px-3.5 py-1.5 rounded-full text-xs font-medium transition-all bg-brand-800/80 hover:bg-brand-700 text-slate-300 hover:text-white border border-white/10 flex-shrink-0 flex items-center gap-1.5">
-          <span>✨</span>
-          <span>Cover Versions</span>
-        </button>
-      </div>
-
-      <!-- 2. Spotify-Style Quick Access 6-Tile Grid -->
+      <!-- 1. Spotify-Style Quick Access 6-Tile Grid (Dynamic Jump Back In) -->
       <div>
         <div class="flex items-center justify-between mb-2.5">
           <span class="text-[11px] font-bold tracking-wider uppercase text-brand-muted">Jump Back In</span>
-          <span class="text-[11px] text-slate-400">Vault Selects</span>
+          <button onclick="switchTab('library', 'playlists')" class="text-[11px] text-brand-muted hover:text-white transition-colors">All 35 Vaults</button>
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3" id="home-quick-grid"></div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5" id="home-quick-grid"></div>
       </div>
 
-      <!-- 3. Editorial Hero Spotlight -->
+      <!-- 2. Editorial Hero Spotlight -->
       <div onclick="startRadio()" class="cursor-pointer group relative overflow-hidden rounded-3xl p-6 sm:p-8 bg-gradient-to-br from-indigo-950/70 via-brand-900/90 to-brand-950 border border-white/15 soft-shadow flex items-center justify-between gap-4 hover:border-amber-400/30 transition-all">
         <div class="absolute -right-16 -top-16 w-56 h-56 bg-sky-500/15 rounded-full blur-3xl pointer-events-none group-hover:bg-sky-500/25 transition-all"></div>
         <div class="absolute -left-16 -bottom-16 w-56 h-56 bg-amber-500/15 rounded-full blur-3xl pointer-events-none group-hover:bg-amber-500/25 transition-all"></div>
@@ -332,7 +305,7 @@
         </button>
       </div>
 
-      <!-- 4. Master Vault Playlists -->
+      <!-- 3. Master Vault Playlists -->
       <div>
         <div class="flex items-center justify-between mb-3">
           <div>
@@ -344,7 +317,7 @@
         <div class="flex sm:grid sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 overflow-x-auto pb-2 sm:overflow-visible hide-scrollbar" id="home-playlists-strip"></div>
       </div>
 
-      <!-- 5. Yearly Highlights -->
+      <!-- 4. Yearly Highlights -->
       <div id="home-highlights-section" class="hidden">
         <div class="flex items-center justify-between mb-3">
           <div>
@@ -356,19 +329,47 @@
         <div class="flex gap-3.5 overflow-x-auto pb-2 hide-scrollbar" id="home-highlights-strip"></div>
       </div>
 
-      <!-- 6. Latest Additions -->
+      <!-- 5. Fresh Drops & Discovery Section with Mood Chips -->
       <div>
-        <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center justify-between mb-2">
           <div>
-            <h2 class="text-base sm:text-lg font-bold text-white tracking-tight">Latest Additions</h2>
-            <p class="text-[11px] text-brand-muted">Fresh drops attuned to the vault</p>
+            <h2 class="text-base sm:text-lg font-bold text-white tracking-tight">Fresh Drops & Discovery</h2>
+            <p class="text-[11px] text-brand-muted">Dynamic random curation attuned to your mood</p>
           </div>
-          <button onclick="navigateTo('all-tracks')" class="text-xs font-semibold text-brand-muted hover:text-white transition-colors" id="btn-see-all-tracks">See all</button>
+          <button onclick="navigateTo('all-tracks')" class="text-xs font-semibold text-brand-muted hover:text-white transition-colors" id="btn-see-all-tracks">See all 2,347</button>
         </div>
+
+        <!-- Discovery Mood Filter Chips -->
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-2 mb-2 hide-scrollbar" id="discovery-mood-pills">
+          <button onclick="filterDiscoveryMood('all', this)" class="disc-pill active px-3.5 py-1 rounded-full text-[11px] font-bold transition-all bg-white text-black shadow-sm flex-shrink-0 flex items-center gap-1">
+            <i data-lucide="sparkles" class="w-3 h-3"></i>
+            <span>All</span>
+          </button>
+          <button onclick="filterDiscoveryMood('melancholy', this)" class="disc-pill px-3 py-1 rounded-full text-[11px] font-medium transition-all bg-brand-800/80 hover:bg-brand-700 text-slate-300 hover:text-white border border-white/10 flex-shrink-0 flex items-center gap-1">
+            <span>🌙 Melancholy</span>
+          </button>
+          <button onclick="filterDiscoveryMood('acoustic', this)" class="disc-pill px-3 py-1 rounded-full text-[11px] font-medium transition-all bg-brand-800/80 hover:bg-brand-700 text-slate-300 hover:text-white border border-white/10 flex-shrink-0 flex items-center gap-1">
+            <span>☕ Acoustic</span>
+          </button>
+          <button onclick="filterDiscoveryMood('dreampop', this)" class="disc-pill px-3 py-1 rounded-full text-[11px] font-medium transition-all bg-brand-800/80 hover:bg-brand-700 text-slate-300 hover:text-white border border-white/10 flex-shrink-0 flex items-center gap-1">
+            <span>⚡ Dream Pop</span>
+          </button>
+          <button onclick="filterDiscoveryMood('ambient', this)" class="disc-pill px-3 py-1 rounded-full text-[11px] font-medium transition-all bg-brand-800/80 hover:bg-brand-700 text-slate-300 hover:text-white border border-white/10 flex-shrink-0 flex items-center gap-1">
+            <span>🌧️ Ambient</span>
+          </button>
+          <button onclick="filterDiscoveryMood('covers', this)" class="disc-pill px-3 py-1 rounded-full text-[11px] font-medium transition-all bg-brand-800/80 hover:bg-brand-700 text-slate-300 hover:text-white border border-white/10 flex-shrink-0 flex items-center gap-1">
+            <span>✨ Covers</span>
+          </button>
+          <button onclick="filterDiscoveryMood('shuffle', this)" class="disc-pill px-3 py-1 rounded-full text-[11px] font-medium transition-all bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 hover:text-white border border-sky-500/25 flex-shrink-0 flex items-center gap-1" title="Shuffle random tracks">
+            <i data-lucide="dice-5" class="w-3 h-3 text-sky-400"></i>
+            <span>Surprise Me</span>
+          </button>
+        </div>
+
         <div class="space-y-1.5" id="home-latest-tracks"></div>
       </div>
 
-      <!-- 7. Featured Artists -->
+      <!-- 6. Featured Artists -->
       <div>
         <div class="flex items-center justify-between mb-3">
           <div>
@@ -593,17 +594,18 @@
     <div id="fs-swipe-handle-bar" class="w-full flex justify-center pt-1.5 pb-0.5 cursor-grab active:cursor-grabbing touch-none select-none">
       <div id="fs-swipe-handle" class="w-12 h-1.5 rounded-full bg-white/20 hover:bg-white/40 active:bg-white/60 transition-colors shadow-sm"></div>
     </div>
-    <div class="flex items-center justify-between w-full max-w-xl mx-auto gap-1.5 sm:gap-2 min-w-0">
-      <button onclick="closeFullScreenPlayer()" class="p-1.5 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all flex-shrink-0">
+    <div class="relative flex items-center justify-between w-full max-w-xl mx-auto gap-1.5 sm:gap-2 min-w-0">
+      <button onclick="closeFullScreenPlayer()" class="p-1.5 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all flex-shrink-0 z-10">
         <i data-lucide="chevron-down" class="w-5 h-5 sm:w-6 sm:h-6"></i>
       </button>
 
-      <div class="text-center min-w-0 flex-1 px-1">
+      <!-- Mathematically Centered Now Playing Title -->
+      <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-center max-w-[50%] px-1 pointer-events-none z-0">
         <span class="text-[9px] sm:text-[10px] tracking-widest uppercase font-semibold text-brand-muted block truncate" id="fs-header-subtitle">THE MASTER VAULT</span>
         <h4 class="text-xs font-bold text-white truncate" id="fs-header-title">Now Playing</h4>
       </div>
 
-      <div class="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
+      <div class="flex items-center gap-1 sm:gap-1.5 flex-shrink-0 z-10 ml-auto">
         <button onclick="downloadCurrentTrackAudio()" class="p-1.5 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-emerald-400 transition-all" title="Direct Download MP3">
           <i data-lucide="download" class="w-4 h-4 sm:w-5 sm:h-5"></i>
         </button>
@@ -1466,16 +1468,40 @@
       return 0;
     }
 
+    function recordRecentPlaylist(plName) {
+      if (!plName) return;
+      try {
+        let recents = JSON.parse(localStorage.getItem('poabm_recent_playlists') || '[]');
+        recents = recents.filter(p => p !== plName);
+        recents.unshift(plName);
+        if (recents.length > 12) recents = recents.slice(0, 12);
+        localStorage.setItem('poabm_recent_playlists', JSON.stringify(recents));
+      } catch (e) {}
+    }
+
     function playPlaylistDirectly(plName) {
-      const tracks = allTracks.filter(t => t.playlists && t.playlists.includes(plName));
-      if (!tracks.length) return;
+      const name = decodeURIComponent(plName || '');
+      let tracks = allTracks.filter(t => t.playlists && t.playlists.includes(name));
+      if (!tracks.length) {
+        const yr = parseInt(name);
+        if (!isNaN(yr)) {
+          tracks = allTracks.filter(t => t.year === yr);
+        }
+      }
+      if (!tracks.length) {
+        showToast(`No tracks in ${name}`);
+        return;
+      }
       haptic('medium');
+      recordRecentPlaylist(name);
+      renderHomeQuickGrid();
+
       originalQueue = [...tracks];
       playingQueue = isShuffle ? shuffleArray([...tracks]) : [...tracks];
       currentIndex = 0;
-      loadTrack(0);
+      loadTrack(playingQueue[0]);
       audioEl.play().catch(() => {});
-      showToast(`Playing ${plName}`);
+      showToast(`Playing ${name}`);
     }
 
     function addTrackToQueue(e, trackId) {
@@ -1486,7 +1512,7 @@
       if (!playingQueue.length) {
         playingQueue = [track];
         currentIndex = 0;
-        loadTrack(0);
+        loadTrack(track);
         audioEl.play().catch(() => {});
         showToast(`Playing ${track.title}`);
         return;
@@ -1499,79 +1525,97 @@
       showToast(`Added to Up Next: ${track.title}`);
     }
 
-    let currentHomeMood = 'all';
-    function filterHomeMood(mood, btnEl) {
+    let currentDiscoveryMood = 'all';
+
+    function renderHomeLatestTracks(mood = 'all') {
+      currentDiscoveryMood = mood;
+      const container = document.getElementById('home-latest-tracks');
+      if (!container) return;
+
+      let pool = allTracks;
+      if (mood === 'melancholy') {
+        pool = allTracks.filter(t => t.playlists && t.playlists.some(p => /melanchol|solitude|tear|nocturn|dark|sad|grief|night/i.test(p)));
+      } else if (mood === 'acoustic') {
+        pool = allTracks.filter(t => t.playlists && t.playlists.some(p => /acoustic|heartstring|daughter|intimate|folk|unplug/i.test(p)));
+      } else if (mood === 'dreampop') {
+        pool = allTracks.filter(t => t.playlists && t.playlists.some(p => /dream|light|fantastic|shoegaze|ethereal|space|chamber/i.test(p)));
+      } else if (mood === 'ambient') {
+        pool = allTracks.filter(t => t.playlists && t.playlists.some(p => /ambient|cinematic|wanderer|drone|horizon|meditat/i.test(p)));
+      } else if (mood === 'covers') {
+        pool = allTracks.filter(t => t.playlists && t.playlists.some(p => /cover|version|rework|tribute/i.test(p)));
+      }
+
+      if (!pool.length) pool = allTracks;
+
+      // Pick 6 random tracks from pool every time you click/switch mood
+      const shuffled = shuffleArray([...pool]);
+      const selected = shuffled.slice(0, 6);
+      viewTracks = selected;
+      container.innerHTML = selected.map(t => renderTrackRow(t)).join('');
+      lucide.createIcons();
+    }
+
+    function filterDiscoveryMood(mood, btnEl) {
       haptic('selection');
-      currentHomeMood = mood;
-      document.querySelectorAll('#home-mood-pills .mood-pill').forEach(b => {
-        b.className = 'mood-pill px-3.5 py-1.5 rounded-full text-xs font-medium transition-all bg-brand-800/80 hover:bg-brand-700 text-slate-300 hover:text-white border border-white/10 flex-shrink-0 flex items-center gap-1.5';
+      document.querySelectorAll('#discovery-mood-pills .disc-pill').forEach(b => {
+        b.className = 'disc-pill px-3 py-1 rounded-full text-[11px] font-medium transition-all bg-brand-800/80 hover:bg-brand-700 text-slate-300 hover:text-white border border-white/10 flex-shrink-0 flex items-center gap-1';
       });
       if (btnEl) {
-        btnEl.className = 'mood-pill active px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-white text-black shadow-md flex-shrink-0 flex items-center gap-1.5';
+        btnEl.className = 'disc-pill active px-3.5 py-1 rounded-full text-[11px] font-bold transition-all bg-white text-black shadow-sm flex-shrink-0 flex items-center gap-1';
       }
-
-      const allPls = visiblePlaylists(Object.keys(plConfig));
-      const isHighlightPl = pl => /^(20\d{2}|2000s|90s)\s+Highlights?$|^80s\s*&\s*Earlier$/i.test(pl);
-      let filteredPls = allPls.filter(pl => !isHighlightPl(pl));
-
-      if (mood === 'melancholy') {
-        filteredPls = filteredPls.filter(pl => /melanchol|solitude|tear|nocturn|dark|sad|grief|night/i.test(pl));
-      } else if (mood === 'acoustic') {
-        filteredPls = filteredPls.filter(pl => /acoustic|heartstring|daughter|intimate|folk|unplug/i.test(pl));
-      } else if (mood === 'dreampop') {
-        filteredPls = filteredPls.filter(pl => /dream|light|fantastic|shoegaze|ethereal|space|chamber/i.test(pl));
-      } else if (mood === 'ambient') {
-        filteredPls = filteredPls.filter(pl => /ambient|cinematic|wanderer|drone|horizon|meditat/i.test(pl));
-      } else if (mood === 'covers') {
-        filteredPls = filteredPls.filter(pl => /cover|version|rework|tribute/i.test(pl));
-      }
-
-      const displayPls = filteredPls.length >= 2 ? filteredPls : allPls.filter(pl => !isHighlightPl(pl));
-      const strip = document.getElementById('home-playlists-strip');
-      if (strip) {
-        strip.innerHTML = displayPls.slice(0, 12).map(pl => renderPlaylistCard(pl, false)).join('');
-        lucide.createIcons();
-      }
+      renderHomeLatestTracks(mood);
     }
 
     function renderHomeQuickGrid() {
       const container = document.getElementById('home-quick-grid');
       if (!container) return;
 
-      const candidates = [
+      const allPls = visiblePlaylists(Object.keys(plConfig));
+      let recents = [];
+      try {
+        recents = JSON.parse(localStorage.getItem('poabm_recent_playlists') || '[]');
+      } catch (e) {}
+
+      let selected = recents.filter(p => allPls.includes(p));
+      const defaults = [
         "Melancholic Muses",
         "Heartstrings",
         "Tears of Solitude",
+        "Cover Versions",
         "Trip the Light Fantastic",
         "Midnight Wanderer",
-        "Cover Versions"
+        "Modern Serenity",
+        "Feel Peace",
+        "Daughter: The Vault"
       ];
-      const allPls = visiblePlaylists(Object.keys(plConfig));
-      const quickPlaylists = candidates.filter(pl => allPls.includes(pl));
-      while (quickPlaylists.length < 6 && allPls.length > quickPlaylists.length) {
-        const next = allPls.find(p => !quickPlaylists.includes(p) && !/Highlights?$/i.test(p));
-        if (next) quickPlaylists.push(next);
-        else break;
+      for (const pl of defaults) {
+        if (selected.length >= 6) break;
+        if (allPls.includes(pl) && !selected.includes(pl)) selected.push(pl);
+      }
+      for (const pl of allPls) {
+        if (selected.length >= 6) break;
+        if (!selected.includes(pl) && !/Highlights?$/i.test(pl)) selected.push(pl);
       }
 
-      container.innerHTML = quickPlaylists.slice(0, 6).map(pl => {
+      container.innerHTML = selected.slice(0, 6).map(pl => {
         const cover = getPlaylistCover(pl);
         const count = catalog.playlists[pl] || 0;
         return `
-          <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" class="group relative flex items-center justify-between gap-2.5 p-1.5 sm:p-2 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 transition-all cursor-pointer shadow-sm overflow-hidden">
-            <div class="flex items-center gap-2.5 min-w-0">
+          <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" class="group relative flex items-center justify-between gap-2 p-1.5 sm:p-2 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 transition-all cursor-pointer shadow-sm overflow-hidden">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
               <img src="${cover}" loading="lazy" class="w-11 h-11 sm:w-13 sm:h-13 rounded-xl object-cover bg-brand-700 flex-shrink-0 shadow-md group-hover:scale-105 transition-transform">
-              <div class="min-w-0">
-                <h4 class="text-xs sm:text-sm font-bold text-white group-hover:text-amber-300 transition-colors truncate">${escHtml(pl)}</h4>
-                <p class="text-[10px] text-brand-muted truncate">${count} drops</p>
+              <div class="min-w-0 flex-1">
+                <h4 class="text-[11px] sm:text-xs font-bold text-white group-hover:text-amber-300 transition-colors truncate leading-tight">${escHtml(pl)}</h4>
+                <p class="text-[10px] text-brand-muted truncate mt-0.5">${count} drops</p>
               </div>
             </div>
-            <button onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-amber-400 to-amber-500 text-black flex items-center justify-center opacity-0 group-hover:opacity-100 group-hover:scale-105 active:scale-95 transition-all shadow-md mr-1 flex-shrink-0" title="Play ${escHtml(pl)}">
-              <i data-lucide="play" class="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current ml-0.5"></i>
+            <button onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-400 to-amber-500 text-black flex items-center justify-center opacity-0 group-hover:opacity-100 group-hover:scale-105 active:scale-95 transition-all shadow-md mr-0.5 flex-shrink-0" title="Play ${escHtml(pl)}">
+              <i data-lucide="play" class="w-3.5 h-3.5 fill-current ml-0.5"></i>
             </button>
           </div>
         `;
       }).join('');
+      lucide.createIcons();
     }
 
     function renderHome() {
@@ -1591,9 +1635,7 @@
         hlSec.classList.add('hidden');
       }
 
-      const latest = allTracks.slice(0, 6);
-      viewTracks = allTracks.slice(0, 100);
-      document.getElementById('home-latest-tracks').innerHTML = latest.map(t => renderTrackRow(t)).join('');
+      renderHomeLatestTracks(currentDiscoveryMood || 'all');
 
       document.getElementById('home-artists-strip').innerHTML = allArtists.slice(0, 15).map(art => {
         const img = art.img || getArtistImage(art.name);
@@ -1779,6 +1821,7 @@
     }
 
     function renderPlaylistDetail(plName) {
+      recordRecentPlaylist(plName);
       currentPlaylistTarget = plName;
       const conf = plConfig[plName] || {};
       const tracks = allTracks.filter(t => t.playlists.includes(plName));
