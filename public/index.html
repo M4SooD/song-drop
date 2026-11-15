@@ -70,33 +70,42 @@
       padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0.75rem));
     }
     .fs-art-box {
-      width: min(62vw, 35vh, 270px);
-      height: min(62vw, 35vh, 270px);
+      width: min(70vw, 37vh, 295px);
+      height: min(70vw, 37vh, 295px);
     }
     .fs-panel-box {
       width: 100%;
-      height: min(62vw, 35vh, 270px);
+      max-width: 440px;
+      height: min(74vw, 43vh, 370px);
     }
     @media (min-width: 640px) {
-      .fs-art-box { width: 20rem; height: 20rem; }
-      .fs-panel-box { height: 20rem; }
+      .fs-art-box { width: 21rem; height: 21rem; }
+      .fs-panel-box { height: 25rem; max-width: 440px; }
     }
     @media (max-height: 660px) {
       .safe-fs-player {
-        padding-top: max(0.5rem, env(safe-area-inset-top, 0.5rem));
-        padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0.5rem));
+        padding-top: max(0.45rem, env(safe-area-inset-top, 0.45rem));
+        padding-bottom: max(0.45rem, env(safe-area-inset-bottom, 0.45rem));
       }
-      .fs-art-box { width: min(52vw, 31vh, 210px); height: min(52vw, 31vh, 210px); }
-      .fs-panel-box { height: min(52vw, 31vh, 210px); }
-      #fs-stage-wrap { padding-top: 0.35rem; padding-bottom: 0.35rem; }
-      #fs-meta-row { margin-bottom: 0.35rem; }
-      #fs-progress-wrap { margin-bottom: 0.5rem; }
-      #fs-transport-row { margin-bottom: 0.45rem; }
+      .fs-art-box { width: min(48vw, 27vh, 190px); height: min(48vw, 27vh, 190px); }
+      .fs-panel-box { height: min(54vw, 31vh, 220px); }
+      #fs-stage-wrap { padding-top: 0.2rem; padding-bottom: 0.2rem; }
+      #fs-meta-row { margin-bottom: 0.25rem; }
+      #fs-progress-wrap { margin-bottom: 0.35rem; }
+      #fs-transport-row { margin-bottom: 0.35rem; }
       #fs-play-btn { width: 3.25rem; height: 3.25rem; }
+      #fs-volume-wrap { margin-bottom: 0.25rem; padding-top: 0; padding-bottom: 0; }
+      .fs-dock-btn { padding-top: 0.35rem; padding-bottom: 0.35rem; }
     }
-    @media (max-width: 350px) {
-      #fs-util-slider-wrap { max-width: 96px; }
-      .fs-util-btn { padding: 0.35rem 0.45rem; }
+    .lyrics-mask {
+      mask-image: linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%);
+    }
+    .fs-dock-btn {
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .fs-dock-btn:active {
+      transform: scale(0.92);
     }
     .vol-slider {
       -webkit-appearance: none;
@@ -182,7 +191,7 @@
   </div>
 
   <!-- Toast Banner for Large Files / Errors -->
-  <div id="toast-banner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] glass-mini-player rounded-2xl p-3.5 border border-white/15 flex items-center justify-between gap-3 shadow-2xl">
+  <div id="toast-banner" class="hidden fixed top-14 sm:top-16 left-1/2 -translate-x-1/2 z-[100] max-w-md w-[92%] glass-panel rounded-2xl p-3.5 border border-white/20 flex items-center justify-between gap-3 shadow-[0_12px_40px_rgba(0,0,0,0.85)] backdrop-blur-2xl">
     <p id="toast-msg" class="text-xs text-slate-200"></p>
     <div class="flex items-center gap-2 flex-shrink-0">
       <button id="toast-action-btn" class="hidden px-3 py-1.5 rounded-xl bg-white text-black text-xs font-bold">Send to Chat</button>
@@ -515,9 +524,6 @@
         <button onclick="sendCurrentTrackToTelegram()" class="p-1.5 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-sky-400 transition-all" title="Send to Telegram Chat">
           <i data-lucide="send" class="w-4 h-4 sm:w-5 sm:h-5"></i>
         </button>
-        <button onclick="toggleInfoView()" id="btn-toggle-info" class="p-1.5 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all" title="Track Info & Notes">
-          <i data-lucide="info" class="w-4 h-4 sm:w-5 sm:h-5"></i>
-        </button>
         <button onclick="openStoryShareModal()" class="p-1.5 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-amber-400 transition-all" title="Story Card & Share">
           <i data-lucide="share-2" class="w-4 h-4 sm:w-5 sm:h-5"></i>
         </button>
@@ -549,49 +555,60 @@
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
             <span>Master Audio</span>
           </div>
-          <!-- Turntable / Sleeve Flip Button -->
-          <button onclick="toggleTurntableMode(event)" class="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-full bg-black/70 hover:bg-black/90 backdrop-blur-md border border-white/20 text-[9px] font-bold text-amber-300 flex items-center gap-1 shadow-lg z-20 cursor-pointer active:scale-95 transition-all" title="Toggle Vinyl Turntable Mode">
-            <i data-lucide="disc" class="w-3 h-3 text-amber-400"></i>
-            <span id="btn-turntable-label">Turntable</span>
+        </div>
+      </div>
+
+      <!-- Immersive Kinetic Lyrics -->
+      <div id="fs-lyrics-container" class="hidden fs-panel-box overflow-hidden rounded-3xl bg-brand-800/85 border border-white/10 backdrop-blur-2xl flex flex-col">
+        <div class="flex items-center justify-between px-4 py-2.5 border-b border-white/10 flex-shrink-0 bg-white/[0.02]">
+          <div class="flex items-center gap-2">
+            <i data-lucide="quote" class="w-4 h-4 text-sky-400"></i>
+            <span class="text-xs font-bold uppercase tracking-wider text-white">Synced Lyrics</span>
+            <span id="fs-lyrics-meta" class="text-[10px] px-2 py-0.5 rounded-full bg-sky-400/10 text-sky-300 font-semibold border border-sky-400/20">LRCLIB</span>
+          </div>
+          <button onclick="setFsPanelMode('art')" class="p-1 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors" title="Close Lyrics">
+            <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
+        <div id="fs-lyrics-body" class="flex-1 overflow-y-auto lyrics-mask px-4 py-6 space-y-3 text-center hide-scrollbar"></div>
       </div>
 
-      <div id="fs-info-container" class="hidden fs-panel-box overflow-y-auto px-4 py-4 rounded-3xl bg-brand-800/75 border border-white/10 text-left flex flex-col gap-3 hide-scrollbar">
-        <div id="fs-info-content" class="space-y-3"></div>
-      </div>
-
-      <div id="fs-lyrics-container" class="hidden fs-panel-box overflow-y-auto px-4 py-4 rounded-3xl bg-brand-800/75 border border-white/10 flex flex-col gap-2 hide-scrollbar">
-        <div class="flex items-center justify-between pb-1.5 border-b border-white/10 flex-shrink-0">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Lyrics</span>
-          <span class="text-[10px] text-brand-muted" id="fs-lyrics-meta">LRCLIB</span>
+      <!-- Up Next Queue -->
+      <div id="fs-queue-container" class="hidden fs-panel-box overflow-hidden rounded-3xl bg-brand-800/85 border border-white/10 backdrop-blur-2xl flex flex-col">
+        <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-white/10 flex-shrink-0 bg-white/[0.02]">
+          <div class="flex items-center gap-2">
+            <i data-lucide="list-music" class="w-4 h-4 text-indigo-400"></i>
+            <span class="text-xs font-bold uppercase tracking-wider text-white">Up Next Queue</span>
+            <span class="text-[11px] text-brand-muted font-mono" id="fs-queue-meta"></span>
+          </div>
+          <button onclick="setFsPanelMode('art')" class="p-1 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors" title="Close Queue">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
         </div>
-        <div id="fs-lyrics-body" class="space-y-2 py-2 text-center"></div>
+        <div id="fs-queue-list" class="flex-1 overflow-y-auto px-3 py-2 space-y-1 hide-scrollbar"></div>
       </div>
 
-      <div id="fs-queue-container" class="hidden fs-panel-box overflow-y-auto px-3 py-4 rounded-3xl bg-brand-800/75 border border-white/10 flex flex-col gap-2 hide-scrollbar">
-        <div class="flex items-center justify-between px-1 pb-1 border-b border-white/10">
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Up Next Queue</span>
-          <span class="text-[11px] text-brand-muted" id="fs-queue-meta"></span>
-        </div>
-        <div id="fs-queue-list" class="space-y-1"></div>
-      </div>
-
-      <div id="fs-resonance-container" class="hidden fs-panel-box overflow-y-auto px-3 py-4 rounded-3xl bg-brand-800/75 border border-white/10 flex flex-col gap-2.5 hide-scrollbar">
-        <div class="flex items-center justify-between px-1 pb-2 border-b border-white/10 flex-shrink-0">
+      <!-- Resonance Flow (20 Harmonic Echoes) -->
+      <div id="fs-resonance-container" class="hidden fs-panel-box overflow-hidden rounded-3xl bg-brand-800/85 border border-white/10 backdrop-blur-2xl flex flex-col">
+        <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-white/10 flex-shrink-0 bg-white/[0.02]">
           <div class="min-w-0 flex-1 pr-2">
             <div class="flex items-center gap-1.5">
               <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
               <span class="text-xs font-bold uppercase tracking-wider text-white">Resonance Flow</span>
             </div>
-            <p class="text-[10px] text-brand-muted truncate" id="fs-resonance-subtitle">20 harmonic echoes matching this track</p>
+            <p class="text-[10px] text-brand-muted truncate" id="fs-resonance-subtitle">20 harmonic echoes</p>
           </div>
-          <button onclick="playCurrentResonanceQueue()" class="px-3 py-1.5 rounded-full bg-white text-black text-xs font-bold hover:scale-105 active:scale-95 transition-all flex items-center gap-1 shadow-lg flex-shrink-0">
-            <i data-lucide="play" class="w-3 h-3 fill-current"></i>
-            <span>Play 20</span>
-          </button>
+          <div class="flex items-center gap-1.5 flex-shrink-0">
+            <button onclick="playCurrentResonanceQueue()" class="px-2.5 py-1 rounded-full bg-amber-400 hover:bg-amber-300 text-black text-[11px] font-bold hover:scale-105 active:scale-95 transition-all flex items-center gap-1 shadow-md">
+              <i data-lucide="play" class="w-3 h-3 fill-current"></i>
+              <span>Play 20</span>
+            </button>
+            <button onclick="setFsPanelMode('art')" class="p-1 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors" title="Close Resonance">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
         </div>
-        <div id="fs-resonance-list" class="space-y-1"></div>
+        <div id="fs-resonance-list" class="flex-1 overflow-y-auto px-3 py-2 space-y-1 hide-scrollbar"></div>
       </div>
     </div>
 
@@ -645,31 +662,38 @@
         </button>
       </div>
 
-      <div class="flex items-center justify-between gap-1.5 sm:gap-2 pt-2 border-t border-white/5">
-        <div id="fs-util-slider-wrap" class="flex items-center gap-1.5 flex-1 max-w-[130px] sm:max-w-[160px] min-w-0 bg-white/5 py-1 px-2 rounded-2xl border border-white/5">
-          <button onclick="toggleMute()" id="btn-mute" class="p-1 rounded-lg text-slate-400 hover:text-white transition-colors flex-shrink-0" title="Volume / Mute">
-            <i data-lucide="volume-2" class="w-3.5 h-3.5 sm:w-4 sm:h-4" id="icon-volume"></i>
-          </button>
+      <!-- Dedicated Smooth Volume Bar -->
+      <div id="fs-volume-wrap" class="flex items-center justify-between gap-3 px-3 py-1 mb-2 max-w-sm mx-auto w-full">
+        <button onclick="toggleMute()" id="btn-mute" class="p-1 rounded-lg text-slate-400 hover:text-white transition-colors flex-shrink-0" title="Volume / Mute">
+          <i data-lucide="volume-2" class="w-4 h-4" id="icon-volume"></i>
+        </button>
+        <div class="flex-1 relative flex items-center">
           <input type="range" id="fs-volume-slider" min="0" max="100" value="100" oninput="setVolume(this.value)" class="vol-slider w-full cursor-pointer" aria-label="Volume">
         </div>
-        <div class="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
-          <button onclick="toggleResonanceView()" id="btn-toggle-resonance" class="fs-util-btn flex items-center gap-1 px-2.5 py-1.5 rounded-2xl bg-amber-400/10 hover:bg-amber-400/20 text-amber-300 border border-amber-400/25 text-[11px] font-bold transition-all shadow-sm active:scale-95" title="Resonance Flow (20 Tracks)">
-            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
-            <span class="hidden sm:inline">Resonance</span>
-          </button>
-          <button onclick="toggleLyricsView()" id="btn-toggle-lyrics" class="fs-util-btn flex items-center gap-1 px-2 py-1.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/5 text-[11px] font-semibold transition-all active:scale-95" title="Synced Lyrics">
-            <i data-lucide="quote" class="w-3.5 h-3.5"></i>
-            <span class="hidden sm:inline">Lyrics</span>
-          </button>
-          <button onclick="cycleSleepTimer()" id="btn-sleep-timer" class="fs-util-btn flex items-center gap-1 px-2 py-1.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/5 text-[11px] font-semibold transition-all active:scale-95" title="Sleep Timer">
-            <i data-lucide="moon" class="w-3.5 h-3.5"></i>
-            <span id="sleep-badge" class="hidden text-sky-400"></span>
-          </button>
-          <button onclick="toggleQueueView()" id="btn-toggle-queue" class="fs-util-btn flex items-center gap-1 px-2 py-1.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/5 text-[11px] font-semibold transition-all active:scale-95" title="Up Next Queue">
-            <i data-lucide="list-music" class="w-3.5 h-3.5"></i>
-            <span class="hidden sm:inline">Queue</span>
-          </button>
-        </div>
+        <button onclick="setVolume(100)" class="p-1 rounded-lg text-slate-500 hover:text-white transition-colors flex-shrink-0" title="Max Volume">
+          <i data-lucide="volume-1" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Luxury 4-Pill Utility Dock -->
+      <div id="fs-bottom-dock" class="grid grid-cols-4 gap-1.5 sm:gap-2 pt-2 border-t border-white/5 max-w-md mx-auto w-full">
+        <button onclick="toggleResonanceView()" id="btn-toggle-resonance" class="fs-dock-btn flex items-center justify-center gap-1.5 py-2 px-1 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 border border-white/5 text-[11px] font-semibold transition-all" title="Resonance Flow (20 Echoes)">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400 flex-shrink-0"></i>
+          <span class="truncate">Echoes</span>
+        </button>
+        <button onclick="toggleLyricsView()" id="btn-toggle-lyrics" class="fs-dock-btn flex items-center justify-center gap-1.5 py-2 px-1 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 border border-white/5 text-[11px] font-semibold transition-all" title="Synced Lyrics">
+          <i data-lucide="quote" class="w-3.5 h-3.5 text-sky-400 flex-shrink-0"></i>
+          <span class="truncate">Lyrics</span>
+        </button>
+        <button onclick="toggleQueueView()" id="btn-toggle-queue" class="fs-dock-btn flex items-center justify-center gap-1.5 py-2 px-1 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 border border-white/5 text-[11px] font-semibold transition-all" title="Up Next Queue">
+          <i data-lucide="list-music" class="w-3.5 h-3.5 text-indigo-400 flex-shrink-0"></i>
+          <span class="truncate">Queue</span>
+        </button>
+        <button onclick="cycleSleepTimer()" id="btn-sleep-timer" class="fs-dock-btn flex items-center justify-center gap-1.5 py-2 px-1 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 border border-white/5 text-[11px] font-semibold transition-all" title="Sleep Timer">
+          <i data-lucide="moon" class="w-3.5 h-3.5 text-purple-400 flex-shrink-0"></i>
+          <span id="sleep-badge" class="hidden text-purple-300 font-bold text-[10px]"></span>
+          <span id="sleep-label" class="truncate">Sleep</span>
+        </button>
       </div>
     </div>
   </div>
@@ -1184,8 +1208,7 @@
           document.getElementById('fs-total-time').textContent = initial.duration_formatted;
           document.getElementById('fs-tg-link').href = initial.telegram_url;
           const initVisPls = visiblePlaylists(initial.playlists);
-          document.getElementById('fs-header-subtitle').textContent = initVisPls.length > 0 ? initVisPls[0] : 'PICTURES OF A BROKEN MIND';
-          populateInfo(initial);
+          document.getElementById('fs-header-subtitle').textContent = initVisPls.length > 0 ? initVisPls[0] : 'THE MASTER VAULT';
           renderQueuePanel();
           updateHeartIcons(initial.id);
         }
@@ -1738,9 +1761,11 @@
         'Hip-Hop Hustle': '#ec4899',
         'Folk & Acoustic': '#eab308'
       };
-      updateAmbientGlow(genreColors[primaryG] || '#334155');
+      const fallbackColor = genreColors[primaryG] || '#334155';
+      sampleImageDominantColor(coverSrc, fallbackColor, (col) => {
+        if (myToken === currentLoadToken) updateAmbientGlow(col);
+      });
 
-      populateInfo(track);
       renderQueuePanel();
       if (fsPanelMode === 'lyrics') loadTrackLyrics(track);
       else resetLyricsPanel();
@@ -2083,38 +2108,7 @@
       else if (currentView === 'library' && currentLibTab === 'favorites') switchLibrarySubtab('favorites');
     }
 
-    function populateInfo(track) {
-      const genreChips = (track.genres || []).map(g =>
-        `<button onclick="closeFullScreenPlayer(); navigateTo('genre', '${safeEnc(g)}')" class="text-[11px] px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 transition-colors">${escHtml(g)}</button>`
-      ).join('');
-      const plChips = visiblePlaylists(track.playlists).map(pl =>
-        `<button onclick="closeFullScreenPlayer(); navigateTo('playlist', '${safeEnc(pl)}')" class="text-[11px] px-2.5 py-1 rounded-full bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-400/20 transition-colors">${escHtml(pl)}</button>`
-      ).join('');
-      const badges = [
-        track.release_year ? `Released ${escHtml(track.release_year)}` : null,
-        track.year ? `Posted ${escHtml(track.year)}` : null,
-        track.duration_formatted || null,
-        track.app_only ? 'App Archive' : 'Channel Post'
-      ].filter(Boolean).join(' • ');
 
-      document.getElementById('fs-info-content').innerHTML = `
-        <div class="space-y-1">
-          <div class="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Track Details</div>
-          <p class="text-xs text-slate-300">${badges}</p>
-        </div>
-        ${genreChips ? `<div class="space-y-1.5"><div class="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Genres</div><div class="flex flex-wrap gap-1.5">${genreChips}</div></div>` : ''}
-        ${plChips ? `<div class="space-y-1.5"><div class="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Included In</div><div class="flex flex-wrap gap-1.5">${plChips}</div></div>` : ''}
-        ${track.caption ? `<div class="space-y-1"><div class="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Notes</div><p class="text-xs text-slate-300 whitespace-pre-line leading-relaxed">${escHtml(track.caption)}</p></div>` : ''}
-        <div class="pt-2 flex flex-wrap gap-2">
-          <a href="${track.telegram_url}" target="_blank" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition-all flex items-center gap-1.5">
-            <i data-lucide="send" class="w-3.5 h-3.5 text-sky-400"></i>
-            <span>Telegram</span>
-          </a>
-          ${track.spotify_url ? `<a href="${track.spotify_url}" target="_blank" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-xs font-semibold text-emerald-300 border border-emerald-400/20 transition-all flex items-center gap-1.5"><i data-lucide="external-link" class="w-3.5 h-3.5"></i><span>Spotify</span></a>` : ''}
-        </div>
-      `;
-      lucide.createIcons();
-    }
 
     function renderQueuePanel() {
       const qList = document.getElementById('fs-queue-list');
@@ -2132,15 +2126,15 @@
       }
       qMeta.textContent = `${playingQueue.length} in queue`;
       qList.innerHTML = upcoming.map(({ idx, t, isNow }) => `
-        <div onclick="playQueueIndex(${idx})" class="flex items-center justify-between gap-2.5 p-2 rounded-xl cursor-pointer transition-colors ${isNow ? 'bg-white/15 text-white' : 'hover:bg-white/10 text-slate-300'}">
+        <div onclick="event.stopPropagation(); playQueueIndex(${idx})" class="flex items-center justify-between gap-2.5 p-2 rounded-xl cursor-pointer transition-all ${isNow ? 'bg-indigo-500/20 border border-indigo-400/30 text-white' : 'hover:bg-white/10 active:bg-white/15 text-slate-300'} group">
           <div class="flex items-center gap-2.5 min-w-0 flex-1">
-            <img src="${getTrackCover(t)}" class="w-9 h-9 rounded-lg object-cover flex-shrink-0">
+            <img src="${getTrackCover(t)}" class="w-9 h-9 rounded-lg object-cover bg-brand-700 border border-white/10 flex-shrink-0" onerror="this.src='/assets/logo.png'">
             <div class="min-w-0 flex-1">
-              <div class="text-xs font-semibold truncate ${isNow ? 'text-sky-300' : 'text-white'}">${escHtml(t.title)}</div>
+              <div class="text-xs font-semibold truncate ${isNow ? 'text-indigo-300 font-bold' : 'text-white'}">${escHtml(t.title)}</div>
               <div class="text-[11px] text-brand-muted truncate">${escHtml(t.artist)}</div>
             </div>
           </div>
-          <span class="text-[10px] text-brand-muted flex-shrink-0">${isNow ? 'Playing' : t.duration_formatted}</span>
+          <span class="text-[10px] ${isNow ? 'text-indigo-400 font-bold flex items-center gap-1' : 'text-brand-muted'} flex-shrink-0">${isNow ? '<span class="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse"></span>Playing' : t.duration_formatted}</span>
         </div>
       `).join('');
     }
@@ -2155,47 +2149,49 @@
     function setFsPanelMode(mode) {
       fsPanelMode = mode;
       document.getElementById('fs-art-container').classList.toggle('hidden', mode !== 'art');
-      document.getElementById('fs-info-container').classList.toggle('hidden', mode !== 'info');
       document.getElementById('fs-lyrics-container').classList.toggle('hidden', mode !== 'lyrics');
       document.getElementById('fs-queue-container').classList.toggle('hidden', mode !== 'queue');
       const resContainer = document.getElementById('fs-resonance-container');
       if (resContainer) resContainer.classList.toggle('hidden', mode !== 'resonance');
 
-      const infoBtn = document.getElementById('btn-toggle-info');
-      infoBtn.classList.toggle('bg-white', mode === 'info');
-      infoBtn.classList.toggle('text-black', mode === 'info');
-      infoBtn.classList.toggle('bg-white/5', mode !== 'info');
-      infoBtn.classList.toggle('text-slate-300', mode !== 'info');
-
-      const lyrBtn = document.getElementById('btn-toggle-lyrics');
-      lyrBtn.classList.toggle('bg-white', mode === 'lyrics');
-      lyrBtn.classList.toggle('text-black', mode === 'lyrics');
-      lyrBtn.classList.toggle('bg-white/5', mode !== 'lyrics');
-      lyrBtn.classList.toggle('text-slate-400', mode !== 'lyrics');
-
-      const qBtn = document.getElementById('btn-toggle-queue');
-      qBtn.classList.toggle('bg-white', mode === 'queue');
-      qBtn.classList.toggle('text-black', mode === 'queue');
-      qBtn.classList.toggle('bg-white/5', mode !== 'queue');
-      qBtn.classList.toggle('text-slate-400', mode !== 'queue');
-
       const resBtn = document.getElementById('btn-toggle-resonance');
       if (resBtn) {
-        resBtn.classList.toggle('bg-white', mode === 'resonance');
-        resBtn.classList.toggle('text-black', mode === 'resonance');
+        resBtn.classList.toggle('bg-amber-400/20', mode === 'resonance');
+        resBtn.classList.toggle('text-amber-300', mode === 'resonance');
+        resBtn.classList.toggle('border-amber-400/40', mode === 'resonance');
+        resBtn.classList.toggle('shadow-[0_0_15px_rgba(245,158,11,0.25)]', mode === 'resonance');
         resBtn.classList.toggle('bg-white/5', mode !== 'resonance');
-        resBtn.classList.toggle('text-slate-400', mode !== 'resonance');
+        resBtn.classList.toggle('text-slate-300', mode !== 'resonance');
+        resBtn.classList.toggle('border-white/5', mode !== 'resonance');
       }
-    }
 
-    function toggleInfoView() {
-      haptic('light');
-      setFsPanelMode(fsPanelMode === 'info' ? 'art' : 'info');
+      const lyrBtn = document.getElementById('btn-toggle-lyrics');
+      if (lyrBtn) {
+        lyrBtn.classList.toggle('bg-sky-400/20', mode === 'lyrics');
+        lyrBtn.classList.toggle('text-sky-300', mode === 'lyrics');
+        lyrBtn.classList.toggle('border-sky-400/40', mode === 'lyrics');
+        lyrBtn.classList.toggle('shadow-[0_0_15px_rgba(56,189,248,0.25)]', mode === 'lyrics');
+        lyrBtn.classList.toggle('bg-white/5', mode !== 'lyrics');
+        lyrBtn.classList.toggle('text-slate-300', mode !== 'lyrics');
+        lyrBtn.classList.toggle('border-white/5', mode !== 'lyrics');
+      }
+
+      const qBtn = document.getElementById('btn-toggle-queue');
+      if (qBtn) {
+        qBtn.classList.toggle('bg-indigo-400/20', mode === 'queue');
+        qBtn.classList.toggle('text-indigo-300', mode === 'queue');
+        qBtn.classList.toggle('border-indigo-400/40', mode === 'queue');
+        qBtn.classList.toggle('shadow-[0_0_15px_rgba(129,140,248,0.25)]', mode === 'queue');
+        qBtn.classList.toggle('bg-white/5', mode !== 'queue');
+        qBtn.classList.toggle('text-slate-300', mode !== 'queue');
+        qBtn.classList.toggle('border-white/5', mode !== 'queue');
+      }
     }
 
     function handleFsBackdropClick(e) {
       if (fsPanelMode === 'art') return;
-      if (e.target.closest('button, a, input, #fs-info-container, #fs-lyrics-container, #fs-queue-container, #fs-resonance-container, #fs-progress-wrap')) return;
+      if (!e.target || !e.target.isConnected) return;
+      if (e.target.closest('#fs-stage-wrap, button, a, input, #fs-lyrics-container, #fs-queue-container, #fs-resonance-container, #fs-progress-wrap, #fs-transport-row, #fs-volume-wrap, #fs-bottom-dock')) return;
       haptic('light');
       setFsPanelMode('art');
     }
@@ -2299,17 +2295,16 @@
       listEl.innerHTML = resonanceTracks.map((t, idx) => {
         const cover = getTrackCover(t);
         const year = t.release_year || t.year || '';
+        const isNow = playingQueue[currentIndex] && playingQueue[currentIndex].id === t.id;
         return `
-          <div onclick="playTrackFromResonance('${t.id}')" class="flex items-center gap-2.5 p-2 rounded-xl hover:bg-white/10 active:bg-white/15 cursor-pointer transition-colors group">
-            <span class="text-[10px] font-mono text-brand-muted w-4 text-center group-hover:text-amber-400">${idx + 1}</span>
+          <div onclick="event.stopPropagation(); playTrackFromResonance('${t.id}')" class="flex items-center gap-2.5 p-2 rounded-xl ${isNow ? 'bg-amber-400/15 border border-amber-400/30' : 'hover:bg-white/10 active:bg-white/15'} cursor-pointer transition-colors group">
+            <span class="text-[10px] font-mono ${isNow ? 'text-amber-400 font-bold' : 'text-brand-muted'} w-4 text-center group-hover:text-amber-400">${idx + 1}</span>
             <img src="${cover}" class="w-9 h-9 rounded-lg object-cover bg-brand-700 border border-white/10 flex-shrink-0" onerror="this.src='/assets/logo.png'">
             <div class="min-w-0 flex-1">
-              <h5 class="text-xs font-semibold text-white truncate">${escHtml(t.title)}</h5>
+              <h5 class="text-xs font-semibold ${isNow ? 'text-amber-300 font-bold' : 'text-white'} truncate">${escHtml(t.title)}</h5>
               <p class="text-[10px] text-brand-muted truncate">${escHtml(t.artist)}${year ? ` • ${year}` : ''}</p>
             </div>
-            <button class="p-1.5 text-slate-400 group-hover:text-amber-400 transition-colors">
-              <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
-            </button>
+            ${isNow ? '<span class="text-[10px] font-bold text-amber-400 flex items-center gap-1 flex-shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>Playing</span>' : '<button class="p-1.5 text-slate-400 group-hover:text-amber-400 transition-colors flex-shrink-0"><i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i></button>'}
           </div>
         `;
       }).join('');
@@ -2393,7 +2388,7 @@
         if (parsedSyncedLines.length > 0) {
           meta.textContent = 'Synced';
           body.innerHTML = parsedSyncedLines.map((l, i) =>
-            `<p id="lyr-line-${i}" onclick="seekToLyric(${l.time})" class="text-sm sm:text-base font-medium text-slate-400 hover:text-white cursor-pointer transition-all py-1 px-2 rounded-lg">${escHtml(l.text)}</p>`
+            `<p id="lyr-line-${i}" onclick="seekToLyric(${l.time})" class="text-sm sm:text-base font-semibold text-slate-400/60 hover:text-white hover:opacity-100 cursor-pointer transition-all duration-200 py-1.5 px-3 rounded-2xl select-none leading-relaxed">${escHtml(l.text)}</p>`
           ).join('');
           syncActiveLyricLine(audioEl.currentTime || 0);
           return;
@@ -2402,17 +2397,21 @@
       parsedSyncedLines = [];
       if (entry && entry.plainLyrics) {
         meta.textContent = 'Plain Text';
-        body.innerHTML = entry.plainLyrics.split('\n').map(line =>
-          `<p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${line.trim() ? escHtml(line) : '&nbsp;'}</p>`
+        body.innerHTML = entry.plainLyrics.split(String.fromCharCode(10)).map(line =>
+          `<p class="text-xs sm:text-sm text-slate-300 leading-relaxed py-1">${line.trim() ? escHtml(line) : '&nbsp;'}</p>`
         ).join('');
         return;
       }
-      meta.textContent = 'Unavailable';
+      meta.textContent = 'Instrumental / Empty';
       body.innerHTML = `
-        <div class="py-6 space-y-3">
-          <p class="text-xs text-brand-muted">No lyrics found on LRCLIB for this track.</p>
-          <button onclick="setFsPanelMode('info')" class="text-[11px] font-semibold px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">View Track Info</button>
+        <div class="py-12 space-y-3 flex flex-col items-center text-center">
+          <div class="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-400">
+            <i data-lucide="music-2" class="w-6 h-6"></i>
+          </div>
+          <p class="text-xs text-brand-muted">Lyrics not found for this track.</p>
+          <button onclick="setFsPanelMode('resonance')" class="text-xs font-bold px-4 py-2 rounded-full bg-amber-400 text-black hover:bg-amber-300 transition-all shadow-md">Explore Resonance Flow</button>
         </div>`;
+      lucide.createIcons();
     }
 
     function syncActiveLyricLine(sec) {
@@ -2426,16 +2425,14 @@
       if (lastActiveLyricIdx >= 0) {
         const prev = document.getElementById(`lyr-line-${lastActiveLyricIdx}`);
         if (prev) {
-          prev.classList.remove('text-white', 'font-bold', 'scale-[1.03]');
-          prev.classList.add('text-slate-400', 'font-medium');
+          prev.className = "text-sm sm:text-base font-semibold text-slate-400/60 hover:text-white hover:opacity-100 cursor-pointer transition-all duration-200 py-1.5 px-3 rounded-2xl select-none leading-relaxed";
         }
       }
       lastActiveLyricIdx = idx;
       if (idx >= 0) {
         const el = document.getElementById(`lyr-line-${idx}`);
         if (el) {
-          el.classList.remove('text-slate-400', 'font-medium');
-          el.classList.add('text-white', 'font-bold', 'scale-[1.03]');
+          el.className = "text-lg sm:text-2xl font-black text-white scale-[1.03] py-2 px-3 rounded-2xl text-center leading-snug drop-shadow-[0_0_16px_rgba(255,255,255,0.45)] cursor-pointer select-none transition-all duration-200";
           el.scrollIntoView({ block: 'center', behavior: 'smooth' });
         }
       }
@@ -2541,18 +2538,73 @@
       applyVolumeUI();
     }
 
+
+    function sampleImageDominantColor(imgSrc, fallbackColor, callback) {
+      if (!imgSrc || imgSrc.includes('logo.png')) return callback(fallbackColor);
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 16;
+          canvas.height = 16;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, 16, 16);
+          const d = ctx.getImageData(0, 0, 16, 16).data;
+          let rSum = 0, gSum = 0, bSum = 0, count = 0;
+          let maxSat = 0, bestR = 51, bestG = 65, bestB = 85;
+          for (let i = 0; i < d.length; i += 4) {
+            const r = d[i], g = d[i+1], b = d[i+2], a = d[i+3];
+            if (a < 128) continue;
+            const max = Math.max(r, g, b), min = Math.min(r, g, b);
+            const lum = (max + min) / 510;
+            if (lum < 0.12 || lum > 0.88) continue;
+            const sat = (max - min) / (max || 1);
+            if (sat > maxSat) {
+              maxSat = sat;
+              bestR = r; bestG = g; bestB = b;
+            }
+            rSum += r; gSum += g; bSum += b; count++;
+          }
+          if (maxSat > 0.15) {
+            callback(`rgb(${bestR}, ${bestG}, ${bestB})`);
+          } else if (count > 0) {
+            callback(`rgb(${Math.round(rSum/count)}, ${Math.round(gSum/count)}, ${Math.round(bSum/count)})`);
+          } else {
+            callback(fallbackColor);
+          }
+        } catch (e) {
+          callback(fallbackColor);
+        }
+      };
+      img.onerror = () => callback(fallbackColor);
+      img.src = imgSrc;
+    }
+
     function setSleepMode(mode) {
       if (sleepTimerId) { clearTimeout(sleepTimerId); sleepTimerId = null; }
       sleepMode = mode;
       const badge = document.getElementById('sleep-badge');
+      const label = document.getElementById('sleep-label');
       const btn = document.getElementById('btn-sleep-timer');
       if (mode === 'off') {
-        badge.classList.add('hidden');
-        btn.classList.remove('bg-white/15', 'text-sky-400');
+        if (badge) badge.classList.add('hidden');
+        if (label) label.classList.remove('hidden');
+        if (btn) {
+          btn.classList.remove('bg-purple-500/20', 'text-purple-300', 'border-purple-400/40', 'shadow-[0_0_15px_rgba(168,85,247,0.25)]');
+          btn.classList.add('bg-white/5', 'text-slate-300', 'border-white/5');
+        }
       } else {
-        badge.textContent = mode === 'end' ? 'End' : `${mode}m`;
-        badge.classList.remove('hidden');
-        btn.classList.add('bg-white/15', 'text-sky-400');
+        const txt = mode === 'end' ? 'End' : `${mode}m`;
+        if (badge) {
+          badge.textContent = txt;
+          badge.classList.remove('hidden');
+        }
+        if (label) label.classList.add('hidden');
+        if (btn) {
+          btn.classList.add('bg-purple-500/20', 'text-purple-300', 'border-purple-400/40', 'shadow-[0_0_15px_rgba(168,85,247,0.25)]');
+          btn.classList.remove('bg-white/5', 'text-slate-300', 'border-white/5');
+        }
         if (mode !== 'end') {
           sleepTimerId = setTimeout(() => {
             setSleepMode('off');
@@ -3140,38 +3192,6 @@
         h.classList.toggle('text-slate-400', !isFav);
       });
     }
-    let isTurntableMode = false;
-    function toggleTurntableMode(e) {
-      if (e) e.stopPropagation();
-      haptic('medium');
-      isTurntableMode = !isTurntableMode;
-      const vinyl = document.getElementById('fs-vinyl-disc');
-      const sleeve = document.getElementById('fs-sleeve-box');
-      const label = document.getElementById('btn-turntable-label');
-
-      if (isTurntableMode) {
-        if (sleeve) {
-          sleeve.classList.add('opacity-0', 'scale-75', 'pointer-events-none');
-        }
-        if (vinyl) {
-          vinyl.classList.remove('-right-4', 'sm:-right-7', 'w-36', 'h-36', 'sm:w-48', 'sm:h-48');
-          vinyl.classList.add('relative', 'w-56', 'h-56', 'sm:w-64', 'sm:h-64', 'scale-110', 'border-amber-400/30', 'shadow-[0_0_60px_rgba(245,158,11,0.25)]', 'pointer-events-auto');
-        }
-        if (label) label.textContent = 'Sleeve';
-        showToast('Audiophile Turntable View Active');
-      } else {
-        if (sleeve) {
-          sleeve.classList.remove('opacity-0', 'scale-75', 'pointer-events-none');
-        }
-        if (vinyl) {
-          vinyl.classList.add('-right-4', 'sm:-right-7', 'w-36', 'h-36', 'sm:w-48', 'sm:h-48');
-          vinyl.classList.remove('relative', 'w-56', 'h-56', 'sm:w-64', 'sm:h-64', 'scale-110', 'border-amber-400/30', 'shadow-[0_0_60px_rgba(245,158,11,0.25)]', 'pointer-events-auto');
-        }
-        if (label) label.textContent = 'Turntable';
-      }
-      lucide.createIcons();
-    }
-
     function openFullScreenPlayer(e) {
       if (e && (e.target.closest('a') || e.target.closest('button'))) return;
       document.getElementById('fullscreen-player').classList.remove('translate-y-full');
