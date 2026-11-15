@@ -1796,9 +1796,6 @@
       usingRealAudio = true;
       currentSeconds = 0;
       audioEl.src = streamUrl;
-      audioEl._fadingOut = false;
-      const targetVol = isMuted ? 0 : currentVolume;
-      audioEl.volume = Math.max(0, targetVol * 0.25);
       const playPromise = audioEl.play();
 
       hideToast();
@@ -1858,16 +1855,6 @@
         await playPromise;
         if (myToken !== currentLoadToken) return;
         setLoadingSpinner(false);
-        let ramp = 0;
-        const rInt = setInterval(() => {
-          ramp++;
-          if (ramp >= 4 || isMuted) {
-            clearInterval(rInt);
-            audioEl.volume = isMuted ? 0 : targetVol;
-          } else {
-            audioEl.volume = Math.min(targetVol, audioEl.volume + (targetVol * 0.25));
-          }
-        }, 35);
       } catch (err) {
         if (myToken !== currentLoadToken) return;
         if (err && err.name === 'AbortError') return;
