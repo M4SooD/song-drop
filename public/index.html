@@ -304,7 +304,7 @@
     <section id="view-home" class="hidden space-y-7">
       
       <!-- 1. Spotify-Style Quick Access 6-Tile Grid (Dynamic Jump Back In) -->
-      <div>
+      <div id="home-jump-back-section" class="hidden">
         <div class="flex items-center justify-between mb-2.5">
           <span class="text-[11px] font-bold tracking-wider uppercase text-brand-muted">Jump Back In</span>
           <button onclick="switchTab('library', 'playlists')" class="text-[11px] text-brand-muted hover:text-white transition-colors">All 35 Vaults</button>
@@ -1594,63 +1594,69 @@
     }
 
     let currentDiscoveryMood = 'fresh';
+    let cachedDiscoveryTracks = [];
 
-    function renderHomeLatestTracks(mood = 'fresh') {
-      currentDiscoveryMood = mood;
+    function renderHomeLatestTracks(mood = 'fresh', forceReshuffle = false) {
       const container = document.getElementById('home-latest-tracks');
       if (!container) return;
 
-      let pool = [];
-      if (mood === 'fresh') {
-        const freshCatalog = allTracks.slice(0, 36);
-        pool = freshCatalog.length >= 6 ? freshCatalog : allTracks;
-      } else if (mood === 'nocturnal') {
-        pool = allTracks.filter(t => {
-          const pMatch = t.playlists && t.playlists.some(p => /melanchol|solitude|tear|nocturn|night|dark|grief|whisper|intimate|sad|slowcore/i.test(p));
-          const gMatch = t.genres && t.genres.some(g => /slowcore|indie rock|chamber|sad|dark/i.test(g));
-          return pMatch || gMatch;
-        });
-      } else if (mood === 'unplugged') {
-        pool = allTracks.filter(t => {
-          const pMatch = t.playlists && t.playlists.some(p => /acoustic|heartstring|unplug|fingerpick|piano|daughter|folk|wood|serenity/i.test(p));
-          const gMatch = t.genres && t.genres.some(g => /acoustic|folk|singer|piano|unplugged/i.test(g));
-          return pMatch || gMatch;
-        });
-      } else if (mood === 'dreamhaze') {
-        pool = allTracks.filter(t => {
-          const pMatch = t.playlists && t.playlists.some(p => /dream|trip the light|shoegaze|ethereal|space|chamber/i.test(p));
-          const gMatch = t.genres && t.genres.some(g => /dream\s*pop|shoegaze|art\s*pop|synth-pop|psychedelic/i.test(g));
-          return pMatch || gMatch;
-        });
-      } else if (mood === 'cinematic') {
-        pool = allTracks.filter(t => {
-          const pMatch = t.playlists && t.playlists.some(p => /ambient|cinematic|post-rock|instrumental|horizon|drone|soundtrack|wanderer|peace/i.test(p));
-          const gMatch = t.genres && t.genres.some(g => /ambient|post-rock|cinematic|classical|drone|instrumental/i.test(g));
-          return pMatch || gMatch;
-        });
-      } else if (mood === 'reimagined') {
-        pool = allTracks.filter(t => {
-          const pMatch = t.playlists && t.playlists.some(p => /cover|version|rework|tribute|reimagined/i.test(p));
-          const titleMatch = /\(cover|\(recorded at|version|rework/i.test(t.title || '');
-          return pMatch || titleMatch;
-        });
-      } else if (mood === 'wildcard') {
-        pool = allTracks;
+      const moodChanged = mood !== currentDiscoveryMood;
+      currentDiscoveryMood = mood;
+
+      // Only reshuffle tracks if user switched mood, clicked a mood pill, or cache is empty
+      if (forceReshuffle || moodChanged || cachedDiscoveryTracks.length === 0) {
+        let pool = [];
+        if (mood === 'fresh') {
+          const freshCatalog = allTracks.slice(0, 36);
+          pool = freshCatalog.length >= 6 ? freshCatalog : allTracks;
+        } else if (mood === 'nocturnal') {
+          pool = allTracks.filter(t => {
+            const pMatch = t.playlists && t.playlists.some(p => /melanchol|solitude|tear|nocturn|night|dark|grief|whisper|intimate|sad|slowcore/i.test(p));
+            const gMatch = t.genres && t.genres.some(g => /slowcore|indie rock|chamber|sad|dark/i.test(g));
+            return pMatch || gMatch;
+          });
+        } else if (mood === 'unplugged') {
+          pool = allTracks.filter(t => {
+            const pMatch = t.playlists && t.playlists.some(p => /acoustic|heartstring|unplug|fingerpick|piano|daughter|folk|wood|serenity/i.test(p));
+            const gMatch = t.genres && t.genres.some(g => /acoustic|folk|singer|piano|unplugged/i.test(g));
+            return pMatch || gMatch;
+          });
+        } else if (mood === 'dreamhaze') {
+          pool = allTracks.filter(t => {
+            const pMatch = t.playlists && t.playlists.some(p => /dream|trip the light|shoegaze|ethereal|space|chamber/i.test(p));
+            const gMatch = t.genres && t.genres.some(g => /dream\s*pop|shoegaze|art\s*pop|synth-pop|psychedelic/i.test(g));
+            return pMatch || gMatch;
+          });
+        } else if (mood === 'cinematic') {
+          pool = allTracks.filter(t => {
+            const pMatch = t.playlists && t.playlists.some(p => /ambient|cinematic|post-rock|instrumental|horizon|drone|soundtrack|wanderer|peace/i.test(p));
+            const gMatch = t.genres && t.genres.some(g => /ambient|post-rock|cinematic|classical|drone|instrumental/i.test(g));
+            return pMatch || gMatch;
+          });
+        } else if (mood === 'reimagined') {
+          pool = allTracks.filter(t => {
+            const pMatch = t.playlists && t.playlists.some(p => /cover|version|rework|tribute|reimagined/i.test(p));
+            const titleMatch = /\(cover|\(recorded at|version|rework/i.test(t.title || '');
+            return pMatch || titleMatch;
+          });
+        } else if (mood === 'wildcard') {
+          pool = allTracks;
+        }
+
+        if (!pool.length) pool = allTracks;
+
+        let selected = [];
+        if (mood === 'fresh') {
+          selected = pool.slice(0, 6);
+        } else {
+          const shuffled = shuffleArray([...pool]);
+          selected = shuffled.slice(0, 6);
+        }
+        cachedDiscoveryTracks = selected;
       }
 
-      if (!pool.length) pool = allTracks;
-
-      let selected = [];
-      if (mood === 'fresh') {
-        const shuffledFresh = shuffleArray([...pool.slice(0, 30)]);
-        selected = shuffledFresh.slice(0, 6);
-      } else {
-        const shuffled = shuffleArray([...pool]);
-        selected = shuffled.slice(0, 6);
-      }
-
-      viewTracks = selected;
-      container.innerHTML = selected.map(t => renderTrackRow(t)).join('');
+      viewTracks = cachedDiscoveryTracks;
+      container.innerHTML = cachedDiscoveryTracks.map(t => renderTrackRow(t)).join('');
       lucide.createIcons();
     }
 
@@ -1662,12 +1668,13 @@
       if (btnEl) {
         btnEl.className = 'disc-pill active px-3.5 py-1 rounded-full text-[11px] font-bold transition-all bg-white text-black shadow-sm flex-shrink-0 flex items-center gap-1.5';
       }
-      renderHomeLatestTracks(mood);
+      renderHomeLatestTracks(mood, true);
     }
 
     function renderHomeQuickGrid() {
+      const sectionEl = document.getElementById('home-jump-back-section');
       const container = document.getElementById('home-quick-grid');
-      if (!container) return;
+      if (!container || !sectionEl) return;
 
       const allPls = visiblePlaylists(Object.keys(plConfig));
       let recents = [];
@@ -1675,26 +1682,16 @@
         recents = JSON.parse(localStorage.getItem('poabm_recent_playlists') || '[]');
       } catch (e) {}
 
-      let selected = recents.filter(p => allPls.includes(p));
-      const defaults = [
-        "Melancholic Muses",
-        "Heartstrings",
-        "Tears of Solitude",
-        "Cover Versions",
-        "Trip the Light Fantastic",
-        "Midnight Wanderer",
-        "Modern Serenity",
-        "Feel Peace",
-        "Daughter: The Vault"
-      ];
-      for (const pl of defaults) {
-        if (selected.length >= 6) break;
-        if (allPls.includes(pl) && !selected.includes(pl)) selected.push(pl);
+      const selected = recents.filter(p => allPls.includes(p));
+      
+      // First-time user with no listening history: hide Jump Back In completely
+      if (!selected.length) {
+        sectionEl.classList.add('hidden');
+        return;
       }
-      for (const pl of allPls) {
-        if (selected.length >= 6) break;
-        if (!selected.includes(pl) && !/Highlights?$/i.test(pl)) selected.push(pl);
-      }
+
+      // User has listened to playlists: display only their actual recent playlists
+      sectionEl.classList.remove('hidden');
 
       container.innerHTML = selected.slice(0, 6).map(pl => {
         const cover = getPlaylistCover(pl);
@@ -1734,7 +1731,7 @@
         hlSec.classList.add('hidden');
       }
 
-      renderHomeLatestTracks(currentDiscoveryMood || 'fresh');
+      renderHomeLatestTracks(currentDiscoveryMood || 'fresh', false);
 
       document.getElementById('home-artists-strip').innerHTML = allArtists.slice(0, 15).map(art => {
         const img = art.img || getArtistImage(art.name);
