@@ -539,6 +539,9 @@
 
   <!-- FULL-SCREEN PLAYER -->
   <div id="fullscreen-player" onclick="handleFsBackdropClick(event)" style="background: rgba(7, 8, 12, 0.98);" class="fixed inset-0 z-50 w-full bg-[#07080c] backdrop-blur-3xl flex flex-col justify-between px-3.5 sm:px-8 safe-fs-player transition-transform duration-500 translate-y-full overflow-y-auto overflow-x-hidden">
+    <div id="fs-swipe-handle-bar" class="w-full flex justify-center pt-1.5 pb-0.5 cursor-grab active:cursor-grabbing touch-none select-none">
+      <div id="fs-swipe-handle" class="w-12 h-1.5 rounded-full bg-white/20 hover:bg-white/40 active:bg-white/60 transition-colors shadow-sm"></div>
+    </div>
     <div class="flex items-center justify-between w-full max-w-xl mx-auto gap-1.5 sm:gap-2 min-w-0">
       <button onclick="closeFullScreenPlayer()" class="p-1.5 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all flex-shrink-0">
         <i data-lucide="chevron-down" class="w-5 h-5 sm:w-6 sm:h-6"></i>
@@ -583,10 +586,11 @@
         <!-- Main Album Sleeve Cover -->
         <div id="fs-sleeve-box" class="relative z-10 fs-art-box rounded-3xl overflow-hidden soft-shadow border border-white/15 bg-brand-800 flex-shrink-0 transition-all duration-500">
           <img id="fs-artwork" src="/assets/logo.png" class="w-full h-full object-cover transition-transform duration-700">
-          <div class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-[9px] font-bold tracking-wider text-slate-300 uppercase flex items-center gap-1">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <button onclick="event.stopPropagation(); openMasterAudioModal()" class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-black/70 hover:bg-black/90 backdrop-blur-md border border-white/20 hover:border-emerald-400/40 text-[9px] font-bold tracking-wider text-slate-200 hover:text-emerald-300 uppercase flex items-center gap-1.5 transition-all shadow-lg active:scale-95 cursor-pointer z-10 group" title="Audio Fidelity & Tech Specs">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span>
             <span>Master Audio</span>
-          </div>
+            <i data-lucide="info" class="w-2.5 h-2.5 text-slate-400 group-hover:text-emerald-300 transition-colors"></i>
+          </button>
         </div>
       </div>
 
@@ -634,6 +638,10 @@
             <button onclick="event.stopPropagation(); refreshEchoesForCurrentTrack()" class="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-amber-300 transition-all active:scale-90" title="Re-attune Echoes to Current Song">
               <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
             </button>
+            <button onclick="event.stopPropagation(); addCurrentResonanceToQueue()" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white text-[11px] font-bold hover:scale-105 active:scale-95 transition-all flex items-center gap-1 border border-white/10 shadow-sm" title="Add all 20 Echoes to Queue">
+              <i data-lucide="list-plus" class="w-3 h-3 text-sky-400"></i>
+              <span>+ Queue</span>
+            </button>
             <button onclick="playCurrentResonanceQueue()" class="px-2.5 py-1 rounded-full bg-amber-400 hover:bg-amber-300 text-black text-[11px] font-bold hover:scale-105 active:scale-95 transition-all flex items-center gap-1 shadow-md">
               <i data-lucide="play" class="w-3 h-3 fill-current"></i>
               <span>Play 20</span>
@@ -660,14 +668,21 @@
         </button>
       </div>
 
-      <div id="fs-progress-wrap" class="space-y-1.5 mb-4">
-        <div class="py-2.5 cursor-pointer group touch-none" onpointerdown="seekAudio(event)">
-          <div class="relative w-full h-1.5 bg-brand-600 rounded-full overflow-hidden">
+      <div id="fs-progress-wrap" class="relative space-y-1.5 mb-3.5 sm:mb-4">
+        <!-- Floating Scrub Tooltip -->
+        <div id="fs-scrub-tooltip" class="absolute -top-7 left-0 px-2.5 py-0.5 rounded-lg bg-black/90 border border-white/20 text-white font-mono text-[11px] font-bold pointer-events-none opacity-0 transition-opacity duration-150 transform -translate-x-1/2 shadow-xl z-20 backdrop-blur-md flex items-center gap-1">
+          <i data-lucide="clock" class="w-3 h-3 text-sky-400"></i>
+          <span id="fs-scrub-tooltip-time">00:00</span>
+        </div>
+        <div class="py-3 -my-1 cursor-pointer group touch-none relative select-none" onpointerdown="startScrubbing(event)" onpointermove="updateScrubbing(event)" onpointerup="stopScrubbing(event)" onpointercancel="stopScrubbing(event)">
+          <div class="relative w-full h-1.5 group-hover:h-2 bg-brand-600 rounded-full overflow-hidden transition-all">
             <div class="h-full bg-gradient-to-r from-sky-400 via-indigo-300 to-white rounded-full relative transition-all duration-75 shadow-[0_0_10px_rgba(56,189,248,0.5)]" style="width: 0%;" id="fs-progress-bar">
             </div>
           </div>
+          <!-- Scrub thumb indicator -->
+          <div id="fs-progress-thumb" class="absolute top-1/2 -mt-1.5 w-3.5 h-3.5 rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.8)] pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity transform -translate-x-1/2" style="left: 0%;"></div>
         </div>
-        <div class="flex justify-between text-xs font-mono text-brand-muted">
+        <div class="flex items-center justify-between text-[11px] font-mono text-brand-muted px-0.5 select-none">
           <span id="fs-curr-time">00:00</span>
           <span id="fs-total-time">00:00</span>
         </div>
@@ -982,6 +997,46 @@
             <span>Save to Cloudflare KV</span>
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- MASTER AUDIO QUALITY MODAL -->
+  <div id="master-audio-modal" onclick="closeMasterAudioModal()" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-xl flex items-center justify-center p-4 transition-all duration-300 opacity-0 pointer-events-none">
+    <div onclick="event.stopPropagation()" class="relative w-full max-w-sm rounded-3xl bg-brand-850/95 border border-white/15 p-5 shadow-2xl backdrop-blur-2xl space-y-4 transform transition-all duration-300 scale-95" id="master-audio-modal-box">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span>
+          <h3 class="text-sm font-bold uppercase tracking-wider text-white">Master Audio Fidelity</h3>
+        </div>
+        <button onclick="closeMasterAudioModal()" class="p-1 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="space-y-2 text-xs">
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
+          <span class="text-brand-muted">Acoustic Bitrate</span>
+          <span class="font-mono font-bold text-emerald-400">320 kbps High-Res MP3</span>
+        </div>
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
+          <span class="text-brand-muted">Audio Pipeline</span>
+          <span class="font-mono font-bold text-slate-200">44.1 kHz • Float32 Stereo</span>
+        </div>
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
+          <span class="text-brand-muted">Vault Source</span>
+          <span class="font-bold text-amber-300 truncate max-w-[170px]" id="modal-audio-vault-src">The Master Vault</span>
+        </div>
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
+          <span class="text-brand-muted">Storage Engine</span>
+          <span class="font-bold text-sky-400">IndexedDB Audio Cache</span>
+        </div>
+      </div>
+      <div class="pt-1">
+        <button onclick="downloadCurrentTrackAudio(); closeMasterAudioModal()" class="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-black text-xs font-bold transition-all shadow-lg hover:shadow-emerald-500/25 active:scale-98 flex items-center justify-center gap-2">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Download Master Audio</span>
+        </button>
       </div>
     </div>
   </div>
@@ -1741,6 +1796,9 @@
       usingRealAudio = true;
       currentSeconds = 0;
       audioEl.src = streamUrl;
+      audioEl._fadingOut = false;
+      const targetVol = isMuted ? 0 : currentVolume;
+      audioEl.volume = Math.max(0, targetVol * 0.25);
       const playPromise = audioEl.play();
 
       hideToast();
@@ -1800,6 +1858,16 @@
         await playPromise;
         if (myToken !== currentLoadToken) return;
         setLoadingSpinner(false);
+        let ramp = 0;
+        const rInt = setInterval(() => {
+          ramp++;
+          if (ramp >= 4 || isMuted) {
+            clearInterval(rInt);
+            audioEl.volume = isMuted ? 0 : targetVol;
+          } else {
+            audioEl.volume = Math.min(targetVol, audioEl.volume + (targetVol * 0.25));
+          }
+        }, 35);
       } catch (err) {
         if (myToken !== currentLoadToken) return;
         if (err && err.name === 'AbortError') return;
@@ -1943,6 +2011,34 @@
       }, 1000);
     }
 
+
+    function openMasterAudioModal() {
+      haptic('light');
+      const cur = playingQueue[currentIndex];
+      const srcEl = document.getElementById('modal-audio-vault-src');
+      if (srcEl && cur) {
+        const pl = (cur.playlists && cur.playlists[0]) || 'Master Vault';
+        srcEl.textContent = pl;
+      }
+      const modal = document.getElementById('master-audio-modal');
+      const box = document.getElementById('master-audio-modal-box');
+      if (modal && box) {
+        modal.classList.remove('opacity-0', 'pointer-events-none');
+        box.classList.remove('scale-95');
+        box.classList.add('scale-100');
+      }
+    }
+
+    function closeMasterAudioModal() {
+      const modal = document.getElementById('master-audio-modal');
+      const box = document.getElementById('master-audio-modal-box');
+      if (modal && box) {
+        box.classList.remove('scale-100');
+        box.classList.add('scale-95');
+        modal.classList.add('opacity-0', 'pointer-events-none');
+      }
+    }
+
     function togglePlay() {
       haptic('light');
       if (playingQueue.length === 0) return;
@@ -2035,9 +2131,32 @@
       localStorage.setItem('poabm_repeat', repeatMode);
       updateShuffleRepeatUI();
     }
-    function seekAudio(e) {
-      const rect = e.currentTarget.getBoundingClientRect();
-      const clientX = (e.touches && e.touches.length > 0) ? e.touches[0].clientX : e.clientX;
+    let isScrubbing = false;
+
+    function startScrubbing(e) {
+      isScrubbing = true;
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+      updateScrubPosition(e);
+    }
+
+    function updateScrubbing(e) {
+      if (!isScrubbing) return;
+      updateScrubPosition(e);
+    }
+
+    function stopScrubbing(e) {
+      if (!isScrubbing) return;
+      isScrubbing = false;
+      const tooltip = document.getElementById('fs-scrub-tooltip');
+      if (tooltip) tooltip.classList.add('opacity-0');
+      const thumb = document.getElementById('fs-progress-thumb');
+      if (thumb) thumb.classList.remove('opacity-100');
+    }
+
+    function updateScrubPosition(e) {
+      const container = e.currentTarget;
+      const rect = container.getBoundingClientRect();
+      const clientX = e.clientX;
       const pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
       const t = playingQueue[currentIndex];
       const safeDur = (usingRealAudio && audioEl.duration && isFinite(audioEl.duration))
@@ -2045,16 +2164,39 @@
         : ((t && t.duration > 0) ? t.duration : 210);
       const targetTime = pct * safeDur;
 
-      document.getElementById('mini-progress-bar').style.width = (pct * 100) + '%';
-      document.getElementById('fs-progress-bar').style.width = (pct * 100) + '%';
-      document.getElementById('fs-curr-time').textContent = formatSeconds(targetTime);
+      const pctStr = (pct * 100) + '%';
+      const miniPb = document.getElementById('mini-progress-bar');
+      const fsPb = document.getElementById('fs-progress-bar');
+      const fsCt = document.getElementById('fs-curr-time');
+      if (miniPb) miniPb.style.width = pctStr;
+      if (fsPb) fsPb.style.width = pctStr;
+      if (fsCt) fsCt.textContent = formatSeconds(targetTime);
+
+      const thumb = document.getElementById('fs-progress-thumb');
+      if (thumb) {
+        thumb.style.left = pctStr;
+        thumb.classList.add('opacity-100');
+      }
+
+      const tooltip = document.getElementById('fs-scrub-tooltip');
+      const tooltipTime = document.getElementById('fs-scrub-tooltip-time');
+      if (tooltip && tooltipTime) {
+        tooltip.style.left = pctStr;
+        tooltipTime.textContent = formatSeconds(targetTime);
+        tooltip.classList.remove('opacity-0');
+      }
 
       if (usingRealAudio && audioEl.readyState >= 1) {
-        setLoadingSpinner(true);
         audioEl.currentTime = targetTime;
       } else {
         currentSeconds = Math.floor(targetTime);
       }
+      if (fsPanelMode === 'lyrics') syncActiveLyricLine(targetTime);
+    }
+
+    function seekAudio(e) {
+      updateScrubPosition(e);
+      stopScrubbing(e);
     }
     function formatSeconds(sec) {
       const m = Math.floor(sec / 60);
@@ -2403,6 +2545,22 @@
       showToast(`Playing Echo: ${t.artist} — ${t.title}`);
     }
 
+
+    function addCurrentResonanceToQueue() {
+      haptic('medium');
+      if (!currentResonanceQueue || !currentResonanceQueue.length) return;
+      const existingIds = new Set(playingQueue.map(t => t.id));
+      const newTracks = currentResonanceQueue.filter(t => !existingIds.has(t.id));
+      if (!newTracks.length) {
+        showToast('All Echoes are already in Queue');
+        return;
+      }
+      originalQueue.push(...newTracks);
+      playingQueue.push(...newTracks);
+      renderQueuePanel();
+      showToast(`Added ${newTracks.length} Echoes to Queue`);
+    }
+
     function playCurrentResonanceQueue() {
       const currentTrack = playingQueue[currentIndex];
       if (!currentTrack) return;
@@ -2481,14 +2639,28 @@
         ).join('');
         return;
       }
-      meta.textContent = 'Instrumental / Empty';
+      meta.textContent = 'Instrumental • Ambient';
       body.innerHTML = `
-        <div class="py-12 space-y-3 flex flex-col items-center text-center">
-          <div class="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-400">
-            <i data-lucide="music-2" class="w-6 h-6"></i>
+        <div class="py-10 px-4 flex flex-col items-center justify-center text-center space-y-3.5 my-auto">
+          <div class="flex items-end justify-center gap-1.5 h-12 py-2 px-5 rounded-2xl bg-white/[0.03] border border-white/10 backdrop-blur-md shadow-inner">
+            <span class="w-1.5 bg-gradient-to-t from-amber-500 to-amber-300 rounded-full animate-pulse" style="height: 55%; animation-duration: 0.8s;"></span>
+            <span class="w-1.5 bg-gradient-to-t from-sky-500 to-sky-300 rounded-full animate-pulse" style="height: 95%; animation-duration: 0.6s;"></span>
+            <span class="w-1.5 bg-gradient-to-t from-purple-500 to-indigo-300 rounded-full animate-pulse" style="height: 40%; animation-duration: 1.1s;"></span>
+            <span class="w-1.5 bg-gradient-to-t from-amber-400 to-yellow-200 rounded-full animate-pulse" style="height: 80%; animation-duration: 0.7s;"></span>
+            <span class="w-1.5 bg-gradient-to-t from-emerald-500 to-teal-300 rounded-full animate-pulse" style="height: 60%; animation-duration: 0.9s;"></span>
+            <span class="w-1.5 bg-gradient-to-t from-rose-500 to-pink-300 rounded-full animate-pulse" style="height: 100%; animation-duration: 0.5s;"></span>
+            <span class="w-1.5 bg-gradient-to-t from-sky-400 to-cyan-200 rounded-full animate-pulse" style="height: 70%; animation-duration: 0.85s;"></span>
           </div>
-          <p class="text-xs text-brand-muted">Lyrics not found for this track.</p>
-          <button onclick="setFsPanelMode('resonance')" class="text-xs font-bold px-4 py-2 rounded-full bg-amber-400 text-black hover:bg-amber-300 transition-all shadow-md">Explore Echoes Flow</button>
+          <div class="space-y-1">
+            <h4 class="text-xs sm:text-sm font-bold text-white tracking-wide uppercase">Pure Instrumental & Ambient Flow</h4>
+            <p class="text-[11px] sm:text-xs text-brand-muted max-w-xs leading-relaxed">No lyric text needed • Immerse in the textures & sonic harmonics of the vault.</p>
+          </div>
+          <div class="flex items-center gap-2 pt-1">
+            <button onclick="setFsPanelMode('resonance')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 text-amber-300 text-xs font-bold transition-all hover:scale-105 active:scale-95 shadow-md">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
+              <span>Explore 20 Echoes</span>
+            </button>
+          </div>
         </div>`;
       lucide.createIcons();
     }
@@ -3992,6 +4164,66 @@
       navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
 
+
+    let fsTouchStartY = 0;
+    let fsTouchCurrentY = 0;
+    let fsIsDraggingDown = false;
+
+    function initFsSwipeToDismiss() {
+      const fp = document.getElementById('fullscreen-player');
+      if (!fp) return;
+
+      fp.addEventListener('touchstart', (e) => {
+        if (fp.classList.contains('translate-y-full')) return;
+        const target = e.target;
+        if (target.closest('button, input, [role="slider"], #fs-progress-wrap, #fs-volume-wrap')) return;
+        if (fp.scrollTop > 5) return;
+
+        fsTouchStartY = e.touches[0].clientY;
+        fsTouchCurrentY = fsTouchStartY;
+        fsIsDraggingDown = true;
+        fp.style.transition = 'none';
+      }, { passive: true });
+
+      fp.addEventListener('touchmove', (e) => {
+        if (!fsIsDraggingDown) return;
+        const clientY = e.touches[0].clientY;
+        const diff = clientY - fsTouchStartY;
+        if (diff > 0) {
+          fsTouchCurrentY = clientY;
+          const translateY = Math.max(0, diff);
+          const opacity = Math.max(0.65, 1 - (translateY / 650) * 0.35);
+          fp.style.transform = `translateY(${translateY}px)`;
+          fp.style.opacity = opacity;
+        }
+      }, { passive: true });
+
+      fp.addEventListener('touchend', () => {
+        if (!fsIsDraggingDown) return;
+        fsIsDraggingDown = false;
+        const diff = fsTouchCurrentY - fsTouchStartY;
+        fp.style.transition = 'transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease';
+        if (diff > 110) {
+          haptic('light');
+          closeFullScreenPlayer();
+          setTimeout(() => {
+            fp.style.transform = '';
+            fp.style.opacity = '';
+            fp.style.transition = '';
+          }, 350);
+        } else {
+          fp.style.transform = 'translateY(0)';
+          fp.style.opacity = '1';
+          setTimeout(() => {
+            fp.style.transform = '';
+            fp.style.opacity = '';
+            fp.style.transition = '';
+          }, 350);
+        }
+      }, { passive: true });
+    }
+
+    initFsSwipeToDismiss();
     initApp();
   </script>
 </body>
