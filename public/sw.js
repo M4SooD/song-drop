@@ -1,9 +1,10 @@
-const CACHE_NAME = "poabm-shell-v2";
+const CACHE_NAME = "poabm-shell-v3";
 const PRECACHE = [
   "/",
   "/manifest.webmanifest",
-  "/assets/logo.png",
-  "/assets/icon-192.png",
+  "/assets/logo.png?v=3",
+  "/assets/logo.svg?v=3",
+  "/assets/icon-192.png?v=3",
   "/assets/telegram-web-app.js",
   "/assets/tailwind.min.js",
   "/assets/lucide.min.js"
