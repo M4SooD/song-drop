@@ -1,40 +1,39 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
   <defs>
     <linearGradient id="bgGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#141724" />
-      <stop offset="100%" stop-color="#08090f" />
+      <stop offset="0%" stop-color="#0e1018" />
+      <stop offset="100%" stop-color="#07080c" />
     </linearGradient>
-    <linearGradient id="dropGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#fde68a" />
-      <stop offset="35%" stop-color="#fbbf24" />
-      <stop offset="100%" stop-color="#f59e0b" />
-    </linearGradient>
-    <radialGradient id="auraGlow" cx="50%" cy="58%" r="45%">
-      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.3" />
-      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
+    <radialGradient id="centerAura" cx="50%" cy="50%" r="40%">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#fbbf24" stop-opacity="0" />
     </radialGradient>
-    <filter id="glowFilter" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="16" result="blur" />
+    <filter id="glowDrop" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="blur" />
       <feComposite in="SourceGraphic" in2="blur" operator="over" />
     </filter>
-    <mask id="soundWaveMask">
-      <!-- Everything white is kept, black is cut out -->
-      <rect x="0" y="0" width="512" height="512" fill="white" />
-      <!-- 3 Concentric Acoustic Soundwaves -->
-      <path d="M 198 290 A 70 70 0 0 0 314 290" fill="none" stroke="black" stroke-width="14" stroke-linecap="round" />
-      <path d="M 180 326 A 100 100 0 0 0 332 326" fill="none" stroke="black" stroke-width="14" stroke-linecap="round" />
-      <path d="M 194 362 A 130 130 0 0 0 318 362" fill="none" stroke="black" stroke-width="14" stroke-linecap="round" />
-    </mask>
+    <filter id="glowRings" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
   </defs>
 
   <!-- Squircle Base -->
-  <rect x="16" y="16" width="480" height="480" rx="112" ry="112" fill="url(#bgGrad)" stroke="rgba(255,255,255,0.12)" stroke-width="3" />
-  
-  <!-- Subtle Ambient Aura -->
-  <circle cx="256" cy="305" r="140" fill="url(#auraGlow)" />
+  <rect x="16" y="16" width="480" height="480" rx="112" ry="112" fill="url(#bgGrad)" stroke="rgba(255,255,255,0.12)" stroke-width="2.5" />
 
-  <!-- The Sound Drop Glyph with Masked Acoustic Waves -->
-  <g filter="url(#glowFilter)" mask="url(#soundWaveMask)">
-    <path d="M 256 122 C 256 122 158 248 158 322 C 158 376 202 420 256 420 C 310 420 354 376 354 322 C 354 248 256 122 256 122 Z" fill="url(#dropGrad)" />
+  <!-- Ambient Acoustic Aura -->
+  <circle cx="256" cy="256" r="140" fill="url(#centerAura)" />
+
+  <!-- The Acoustic Eclipse Rings -->
+  <g filter="url(#glowRings)">
+    <!-- Left Ring: Titanium Silver -->
+    <circle cx="211" cy="256" r="105" fill="none" stroke="#e2e8f0" stroke-width="8" stroke-opacity="0.9" />
+    <!-- Right Ring: Radiant Amber Gold -->
+    <circle cx="301" cy="256" r="105" fill="none" stroke="#fbbf24" stroke-width="8" stroke-opacity="0.95" />
+  </g>
+
+  <!-- The Floating Zero-G Acoustic Drop -->
+  <g filter="url(#glowDrop)">
+    <circle cx="256" cy="256" r="22" fill="#fef08a" />
   </g>
 </svg>
