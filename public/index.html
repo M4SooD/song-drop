@@ -662,22 +662,17 @@
         </button>
       </div>
 
-      <div id="fs-progress-wrap" class="relative space-y-1.5 mb-3.5 sm:mb-4">
-        <!-- Floating Scrub Tooltip -->
-        <div id="fs-scrub-tooltip" class="absolute -top-7 left-0 px-2.5 py-0.5 rounded-lg bg-black/90 border border-white/20 text-white font-mono text-[11px] font-bold pointer-events-none opacity-0 transition-opacity duration-150 transform -translate-x-1/2 shadow-xl z-20 backdrop-blur-md flex items-center gap-1">
-          <i data-lucide="clock" class="w-3 h-3 text-sky-400"></i>
-          <span id="fs-scrub-tooltip-time">00:00</span>
-        </div>
-        <div class="py-3 -my-1 cursor-pointer group touch-none relative select-none" onpointerdown="startScrubbing(event)" onpointermove="updateScrubbing(event)" onpointerup="stopScrubbing(event)" onpointercancel="stopScrubbing(event)">
-          <div class="relative w-full h-1.5 group-hover:h-2 bg-brand-600 rounded-full overflow-hidden transition-all">
+      <div id="fs-progress-wrap" class="space-y-1.5 mb-3.5 sm:mb-4">
+        <div class="py-2.5 cursor-pointer group touch-none relative select-none" onpointerdown="startScrubbing(event)" onpointermove="updateScrubbing(event)" onpointerup="stopScrubbing(event)" onpointercancel="stopScrubbing(event)">
+          <div class="relative w-full h-1.5 bg-white/10 rounded-full">
             <div class="h-full bg-gradient-to-r from-sky-400 via-indigo-300 to-white rounded-full relative transition-all duration-75 shadow-[0_0_10px_rgba(56,189,248,0.5)]" style="width: 0%;" id="fs-progress-bar">
+              <!-- Anchored Scrub Thumb: Physically connected to the tip of the progress bar -->
+              <span id="fs-progress-thumb" class="absolute -right-1.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.85)] scale-0 group-hover:scale-100 transition-transform pointer-events-none"></span>
             </div>
           </div>
-          <!-- Scrub thumb indicator -->
-          <div id="fs-progress-thumb" class="absolute top-1/2 -mt-1.5 w-3.5 h-3.5 rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.8)] pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity transform -translate-x-1/2" style="left: 0%;"></div>
         </div>
         <div class="flex items-center justify-between text-[11px] font-mono text-brand-muted px-0.5 select-none">
-          <span id="fs-curr-time">00:00</span>
+          <span id="fs-curr-time" class="transition-all duration-150">00:00</span>
           <span id="fs-total-time">00:00</span>
         </div>
       </div>
@@ -2112,6 +2107,10 @@
     function startScrubbing(e) {
       isScrubbing = true;
       try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+      const thumb = document.getElementById('fs-progress-thumb');
+      if (thumb) thumb.classList.add('scale-100');
+      const ct = document.getElementById('fs-curr-time');
+      if (ct) ct.classList.add('text-sky-300', 'font-bold', 'scale-105');
       updateScrubPosition(e);
     }
 
@@ -2123,10 +2122,10 @@
     function stopScrubbing(e) {
       if (!isScrubbing) return;
       isScrubbing = false;
-      const tooltip = document.getElementById('fs-scrub-tooltip');
-      if (tooltip) tooltip.classList.add('opacity-0');
       const thumb = document.getElementById('fs-progress-thumb');
-      if (thumb) thumb.classList.remove('opacity-100');
+      if (thumb) thumb.classList.remove('scale-100');
+      const ct = document.getElementById('fs-curr-time');
+      if (ct) ct.classList.remove('text-sky-300', 'font-bold', 'scale-105');
     }
 
     function updateScrubPosition(e) {
@@ -2147,20 +2146,6 @@
       if (miniPb) miniPb.style.width = pctStr;
       if (fsPb) fsPb.style.width = pctStr;
       if (fsCt) fsCt.textContent = formatSeconds(targetTime);
-
-      const thumb = document.getElementById('fs-progress-thumb');
-      if (thumb) {
-        thumb.style.left = pctStr;
-        thumb.classList.add('opacity-100');
-      }
-
-      const tooltip = document.getElementById('fs-scrub-tooltip');
-      const tooltipTime = document.getElementById('fs-scrub-tooltip-time');
-      if (tooltip && tooltipTime) {
-        tooltip.style.left = pctStr;
-        tooltipTime.textContent = formatSeconds(targetTime);
-        tooltip.classList.remove('opacity-0');
-      }
 
       if (usingRealAudio && audioEl.readyState >= 1) {
         audioEl.currentTime = targetTime;
