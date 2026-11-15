@@ -101,6 +101,38 @@
       mask-image: linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%);
       -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%);
     }
+    .lyric-line {
+      display: block;
+      font-size: 1.05rem;
+      line-height: 1.6;
+      font-weight: 600;
+      color: rgba(148, 163, 184, 0.4);
+      transform: scale(0.95);
+      transform-origin: center center;
+      transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+                  color 0.35s ease,
+                  opacity 0.35s ease,
+                  text-shadow 0.35s ease;
+      cursor: pointer;
+      user-select: none;
+      padding: 0.4rem 0.75rem;
+      border-radius: 1rem;
+      will-change: transform, color, opacity;
+    }
+    .lyric-line:hover {
+      color: rgba(226, 232, 240, 0.85);
+    }
+    .lyric-line.active {
+      font-weight: 800;
+      color: #ffffff;
+      transform: scale(1.08);
+      opacity: 1;
+      text-shadow: 0 0 16px rgba(255, 255, 255, 0.5);
+    }
+    @media (max-width: 640px) {
+      .lyric-line { font-size: 0.95rem; padding: 0.25rem 0.5rem; line-height: 1.5; }
+      .lyric-line.active { transform: scale(1.06); }
+    }
     .fs-dock-btn {
       transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
@@ -588,22 +620,25 @@
         <div id="fs-queue-list" class="flex-1 overflow-y-auto px-3 py-2 space-y-1 hide-scrollbar"></div>
       </div>
 
-      <!-- Resonance Flow (20 Harmonic Echoes) -->
+      <!-- Echoes Flow (20 Harmonic Resonance Echoes) -->
       <div id="fs-resonance-container" class="hidden fs-panel-box overflow-hidden rounded-3xl bg-brand-800/85 border border-white/10 backdrop-blur-2xl flex flex-col">
         <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-white/10 flex-shrink-0 bg-white/[0.02]">
           <div class="min-w-0 flex-1 pr-2">
             <div class="flex items-center gap-1.5">
               <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
-              <span class="text-xs font-bold uppercase tracking-wider text-white">Resonance Flow</span>
+              <span class="text-xs font-bold uppercase tracking-wider text-white">Echoes Flow</span>
             </div>
             <p class="text-[10px] text-brand-muted truncate" id="fs-resonance-subtitle">20 harmonic echoes</p>
           </div>
           <div class="flex items-center gap-1.5 flex-shrink-0">
+            <button onclick="event.stopPropagation(); refreshEchoesForCurrentTrack()" class="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-amber-300 transition-all active:scale-90" title="Re-attune Echoes to Current Song">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            </button>
             <button onclick="playCurrentResonanceQueue()" class="px-2.5 py-1 rounded-full bg-amber-400 hover:bg-amber-300 text-black text-[11px] font-bold hover:scale-105 active:scale-95 transition-all flex items-center gap-1 shadow-md">
               <i data-lucide="play" class="w-3 h-3 fill-current"></i>
               <span>Play 20</span>
             </button>
-            <button onclick="setFsPanelMode('art')" class="p-1 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors" title="Close Resonance">
+            <button onclick="setFsPanelMode('art')" class="p-1 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors" title="Close Echoes">
               <i data-lucide="x" class="w-4 h-4"></i>
             </button>
           </div>
@@ -615,10 +650,7 @@
     <div class="max-w-xl mx-auto w-full pb-1 min-w-0">
       <div id="fs-meta-row" class="flex items-start justify-between gap-3 mb-2.5 min-w-0">
         <div class="min-w-0 flex-1">
-          <div class="flex items-center gap-1.5 mb-1.5">
-            <span id="fs-badge-mood" class="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/10 text-[10px] font-bold uppercase tracking-wider text-amber-300 truncate">Curated Drop</span>
-            <span id="fs-badge-year" class="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10px] font-semibold text-slate-400">Vault</span>
-          </div>
+          <div id="fs-tags-row" class="flex flex-wrap items-center gap-1.5 mb-1.5 min-w-0"></div>
           <h2 class="text-lg sm:text-2xl font-black text-white truncate tracking-tight" id="fs-title">Song Title</h2>
           <button onclick="navigateToArtistFromFS()" id="fs-artist" class="text-sm font-semibold text-slate-300 hover:text-white truncate block max-w-full text-left mt-0.5 transition-colors"></button>
           <p id="fs-album" class="hidden text-xs text-brand-muted truncate mt-0.5"></p>
@@ -1209,6 +1241,7 @@
           document.getElementById('fs-tg-link').href = initial.telegram_url;
           const initVisPls = visiblePlaylists(initial.playlists);
           document.getElementById('fs-header-subtitle').textContent = initVisPls.length > 0 ? initVisPls[0] : 'THE MASTER VAULT';
+          renderFSTags(initial);
           renderQueuePanel();
           updateHeartIcons(initial.id);
         }
@@ -1725,23 +1758,8 @@
       const albumEl = document.getElementById('fs-album');
       if (albumEl) albumEl.textContent = track.album || '';
 
-      const trackYear = track.release_year || track.year || '';
-      const thematicPl = (track.playlists || []).find(pl => !pl.includes('Highlights') && !/^(\d{4}s?|80s)/i.test(pl));
+      renderFSTags(track);
       const primaryG = (track.genres && track.genres[0]) || '';
-      const moodText = thematicPl || primaryG || 'Curated Drop';
-
-      const moodBadge = document.getElementById('fs-badge-mood');
-      if (moodBadge) moodBadge.textContent = moodText;
-
-      const yearBadge = document.getElementById('fs-badge-year');
-      if (yearBadge) {
-        if (trackYear && !moodText.includes(trackYear)) {
-          yearBadge.textContent = trackYear;
-          yearBadge.classList.remove('hidden');
-        } else {
-          yearBadge.classList.add('hidden');
-        }
-      }
 
       document.getElementById('fs-curr-time').textContent = '00:00';
       document.getElementById('fs-total-time').textContent = track.duration_formatted;
@@ -1769,7 +1787,7 @@
       renderQueuePanel();
       if (fsPanelMode === 'lyrics') loadTrackLyrics(track);
       else resetLyricsPanel();
-      if (fsPanelMode === 'resonance') renderResonancePanel(track);
+      if (fsPanelMode === 'resonance') updateResonanceListActiveState();
       updateHeartIcons(track.id);
       updateMediaSession(track);
       setLoadingSpinner(true);
@@ -2110,6 +2128,44 @@
 
 
 
+
+    function renderFSTags(track) {
+      const container = document.getElementById('fs-tags-row');
+      if (!container || !track) return;
+      const thematicPl = (track.playlists || []).find(pl => !pl.includes('Highlights') && !/^(\d{4}s?|80s)/i.test(pl) && pl !== 'All Vault Tracks')
+        || (track.playlists || []).find(pl => pl.includes('Highlights') || /^(\d{4}s?|80s)/i.test(pl))
+        || (track.playlists || [])[0];
+      const primaryG = (track.genres && track.genres[0]) || '';
+
+      const pills = [];
+      if (thematicPl) {
+        pills.push(`
+          <button onclick="closeFullScreenPlayer(); navigateTo('playlist', '${safeEnc(thematicPl)}')" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400/10 hover:bg-amber-400/20 text-amber-300 border border-amber-400/25 text-[10px] font-bold uppercase tracking-wider transition-all hover:scale-105 active:scale-95 cursor-pointer max-w-[200px] truncate group" title="Open Playlist: ${escHtml(thematicPl)}">
+            <i data-lucide="disc-3" class="w-3 h-3 text-amber-400 flex-shrink-0 group-hover:rotate-45 transition-transform"></i>
+            <span class="truncate">${escHtml(thematicPl)}</span>
+          </button>
+        `);
+      }
+      if (primaryG) {
+        pills.push(`
+          <button onclick="closeFullScreenPlayer(); navigateTo('genre', '${safeEnc(primaryG)}')" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-sky-400/10 hover:bg-sky-400/20 text-sky-300 border border-sky-400/25 text-[10px] font-bold uppercase tracking-wider transition-all hover:scale-105 active:scale-95 cursor-pointer max-w-[170px] truncate group" title="Open Genre: ${escHtml(primaryG)}">
+            <i data-lucide="sparkle" class="w-3 h-3 text-sky-400 flex-shrink-0 group-hover:scale-110 transition-transform"></i>
+            <span class="truncate">${escHtml(primaryG)}</span>
+          </button>
+        `);
+      }
+      if (!pills.length) {
+        pills.push(`
+          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-slate-300 text-[10px] font-bold uppercase tracking-wider">
+            <i data-lucide="music-2" class="w-3 h-3 text-slate-400"></i>
+            <span>Master Vault</span>
+          </span>
+        `);
+      }
+      container.innerHTML = pills.join('');
+      lucide.createIcons();
+    }
+
     function renderQueuePanel() {
       const qList = document.getElementById('fs-queue-list');
       const qMeta = document.getElementById('fs-queue-meta');
@@ -2274,35 +2330,58 @@
       return result;
     }
 
+    let resonanceAnchorTrack = null;
+
     function toggleResonanceView() {
       haptic('light');
       const currentTrack = playingQueue[currentIndex];
       if (fsPanelMode !== 'resonance' && currentTrack) {
-        renderResonancePanel(currentTrack);
+        if (!resonanceAnchorTrack || !currentResonanceQueue.length) {
+          renderResonancePanel(currentTrack);
+        } else {
+          updateResonanceListActiveState();
+        }
       }
       setFsPanelMode(fsPanelMode === 'resonance' ? 'art' : 'resonance');
+    }
+
+    function refreshEchoesForCurrentTrack() {
+      haptic('medium');
+      const cur = playingQueue[currentIndex];
+      if (!cur) return;
+      renderResonancePanel(cur);
+      showToast(`Echoes attuned to ${cur.artist}`);
     }
 
     function renderResonancePanel(targetTrack) {
       const listEl = document.getElementById('fs-resonance-list');
       if (!listEl || !targetTrack) return;
+      resonanceAnchorTrack = targetTrack;
       const resonanceTracks = getResonanceTracks(targetTrack, 20);
       currentResonanceQueue = resonanceTracks;
 
       const subEl = document.getElementById('fs-resonance-subtitle');
       if (subEl) subEl.textContent = `20 echoes attuned to ${targetTrack.artist}`;
 
-      listEl.innerHTML = resonanceTracks.map((t, idx) => {
+      updateResonanceListActiveState();
+    }
+
+    function updateResonanceListActiveState() {
+      const listEl = document.getElementById('fs-resonance-list');
+      if (!listEl || !currentResonanceQueue.length) return;
+      const curId = playingQueue[currentIndex]?.id;
+
+      listEl.innerHTML = currentResonanceQueue.map((t, idx) => {
         const cover = getTrackCover(t);
-        const year = t.release_year || t.year || '';
-        const isNow = playingQueue[currentIndex] && playingQueue[currentIndex].id === t.id;
+        const isNow = curId === t.id;
+        const pl = (t.playlists || []).find(p => !p.includes('Highlights')) || (t.playlists || [])[0] || '';
         return `
           <div onclick="event.stopPropagation(); playTrackFromResonance('${t.id}')" class="flex items-center gap-2.5 p-2 rounded-xl ${isNow ? 'bg-amber-400/15 border border-amber-400/30' : 'hover:bg-white/10 active:bg-white/15'} cursor-pointer transition-colors group">
             <span class="text-[10px] font-mono ${isNow ? 'text-amber-400 font-bold' : 'text-brand-muted'} w-4 text-center group-hover:text-amber-400">${idx + 1}</span>
             <img src="${cover}" class="w-9 h-9 rounded-lg object-cover bg-brand-700 border border-white/10 flex-shrink-0" onerror="this.src='/assets/logo.png'">
             <div class="min-w-0 flex-1">
               <h5 class="text-xs font-semibold ${isNow ? 'text-amber-300 font-bold' : 'text-white'} truncate">${escHtml(t.title)}</h5>
-              <p class="text-[10px] text-brand-muted truncate">${escHtml(t.artist)}${year ? ` • ${year}` : ''}</p>
+              <p class="text-[10px] text-brand-muted truncate">${escHtml(t.artist)}${pl ? ` • ${escHtml(pl)}` : ''}</p>
             </div>
             ${isNow ? '<span class="text-[10px] font-bold text-amber-400 flex items-center gap-1 flex-shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>Playing</span>' : '<button class="p-1.5 text-slate-400 group-hover:text-amber-400 transition-colors flex-shrink-0"><i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i></button>'}
           </div>
@@ -2321,7 +2400,7 @@
       currentIndex = playingQueue.findIndex(item => item.id === t.id);
       if (currentIndex === -1) currentIndex = 0;
       loadTrack(playingQueue[currentIndex]);
-      showToast(`Playing Resonance Echo: ${t.artist} — ${t.title}`);
+      showToast(`Playing Echo: ${t.artist} — ${t.title}`);
     }
 
     function playCurrentResonanceQueue() {
@@ -2335,7 +2414,7 @@
       currentIndex = playingQueue.findIndex(item => item.id === currentTrack.id);
       if (currentIndex === -1) currentIndex = 0;
       renderQueuePanel();
-      showToast('Queued 20 Resonance Echoes');
+      showToast('Queued 20 Echoes');
     }
 
     const lyricsCache = {};
@@ -2388,7 +2467,7 @@
         if (parsedSyncedLines.length > 0) {
           meta.textContent = 'Synced';
           body.innerHTML = parsedSyncedLines.map((l, i) =>
-            `<p id="lyr-line-${i}" onclick="seekToLyric(${l.time})" class="text-sm sm:text-base font-semibold text-slate-400/60 hover:text-white hover:opacity-100 cursor-pointer transition-all duration-200 py-1.5 px-3 rounded-2xl select-none leading-relaxed">${escHtml(l.text)}</p>`
+            `<p id="lyr-line-${i}" onclick="seekToLyric(${l.time})" class="lyric-line">${escHtml(l.text)}</p>`
           ).join('');
           syncActiveLyricLine(audioEl.currentTime || 0);
           return;
@@ -2409,7 +2488,7 @@
             <i data-lucide="music-2" class="w-6 h-6"></i>
           </div>
           <p class="text-xs text-brand-muted">Lyrics not found for this track.</p>
-          <button onclick="setFsPanelMode('resonance')" class="text-xs font-bold px-4 py-2 rounded-full bg-amber-400 text-black hover:bg-amber-300 transition-all shadow-md">Explore Resonance Flow</button>
+          <button onclick="setFsPanelMode('resonance')" class="text-xs font-bold px-4 py-2 rounded-full bg-amber-400 text-black hover:bg-amber-300 transition-all shadow-md">Explore Echoes Flow</button>
         </div>`;
       lucide.createIcons();
     }
@@ -2424,15 +2503,13 @@
       if (idx === lastActiveLyricIdx) return;
       if (lastActiveLyricIdx >= 0) {
         const prev = document.getElementById(`lyr-line-${lastActiveLyricIdx}`);
-        if (prev) {
-          prev.className = "text-sm sm:text-base font-semibold text-slate-400/60 hover:text-white hover:opacity-100 cursor-pointer transition-all duration-200 py-1.5 px-3 rounded-2xl select-none leading-relaxed";
-        }
+        if (prev) prev.classList.remove('active');
       }
       lastActiveLyricIdx = idx;
       if (idx >= 0) {
         const el = document.getElementById(`lyr-line-${idx}`);
         if (el) {
-          el.className = "text-lg sm:text-2xl font-black text-white scale-[1.03] py-2 px-3 rounded-2xl text-center leading-snug drop-shadow-[0_0_16px_rgba(255,255,255,0.45)] cursor-pointer select-none transition-all duration-200";
+          el.classList.add('active');
           el.scrollIntoView({ block: 'center', behavior: 'smooth' });
         }
       }
