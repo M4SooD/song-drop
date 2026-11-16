@@ -82,19 +82,29 @@
       .fs-art-box { width: 21rem; height: 21rem; }
       .fs-panel-box { height: 25rem; max-width: 440px; }
     }
-    @media (max-height: 660px) {
+    @keyframes marquee-bounce {
+      0%, 20% { transform: translateX(0); }
+      50%, 70% { transform: translateX(var(--marquee-dist, -35%)); }
+      90%, 100% { transform: translateX(0); }
+    }
+    .marquee-active {
+      display: inline-block !important;
+      white-space: nowrap !important;
+      animation: marquee-bounce 10s ease-in-out infinite !important;
+    }
+    @media (max-height: 740px) {
       .safe-fs-player {
-        padding-top: max(0.45rem, env(safe-area-inset-top, 0.45rem));
-        padding-bottom: max(0.45rem, env(safe-area-inset-bottom, 0.45rem));
+        padding-top: max(0.35rem, env(safe-area-inset-top, 0.35rem));
+        padding-bottom: max(0.35rem, env(safe-area-inset-bottom, 0.35rem));
       }
-      .fs-art-box { width: min(48vw, 27vh, 190px); height: min(48vw, 27vh, 190px); }
-      .fs-panel-box { height: min(54vw, 31vh, 220px); }
-      #fs-stage-wrap { padding-top: 0.2rem; padding-bottom: 0.2rem; }
-      #fs-meta-row { margin-bottom: 0.25rem; }
-      #fs-progress-wrap { margin-bottom: 0.35rem; }
-      #fs-transport-row { margin-bottom: 0.35rem; }
+      .fs-art-box { width: min(48vw, 28vh, 200px); height: min(48vw, 28vh, 200px); }
+      .fs-panel-box { height: min(54vw, 32vh, 230px); }
+      #fs-stage-wrap { padding-top: 0.15rem; padding-bottom: 0.15rem; }
+      #fs-meta-row { margin-bottom: 0.2rem; }
+      #fs-progress-wrap { margin-bottom: 0.25rem; }
+      #fs-transport-row { margin-bottom: 0.25rem; }
       #fs-play-btn { width: 3.25rem; height: 3.25rem; }
-      #fs-volume-wrap { margin-bottom: 0.25rem; padding-top: 0; padding-bottom: 0; }
+      #fs-volume-wrap { margin-bottom: 0.15rem; padding-top: 0; padding-bottom: 0; }
       .fs-dock-btn { padding-top: 0.35rem; padding-bottom: 0.35rem; }
     }
     .lyrics-mask {
@@ -293,10 +303,48 @@
 
   <main class="relative z-10 max-w-5xl mx-auto px-4 pt-5">
 
-    <!-- Loading Indicator -->
-    <div id="loading-screen" class="py-24 text-center space-y-3">
-      <div class="w-10 h-10 border-2 border-white/20 border-t-white rounded-full animate-spin mx-auto"></div>
-      <p class="text-xs text-brand-muted">Awakening the Master Vault...</p>
+    <!-- Luxury Skeleton Wireframe Loader -->
+    <div id="loading-screen" class="space-y-6 pt-2 pb-16 animate-pulse select-none">
+      <div class="h-44 sm:h-52 rounded-3xl bg-white/[0.04] border border-white/5 p-6 flex flex-col justify-between">
+        <div class="space-y-2.5">
+          <div class="w-24 h-5 rounded-full bg-white/10"></div>
+          <div class="w-56 sm:w-72 h-8 rounded-xl bg-white/10"></div>
+          <div class="w-40 sm:w-56 h-3 rounded-md bg-white/5"></div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-full bg-white/15"></div>
+          <div class="w-36 h-3 rounded-md bg-white/5"></div>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
+        <div class="h-16 rounded-2xl bg-white/[0.03] border border-white/5 p-2 flex items-center gap-2.5">
+          <div class="w-11 h-11 rounded-xl bg-white/10 flex-shrink-0"></div>
+          <div class="flex-1 space-y-1.5"><div class="w-20 h-3 rounded bg-white/10"></div><div class="w-12 h-2 rounded bg-white/5"></div></div>
+        </div>
+        <div class="h-16 rounded-2xl bg-white/[0.03] border border-white/5 p-2 flex items-center gap-2.5">
+          <div class="w-11 h-11 rounded-xl bg-white/10 flex-shrink-0"></div>
+          <div class="flex-1 space-y-1.5"><div class="w-20 h-3 rounded bg-white/10"></div><div class="w-12 h-2 rounded bg-white/5"></div></div>
+        </div>
+        <div class="h-16 rounded-2xl bg-white/[0.03] border border-white/5 p-2 flex items-center gap-2.5">
+          <div class="w-11 h-11 rounded-xl bg-white/10 flex-shrink-0"></div>
+          <div class="flex-1 space-y-1.5"><div class="w-20 h-3 rounded bg-white/10"></div><div class="w-12 h-2 rounded bg-white/5"></div></div>
+        </div>
+        <div class="h-16 rounded-2xl bg-white/[0.03] border border-white/5 p-2 flex items-center gap-2.5">
+          <div class="w-11 h-11 rounded-xl bg-white/10 flex-shrink-0"></div>
+          <div class="flex-1 space-y-1.5"><div class="w-20 h-3 rounded bg-white/10"></div><div class="w-12 h-2 rounded bg-white/5"></div></div>
+        </div>
+      </div>
+      <div class="space-y-2">
+        <div class="w-32 h-4 rounded bg-white/10 mb-3"></div>
+        <div class="h-14 rounded-xl bg-white/[0.02] border border-white/5 p-2.5 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-lg bg-white/10 flex-shrink-0"></div>
+          <div class="flex-1 space-y-1.5"><div class="w-36 h-3 rounded bg-white/10"></div><div class="w-24 h-2 rounded bg-white/5"></div></div>
+        </div>
+        <div class="h-14 rounded-xl bg-white/[0.02] border border-white/5 p-2.5 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-lg bg-white/10 flex-shrink-0"></div>
+          <div class="flex-1 space-y-1.5"><div class="w-40 h-3 rounded bg-white/10"></div><div class="w-28 h-2 rounded bg-white/5"></div></div>
+        </div>
+      </div>
     </div>
 
     <!-- TAB 1: HOME -->
@@ -561,7 +609,7 @@
 
   <!-- FLOATING MINI PLAYER -->
   <div class="fixed safe-mini-player left-2 right-2 sm:left-1/2 sm:-translate-x-1/2 sm:max-w-3xl z-40">
-    <div onclick="openFullScreenPlayer(event)" class="glass-mini-player rounded-2xl p-2.5 sm:px-3.5 flex items-center justify-between gap-3 cursor-pointer">
+    <div id="mini-player-bar" onclick="openFullScreenPlayer(event)" class="glass-mini-player rounded-2xl p-2.5 sm:px-3.5 flex items-center justify-between gap-3 cursor-pointer select-none">
       <div class="flex items-center gap-3 min-w-0 flex-1">
         <div class="relative w-11 h-11 flex-shrink-0">
           <img id="mini-cover" src="/assets/logo.png" class="w-full h-full rounded-xl object-cover bg-brand-700 border border-white/10">
@@ -743,7 +791,9 @@
       <div id="fs-meta-row" class="flex items-start justify-between gap-3 mb-2.5 min-w-0">
         <div class="min-w-0 flex-1">
           <div id="fs-tags-row" class="flex flex-wrap items-center gap-1.5 mb-1.5 min-w-0"></div>
-          <h2 class="text-lg sm:text-2xl font-black text-white truncate tracking-tight" id="fs-title">Song Title</h2>
+          <div class="overflow-hidden relative max-w-full min-w-0" id="fs-title-container">
+            <h2 class="text-lg sm:text-2xl font-black text-white truncate tracking-tight transition-all duration-300" id="fs-title">Song Title</h2>
+          </div>
           <button onclick="navigateToArtistFromFS()" id="fs-artist" class="text-sm font-semibold text-slate-300 hover:text-white truncate block max-w-full text-left mt-0.5 transition-colors"></button>
           <p id="fs-album" class="hidden text-xs text-brand-muted truncate mt-0.5"></p>
         </div>
@@ -1177,6 +1227,118 @@
       tg.BackButton.onClick(() => navigateBack());
     }
 
+    function updateFsTitleMarquee(titleText) {
+      const tEl = document.getElementById('fs-title');
+      const cEl = document.getElementById('fs-title-container');
+      if (!tEl) return;
+      tEl.textContent = titleText;
+      tEl.classList.remove('marquee-active');
+      tEl.classList.add('truncate');
+      tEl.style.removeProperty('--marquee-dist');
+
+      if (!cEl) return;
+      setTimeout(() => {
+        if (tEl.scrollWidth > cEl.clientWidth + 4) {
+          const dist = -(tEl.scrollWidth - cEl.clientWidth + 16);
+          tEl.style.setProperty('--marquee-dist', `${dist}px`);
+          tEl.classList.remove('truncate');
+          tEl.classList.add('marquee-active');
+        }
+      }, 120);
+    }
+
+    function playAllFavorites(shuffle = false) {
+      const favTracks = allTracks.filter(t => favorites.includes(t.id));
+      if (!favTracks.length) return;
+      haptic('medium');
+      originalQueue = [...favTracks];
+      playingQueue = shuffle ? shuffleArray([...favTracks]) : [...favTracks];
+      currentIndex = 0;
+      loadTrack(playingQueue[0]);
+      audioEl.play().catch(() => {});
+    }
+
+    function setSearchQuery(val) {
+      const input = document.getElementById('explore-search-input');
+      if (!input) return;
+      input.value = val;
+      input.dispatchEvent(new Event('input'));
+    }
+
+    function enableHorizontalDragScroll(el) {
+      if (!el) return;
+      let isDown = false;
+      let startX = 0;
+      let scrollLeft = 0;
+      let hasDragged = false;
+
+      el.addEventListener('mousedown', (e) => {
+        isDown = true;
+        hasDragged = false;
+        startX = e.pageX - el.offsetLeft;
+        scrollLeft = el.scrollLeft;
+        el.style.cursor = 'grabbing';
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!isDown) return;
+        isDown = false;
+        el.style.cursor = '';
+        setTimeout(() => { hasDragged = false; }, 60);
+      });
+
+      el.addEventListener('mousemove', (e) => {
+        if (!isDown) return;
+        const x = e.pageX - el.offsetLeft;
+        const walk = (x - startX) * 1.4;
+        if (Math.abs(walk) > 4) hasDragged = true;
+        el.scrollLeft = scrollLeft - walk;
+      });
+
+      el.addEventListener('click', (e) => {
+        if (hasDragged) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }, true);
+    }
+
+    function initMiniPlayerSwipe() {
+      const mp = document.getElementById('mini-player-bar');
+      if (!mp) return;
+      let startX = 0, startY = 0, startTime = 0;
+
+      mp.addEventListener('touchstart', (e) => {
+        const touch = e.touches[0];
+        startX = touch.clientX;
+        startY = touch.clientY;
+        startTime = Date.now();
+      }, { passive: true });
+
+      mp.addEventListener('touchend', (e) => {
+        const touch = e.changedTouches[0];
+        const diffX = touch.clientX - startX;
+        const diffY = touch.clientY - startY;
+        const duration = Date.now() - startTime;
+
+        if (diffX < -45 && Math.abs(diffY) < 55 && duration < 500) {
+          haptic('medium');
+          nextTrack();
+          return;
+        }
+        if (diffX > 45 && Math.abs(diffY) < 55 && duration < 500) {
+          haptic('medium');
+          prevTrack();
+          return;
+        }
+        if (diffY < -35 && Math.abs(diffX) < 45 && duration < 500) {
+          haptic('light');
+          openFullScreenPlayer();
+          return;
+        }
+      }, { passive: true });
+    }
+
     function haptic(type = 'light') {
       if (tg && tg.HapticFeedback) {
         try { tg.HapticFeedback.impactOccurred(type); } catch(e) {}
@@ -1373,6 +1535,10 @@
         renderHome();
         applyVolumeUI();
         updateShuffleRepeatUI();
+        initMiniPlayerSwipe();
+        ['home-playlists-strip', 'home-highlights-strip', 'home-artists-strip', 'discovery-mood-pills'].forEach(id => {
+          enableHorizontalDragScroll(document.getElementById(id));
+        });
         if (initial) {
           document.getElementById('mini-cover').src = getTrackCover(initial);
           document.getElementById('mini-title').textContent = initial.title;
@@ -1442,11 +1608,37 @@
       }
       return '/assets/logo.png';
     }
+    function getArtistAvatarFallback(name) {
+      const clean = (name || 'Artist').trim();
+      const words = clean.split(/\s+/);
+      const initials = words.length > 1
+        ? (words[0][0] + words[1][0]).toUpperCase()
+        : clean.slice(0, 2).toUpperCase();
+      let hash = 0;
+      for (let i = 0; i < clean.length; i++) hash = clean.charCodeAt(i) + ((hash << 5) - hash);
+      const hue1 = Math.abs(hash) % 360;
+      const hue2 = (hue1 + 65) % 360;
+
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+        <defs>
+          <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="hsl(${hue1}, 75%, 28%)" />
+            <stop offset="100%" stop-color="hsl(${hue2}, 85%, 14%)" />
+          </linearGradient>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#g)" />
+        <circle cx="80" cy="80" r="76" stroke="rgba(255,255,255,0.18)" stroke-width="2" fill="none" />
+        <text x="50%" y="54%" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="52" fill="#ffffff" text-anchor="middle" dominant-baseline="middle" letter-spacing="-1">${initials}</text>
+      </svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
     function getArtistImage(artistName) {
+      if (!artistName) return getArtistAvatarFallback('Artist');
       const found = allArtists.find(a => a.name.toLowerCase() === artistName.toLowerCase());
       if (found && found.img) return found.img;
       const track = allTracks.find(t => t.artist.toLowerCase() === artistName.toLowerCase() && t.cover_url);
-      return track ? track.cover_url : '/assets/logo.png';
+      return track ? track.cover_url : getArtistAvatarFallback(artistName);
     }
 
     function switchTab(tab, subtab = null) {
@@ -1701,7 +1893,7 @@
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
               <img src="${cover}" loading="lazy" class="w-11 h-11 sm:w-13 sm:h-13 rounded-xl object-cover bg-brand-700 flex-shrink-0 shadow-md group-hover:scale-105 transition-transform">
               <div class="min-w-0 flex-1">
-                <h4 class="text-[11px] sm:text-xs font-bold text-white group-hover:text-amber-300 transition-colors truncate leading-tight">${escHtml(pl)}</h4>
+                <h4 class="text-[11px] sm:text-xs font-bold text-white group-hover:text-amber-300 transition-colors line-clamp-2 leading-snug">${escHtml(pl)}</h4>
                 <p class="text-[10px] text-brand-muted truncate mt-0.5">${count} drops</p>
               </div>
             </div>
@@ -1738,7 +1930,7 @@
         return `
           <div onclick="navigateTo('artist', '${safeEnc(art.name)}')" class="group flex-shrink-0 w-24 flex flex-col items-center text-center cursor-pointer gap-2">
             <div class="w-20 h-20 rounded-full overflow-hidden bg-brand-700 border border-white/10 soft-shadow group-hover:scale-105 transition-transform">
-              <img src="${img}" loading="lazy" class="w-full h-full object-cover">
+              <img src="${img}" loading="lazy" onerror="this.onerror=null; this.src=getArtistAvatarFallback('${safeEnc(art.name)}');" class="w-full h-full object-cover">
             </div>
             <span class="text-xs font-semibold text-slate-200 group-hover:text-white line-clamp-1">${escHtml(art.name)}</span>
           </div>
@@ -1749,15 +1941,29 @@
     }
 
     function renderExploreGenres() {
-      document.getElementById('explore-genres-grid').innerHTML = Object.entries(catalog.genres).map(([gName, info]) => `
-        <div onclick="navigateTo('genre', '${safeEnc(gName)}')" class="group cursor-pointer relative overflow-hidden rounded-2xl p-4 h-24 sm:h-28 bg-gradient-to-br ${info.gradient} border border-white/10 hover:border-white/25 transition-all flex flex-col justify-between soft-shadow">
-          <h3 class="text-sm sm:text-base font-extrabold text-white tracking-tight leading-snug">${escHtml(gName)}</h3>
-          <div class="flex items-center justify-between text-[10px] text-white/60 font-medium">
-            <span>Explore genre</span>
-            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"></i>
+      const container = document.getElementById('explore-genres-grid');
+      if (!container) return;
+      container.innerHTML = Object.entries(catalog.genres).map(([gName, info]) => {
+        const gTrack = allTracks.find(t => t.genres && t.genres.includes(gName) && t.cover_url);
+        const gCover = gTrack ? gTrack.cover_url : '/assets/covers/melancholic_muses.jpg';
+        return `
+          <div onclick="navigateTo('genre', '${safeEnc(gName)}')" class="group cursor-pointer relative overflow-hidden rounded-2xl p-4 h-28 sm:h-32 bg-gradient-to-br ${info.gradient} border border-white/10 hover:border-white/30 transition-all flex flex-col justify-between soft-shadow hover:scale-[1.02] duration-300">
+            <!-- Rotated 3D Vinyl Sleeve Peek (Bento Style) -->
+            <div class="absolute -right-3 -bottom-3 w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden shadow-[0_8px_25px_rgba(0,0,0,0.6)] rotate-[18deg] group-hover:rotate-[12deg] group-hover:scale-110 transition-all duration-300 border border-white/20 opacity-80 group-hover:opacity-100 pointer-events-none">
+              <img src="${gCover}" class="w-full h-full object-cover" onerror="this.onerror=null; this.src='/assets/covers/melancholic_muses.jpg';">
+              <div class="absolute inset-0 bg-black/15"></div>
+            </div>
+
+            <h3 class="text-sm sm:text-base font-extrabold text-white tracking-tight leading-snug relative z-10 max-w-[70%]">${escHtml(gName)}</h3>
+            <div class="flex items-center justify-between text-[10px] text-white/70 font-semibold relative z-10">
+              <span class="group-hover:text-white transition-colors">Explore sounds</span>
+              <div class="w-6 h-6 rounded-full bg-white/15 flex items-center justify-center group-hover:bg-white text-white group-hover:text-black transition-all">
+                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"></i>
+              </div>
+            </div>
           </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
       lucide.createIcons();
     }
 
@@ -1810,13 +2016,38 @@
         entWrap.innerHTML = entHtml;
         entWrap.classList.toggle('hidden', !entHtml);
 
-        const matched = allTracks.filter(t =>
-          t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q) ||
-          (t.album && t.album.toLowerCase().includes(q)) || t.genres.some(g => g.toLowerCase().includes(q))
-        );
+        const matched = allTracks.filter(t => {
+          const tTitle = t.title ? t.title.toLowerCase() : '';
+          const tArtist = t.artist ? t.artist.toLowerCase() : '';
+          const tAlbum = t.album ? t.album.toLowerCase() : '';
+          const tGenres = t.genres ? t.genres.some(g => g.toLowerCase().includes(q)) : false;
+          const tPlaylists = t.playlists ? t.playlists.some(p => p.toLowerCase().includes(q)) : false;
+          const tYear = (t.year && t.year.toLowerCase().includes(q)) || (t.release_year && t.release_year.toLowerCase().includes(q));
+          return tTitle.includes(q) || tArtist.includes(q) || tAlbum.includes(q) || tGenres || tPlaylists || tYear;
+        });
         viewTracks = matched;
-        document.getElementById('explore-results-count').textContent = `${matched.length} track matches`;
-        document.getElementById('explore-results-list').innerHTML = matched.slice(0, 100).map(t => renderTrackRow(t)).join('');
+        const countEl = document.getElementById('explore-results-count');
+        const listEl = document.getElementById('explore-results-list');
+        countEl.textContent = `${matched.length} track matches`;
+        if (matched.length === 0) {
+          listEl.innerHTML = `
+            <div class="py-14 text-center space-y-3">
+              <div class="w-12 h-12 rounded-full bg-white/5 border border-white/10 text-slate-400 flex items-center justify-center mx-auto">
+                <i data-lucide="search-x" class="w-5 h-5"></i>
+              </div>
+              <p class="text-xs text-brand-muted">No sonic matches found for "<span class="text-white font-medium">${escHtml(q)}</span>"</p>
+              <div class="flex flex-wrap items-center justify-center gap-1.5 pt-2">
+                <span class="text-[11px] text-slate-500">Try searching:</span>
+                <button onclick="setSearchQuery('Mazzy Star')" class="px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 text-[11px] border border-white/5 transition-colors">Mazzy Star</button>
+                <button onclick="setSearchQuery('Slowcore')" class="px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 text-[11px] border border-white/5 transition-colors">Slowcore</button>
+                <button onclick="setSearchQuery('2024')" class="px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 text-[11px] border border-white/5 transition-colors">2024</button>
+                <button onclick="setSearchQuery('Melancholy')" class="px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 text-[11px] border border-white/5 transition-colors">Melancholy</button>
+              </div>
+            </div>
+          `;
+        } else {
+          listEl.innerHTML = matched.slice(0, 100).map(t => renderTrackRow(t)).join('');
+        }
         lucide.createIcons();
       }
     });
@@ -1856,9 +2087,44 @@
         const favTracks = allTracks.filter(t => favorites.includes(t.id));
         viewTracks = favTracks;
         const box = document.getElementById('lib-content-favorites');
-        box.innerHTML = favTracks.length === 0
-          ? `<div class="py-16 text-center text-brand-muted text-sm">Tap the heart icon on any track to save it here.</div>`
-          : favTracks.map(t => renderTrackRow(t)).join('');
+        if (favTracks.length === 0) {
+          box.innerHTML = `
+            <div class="py-20 text-center space-y-3">
+              <div class="w-14 h-14 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center mx-auto">
+                <i data-lucide="heart" class="w-6 h-6"></i>
+              </div>
+              <h3 class="text-sm font-bold text-white">Your Sanctuary is Empty</h3>
+              <p class="text-xs text-brand-muted max-w-xs mx-auto">Tap the heart icon on any track in the vault to collect your personal masterpieces here.</p>
+              <button onclick="switchTab('home')" class="px-5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-all">Explore the Vault</button>
+            </div>
+          `;
+        } else {
+          const totalSecs = favTracks.reduce((acc, t) => acc + (t.duration || 0), 0);
+          const totalMins = Math.round(totalSecs / 60);
+          box.innerHTML = `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-r from-rose-950/40 via-brand-800/60 to-brand-900 border border-rose-500/15 mb-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-rose-400 animate-pulse"></span>
+                  <span class="text-[10px] font-bold uppercase tracking-widest text-rose-300">Personal Sanctuary</span>
+                </div>
+                <h3 class="text-lg font-black text-white tracking-tight mt-0.5">Liked Masterpieces</h3>
+                <p class="text-xs text-brand-muted">${favTracks.length} tracks • ${totalMins} minutes of curated solitude</p>
+              </div>
+              <div class="flex items-center gap-2 flex-shrink-0">
+                <button onclick="playAllFavorites(false)" class="flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black font-bold text-xs shadow-lg active:scale-95 transition-all">
+                  <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
+                  <span>Play All</span>
+                </button>
+                <button onclick="playAllFavorites(true)" class="flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/15 text-white font-semibold text-xs border border-white/10 active:scale-95 transition-all" title="Shuffle Liked Songs">
+                  <i data-lucide="shuffle" class="w-3.5 h-3.5 text-sky-400"></i>
+                  <span>Shuffle</span>
+                </button>
+              </div>
+            </div>
+            <div class="space-y-1.5">${favTracks.map(t => renderTrackRow(t)).join('')}</div>
+          `;
+        }
       }
       lucide.createIcons();
     }
@@ -2108,7 +2374,7 @@
       const vThumb = document.getElementById('fs-vinyl-thumb');
       if (vThumb) vThumb.src = coverSrc;
 
-      document.getElementById('fs-title').textContent = track.title;
+      updateFsTitleMarquee(track.title);
       document.getElementById('fs-artist').textContent = track.artist;
       const albumEl = document.getElementById('fs-album');
       if (albumEl) albumEl.textContent = track.album || '';
