@@ -351,11 +351,10 @@
     <!-- TAB 1: HOME -->
     <section id="view-home" class="hidden space-y-7">
       
-      <!-- 1. Spotify-Style Quick Access 6-Tile Grid (Dynamic Jump Back In) -->
+      <!-- 1. Dynamic Quick Access 6-Tile Grid (Jump Back In) -->
       <div id="home-jump-back-section" class="hidden">
-        <div class="flex items-center justify-between mb-2.5">
+        <div class="mb-2.5">
           <span class="text-[11px] font-bold tracking-wider uppercase text-brand-muted">Jump Back In</span>
-          <button onclick="switchTab('library', 'playlists')" class="text-[11px] text-brand-muted hover:text-white transition-colors">All 35 Vaults</button>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5" id="home-quick-grid"></div>
       </div>
@@ -410,12 +409,9 @@
 
       <!-- 5. Fresh Drops & Discovery Section with Mood Chips -->
       <div>
-        <div class="flex items-center justify-between mb-2">
-          <div>
-            <h2 class="text-base sm:text-lg font-bold text-white tracking-tight">Fresh Drops & Sonic Vibes</h2>
-            <p class="text-[11px] text-brand-muted">Dynamic vault curation attuned to your frequency</p>
-          </div>
-          <button onclick="navigateTo('all-tracks')" class="text-xs font-semibold text-brand-muted hover:text-white transition-colors" id="btn-see-all-tracks">See all 2,347</button>
+        <div class="mb-2">
+          <h2 class="text-base sm:text-lg font-bold text-white tracking-tight">Fresh Drops & Sonic Vibes</h2>
+          <p class="text-[11px] text-brand-muted">Dynamic vault curation attuned to your frequency</p>
         </div>
 
         <!-- Discovery Mood Filter Chips -->
@@ -462,12 +458,12 @@
 
     </section>
 
-    <!-- TAB 2: EXPLORE -->
-    <section id="view-explore" class="hidden space-y-6">
+    <!-- TAB 2: EXPLORE (Bespoke Audiophile Sound Vault) -->
+    <section id="view-explore" class="hidden space-y-7">
       <div class="sticky top-[61px] z-20 pt-1 pb-2 bg-brand-900/95 backdrop-blur-md">
         <div class="relative">
           <i data-lucide="search" class="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
-          <input type="text" id="explore-search-input" placeholder="What do you want to listen to?" class="w-full bg-brand-700 text-sm rounded-2xl pr-10 pl-11 py-3 text-white placeholder-slate-400 border border-white/10 focus:border-white/30 focus:outline-none transition-all">
+          <input type="text" id="explore-search-input" placeholder="Search by title, artist, album, genre, or year..." class="w-full bg-brand-700 text-sm rounded-2xl pr-10 pl-11 py-3 text-white placeholder-slate-400 border border-white/10 focus:border-white/30 focus:outline-none transition-all">
           <button id="explore-clear-btn" class="hidden absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
       </div>
@@ -478,9 +474,36 @@
         <div class="space-y-1" id="explore-results-list"></div>
       </div>
 
-      <div id="explore-genres-container" class="space-y-3">
-        <h2 class="text-base sm:text-lg font-bold text-white tracking-tight">Browse by Genre</h2>
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3" id="explore-genres-grid"></div>
+      <!-- Bespoke Sound Vault Architecture -->
+      <div id="explore-genres-container" class="space-y-8">
+        
+        <!-- 1. The 4 Master Acoustic Pillars -->
+        <div class="space-y-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white tracking-tight">Acoustic Pillars</h2>
+            <p class="text-[11px] text-brand-muted">Architectural soundscapes & emotional frequencies</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="explore-pillars-grid"></div>
+        </div>
+
+        <!-- 2. Sonic Eras Timeline -->
+        <div class="space-y-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white tracking-tight">Sonic Eras</h2>
+            <p class="text-[11px] text-brand-muted">Decades of uncompressed indie & nocturnal heritage</p>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" id="explore-eras-grid"></div>
+        </div>
+
+        <!-- 3. Complete Genre Spectrum -->
+        <div class="space-y-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white tracking-tight">Genre Spectrum</h2>
+            <p class="text-[11px] text-brand-muted">26 curated acoustic classifications in the vault</p>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-2.5" id="explore-genres-grid"></div>
+        </div>
+
       </div>
     </section>
 
@@ -609,7 +632,7 @@
 
   <!-- FLOATING MINI PLAYER -->
   <div class="fixed safe-mini-player left-2 right-2 sm:left-1/2 sm:-translate-x-1/2 sm:max-w-3xl z-40">
-    <div id="mini-player-bar" onclick="openFullScreenPlayer(event)" class="glass-mini-player rounded-2xl p-2.5 sm:px-3.5 flex items-center justify-between gap-3 cursor-pointer select-none">
+    <div id="mini-player-bar" class="glass-mini-player rounded-2xl p-2.5 sm:px-3.5 flex items-center justify-between gap-3 cursor-pointer select-none touch-pan-y transition-transform duration-100 ease-out">
       <div class="flex items-center gap-3 min-w-0 flex-1">
         <div class="relative w-11 h-11 flex-shrink-0">
           <img id="mini-cover" src="/assets/logo.png" class="w-full h-full rounded-xl object-cover bg-brand-700 border border-white/10">
@@ -1303,40 +1326,79 @@
       }, true);
     }
 
+    let hasMiniSwiped = false;
     function initMiniPlayerSwipe() {
       const mp = document.getElementById('mini-player-bar');
       if (!mp) return;
       let startX = 0, startY = 0, startTime = 0;
+      let isTracking = false;
 
       mp.addEventListener('touchstart', (e) => {
         const touch = e.touches[0];
         startX = touch.clientX;
         startY = touch.clientY;
         startTime = Date.now();
+        hasMiniSwiped = false;
+        isTracking = true;
+      }, { passive: true });
+
+      mp.addEventListener('touchmove', (e) => {
+        if (!isTracking) return;
+        const touch = e.touches[0];
+        const diffX = touch.clientX - startX;
+        const diffY = touch.clientY - startY;
+
+        // Subtle elastic slide response to finger drag
+        if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 8) {
+          hasMiniSwiped = true;
+          const clamped = Math.max(-28, Math.min(28, diffX * 0.45));
+          mp.style.transform = `translateX(${clamped}px)`;
+        }
       }, { passive: true });
 
       mp.addEventListener('touchend', (e) => {
+        if (!isTracking) return;
+        isTracking = false;
+        mp.style.transform = '';
         const touch = e.changedTouches[0];
         const diffX = touch.clientX - startX;
         const diffY = touch.clientY - startY;
         const duration = Date.now() - startTime;
 
-        if (diffX < -45 && Math.abs(diffY) < 55 && duration < 500) {
-          haptic('medium');
-          nextTrack();
+        // Swipe horizontal (>28px and faster than 650ms)
+        if (Math.abs(diffX) > 28 && Math.abs(diffX) > Math.abs(diffY) && duration < 650) {
+          hasMiniSwiped = true;
+          if (diffX < 0) {
+            haptic('medium');
+            nextTrack();
+          } else {
+            haptic('medium');
+            prevTrack();
+          }
+          setTimeout(() => { hasMiniSwiped = false; }, 350);
           return;
         }
-        if (diffX > 45 && Math.abs(diffY) < 55 && duration < 500) {
-          haptic('medium');
-          prevTrack();
-          return;
-        }
-        if (diffY < -35 && Math.abs(diffX) < 45 && duration < 500) {
+
+        // Swipe up
+        if (diffY < -30 && Math.abs(diffX) < 40 && duration < 500) {
+          hasMiniSwiped = true;
           haptic('light');
           openFullScreenPlayer();
+          setTimeout(() => { hasMiniSwiped = false; }, 350);
           return;
         }
+
+        setTimeout(() => { hasMiniSwiped = false; }, 120);
       }, { passive: true });
+
+      mp.addEventListener('click', (e) => {
+        if (hasMiniSwiped) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+        openFullScreenPlayer(e);
+      });
     }
 
     function haptic(type = 'light') {
@@ -1505,7 +1567,6 @@
         }
 
         document.getElementById('header-sub').textContent = `The Master Vault • ${allTracks.length.toLocaleString()} Drops`;
-        document.getElementById('btn-see-all-tracks').textContent = `See all ${allTracks.length.toLocaleString()}`;
         const loadScn = document.getElementById('loading-screen');
         if (loadScn) loadScn.classList.add('hidden');
         document.getElementById('view-home').classList.remove('hidden');
@@ -1863,6 +1924,14 @@
       renderHomeLatestTracks(mood, true);
     }
 
+    function openPillarMood(moodKey) {
+      switchTab('home');
+      setTimeout(() => {
+        const targetBtn = document.querySelector(`#discovery-mood-pills button[onclick*="${moodKey}"]`);
+        filterDiscoveryMood(moodKey, targetBtn);
+      }, 100);
+    }
+
     function renderHomeQuickGrid() {
       const sectionEl = document.getElementById('home-jump-back-section');
       const container = document.getElementById('home-quick-grid');
@@ -1941,29 +2010,114 @@
     }
 
     function renderExploreGenres() {
-      const container = document.getElementById('explore-genres-grid');
-      if (!container) return;
-      container.innerHTML = Object.entries(catalog.genres).map(([gName, info]) => {
-        const gTrack = allTracks.find(t => t.genres && t.genres.includes(gName) && t.cover_url);
-        const gCover = gTrack ? gTrack.cover_url : '/assets/covers/melancholic_muses.jpg';
-        return `
-          <div onclick="navigateTo('genre', '${safeEnc(gName)}')" class="group cursor-pointer relative overflow-hidden rounded-2xl p-4 h-28 sm:h-32 bg-gradient-to-br ${info.gradient} border border-white/10 hover:border-white/30 transition-all flex flex-col justify-between soft-shadow hover:scale-[1.02] duration-300">
-            <!-- Rotated 3D Vinyl Sleeve Peek (Bento Style) -->
-            <div class="absolute -right-3 -bottom-3 w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden shadow-[0_8px_25px_rgba(0,0,0,0.6)] rotate-[18deg] group-hover:rotate-[12deg] group-hover:scale-110 transition-all duration-300 border border-white/20 opacity-80 group-hover:opacity-100 pointer-events-none">
-              <img src="${gCover}" class="w-full h-full object-cover" onerror="this.onerror=null; this.src='/assets/covers/melancholic_muses.jpg';">
-              <div class="absolute inset-0 bg-black/15"></div>
-            </div>
+      // 1. Render 4 Master Acoustic Pillars (Bespoke Luxury Vault Architecture)
+      const pillarsGrid = document.getElementById('explore-pillars-grid');
+      if (pillarsGrid) {
+        const pillars = [
+          {
+            title: 'Nocturnal Depths',
+            subtitle: 'Slowcore, Solitude & Late Night Melancholia',
+            icon: 'moon',
+            accent: 'from-amber-400/20 to-amber-600/5',
+            badge: '508 DROPS',
+            glow: '#fbbf24',
+            moodKey: 'nocturnal'
+          },
+          {
+            title: 'Velvet Unplugged',
+            subtitle: 'Raw Acoustic Guitars, Intimate Piano & Vocal Harmonics',
+            icon: 'coffee',
+            accent: 'from-orange-400/20 to-amber-500/5',
+            badge: '239 DROPS',
+            glow: '#f97316',
+            moodKey: 'unplugged'
+          },
+          {
+            title: 'Ethereal Dream Haze',
+            subtitle: 'Shoegaze Reverb Walls, Synth Clouds & Space Levitation',
+            icon: 'zap',
+            accent: 'from-sky-400/20 to-indigo-600/5',
+            badge: '364 DROPS',
+            glow: '#38bdf8',
+            moodKey: 'dreamhaze'
+          },
+          {
+            title: 'Cinematic Horizons',
+            subtitle: 'Post-Rock Crescendos, Ambient Drone & Filmic Scores',
+            icon: 'cloud-rain',
+            accent: 'from-emerald-400/20 to-teal-600/5',
+            badge: '160 DROPS',
+            glow: '#34d399',
+            moodKey: 'cinematic'
+          }
+        ];
+        pillarsGrid.innerHTML = pillars.map(p => `
+          <div onclick="openPillarMood('${p.moodKey}')" class="group cursor-pointer relative overflow-hidden rounded-3xl p-5 bg-gradient-to-br ${p.accent} bg-brand-800/80 border border-white/10 hover:border-white/25 transition-all soft-shadow flex flex-col justify-between h-36">
+            <!-- Concentric Acoustic Grooves (SVG Background Accent) -->
+            <svg class="absolute -right-6 -bottom-6 w-36 h-36 opacity-10 group-hover:opacity-20 transition-opacity pointer-events-none text-white" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="50" cy="50" r="15" />
+              <circle cx="50" cy="50" r="30" />
+              <circle cx="50" cy="50" r="45" />
+              <circle cx="50" cy="50" r="60" />
+            </svg>
 
-            <h3 class="text-sm sm:text-base font-extrabold text-white tracking-tight leading-snug relative z-10 max-w-[70%]">${escHtml(gName)}</h3>
-            <div class="flex items-center justify-between text-[10px] text-white/70 font-semibold relative z-10">
-              <span class="group-hover:text-white transition-colors">Explore sounds</span>
-              <div class="w-6 h-6 rounded-full bg-white/15 flex items-center justify-center group-hover:bg-white text-white group-hover:text-black transition-all">
-                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"></i>
+            <div class="flex items-center justify-between relative z-10">
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 text-[9px] font-mono font-bold text-slate-200 border border-white/10 tracking-wider">
+                <i data-lucide="${p.icon}" class="w-3 h-3 text-amber-400"></i>
+                <span>${p.badge}</span>
+              </div>
+              <div class="w-7 h-7 rounded-full bg-white/10 group-hover:bg-amber-400 text-slate-300 group-hover:text-black flex items-center justify-center transition-all">
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform"></i>
               </div>
             </div>
+
+            <div class="relative z-10 space-y-1">
+              <h3 class="text-base sm:text-lg font-black text-white tracking-tight group-hover:text-amber-300 transition-colors">${p.title}</h3>
+              <p class="text-[11px] text-brand-muted line-clamp-1 leading-snug">${p.subtitle}</p>
+            </div>
           </div>
-        `;
-      }).join('');
+        `).join('');
+      }
+
+      // 2. Render 4 Sonic Eras Timeline
+      const erasGrid = document.getElementById('explore-eras-grid');
+      if (erasGrid) {
+        const eras = [
+          { name: '2020s Era', desc: 'Modern Wave', yr: '2024', count: '446 drops', color: '#1e1b4b' },
+          { name: '2010s Era', desc: 'Indie Peak', yr: '2017', count: '1,514 drops', color: '#172554' },
+          { name: '2000s Era', desc: 'Renaissance', yr: '2005', count: '320 drops', color: '#042f2e' },
+          { name: 'Vintage Roots', desc: '80s & Earlier', yr: '80s', count: '67 drops', color: '#311042' }
+        ];
+        erasGrid.innerHTML = eras.map(era => `
+          <div onclick="navigateTo('list', 'year:${era.yr}')" class="group cursor-pointer rounded-2xl p-3.5 bg-brand-800/90 border border-white/10 hover:border-amber-400/30 transition-all soft-shadow flex flex-col justify-between h-24">
+            <div>
+              <div class="text-[10px] font-mono text-amber-400/90 font-bold uppercase tracking-wider">${era.desc}</div>
+              <h4 class="text-xs sm:text-sm font-extrabold text-white group-hover:text-amber-200 transition-colors mt-0.5">${era.name}</h4>
+            </div>
+            <div class="flex items-center justify-between text-[10px] text-brand-muted">
+              <span>${era.count}</span>
+              <i data-lucide="chevron-right" class="w-3 h-3 text-slate-500 group-hover:text-white transition-colors"></i>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // 3. Render Complete 26-Genre Minimalist Matrix
+      const genresGrid = document.getElementById('explore-genres-grid');
+      if (genresGrid) {
+        genresGrid.innerHTML = Object.entries(catalog.genres).map(([gName, info]) => {
+          const count = info.count || 0;
+          return `
+            <div onclick="navigateTo('genre', '${safeEnc(gName)}')" class="group cursor-pointer flex items-center justify-between p-2.5 sm:p-3 rounded-2xl bg-white/[0.03] hover:bg-white/[0.08] border border-white/5 hover:border-white/20 transition-all soft-shadow">
+              <div class="min-w-0 flex-1 pr-2">
+                <div class="text-xs font-bold text-white group-hover:text-amber-300 transition-colors truncate">${escHtml(gName)}</div>
+                <div class="text-[10px] font-mono text-brand-muted mt-0.5">${count} drops</div>
+              </div>
+              <div class="w-2 h-2 rounded-full bg-slate-600 group-hover:bg-amber-400 transition-colors flex-shrink-0"></div>
+            </div>
+          `;
+        }).join('');
+      }
       lucide.createIcons();
     }
 
@@ -2506,7 +2660,7 @@
     audioEl.addEventListener('seeked', () => setLoadingSpinner(false));
     audioEl.addEventListener('waiting', () => setLoadingSpinner(true));
     audioEl.addEventListener('timeupdate', () => {
-      if (!usingRealAudio || !isPlaying) return;
+      if (!usingRealAudio || !isPlaying || isScrubbing) return;
       const cur = audioEl.currentTime;
       const dur = (audioEl.duration && isFinite(audioEl.duration)) ? audioEl.duration : (playingQueue[currentIndex]?.duration || 210);
       const pct = Math.min(100, (cur / dur) * 100);
@@ -2685,42 +2839,43 @@
       updateShuffleRepeatUI();
     }
     let isScrubbing = false;
+    let scrubTargetTime = 0;
 
-    function startScrubbing(e) {
-      isScrubbing = true;
-      try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
-      const thumb = document.getElementById('fs-progress-thumb');
-      if (thumb) thumb.classList.add('scale-100');
-      const ct = document.getElementById('fs-curr-time');
-      if (ct) ct.classList.add('text-sky-300', 'font-bold', 'scale-105');
-      updateScrubPosition(e);
-    }
-
-    function updateScrubbing(e) {
-      if (!isScrubbing) return;
-      updateScrubPosition(e);
-    }
-
-    function stopScrubbing(e) {
-      if (!isScrubbing) return;
-      isScrubbing = false;
-      const thumb = document.getElementById('fs-progress-thumb');
-      if (thumb) thumb.classList.remove('scale-100');
-      const ct = document.getElementById('fs-curr-time');
-      if (ct) ct.classList.remove('text-sky-300', 'font-bold', 'scale-105');
-    }
-
-    function updateScrubPosition(e) {
+    function getScrubTarget(e) {
       const container = e.currentTarget;
+      if (!container) return { pct: 0, targetTime: 0 };
       const rect = container.getBoundingClientRect();
-      const clientX = e.clientX;
+      const clientX = e.clientX !== undefined ? e.clientX : (e.touches && e.touches[0] ? e.touches[0].clientX : 0);
       const pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
       const t = playingQueue[currentIndex];
       const safeDur = (usingRealAudio && audioEl.duration && isFinite(audioEl.duration))
         ? audioEl.duration
         : ((t && t.duration > 0) ? t.duration : 210);
-      const targetTime = pct * safeDur;
+      return { pct, targetTime: pct * safeDur };
+    }
 
+    function startScrubbing(e) {
+      isScrubbing = true;
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+      const thumb = document.getElementById('fs-progress-thumb');
+      if (thumb) thumb.classList.add('scale-125');
+      const ct = document.getElementById('fs-curr-time');
+      if (ct) ct.classList.add('text-amber-300', 'font-bold', 'scale-105');
+
+      const res = getScrubTarget(e);
+      scrubTargetTime = res.targetTime;
+      applyScrubVisuals(res.pct, res.targetTime);
+    }
+
+    function updateScrubbing(e) {
+      if (!isScrubbing) return;
+      const res = getScrubTarget(e);
+      scrubTargetTime = res.targetTime;
+      // ONLY update the visual bar while dragging! Do NOT set audioEl.currentTime here to prevent stutter!
+      applyScrubVisuals(res.pct, res.targetTime);
+    }
+
+    function applyScrubVisuals(pct, targetTime) {
       const pctStr = (pct * 100) + '%';
       const miniPb = document.getElementById('mini-progress-bar');
       const fsPb = document.getElementById('fs-progress-bar');
@@ -2728,17 +2883,29 @@
       if (miniPb) miniPb.style.width = pctStr;
       if (fsPb) fsPb.style.width = pctStr;
       if (fsCt) fsCt.textContent = formatSeconds(targetTime);
-
-      if (usingRealAudio && audioEl.readyState >= 1) {
-        audioEl.currentTime = targetTime;
-      } else {
-        currentSeconds = Math.floor(targetTime);
-      }
       if (fsPanelMode === 'lyrics') syncActiveLyricLine(targetTime);
     }
 
+    function stopScrubbing(e) {
+      if (!isScrubbing) return;
+      isScrubbing = false;
+      const thumb = document.getElementById('fs-progress-thumb');
+      if (thumb) thumb.classList.remove('scale-125');
+      const ct = document.getElementById('fs-curr-time');
+      if (ct) ct.classList.remove('text-amber-300', 'font-bold', 'scale-105');
+
+      // Now apply seek ONCE on release - completely silent and stutter-free!
+      if (usingRealAudio && audioEl.readyState >= 1) {
+        audioEl.currentTime = scrubTargetTime;
+      } else {
+        currentSeconds = Math.floor(scrubTargetTime);
+      }
+    }
+
     function seekAudio(e) {
-      updateScrubPosition(e);
+      const res = getScrubTarget(e);
+      scrubTargetTime = res.targetTime;
+      applyScrubVisuals(res.pct, res.targetTime);
       stopScrubbing(e);
     }
     function formatSeconds(sec) {
@@ -2907,6 +3074,16 @@
 
     function setFsPanelMode(mode) {
       fsPanelMode = mode;
+      if (mode === 'resonance') {
+        const cur = playingQueue[currentIndex];
+        renderResonancePanel(cur);
+      } else if (mode === 'queue') {
+        renderQueuePanel();
+      } else if (mode === 'lyrics') {
+        const cur = playingQueue[currentIndex];
+        if (cur && activeLyricsTrackId !== cur.id) loadTrackLyrics(cur);
+      }
+
       document.getElementById('fs-art-container').classList.toggle('hidden', mode !== 'art');
       document.getElementById('fs-lyrics-container').classList.toggle('hidden', mode !== 'lyrics');
       document.getElementById('fs-queue-container').classList.toggle('hidden', mode !== 'queue');
