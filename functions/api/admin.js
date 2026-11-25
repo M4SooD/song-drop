@@ -81,16 +81,18 @@ export async function onRequestPost(context) {
   } catch (e) {}
 
   if (action === "save_track_override") {
-    const { track_id, playlists, genres, hidden, notes, cover_url, artist, title, year } = body;
+    const { track_id, playlists, genres, sub_filter, hidden, notes, cover_url, artist, title, album, year } = body;
     if (!track_id) return jsonResp({ ok: false, error: "track_id required" }, 400);
 
     overrides.track_overrides[String(track_id)] = {
       playlists: Array.isArray(playlists) ? playlists : [],
       genres: Array.isArray(genres) ? genres : [],
+      sub_filter: sub_filter !== undefined ? String(sub_filter).trim() : undefined,
       hidden: Boolean(hidden),
-      cover_url: cover_url || undefined,
-      artist: artist || undefined,
-      title: title || undefined,
+      cover_url: cover_url ? String(cover_url).trim() : undefined,
+      artist: artist ? String(artist).trim() : undefined,
+      title: title ? String(title).trim() : undefined,
+      album: album ? String(album).trim() : undefined,
       year: year ? Number(year) : undefined,
       notes: notes || undefined,
       updated_at: Date.now()
@@ -98,6 +100,53 @@ export async function onRequestPost(context) {
 
     await env.POABM_KV.put("catalog_overrides", JSON.stringify(overrides));
     return jsonResp({ ok: true, track_id, override: overrides.track_overrides[String(track_id)] });
+  }
+
+  if (action === "save_batch_overrides") {
+    const { track_ids, add_playlists, remove_playlists, sub_filter, set_sub_filter, hidden, add_genre, remove_genre } = body;
+    if (!Array.isArray(track_ids) || track_ids.length === 0) {
+      return jsonResp({ ok: false, error: "track_ids array required" }, 400);
+    }
+    let updatedCount = 0;
+    for (const tid of track_ids) {
+      const sTid = String(tid);
+      const current = overrides.track_overrides[sTid] || {};
+      
+      // Update playlists
+      let pls = current.playlists ? [...current.playlists] : [];
+      if (Array.isArray(add_playlists)) {
+        for (const p of add_playlists) {
+          if (p && !pls.includes(p)) pls.push(p);
+        }
+      }
+      if (Array.isArray(remove_playlists)) {
+        pls = pls.filter(p => !remove_playlists.includes(p));
+      }
+
+      // Update genres
+      let gens = current.genres ? [...current.genres] : [];
+      if (add_genre && !gens.includes(add_genre)) gens.push(add_genre);
+      if (remove_genre) gens = gens.filter(g => g !== remove_genre);
+
+      const entry = {
+        ...current,
+        playlists: pls,
+        genres: gens,
+        updated_at: Date.now()
+      };
+
+      if (set_sub_filter) {
+        entry.sub_filter = (sub_filter || '').trim();
+      }
+      if (typeof hidden === 'boolean') {
+        entry.hidden = hidden;
+      }
+      overrides.track_overrides[sTid] = entry;
+      updatedCount++;
+    }
+
+    await env.POABM_KV.put("catalog_overrides", JSON.stringify(overrides));
+    return jsonResp({ ok: true, count: updatedCount, overrides: overrides.track_overrides });
   }
 
   if (action === "reset_track_override") {

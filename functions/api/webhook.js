@@ -108,10 +108,12 @@ async function handleChannelOrVaultPost(env, post, tgApiBase, isEdit) {
   if (!isMainChannel && !isVault) return;
 
   const msgKey = isVault ? `v_${post.message_id}` : post.message_id;
-  const isTooLarge = audioMedia.file_size && audioMedia.file_size > 20 * 1024 * 1024;
-  const metaVal = isTooLarge
-    ? { tooLarge: true }
-    : { fileId: audioMedia.file_id, filePath: null, expiresAt: 0 };
+  const metaVal = {
+    fileId: audioMedia.file_id,
+    filePath: null,
+    expiresAt: 0,
+    fileSize: audioMedia.file_size || null
+  };
 
   await env.POABM_KV.put(`meta_${msgKey}`, JSON.stringify(metaVal));
   await recordNewTrackInKV(env.POABM_KV, { ...post, audio: audioMedia }, isVault);

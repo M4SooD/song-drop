@@ -1,10 +1,10 @@
-const CACHE_NAME = "poabm-shell-v10";
+const CACHE_NAME = "the-song-drop-v12";
 const PRECACHE = [
   "/",
   "/manifest.webmanifest",
-  "/assets/logo.png?v=10",
-  "/assets/logo.svg?v=10",
-  "/assets/icon-192.png?v=10",
+  "/assets/logo.png?v=12",
+  "/assets/logo.svg?v=12",
+  "/assets/icon-192.png?v=12",
   "/assets/telegram-web-app.js",
   "/assets/tailwind.min.js",
   "/assets/lucide.min.js"
@@ -31,11 +31,14 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
 
   const url = new URL(req.url);
+  // NEVER cache on localhost so local preview is always 100% fresh!
+  if (url.hostname === "localhost" || url.hostname === "127.0.0.1") return;
+
   // Never intercept API calls or Range audio requests (protects iOS/Safari <audio> streaming)
   if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
   if (req.headers.get("range")) return;
 
-  // Cache-first for static artwork assets
+  // Cache-first for static artwork assets on production
   if (url.pathname.startsWith("/assets/")) {
     event.respondWith(
       caches.match(req).then((cached) => {
@@ -52,7 +55,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first for HTML & catalog.json so updates appear immediately
+  // Network-first for HTML & catalog.json
   event.respondWith(
     fetch(req)
       .then((res) => {
