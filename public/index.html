@@ -2967,9 +2967,44 @@
       renderNextPlaylistChunk();
     }
 
+    const PROTECTED_COMMA_ARTISTS = [
+      'Tyler, The Creator', 'Black Country, New Road', 'Crosby, Stills, Nash & Young',
+      'Crosby, Stills & Nash', 'Earth, Wind & Fire', 'Peter, Paul and Mary',
+      'Emerson, Lake & Palmer', 'Blood, Sweat & Tears'
+    ];
+
+    function splitArtists(artistStr) {
+      if (!artistStr) return [];
+      let s = String(artistStr).trim();
+      const tokens = {};
+      PROTECTED_COMMA_ARTISTS.forEach((b, i) => {
+        const re = new RegExp(b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+        if (re.test(s)) {
+          const ph = `__BAND_${i}__`;
+          s = s.replace(re, ph);
+          tokens[ph] = b;
+        }
+      });
+      const parts = s.split(/\s*,\s*|\s+(?:feat\.?|ft\.?|with)\s+|\s*;\s*/i);
+      const out = [];
+      const seen = new Set();
+      for (let p of parts) {
+        p = p.trim();
+        Object.keys(tokens).forEach(ph => { p = p.replaceAll(ph, tokens[ph]); });
+        if (!p || p.endsWith('…')) continue;
+        const low = p.toLowerCase();
+        if (!seen.has(low)) {
+          seen.add(low);
+          out.push(p);
+        }
+      }
+      return out.length ? out : [String(artistStr).trim()];
+    }
+
     function renderArtistDetail(artistName) {
       currentArtistTarget = artistName;
-      const tracks = allTracks.filter(t => t.artist.toLowerCase() === artistName.toLowerCase());
+      const targetLow = artistName.toLowerCase();
+      const tracks = allTracks.filter(t => splitArtists(t.artist).some(a => a.toLowerCase() === targetLow));
       viewTracks = tracks;
       document.getElementById('artist-hero-img').src = getArtistImage(artistName);
       document.getElementById('artist-hero-name').textContent = artistName;
@@ -5248,7 +5283,8 @@
     function navigateToArtistFromFS() {
       const track = playingQueue[currentIndex];
       closeFullScreenPlayer();
-      navigateTo('artist', safeEnc(track.artist));
+      const parts = splitArtists(track.artist);
+      navigateTo('artist', safeEnc(parts[0] || track.artist));
     }
     function toggleFavorite(e, trackId) {
       e.stopPropagation();
