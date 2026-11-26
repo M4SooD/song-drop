@@ -2886,9 +2886,10 @@
       document.getElementById('pl-hero-desc').textContent = conf.desc || '';
       updateAmbientGlow(conf.color || '#334155');
 
+      const getTrackSubFilter = (t, pl) => ((t.playlist_subfilters && t.playlist_subfilters[pl]) || t.sub_filter || '').trim();
       const subFilterCounts = {};
       currentPlaylistAllTracks.forEach(t => {
-        const sf = (t.sub_filter || '').trim();
+        const sf = getTrackSubFilter(t, plName);
         if (sf) subFilterCounts[sf] = (subFilterCounts[sf] || 0) + 1;
       });
 
@@ -2953,7 +2954,7 @@
       if (sf === 'ALL') {
         viewTracks = currentPlaylistAllTracks;
       } else {
-        viewTracks = currentPlaylistAllTracks.filter(t => (t.sub_filter || '').trim() === sf);
+        viewTracks = currentPlaylistAllTracks.filter(t => (((t.playlist_subfilters && t.playlist_subfilters[currentPlaylistTarget]) || t.sub_filter || '').trim()) === sf);
       }
 
       const totalMin = Math.floor(viewTracks.reduce((a, t) => a + (t.duration || 0), 0) / 60);
