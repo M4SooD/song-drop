@@ -3631,7 +3631,8 @@
       const activePl = (playingSourcePlaylist && visPls.includes(playingSourcePlaylist))
         ? playingSourcePlaylist
         : (visPls.find(pl => !isHighlightPl(pl) && !/^(\d{4}s?|80s|90s|2000s|Classics)/i.test(pl)) || visPls[0]);
-      document.getElementById('fs-header-subtitle').textContent = activePl || 'SONG DROP';
+      const plCol = (activePl && plConfig[activePl] && plConfig[activePl].col) ? plConfig[activePl].col : 'SONG DROP';
+      document.getElementById('fs-header-subtitle').textContent = plCol.toUpperCase();
       try { localStorage.setItem('poabm_last_track', track.id); } catch(e) {}
 
       const genreColors = {
@@ -3917,6 +3918,56 @@
       lucide.createIcons();
       const fsIcon = document.getElementById('fs-play-icon');
       if (fsIcon) fsIcon.classList.toggle('hidden', isBuffering);
+      if (isPlaying) startHaloLoop();
+    }
+
+    let haloCtx = null;
+    let haloAnalyser = null;
+    let haloData = null;
+    let haloRaf = null;
+    function ensureAudioHalo() {
+      if (haloAnalyser || window.location.protocol === 'file:') return;
+      try {
+        if (!audioEl.src || (!audioEl.src.startsWith(window.location.origin) && !audioEl.src.startsWith('/'))) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        haloCtx = new AC();
+        const src = haloCtx.createMediaElementSource(audioEl);
+        haloAnalyser = haloCtx.createAnalyser();
+        haloAnalyser.fftSize = 64;
+        haloData = new Uint8Array(haloAnalyser.frequencyBinCount);
+        src.connect(haloAnalyser);
+        haloAnalyser.connect(haloCtx.destination);
+      } catch (e) {
+        haloAnalyser = null;
+      }
+    }
+    function startHaloLoop() {
+      if (haloRaf) return;
+      ensureAudioHalo();
+      if (haloCtx && haloCtx.state === 'suspended') haloCtx.resume().catch(() => {});
+      const glow = document.getElementById('fs-art-glow');
+      const tick = (ts) => {
+        if (!isPlaying) {
+          haloRaf = null;
+          if (glow) { glow.style.transform = ''; glow.style.opacity = ''; }
+          return;
+        }
+        if (glow) {
+          let energy = 0.25 + 0.12 * Math.sin(ts / 650);
+          if (haloAnalyser && haloData && usingRealAudio) {
+            haloAnalyser.getByteFrequencyData(haloData);
+            const bass = (haloData[0] + haloData[1] + haloData[2] + haloData[3]) / (4 * 255);
+            if (bass > 0.01) energy = bass;
+          }
+          const sc = (1.06 + energy * 0.34).toFixed(3);
+          const op = (0.26 + energy * 0.36).toFixed(2);
+          glow.style.transform = `scale(${sc})`;
+          glow.style.opacity = op;
+        }
+        haloRaf = requestAnimationFrame(tick);
+      };
+      haloRaf = requestAnimationFrame(tick);
     }
 
     function nextTrack() {
@@ -4177,30 +4228,20 @@
         ? playingSourcePlaylist
         : (allThematic[0] || visPls[0]);
       const otherPls = allThematic.filter(pl => pl !== activePl);
-      const activeSf = (track.playlist_subfilters && activePl && track.playlist_subfilters[activePl])
-        ? track.playlist_subfilters[activePl]
-        : (track.sub_filter || '');
       const primaryG = (track.genres && track.genres[0]) || '';
 
       const pills = [];
       if (activePl) {
         pills.push(`
-          <button onclick="closeFullScreenPlayer(); navigateTo('playlist', '${safeEnc(activePl)}')" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400/12 hover:bg-amber-400/20 text-amber-300 border border-amber-400/25 text-[10px] font-bold uppercase tracking-wider transition-all flex-shrink-0 cursor-pointer max-w-[175px]" title="Open ${escHtml(activePl)}">
+          <button onclick="closeFullScreenPlayer(); navigateTo('playlist', '${safeEnc(activePl)}')" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400/12 hover:bg-amber-400/20 text-amber-300 border border-amber-400/25 text-[10px] font-bold uppercase tracking-wider transition-all flex-shrink-0 cursor-pointer max-w-[190px]" title="Open ${escHtml(activePl)}">
             <i data-lucide="disc-3" class="w-3 h-3 text-amber-400 flex-shrink-0"></i>
             <span class="truncate">${escHtml(activePl)}</span>
           </button>
         `);
       }
-      if (activeSf) {
+      if (primaryG) {
         pills.push(`
-          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/[0.06] text-slate-300 border border-white/10 text-[10px] font-semibold tracking-wide flex-shrink-0 max-w-[155px]">
-            <span class="truncate">${escHtml(activeSf)}</span>
-          </span>
-        `);
-      }
-      if (primaryG && primaryG.toLowerCase() !== activeSf.toLowerCase()) {
-        pills.push(`
-          <button onclick="closeFullScreenPlayer(); navigateTo('genre', '${safeEnc(primaryG)}')" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-sky-400/10 hover:bg-sky-400/20 text-sky-300 border border-sky-400/20 text-[10px] font-semibold tracking-wide transition-all flex-shrink-0 cursor-pointer max-w-[140px]" title="Open Genre: ${escHtml(primaryG)}">
+          <button onclick="closeFullScreenPlayer(); navigateTo('genre', '${safeEnc(primaryG)}')" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-sky-400/10 hover:bg-sky-400/20 text-sky-300 border border-sky-400/20 text-[10px] font-semibold tracking-wide transition-all flex-shrink-0 cursor-pointer max-w-[165px]" title="Open Genre: ${escHtml(primaryG)}">
             <span class="truncate">${escHtml(primaryG)}</span>
           </button>
         `);
