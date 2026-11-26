@@ -661,6 +661,7 @@
           <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest bg-amber-400/10 text-amber-300 border border-amber-400/20" id="pl-hero-col">Curated Playlist</span>
           <h1 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight" id="pl-hero-title"></h1>
           <p class="text-xs sm:text-sm text-slate-300 max-w-xl font-normal leading-relaxed" id="pl-hero-desc"></p>
+          <div class="hidden flex-wrap items-center justify-center sm:justify-start gap-2 pt-0.5" id="pl-hero-artists"></div>
           <p class="hidden text-xs italic text-amber-200/90 border-l-2 border-amber-400/50 pl-3 py-0.5 max-w-xl" id="pl-hero-note"></p>
           <div class="hidden flex-wrap items-center justify-center sm:justify-start gap-1.5 pt-0.5" id="pl-hero-moods"></div>
           <p class="text-xs text-brand-muted" id="pl-hero-stats"></p>
@@ -1994,7 +1995,20 @@
           currentIndex = initial ? Math.max(0, playingQueue.findIndex(t => t.id === initial.id)) : 0;
         }
 
-        renderHome();
+        const hash = window.location.hash || '';
+        if (hash && hash.length > 1 && hash !== '#home') {
+          const eqIdx = hash.indexOf('=');
+          const hView = eqIdx !== -1 ? hash.slice(1, eqIdx) : hash.slice(1);
+          const hParam = eqIdx !== -1 ? decodeURIComponent(hash.slice(eqIdx + 1)) : null;
+          if (['home', 'vault', 'collection', 'playlist', 'artist', 'genre', 'explore', 'search', 'library', 'list'].includes(hView)) {
+            navHistory = [{ view: hView, param: hParam }];
+            applyRoute(hView, hParam);
+          } else {
+            renderHome();
+          }
+        } else {
+          renderHome();
+        }
         applyVolumeUI();
         updateShuffleRepeatUI();
         initMiniPlayerSwipe();
@@ -2169,6 +2183,10 @@
 
     function applyRoute(view, param) {
       currentView = (view === 'explore') ? 'search' : view;
+      const newHash = param ? `#${view}=${encodeURIComponent(param)}` : `#${view}`;
+      if (window.location.hash !== newHash) {
+        try { history.replaceState(null, '', newHash); } catch(e) { window.location.hash = newHash; }
+      }
       const targetDomView = (view === 'search' || view === 'explore') ? 'explore' : view;
       ['home', 'vault', 'collection', 'playlist', 'artist', 'genre', 'explore', 'library', 'list'].forEach(v => {
         const el = document.getElementById(`view-${v}`);
@@ -2807,7 +2825,7 @@
                 ${rowSf ? `<span class="hidden lg:inline-block px-1.5 py-0.5 rounded text-[9px] font-medium bg-amber-400/10 text-amber-300/90 border border-amber-400/20 truncate max-w-[130px]">${escHtml(rowSf)}</span>` : ''}
               </div>
               <div class="flex items-center gap-1.5 text-[11px] text-brand-muted mt-0.5 min-w-0">
-                <span onclick="event.stopPropagation(); navigateTo('artist', '${safeEnc(t.artist)}')" class="text-slate-300 hover:text-white hover:underline truncate flex-shrink-0 max-w-[65%]">${escHtml(t.artist)}</span>
+                <span class="truncate flex-shrink-0 max-w-[65%]">${splitArtists(t.artist).map(a => `<span onclick="event.stopPropagation(); navigateTo('artist', '${safeEnc(a)}')" class="text-slate-300 hover:text-white hover:underline cursor-pointer">${escHtml(a)}</span>`).join('<span class="text-slate-500">, </span>')}</span>
                 ${t.album ? `<span class="text-slate-500 truncate min-w-0">• ${escHtml(t.album)}</span>` : ''}
               </div>
             </div>
@@ -2892,18 +2910,26 @@
       const colEl = document.getElementById('pl-hero-col');
       if (colEl) colEl.textContent = conf.col || 'Curated Playlist';
       const descEl = document.getElementById('pl-hero-desc');
+      const artistsRowEl = document.getElementById('pl-hero-artists');
       const rawDesc = conf.desc || '';
-      if (descEl) {
-        const bulletIdx = rawDesc.indexOf('•');
-        if (bulletIdx !== -1) {
-          const lead = rawDesc.slice(0, bulletIdx).trim();
-          const artistsPart = rawDesc.slice(bulletIdx + 1).trim().replace(/\.$/, '');
-          const artistLinks = artistsPart.split(',').map(a => a.trim()).filter(Boolean).map(a =>
-            `<button onclick="navigateTo('artist', '${safeEnc(a)}')" class="text-amber-200/90 hover:text-amber-300 hover:underline font-medium transition-colors">${escHtml(a)}</button>`
-          ).join('<span class="text-slate-500">, </span>');
-          descEl.innerHTML = `${escHtml(lead)} <span class="text-slate-500">•</span> ${artistLinks}`;
-        } else {
-          descEl.textContent = rawDesc;
+      const bulletIdx = rawDesc.indexOf('•');
+      if (bulletIdx !== -1) {
+        const lead = rawDesc.slice(0, bulletIdx).trim();
+        const artistsPart = rawDesc.slice(bulletIdx + 1).trim().replace(/\.$/, '');
+        if (descEl) descEl.textContent = lead;
+        if (artistsRowEl) {
+          const btns = artistsPart.split(',').map(a => a.trim()).filter(Boolean).map(a =>
+            `<button onclick="navigateTo('artist', '${safeEnc(a)}')" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-amber-400/10 hover:bg-amber-400/20 text-amber-200 hover:text-amber-100 border border-amber-400/25 transition-colors">${escHtml(a)}</button>`
+          ).join('');
+          artistsRowEl.innerHTML = btns;
+          artistsRowEl.classList.remove('hidden');
+          artistsRowEl.classList.add('flex');
+        }
+      } else {
+        if (descEl) descEl.textContent = rawDesc;
+        if (artistsRowEl) {
+          artistsRowEl.classList.add('hidden');
+          artistsRowEl.classList.remove('flex');
         }
       }
       const noteEl = document.getElementById('pl-hero-note');
@@ -6447,7 +6473,20 @@
           if (newHidden) HIDDEN_PLAYLISTS.add(pl);
           else HIDDEN_PLAYLISTS.delete(pl);
           renderAdminPlaylists();
+          const hash = window.location.hash || '';
+        if (hash && hash.length > 1 && hash !== '#home') {
+          const eqIdx = hash.indexOf('=');
+          const hView = eqIdx !== -1 ? hash.slice(1, eqIdx) : hash.slice(1);
+          const hParam = eqIdx !== -1 ? decodeURIComponent(hash.slice(eqIdx + 1)) : null;
+          if (['home', 'vault', 'collection', 'playlist', 'artist', 'genre', 'explore', 'search', 'library', 'list'].includes(hView)) {
+            navHistory = [{ view: hView, param: hParam }];
+            applyRoute(hView, hParam);
+          } else {
+            renderHome();
+          }
+        } else {
           renderHome();
+        }
           renderAdminStats();
           showToast(`"${pl}" is now ${newHidden ? 'hidden' : 'visible'}!`);
         } else {
@@ -6502,7 +6541,20 @@
           descInput.value = '';
           coverInput.value = '';
           renderAdminPlaylists();
+          const hash = window.location.hash || '';
+        if (hash && hash.length > 1 && hash !== '#home') {
+          const eqIdx = hash.indexOf('=');
+          const hView = eqIdx !== -1 ? hash.slice(1, eqIdx) : hash.slice(1);
+          const hParam = eqIdx !== -1 ? decodeURIComponent(hash.slice(eqIdx + 1)) : null;
+          if (['home', 'vault', 'collection', 'playlist', 'artist', 'genre', 'explore', 'search', 'library', 'list'].includes(hView)) {
+            navHistory = [{ view: hView, param: hParam }];
+            applyRoute(hView, hParam);
+          } else {
+            renderHome();
+          }
+        } else {
           renderHome();
+        }
           renderAdminStats();
           showToast(`Custom playlist "${name}" created!`);
         } else {
