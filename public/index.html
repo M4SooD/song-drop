@@ -651,8 +651,11 @@
     <!-- DETAIL VIEW: PLAYLIST -->
     <section id="view-playlist" class="hidden space-y-6">
       <div class="flex flex-col sm:flex-row items-center sm:items-end gap-5 p-6 rounded-3xl bg-brand-800/80 border border-white/5 soft-shadow">
-        <div class="w-40 h-40 sm:w-48 sm:h-48 rounded-2xl overflow-hidden bg-brand-700 flex-shrink-0 soft-shadow border border-white/10">
-          <img id="pl-hero-img" src="/assets/logo.png" class="w-full h-full object-cover">
+        <div onclick="openCoverLightbox(document.getElementById('pl-hero-img').src, document.getElementById('pl-hero-title').textContent)" class="w-40 h-40 sm:w-48 sm:h-48 rounded-2xl overflow-hidden bg-brand-700 flex-shrink-0 soft-shadow border border-white/10 cursor-pointer group relative" title="Click to enlarge cover">
+          <img id="pl-hero-img" src="/assets/logo.png" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+          <div class="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
+            <i data-lucide="maximize-2" class="w-5 h-5 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow"></i>
+          </div>
         </div>
         <div class="flex-1 text-center sm:text-left space-y-2">
           <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest bg-amber-400/10 text-amber-300 border border-amber-400/20" id="pl-hero-col">Curated Playlist</span>
@@ -661,14 +664,10 @@
           <p class="hidden text-xs italic text-amber-200/90 border-l-2 border-amber-400/50 pl-3 py-0.5 max-w-xl" id="pl-hero-note"></p>
           <div class="hidden flex-wrap items-center justify-center sm:justify-start gap-1.5 pt-0.5" id="pl-hero-moods"></div>
           <p class="text-xs text-brand-muted" id="pl-hero-stats"></p>
-          <div class="pt-2 flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+          <div class="pt-2 flex flex-wrap items-center justify-center sm:justify-start gap-3">
             <button onclick="playViewQueue(false)" class="px-6 py-2.5 rounded-full bg-white text-black font-bold text-xs sm:text-sm hover:scale-105 transition-transform flex items-center gap-2 shadow-lg">
               <i data-lucide="play" class="w-4 h-4 fill-current"></i>
               <span>Play</span>
-            </button>
-            <button onclick="playViewJourney()" class="px-4 py-2.5 rounded-full bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/35 text-amber-200 font-semibold text-xs sm:text-sm hover:scale-105 transition-all flex items-center gap-1.5 shadow-md" title="3-Act Curated Sonic Arc (Opening -> Peak -> Descent)">
-              <i data-lucide="compass" class="w-4 h-4 text-amber-300"></i>
-              <span>Journey</span>
             </button>
             <button onclick="playViewQueue(true)" class="p-2.5 rounded-full bg-brand-700 hover:bg-brand-600 text-slate-200 transition-colors" title="Shuffle">
               <i data-lucide="shuffle" class="w-4 h-4"></i>
@@ -2789,6 +2788,9 @@
       const isCurrent = isPlaying && activeTrack && activeTrack.id === t.id;
       const isFav = favorites.includes(t.id);
       const plBadge = (currentView === 'playlist') ? '' : ((t.playlists && t.playlists[0]) || '');
+      const rowSf = (currentView === 'playlist' && currentPlaylistTarget && t.playlist_subfilters && t.playlist_subfilters[currentPlaylistTarget])
+        ? t.playlist_subfilters[currentPlaylistTarget]
+        : (t.sub_filter || '');
       return `
         <div onclick="playTrackFromView('${t.id}')" class="group flex items-center justify-between gap-3 p-2 sm:p-2.5 rounded-xl transition-all cursor-pointer border ${isCurrent ? 'bg-brand-700/90 border-white/20 text-white shadow-sm' : 'glass-panel border-transparent hover:border-white/10 text-slate-300 hover:bg-white/[0.04]'}">
           <div class="flex items-center gap-3 min-w-0 flex-1">
@@ -2802,7 +2804,7 @@
               <div class="flex items-center gap-2">
                 <h4 class="text-xs sm:text-sm font-semibold truncate ${isCurrent ? 'text-amber-300 font-bold' : 'text-slate-100 group-hover:text-white'}">${escHtml(t.title)}</h4>
                 ${plBadge ? `<span class="hidden md:inline-block px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-white/5 text-slate-400 border border-white/5 truncate max-w-[120px]">${escHtml(plBadge)}</span>` : ''}
-                ${t.sub_filter ? `<span class="hidden lg:inline-block px-1.5 py-0.5 rounded text-[9px] font-medium bg-amber-400/10 text-amber-300/90 border border-amber-400/20 truncate max-w-[130px]">${escHtml(t.sub_filter)}</span>` : ''}
+                ${rowSf ? `<span class="hidden lg:inline-block px-1.5 py-0.5 rounded text-[9px] font-medium bg-amber-400/10 text-amber-300/90 border border-amber-400/20 truncate max-w-[130px]">${escHtml(rowSf)}</span>` : ''}
               </div>
               <div class="flex items-center gap-1.5 text-[11px] text-brand-muted mt-0.5 min-w-0">
                 <span onclick="event.stopPropagation(); navigateTo('artist', '${safeEnc(t.artist)}')" class="text-slate-300 hover:text-white hover:underline truncate flex-shrink-0 max-w-[65%]">${escHtml(t.artist)}</span>
@@ -2889,7 +2891,21 @@
       document.getElementById('pl-hero-title').textContent = plName;
       const colEl = document.getElementById('pl-hero-col');
       if (colEl) colEl.textContent = conf.col || 'Curated Playlist';
-      document.getElementById('pl-hero-desc').textContent = conf.desc || '';
+      const descEl = document.getElementById('pl-hero-desc');
+      const rawDesc = conf.desc || '';
+      if (descEl) {
+        const bulletIdx = rawDesc.indexOf('•');
+        if (bulletIdx !== -1) {
+          const lead = rawDesc.slice(0, bulletIdx).trim();
+          const artistsPart = rawDesc.slice(bulletIdx + 1).trim().replace(/\.$/, '');
+          const artistLinks = artistsPart.split(',').map(a => a.trim()).filter(Boolean).map(a =>
+            `<button onclick="navigateTo('artist', '${safeEnc(a)}')" class="text-amber-200/90 hover:text-amber-300 hover:underline font-medium transition-colors">${escHtml(a)}</button>`
+          ).join('<span class="text-slate-500">, </span>');
+          descEl.innerHTML = `${escHtml(lead)} <span class="text-slate-500">•</span> ${artistLinks}`;
+        } else {
+          descEl.textContent = rawDesc;
+        }
+      }
       const noteEl = document.getElementById('pl-hero-note');
       const moodsEl = document.getElementById('pl-hero-moods');
       const CURATOR_NOTES = {
@@ -3456,26 +3472,38 @@
       loadTrack(playingQueue[0]);
     }
 
-    function playViewJourney() {
-      haptic('medium');
-      if (!viewTracks || viewTracks.length === 0) return;
-      // 3-Act Sonic Arc: Act I (Atmospheric openers, shorter/slower) -> Act II (Peak & longer epics) -> Act III (Midnight descent)
-      const sorted = [...viewTracks].sort((a, b) => (a.duration || 210) - (b.duration || 210));
-      const n = sorted.length;
-      const act1End = Math.max(1, Math.floor(n * 0.25));
-      const act3Start = Math.max(act1End + 1, Math.floor(n * 0.55));
-      const act1 = shuffleArrayWithArtistSpacing(sorted.slice(0, act1End));
-      const act2 = shuffleArrayWithArtistSpacing(sorted.slice(act3Start).reverse());
-      const act3 = shuffleArrayWithArtistSpacing(sorted.slice(act1End, act3Start));
-      const arc = applySmartArtistSpacing([...act1, ...act2, ...act3]);
-      originalQueue = arc;
-      isShuffle = false;
-      localStorage.setItem('poabm_shuffle', 'false');
-      playingQueue = [...arc];
-      currentIndex = 0;
-      updateShuffleRepeatUI();
-      loadTrack(playingQueue[0]);
-      if (typeof showToast === 'function') showToast('Journey Mode: 3-Act Sonic Arc queued', 'compass');
+    function openCoverLightbox(src, title) {
+      if (!src) return;
+      let modal = document.getElementById('cover-lightbox-modal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'cover-lightbox-modal';
+        modal.className = 'fixed inset-0 z-[120] hidden items-center justify-center bg-black/85 backdrop-blur-md p-6';
+        modal.onclick = () => closeCoverLightbox();
+        modal.innerHTML = `
+          <div class="relative max-w-md w-full flex flex-col items-center gap-3" onclick="event.stopPropagation()">
+            <button onclick="closeCoverLightbox()" class="absolute -top-10 right-0 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors" aria-label="Close">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <img id="cover-lightbox-img" src="" class="w-full aspect-square rounded-2xl object-cover shadow-2xl border border-white/15" />
+            <p id="cover-lightbox-title" class="text-sm font-semibold text-slate-200 tracking-wide"></p>
+          </div>
+        `;
+        document.body.appendChild(modal);
+      }
+      document.getElementById('cover-lightbox-img').src = src;
+      document.getElementById('cover-lightbox-title').textContent = title || '';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeCoverLightbox() {
+      const modal = document.getElementById('cover-lightbox-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
     }
 
     function updateMediaSession(track) {
