@@ -2880,12 +2880,12 @@
       lucide.createIcons();
     }
 
-    function renderPlaylistDetail(plName) {
+    function renderPlaylistDetail(plName, preserveFilter = false) {
       recordRecentPlaylist(plName);
       currentPlaylistTarget = plName;
       const conf = plConfig[plName] || {};
       currentPlaylistAllTracks = allTracks.filter(t => t.playlists && t.playlists.includes(plName));
-      currentPlaylistActiveFilter = 'ALL';
+      if (!preserveFilter) currentPlaylistActiveFilter = 'ALL';
 
       document.getElementById('pl-hero-img').src = getPlaylistCover(plName);
       document.getElementById('pl-hero-title').textContent = plName;
@@ -2974,7 +2974,21 @@
         if (sfBar) sfBar.innerHTML = '';
       }
 
-      applyPlaylistFilter('ALL');
+      const activeSf = currentPlaylistActiveFilter || 'ALL';
+      applyPlaylistFilter(activeSf);
+      if (activeSf !== 'ALL') {
+        document.querySelectorAll('.sf-pill').forEach(pill => {
+          pill.className = 'sf-pill flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium transition-all bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 flex items-center gap-1.5';
+          const badge = pill.querySelector('span:last-child');
+          if (badge) badge.className = 'px-1.5 py-0.2 rounded-full text-[10px] bg-white/10 text-slate-400 font-semibold';
+        });
+        const activePill = document.getElementById(`sf-pill-${safeEnc(activeSf)}`);
+        if (activePill) {
+          activePill.className = 'sf-pill flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all bg-white text-black shadow-md flex items-center gap-1.5';
+          const badge = activePill.querySelector('span:last-child');
+          if (badge) badge.className = 'px-1.5 py-0.2 rounded-full text-[10px] bg-black/10 text-black font-semibold';
+        }
+      }
 
       if (viewTracks[0]) warmTrack(viewTracks[0].message_id);
       if (viewTracks[1]) setTimeout(() => warmTrack(viewTracks[1].message_id), 400);
@@ -4090,7 +4104,7 @@
     function refreshCurrentView() {
       if (currentView === 'home') renderHome();
       else if (currentView === 'explore' && exSearchInput.value.trim()) exSearchInput.dispatchEvent(new Event('input'));
-      else if (currentView === 'playlist') renderPlaylistDetail(currentPlaylistTarget);
+      else if (currentView === 'playlist') renderPlaylistDetail(currentPlaylistTarget, true);
       else if (currentView === 'artist') renderArtistDetail(currentArtistTarget);
       else if (currentView === 'genre') renderGenreDetail(currentGenreTarget);
       else if (currentView === 'list') renderListView(currentListTarget, true);
