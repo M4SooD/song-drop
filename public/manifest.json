@@ -1,0 +1,24 @@
+{
+  "name": "The Song Drop",
+  "short_name": "Song Drop",
+  "description": "Curated music sanctuary — rooms, sonic eras, synced lyrics & harmonic echoes.",
+  "start_url": "/#home",
+  "display": "standalone",
+  "background_color": "#0a0b10",
+  "theme_color": "#0a0b10",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/assets/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
