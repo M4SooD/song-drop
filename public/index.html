@@ -866,7 +866,7 @@
       <div id="fs-stage-wrap" class="lg:col-start-1 lg:col-span-5 lg:row-start-1 flex items-center justify-center my-auto py-2 min-w-0">
         <div id="fs-art-container" class="lg:!flex relative flex items-center justify-center">
           <!-- Ambient dynamic blur aura -->
-          <div id="fs-art-glow" class="absolute inset-0 rounded-full blur-[80px] opacity-30 transition-all duration-700 pointer-events-none scale-110" style="background-color: #38bdf8;"></div>
+          <div id="fs-art-glow" class="absolute -inset-6 sm:-inset-8 rounded-full blur-[56px] opacity-40 pointer-events-none scale-105" style="background-color: #38bdf8; transition: background-color 0.7s ease; will-change: transform, opacity;"></div>
 
           <!-- Clean Framed Album Artwork (Swipe left/right to skip track) -->
           <div id="fs-sleeve-box" class="relative z-10 fs-art-box rounded-[28px] overflow-hidden shadow-[0_28px_75px_-16px_rgba(0,0,0,0.88)] ring-1 ring-white/15 bg-brand-800 flex-shrink-0 transition-all duration-500 ease-out transform scale-[0.95]">
@@ -3954,14 +3954,14 @@
           return;
         }
         if (glow) {
-          let energy = 0.25 + 0.12 * Math.sin(ts / 650);
+          let energy = 0.25 + 0.18 * Math.sin(ts / 550);
           if (haloAnalyser && haloData && usingRealAudio) {
             haloAnalyser.getByteFrequencyData(haloData);
             const bass = (haloData[0] + haloData[1] + haloData[2] + haloData[3]) / (4 * 255);
-            if (bass > 0.01) energy = bass;
+            if (bass > 0.01) energy = Math.min(1, Math.pow(bass, 1.2) * 1.25);
           }
-          const sc = (1.06 + energy * 0.34).toFixed(3);
-          const op = (0.26 + energy * 0.36).toFixed(2);
+          const sc = (0.98 + energy * 0.36).toFixed(3);
+          const op = (0.22 + energy * 0.58).toFixed(2);
           glow.style.transform = `scale(${sc})`;
           glow.style.opacity = op;
         }
