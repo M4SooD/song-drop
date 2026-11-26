@@ -1,4 +1,5 @@
 {
+  "id": "/",
   "name": "The Song Drop",
   "short_name": "Song Drop",
   "description": "Curated music sanctuary — rooms, sonic eras, synced lyrics & harmonic echoes.",
@@ -6,7 +7,7 @@
   "display": "standalone",
   "background_color": "#0a0b10",
   "theme_color": "#0a0b10",
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "icons": [
     {
       "src": "/assets/logo.svg",
