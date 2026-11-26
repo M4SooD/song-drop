@@ -2158,31 +2158,53 @@
       return track ? track.cover_url : getArtistAvatarFallback(artistName);
     }
 
+    let isRestoringPopstate = false;
     function switchTab(tab, subtab = null) {
       haptic('light');
       navHistory = [{ view: tab, param: subtab }];
-      applyRoute(tab, subtab);
+      applyRoute(tab, subtab, true);
     }
     function navigateTo(view, param = null) {
       haptic('light');
-      navHistory.push({ view, param: param ? decodeURIComponent(param) : null });
-      applyRoute(view, param ? decodeURIComponent(param) : null);
+      const decoded = param ? decodeURIComponent(param) : null;
+      const fsEl = document.getElementById('fullscreen-player');
+      const fromPlayer = fsEl && !fsEl.classList.contains('translate-y-full');
+      navHistory.push({ view, param: decoded, fromPlayer });
+      applyRoute(view, decoded, true);
     }
     function navigateBack() {
       if (navHistory.length > 1) {
-        navHistory.pop();
+        const popped = navHistory.pop();
         const prev = navHistory[navHistory.length - 1];
-        applyRoute(prev.view, prev.param);
+        applyRoute(prev.view, prev.param, false);
+        if (popped && popped.fromPlayer && typeof openFullScreenPlayer === 'function') {
+          openFullScreenPlayer();
+        }
       } else {
-        applyRoute('home', null);
+        applyRoute('home', null, false);
       }
     }
 
-    function applyRoute(view, param) {
+    window.addEventListener('popstate', () => {
+      const hash = window.location.hash || '#home';
+      const eqIdx = hash.indexOf('=');
+      const hView = eqIdx !== -1 ? hash.slice(1, eqIdx) : hash.slice(1);
+      const hParam = eqIdx !== -1 ? decodeURIComponent(hash.slice(eqIdx + 1)) : null;
+      if (['home', 'vault', 'collection', 'playlist', 'artist', 'genre', 'explore', 'search', 'library', 'list'].includes(hView)) {
+        if (navHistory.length > 1) navHistory.pop();
+        else navHistory = [{ view: hView, param: hParam }];
+        applyRoute(hView, hParam, false);
+      }
+    });
+
+    function applyRoute(view, param, pushHistory = false) {
       currentView = (view === 'explore') ? 'search' : view;
       const newHash = param ? `#${view}=${encodeURIComponent(param)}` : `#${view}`;
       if (window.location.hash !== newHash) {
-        try { history.replaceState(null, '', newHash); } catch(e) { window.location.hash = newHash; }
+        try {
+          if (pushHistory) history.pushState({ view, param }, '', newHash);
+          else history.replaceState({ view, param }, '', newHash);
+        } catch(e) { window.location.hash = newHash; }
       }
       const targetDomView = (view === 'search' || view === 'explore') ? 'explore' : view;
       ['home', 'vault', 'collection', 'playlist', 'artist', 'genre', 'explore', 'library', 'list'].forEach(v => {
