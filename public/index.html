@@ -1596,6 +1596,7 @@
   </div>
 
   <audio id="audio-engine" preload="auto" playsinline webkit-playsinline></audio>
+  <audio id="audio-preload" preload="auto" playsinline webkit-playsinline muted class="hidden"></audio>
 
   <script>
     const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
@@ -1783,6 +1784,7 @@
     }
 
     const audioEl = document.getElementById('audio-engine');
+    const preloadAudioEl = document.getElementById('audio-preload');
     let catalog = null;
     let plConfig = {};
     let allArtists = [];
@@ -1824,13 +1826,63 @@
       });
     }
 
+    function openCatalogIDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB || location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+          return resolve(null);
+        }
+        const req = indexedDB.open('songdrop_cache_db', 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    async function idbGetCatalog() {
+      try {
+        const db = await openCatalogIDB();
+        if (!db) return null;
+        return await new Promise((resolve) => {
+          const tx = db.transaction('kv', 'readonly');
+          const r = tx.objectStore('kv').get('catalog_v1');
+          r.onsuccess = () => resolve(r.result || null);
+          r.onerror = () => resolve(null);
+        });
+      } catch(e) { return null; }
+    }
+
+    async function idbSetCatalog(data) {
+      try {
+        const db = await openCatalogIDB();
+        if (!db || !data) return;
+        const tx = db.transaction('kv', 'readwrite');
+        tx.objectStore('kv').put(data, 'catalog_v1');
+      } catch(e) {}
+    }
+
     async function initApp() {
       try {
         const catPromise = fetch('/data/catalog.json');
         const newPromise = fetch(`/api/new-tracks?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
+        const cachedCat = await idbGetCatalog();
 
-        const catRes = await catPromise;
-        catalog = await catRes.json();
+        if (cachedCat && Array.isArray(cachedCat.tracks) && cachedCat.tracks.length > 0) {
+          catalog = cachedCat;
+          catPromise.then(async (res) => {
+            if (!res || !res.ok) return;
+            const fresh = await res.json();
+            if (fresh && Array.isArray(fresh.tracks) && fresh.tracks.length > 0) {
+              idbSetCatalog(fresh);
+            }
+          }).catch(() => {});
+        } else {
+          const catRes = await catPromise;
+          catalog = await catRes.json();
+          setTimeout(() => idbSetCatalog(catalog), 800);
+        }
         plConfig = catalog.playlist_config || {};
         allArtists = catalog.all_artists || [];
         allTracks = catalog.tracks || [];
@@ -2674,12 +2726,34 @@
 
     const exSearchInput = document.getElementById('explore-search-input');
     const exClearBtn = document.getElementById('explore-clear-btn');
+    let searchIndexBuiltFor = 0;
+    let searchDebounceTimer = null;
+
+    function ensureSearchIndex() {
+      if (searchIndexBuiltFor === allTracks.length && allTracks[0] && allTracks[0]._s !== undefined) return;
+      for (let i = 0; i < allTracks.length; i++) {
+        const t = allTracks[i];
+        t._s = [
+          t.title,
+          t.artist,
+          t.album,
+          t.year || t.release_year,
+          t.subfilter || t.sub_filter,
+          ...(t.genres || []),
+          ...(t.playlists || [])
+        ].filter(Boolean).join(' ').toLowerCase();
+      }
+      searchIndexBuiltFor = allTracks.length;
+    }
+
     exSearchInput.addEventListener('input', (e) => {
       const q = e.target.value.trim().toLowerCase();
       exClearBtn.classList.toggle('hidden', !q);
       document.getElementById('explore-genres-container').classList.toggle('hidden', Boolean(q));
       document.getElementById('explore-results-container').classList.toggle('hidden', !q);
+      clearTimeout(searchDebounceTimer);
       if (q) {
+        searchDebounceTimer = setTimeout(() => {
         const matchedPlaylists = visiblePlaylists(Object.keys(plConfig)).filter(pl => pl.toLowerCase().includes(q)).slice(0, 6);
         const matchedArtists = allArtists.filter(a => a.name.toLowerCase().includes(q)).slice(0, 6);
         const entWrap = document.getElementById('explore-entities-wrap');
@@ -2721,26 +2795,9 @@
         entWrap.innerHTML = entHtml;
         entWrap.classList.toggle('hidden', !entHtml);
 
+        ensureSearchIndex();
         const tokens = q.split(/\s+/).filter(Boolean);
-        const matched = allTracks.filter(t => {
-          const tTitle = (t.title || '').toLowerCase();
-          const tArtist = (t.artist || '').toLowerCase();
-          const tAlbum = (t.album || '').toLowerCase();
-          const tYear = String(t.year || t.release_year || '').toLowerCase();
-          const tGenres = (t.genres || []).map(g => g.toLowerCase());
-          const tPlaylists = (t.playlists || []).map(p => p.toLowerCase());
-          const tSubfilter = String(t.subfilter || t.sub_filter || '').toLowerCase();
-          
-          return tokens.every(tok => 
-            tTitle.includes(tok) || 
-            tArtist.includes(tok) || 
-            tAlbum.includes(tok) || 
-            tYear.includes(tok) || 
-            tSubfilter.includes(tok) || 
-            tGenres.some(g => g.includes(tok)) || 
-            tPlaylists.some(p => p.includes(tok))
-          );
-        });
+        const matched = allTracks.filter(t => tokens.every(tok => t._s.includes(tok)));
         viewTracks = matched;
         const countEl = document.getElementById('explore-results-count');
         const listEl = document.getElementById('explore-results-list');
@@ -2765,6 +2822,7 @@
           listEl.innerHTML = matched.slice(0, 100).map(t => renderTrackRow(t)).join('');
         }
         scheduleLucideIcons();
+        }, 150);
       }
     });
     exClearBtn.addEventListener('click', () => {
@@ -3962,6 +4020,14 @@
         document.getElementById('fs-total-time').textContent = formatSeconds(audioEl.duration);
       }
       if (fsPanelMode === 'lyrics') syncActiveLyricLine(cur);
+      if ((dur - cur <= 25 || pct >= 75) && playingQueue.length > 1 && preloadAudioEl && window.location.protocol !== 'file:') {
+        const nextIdx = (currentIndex + 1) % playingQueue.length;
+        const nextTr = playingQueue[nextIdx];
+        if (nextTr && nextTr.message_id && preloadAudioEl.dataset.msgId !== String(nextTr.message_id)) {
+          preloadAudioEl.dataset.msgId = String(nextTr.message_id);
+          preloadAudioEl.src = `/api/stream?msg_id=${nextTr.message_id}&f=audio.mp3`;
+        }
+      }
     });
     audioEl.addEventListener('ended', () => {
       if (sleepMode === 'end') {
