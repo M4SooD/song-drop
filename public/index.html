@@ -17,6 +17,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=4">
   <link rel="icon" type="image/png" href="/assets/logo.png?v=4">
   <link rel="preload" href="/data/catalog.json" as="fetch" crossorigin>
+  <link rel="preconnect" href="https://cdn-images.dzcdn.net" crossorigin>
   
   <script src="/assets/telegram-web-app.js"></script>
   <script src="/assets/tailwind.min.js"></script>
@@ -2273,7 +2274,7 @@
       return `
         <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" class="group flex-shrink-0 ${widthCls} cursor-pointer rounded-2xl overflow-hidden glass-panel transition-all hover:-translate-y-1.5 hover:border-amber-400/40 relative soft-shadow">
           <div class="w-full aspect-square relative bg-brand-700 overflow-hidden">
-            <img src="${cover}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+            <img loading="lazy" src="${cover}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
             <!-- Discreet Frosted Track Count Pill in Top-Right Corner -->
             <div class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-black/65 backdrop-blur-md text-[9px] font-bold text-white/90 border border-white/15 tracking-wider shadow pointer-events-none">
               ${count} tracks
@@ -2525,7 +2526,7 @@
         return `
           <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" class="${cardWidthCls} group relative flex items-center justify-between gap-2 p-1.5 sm:p-2 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 transition-all cursor-pointer shadow-sm overflow-hidden">
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
-              <img src="${cover}" decoding="async" class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-cover bg-brand-700 flex-shrink-0 shadow-md group-hover:scale-105 transition-transform">
+              <img loading="lazy" src="${cover}" decoding="async" class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-cover bg-brand-700 flex-shrink-0 shadow-md group-hover:scale-105 transition-transform">
               <div class="min-w-0 flex-1">
                 <h4 class="text-[11px] sm:text-xs font-bold text-white group-hover:text-amber-300 transition-colors line-clamp-2 leading-snug">${escHtml(pl)}</h4>
                 <p class="text-[10px] text-brand-muted truncate mt-0.5">${formatTrackCount(count)}</p>
@@ -2566,7 +2567,7 @@
         return `
           <div onclick="navigateTo('artist', '${safeEnc(art.name)}')" class="group flex-shrink-0 w-24 flex flex-col items-center text-center cursor-pointer gap-2">
             <div class="w-20 h-20 rounded-full overflow-hidden bg-brand-700 border border-white/10 soft-shadow group-hover:scale-105 transition-transform">
-              <img src="${img}" loading="lazy" onerror="this.onerror=null; this.src=getArtistAvatarFallback('${safeEnc(art.name)}');" class="w-full h-full object-cover">
+              <img decoding="async" src="${img}" loading="lazy" onerror="this.onerror=null; this.src=getArtistAvatarFallback('${safeEnc(art.name)}');" class="w-full h-full object-cover">
             </div>
             <span class="text-xs font-semibold text-slate-200 group-hover:text-white line-clamp-1">${escHtml(art.name)}</span>
           </div>
@@ -2611,7 +2612,7 @@
           <div onclick="navigateTo('genre', '${safeEnc(gName)}')" class="group cursor-pointer relative overflow-hidden rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 h-36 sm:h-40 bg-[#0b0d14] border border-white/10 hover:border-white/25 transition-all duration-300 flex flex-col justify-between soft-shadow hover:shadow-2xl hover:-translate-y-0.5">
             <!-- Bespoke Sonic Spectrum Backdrop -->
             <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none">
-              <img src="${fallbackPl}" alt="${escHtml(gName)}" decoding="async" class="w-full h-full object-cover opacity-30 group-hover:opacity-45 group-hover:scale-110 transition-all duration-700 filter blur-[10px] scale-125">
+              <img loading="lazy" src="${fallbackPl}" alt="${escHtml(gName)}" decoding="async" class="w-full h-full object-cover opacity-30 group-hover:opacity-45 group-hover:scale-110 transition-all duration-700 filter blur-[10px] scale-125">
               <!-- Ambient Radial Rim Light -->
               <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full blur-2xl opacity-35 group-hover:opacity-55 transition-opacity duration-500" style="background: ${accent};"></div>
               <!-- Signature Concentric Vinyl Groove Rings -->
@@ -2665,7 +2666,7 @@
               <div class="flex gap-2.5 overflow-x-auto pb-1 hide-scrollbar">
                 ${matchedPlaylists.map(pl => `
                   <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" class="flex-shrink-0 flex items-center gap-2.5 p-2 pr-3.5 rounded-2xl glass-panel cursor-pointer hover:bg-brand-600 transition-colors max-w-[200px]">
-                    <img src="${getPlaylistCover(pl)}" class="w-10 h-10 rounded-xl object-cover flex-shrink-0">
+                    <img decoding="async" loading="lazy" src="${getPlaylistCover(pl)}" class="w-10 h-10 rounded-xl object-cover flex-shrink-0">
                     <div class="min-w-0">
                       <div class="text-xs font-bold text-white truncate">${escHtml(pl)}</div>
                       <div class="text-[10px] text-brand-muted">${catalog.playlists[pl] || 0} tracks</div>
@@ -2682,7 +2683,7 @@
               <div class="flex gap-2.5 overflow-x-auto pb-1 hide-scrollbar">
                 ${matchedArtists.map(a => `
                   <div onclick="navigateTo('artist', '${safeEnc(a.name)}')" class="flex-shrink-0 flex items-center gap-2.5 p-2 pr-3.5 rounded-2xl glass-panel cursor-pointer hover:bg-brand-600 transition-colors max-w-[200px]">
-                    <img src="${a.img || getArtistImage(a.name)}" class="w-10 h-10 rounded-full object-cover flex-shrink-0">
+                    <img decoding="async" loading="lazy" src="${a.img || getArtistImage(a.name)}" class="w-10 h-10 rounded-full object-cover flex-shrink-0">
                     <div class="min-w-0">
                       <div class="text-xs font-bold text-white truncate">${escHtml(a.name)}</div>
                       <div class="text-[10px] text-brand-muted">${a.count} tracks</div>
@@ -2765,7 +2766,7 @@
           return `
             <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" class="group cursor-pointer rounded-2xl overflow-hidden glass-panel transition-all hover:-translate-y-1.5 hover:border-amber-400/40 relative soft-shadow">
               <div class="w-full aspect-square relative bg-brand-700 overflow-hidden">
-                <img src="${getPlaylistCover(pl)}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                <img loading="lazy" src="${getPlaylistCover(pl)}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                 <div class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-black/65 backdrop-blur-md text-[9px] font-bold text-white/90 border border-white/15 tracking-wider shadow pointer-events-none">
                   ${formatTrackCount(count)}
                 </div>
@@ -2826,7 +2827,7 @@
       const filtered = allArtists.filter(a => a.name.toLowerCase().includes(q)).slice(0, 120);
       document.getElementById('lib-artists-grid').innerHTML = filtered.map(art => `
         <div onclick="navigateTo('artist', '${safeEnc(art.name)}')" class="flex items-center gap-3 p-2.5 rounded-2xl glass-panel cursor-pointer transition-all">
-          <img src="${art.img || getArtistImage(art.name)}" loading="lazy" class="w-11 h-11 rounded-full object-cover bg-brand-700 border border-white/10 flex-shrink-0">
+          <img decoding="async" src="${art.img || getArtistImage(art.name)}" loading="lazy" class="w-11 h-11 rounded-full object-cover bg-brand-700 border border-white/10 flex-shrink-0">
           <div class="min-w-0">
             <h4 class="text-xs font-bold text-white truncate">${escHtml(art.name)}</h4>
             <p class="text-[10px] text-brand-muted">${art.count} tracks</p>
@@ -2848,7 +2849,7 @@
         <div onclick="playTrackFromView('${t.id}')" class="group flex items-center justify-between gap-3 p-2 sm:p-2.5 rounded-xl transition-all cursor-pointer border ${isCurrent ? 'bg-brand-700/90 border-white/20 text-white shadow-sm' : 'glass-panel border-transparent hover:border-white/10 text-slate-300 hover:bg-white/[0.04]'}">
           <div class="flex items-center gap-3 min-w-0 flex-1">
             <div class="relative w-11 h-11 rounded-xl overflow-hidden bg-brand-700 border border-white/10 flex-shrink-0 shadow-sm">
-              <img src="${getTrackCover(t)}" loading="lazy" onerror="this.onerror=null; this.src=getTrackCoverFallback('${safeEnc((t.playlists || []).join(';'))}');" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+              <img decoding="async" src="${getTrackCover(t)}" loading="lazy" onerror="this.onerror=null; this.src=getTrackCoverFallback('${safeEnc((t.playlists || []).join(';'))}');" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
               <div class="absolute inset-0 bg-black/40 flex items-center justify-center ${isCurrent ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} transition-opacity">
                 ${isCurrent ? '<i data-lucide="volume-2" class="w-4 h-4 text-amber-400 animate-pulse"></i>' : '<i data-lucide="play" class="w-4 h-4 fill-current text-white"></i>'}
               </div>
@@ -3165,7 +3166,7 @@
       const topGenreArtists = Object.entries(artCounts).sort((a, b) => b[1] - a[1]).slice(0, 10);
       document.getElementById('genre-key-artists').innerHTML = topGenreArtists.map(([aName]) => `
         <div onclick="navigateTo('artist', '${safeEnc(aName)}')" class="flex-shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-full glass-panel cursor-pointer hover:bg-brand-600 transition-colors">
-          <img src="${getArtistImage(aName)}" loading="lazy" class="w-6 h-6 rounded-full object-cover">
+          <img decoding="async" src="${getArtistImage(aName)}" loading="lazy" class="w-6 h-6 rounded-full object-cover">
           <span class="text-xs font-semibold text-white whitespace-nowrap">${escHtml(aName)}</span>
         </div>
       `).join('');
@@ -3436,7 +3437,7 @@
       const miniCoversHtml = (previewCovers.length ? previewCovers : col.playlists.slice(0, 3)).map((pl, idx) => {
         const tilt = idx === 0 ? '-rotate-6' : (idx === 2 ? 'rotate-6' : '');
         const z = idx === 1 ? 'z-20' : (idx === 0 ? 'z-10' : 'z-0');
-        return `<img src="${getPlaylistCover(pl)}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" alt="" decoding="async" class="w-11 h-11 rounded-xl object-cover border border-white/25 shadow-lg ${tilt} ${z} transition-transform duration-300 group-hover:rotate-0 group-hover:scale-105 bg-brand-900">`;
+        return `<img loading="lazy" src="${getPlaylistCover(pl)}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" alt="" decoding="async" class="w-11 h-11 rounded-xl object-cover border border-white/25 shadow-lg ${tilt} ${z} transition-transform duration-300 group-hover:rotate-0 group-hover:scale-105 bg-brand-900">`;
       }).join('');
 
       return `
@@ -3498,7 +3499,7 @@
           return `
             <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" class="group cursor-pointer rounded-2xl overflow-hidden glass-panel transition-all hover:-translate-y-1.5 hover:border-amber-400/40 relative soft-shadow">
               <div class="w-full aspect-square relative bg-brand-700 overflow-hidden">
-                <img src="${cover}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                <img loading="lazy" src="${cover}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                 <!-- Discreet Frosted Track Count Pill in Top-Right Corner -->
                 <div class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-black/65 backdrop-blur-md text-[9px] font-bold text-white/90 border border-white/15 tracking-wider shadow pointer-events-none">
                   ${count} tracks
@@ -3603,6 +3604,32 @@
 
     let consecutiveStreamErrors = 0;
     let desktopStudioTab = 'resonance';
+    const warmedMsgIds = new Set();
+
+    function prewarmTrack(nextTrack) {
+      if (!nextTrack || !nextTrack.message_id || window.location.protocol === 'file:') return;
+      const mid = String(nextTrack.message_id);
+      if (warmedMsgIds.has(mid)) return;
+      warmedMsgIds.add(mid);
+
+      if (nextTrack.cover_url) {
+        const img = new Image();
+        img.src = getTrackCover(nextTrack);
+      }
+
+      fetch(`/api/stream?msg_id=${mid}&warm=1`, { priority: 'low' })
+        .then(() => fetch(`/api/stream?msg_id=${mid}&f=audio.mp3`, {
+          headers: { 'Range': 'bytes=0-524287' },
+          priority: 'low'
+        }))
+        .catch(() => {});
+    }
+
+    function prewarmNextTrack() {
+      if (!playingQueue || playingQueue.length <= 1) return;
+      const nextIdx = (currentIndex + 1) % playingQueue.length;
+      if (nextIdx !== currentIndex) prewarmTrack(playingQueue[nextIdx]);
+    }
 
     async function loadTrack(track) {
       const myToken = ++currentLoadToken;
@@ -3686,6 +3713,7 @@
         await playPromise;
         if (myToken !== currentLoadToken) return;
         setLoadingSpinner(false);
+        setTimeout(() => { if (myToken === currentLoadToken) prewarmNextTrack(); }, 400);
       } catch (err) {
         if (myToken !== currentLoadToken) return;
         if (err && err.name === 'AbortError') return;
@@ -4381,7 +4409,7 @@
       qList.innerHTML = upcoming.map(({ idx, t, isNow }) => `
         <div onclick="event.stopPropagation(); playQueueIndex(${idx})" class="flex items-center justify-between gap-2.5 p-2 rounded-xl cursor-pointer transition-all ${isNow ? 'bg-indigo-500/20 border border-indigo-400/30 text-white' : 'hover:bg-white/10 active:bg-white/15 text-slate-300'} group">
           <div class="flex items-center gap-2.5 min-w-0 flex-1">
-            <img src="${getTrackCover(t)}" class="w-9 h-9 rounded-lg object-cover bg-brand-700 border border-white/10 flex-shrink-0" onerror="this.onerror=null; this.src=getTrackCoverFallback('${safeEnc((t.playlists || []).join(';'))}');">
+            <img decoding="async" loading="lazy" src="${getTrackCover(t)}" class="w-9 h-9 rounded-lg object-cover bg-brand-700 border border-white/10 flex-shrink-0" onerror="this.onerror=null; this.src=getTrackCoverFallback('${safeEnc((t.playlists || []).join(';'))}');">
             <div class="min-w-0 flex-1">
               <div class="text-xs font-semibold truncate ${isNow ? 'text-indigo-300 font-bold' : 'text-white'}">${escHtml(t.title)}</div>
               <div class="text-[11px] text-brand-muted truncate">${escHtml(t.artist)}</div>
@@ -4612,7 +4640,7 @@
         return `
           <div onclick="event.stopPropagation(); playTrackFromResonance('${t.id}')" class="flex items-center gap-2.5 p-2 rounded-xl ${isNow ? 'bg-amber-400/15 border border-amber-400/30' : 'hover:bg-white/10 active:bg-white/15'} cursor-pointer transition-colors group">
             <span class="text-[10px] font-mono ${isNow ? 'text-amber-400 font-bold' : 'text-brand-muted'} w-4 text-center group-hover:text-amber-400">${idx + 1}</span>
-            <img src="${cover}" class="w-9 h-9 rounded-lg object-cover bg-brand-700 border border-white/10 flex-shrink-0" onerror="this.onerror=null; this.src=getTrackCoverFallback('${safeEnc((t.playlists || []).join(';'))}');">
+            <img decoding="async" loading="lazy" src="${cover}" class="w-9 h-9 rounded-lg object-cover bg-brand-700 border border-white/10 flex-shrink-0" onerror="this.onerror=null; this.src=getTrackCoverFallback('${safeEnc((t.playlists || []).join(';'))}');">
             <div class="min-w-0 flex-1">
               <h5 class="text-xs font-semibold ${isNow ? 'text-amber-300 font-bold' : 'text-white'} truncate">${escHtml(t.title)}</h5>
               <p class="text-[10px] text-brand-muted truncate">${escHtml(t.artist)}${pl ? ` • ${escHtml(pl)}` : ''}</p>
@@ -5963,7 +5991,7 @@
         return `
           <div class="p-3 rounded-2xl bg-brand-800/80 border ${isSelected ? 'border-emerald-500 bg-emerald-950/20' : (isHid ? 'border-amber-500/30 bg-amber-950/10' : (isOv ? 'border-emerald-500/30' : 'border-white/5'))} flex items-center justify-between gap-3 transition-colors">
             ${checkboxHtml}
-            <img src="${cover}" class="w-12 h-12 rounded-xl object-cover border border-white/10 flex-shrink-0 bg-brand-950" loading="lazy" onerror="this.onerror=null; this.src='/assets/logo.png'">
+            <img decoding="async" src="${cover}" class="w-12 h-12 rounded-xl object-cover border border-white/10 flex-shrink-0 bg-brand-950" loading="lazy" onerror="this.onerror=null; this.src='/assets/logo.png'">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2 flex-wrap">
                 <h4 class="text-xs sm:text-sm font-bold text-white truncate">${escHtml(t.title)}</h4>
@@ -6565,7 +6593,7 @@
 
         return `
           <div class="p-3 rounded-2xl bg-brand-800/80 border ${isHidden ? 'border-amber-500/30 bg-amber-950/10' : 'border-white/5'} flex items-center justify-between gap-3">
-            <img src="${cover}" class="w-12 h-12 rounded-xl object-cover border border-white/10 flex-shrink-0 bg-brand-950" loading="lazy" onerror="this.onerror=null; this.src='/assets/logo.png'">
+            <img decoding="async" src="${cover}" class="w-12 h-12 rounded-xl object-cover border border-white/10 flex-shrink-0 bg-brand-950" loading="lazy" onerror="this.onerror=null; this.src='/assets/logo.png'">
             <div class="min-w-0 flex-1">
               <h4 class="text-xs font-bold text-white truncate">${escHtml(pl)}</h4>
               <p class="text-[10px] text-brand-muted">${count} tracks</p>
@@ -6752,7 +6780,7 @@
         const cover = t.cover_url || '/assets/logo.png';
         return `
           <div class="p-3 rounded-2xl bg-brand-800/80 border border-white/5 flex items-center justify-between gap-3">
-            <img src="${cover}" class="w-12 h-12 rounded-xl object-cover border border-white/10 flex-shrink-0 bg-brand-950" loading="lazy" onerror="this.onerror=null; this.src='/assets/logo.png'">
+            <img decoding="async" src="${cover}" class="w-12 h-12 rounded-xl object-cover border border-white/10 flex-shrink-0 bg-brand-950" loading="lazy" onerror="this.onerror=null; this.src='/assets/logo.png'">
             <div class="min-w-0 flex-1">
               <h4 class="text-xs font-bold text-white truncate">${escHtml(t.title || 'Untitled Track')}</h4>
               <p class="text-xs text-slate-300 truncate">${escHtml(t.artist || 'Unknown Artist')}</p>

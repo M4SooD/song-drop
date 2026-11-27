@@ -13,6 +13,35 @@ export async function onRequest(context) {
   }
 
   const rawRange = request.headers.get("Range");
+  const isDownload = url.searchParams.get("download") === "1";
+
+  // Fast-path: Check Cloudflare Edge Cache for bounded GET Range chunks before touching KV or Telegram
+  const edgeCache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
+  let boundedCacheReq = null;
+  if (edgeCache && request.method === "GET" && !isWarm && !isDownload && rawRange) {
+    const rMatch = rawRange.match(/bytes=(\d+)-(\d*)/);
+    if (rMatch) {
+      const rStart = parseInt(rMatch[1], 10);
+      const rEnd = rMatch[2] !== "" ? parseInt(rMatch[2], 10) : (rStart + 524288 - 1);
+      if (rEnd >= rStart && (rEnd - rStart + 1) <= 1048576) {
+        boundedCacheReq = new Request(`https://stream-cache.internal/v1/${msgId}?r=${rStart}-${rEnd}`, { method: "GET" });
+        try {
+          const cachedHit = await edgeCache.match(boundedCacheReq);
+          if (cachedHit) {
+            const hitHeaders = new Headers(cachedHit.headers);
+            hitHeaders.set("Access-Control-Allow-Origin", "*");
+            hitHeaders.set("Access-Control-Expose-Headers", "Content-Range, Content-Length, Accept-Ranges, Content-Disposition");
+            hitHeaders.set("X-Stream-Cache", "HIT");
+            return new Response(cachedHit.body, {
+              status: cachedHit.headers.get("Content-Range") ? 206 : 200,
+              headers: hitHeaders
+            });
+          }
+        } catch (e) {}
+      }
+    }
+  }
+
   const channelId = env.CHANNEL_ID || "@PicturesOfABrokenMind";
   const tgServer = (env.TG_BOT_API_URL || "https://api.telegram.org").replace(/\/+$/, "");
   const tgApiBase = `${tgServer}/bot${env.BOT_TOKEN}`;
@@ -134,7 +163,6 @@ export async function onRequest(context) {
     respHeaders.set("Access-Control-Allow-Origin", "*");
     respHeaders.set("Access-Control-Expose-Headers", "Content-Range, Content-Length, Accept-Ranges, Content-Disposition");
 
-    const isDownload = url.searchParams.get("download") === "1";
     if (isDownload) {
       const customFn = url.searchParams.get("fn");
       const cleanFn = customFn ? customFn.replace(/[^a-zA-Z0-9_\- .()]/g, "_") : "track.mp3";
@@ -166,6 +194,13 @@ export async function onRequest(context) {
             return handleUpstreamError(upstream.status, env, msgId, fileId);
           }
           copyRangeHeaders(upstream.headers, respHeaders);
+          if (boundedCacheReq && edgeCache && upstream.body && (upstream.status === 206 || upstream.status === 200)) {
+            const [resBody, cacheBody] = upstream.body.tee();
+            context.waitUntil(
+              edgeCache.put(boundedCacheReq, new Response(cacheBody, { status: 200, headers: respHeaders })).catch(() => {})
+            );
+            return new Response(resBody, { status: upstream.status, headers: respHeaders });
+          }
           return new Response(request.method === "HEAD" ? null : upstream.body, {
             status: upstream.status,
             headers: respHeaders
@@ -182,6 +217,13 @@ export async function onRequest(context) {
             return handleUpstreamError(upstream.status, env, msgId, fileId);
           }
           copyRangeHeaders(upstream.headers, respHeaders);
+          if (boundedCacheReq && edgeCache && upstream.body && (upstream.status === 206 || upstream.status === 200)) {
+            const [resBody, cacheBody] = upstream.body.tee();
+            context.waitUntil(
+              edgeCache.put(boundedCacheReq, new Response(cacheBody, { status: 200, headers: respHeaders })).catch(() => {})
+            );
+            return new Response(resBody, { status: upstream.status, headers: respHeaders });
+          }
           return new Response(request.method === "HEAD" ? null : upstream.body, {
             status: upstream.status,
             headers: respHeaders
