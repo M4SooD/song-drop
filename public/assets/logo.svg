@@ -1,79 +1,39 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
   <defs>
-    <!-- Deep Obsidian Glass Background -->
-    <radialGradient id="bgGrad" cx="35%" cy="25%" r="85%">
-      <stop offset="0%" stop-color="#141824" />
-      <stop offset="55%" stop-color="#0b0d14" />
-      <stop offset="100%" stop-color="#050609" />
-    </radialGradient>
-
-    <!-- Anodized Squircle Rim -->
-    <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22" />
-      <stop offset="50%" stop-color="#94a3b8" stop-opacity="0.08" />
-      <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.18" />
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0e1018" />
+      <stop offset="100%" stop-color="#07080c" />
     </linearGradient>
-
-    <!-- Brushed Platinum Silver Ring -->
-    <linearGradient id="silverGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#f8fafc" />
-      <stop offset="50%" stop-color="#cbd5e1" />
-      <stop offset="100%" stop-color="#64748b" />
-    </linearGradient>
-
-    <!-- Warm Champagne-Amber Gold Ring -->
-    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#fef08a" />
-      <stop offset="50%" stop-color="#fbbf24" />
-      <stop offset="100%" stop-color="#b45309" />
-    </linearGradient>
-
-    <!-- Central Luminous Core -->
-    <radialGradient id="coreGrad" cx="38%" cy="35%" r="65%">
-      <stop offset="0%" stop-color="#fffbeb" />
-      <stop offset="45%" stop-color="#fde047" />
-      <stop offset="100%" stop-color="#d97706" />
-    </radialGradient>
-
-    <!-- Ambient Warm Aura -->
-    <radialGradient id="centerAura" cx="50%" cy="50%" r="45%">
-      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.26" />
-      <stop offset="55%" stop-color="#f59e0b" stop-opacity="0.07" />
+    <radialGradient id="centerAura" cx="50%" cy="50%" r="40%">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.22" />
       <stop offset="100%" stop-color="#fbbf24" stop-opacity="0" />
     </radialGradient>
-
-    <filter id="glowDrop" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="10" result="blur" />
+    <filter id="glowDrop" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="blur" />
       <feComposite in="SourceGraphic" in2="blur" operator="over" />
     </filter>
     <filter id="glowRings" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="3.5" result="blur" />
+      <feGaussianBlur stdDeviation="4" result="blur" />
       <feComposite in="SourceGraphic" in2="blur" operator="over" />
     </filter>
   </defs>
 
   <!-- Squircle Base -->
-  <rect x="16" y="16" width="480" height="480" rx="112" ry="112" fill="url(#bgGrad)" stroke="url(#rimGrad)" stroke-width="2.5" />
+  <rect x="16" y="16" width="480" height="480" rx="112" ry="112" fill="url(#bgGrad)" stroke="rgba(255,255,255,0.12)" stroke-width="2.5" />
 
   <!-- Ambient Acoustic Aura -->
-  <circle cx="256" cy="256" r="165" fill="url(#centerAura)" />
+  <circle cx="256" cy="256" r="140" fill="url(#centerAura)" />
 
-  <!-- Outer Precision Hairline Orbit -->
-  <circle cx="256" cy="256" r="186" fill="none" stroke="rgba(255,255,255,0.045)" stroke-width="1.2" />
-
-  <!-- The Acoustic Eclipse Rings (Metallic Gradients + Interlocking Depth) -->
+  <!-- The Acoustic Eclipse Rings -->
   <g filter="url(#glowRings)">
-    <!-- Left Ring: Brushed Platinum -->
-    <circle cx="212" cy="256" r="102" fill="none" stroke="url(#silverGrad)" stroke-width="9" stroke-opacity="0.92" />
-    <!-- Right Ring: Champagne Gold -->
-    <circle cx="300" cy="256" r="102" fill="none" stroke="url(#goldGrad)" stroke-width="9" stroke-opacity="0.96" />
+    <!-- Left Ring: Titanium Silver -->
+    <circle cx="211" cy="256" r="105" fill="none" stroke="#e2e8f0" stroke-width="8" stroke-opacity="0.9" />
+    <!-- Right Ring: Radiant Amber Gold -->
+    <circle cx="301" cy="256" r="105" fill="none" stroke="#fbbf24" stroke-width="8" stroke-opacity="0.95" />
   </g>
 
-  <!-- Subtle Inner Resonance Ring -->
-  <circle cx="256" cy="256" r="44" fill="none" stroke="rgba(251,191,36,0.18)" stroke-width="1.2" />
-
-  <!-- The Luminous Acoustic Core -->
+  <!-- The Floating Zero-G Acoustic Drop -->
   <g filter="url(#glowDrop)">
-    <circle cx="256" cy="256" r="20" fill="url(#coreGrad)" />
+    <circle cx="256" cy="256" r="22" fill="#fef08a" />
   </g>
 </svg>

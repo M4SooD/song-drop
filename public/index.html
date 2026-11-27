@@ -16,6 +16,7 @@
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=4">
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=4">
   <link rel="icon" type="image/png" href="/assets/logo.png?v=4">
+  <link rel="preload" href="/data/catalog.json" as="fetch" crossorigin>
   
   <script src="/assets/telegram-web-app.js"></script>
   <script src="/assets/tailwind.min.js"></script>
@@ -1837,17 +1838,17 @@
 
     async function initApp() {
       try {
-        const [catRes, newRes] = await Promise.all([
-          fetch('/data/catalog.json'),
-          fetch(`/api/new-tracks?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null)
-        ]);
+        const catPromise = fetch('/data/catalog.json');
+        const newPromise = fetch(`/api/new-tracks?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
+
+        const catRes = await catPromise;
         catalog = await catRes.json();
         plConfig = catalog.playlist_config || {};
         allArtists = catalog.all_artists || [];
         allTracks = catalog.tracks || [];
 
-        if (newRes && newRes.ok) {
-          const newData = await newRes.json();
+        const applyNewTracksData = (newData) => {
+          if (!newData) return;
           if (newData.hidden_playlists && Array.isArray(newData.hidden_playlists)) {
             HIDDEN_PLAYLISTS = new Set(newData.hidden_playlists);
           }
@@ -1960,6 +1961,22 @@
               catalog.years = sortedYears;
             }
           }
+        };
+
+        const fastNewRes = await Promise.race([
+          newPromise,
+          new Promise(resolve => setTimeout(() => resolve('__TIMEOUT__'), 350))
+        ]);
+
+        if (fastNewRes && fastNewRes !== '__TIMEOUT__' && fastNewRes.ok) {
+          applyNewTracksData(await fastNewRes.json());
+        } else if (fastNewRes === '__TIMEOUT__') {
+          newPromise.then(async (lateRes) => {
+            if (lateRes && lateRes.ok) {
+              applyNewTracksData(await lateRes.json());
+              updateLiveCatalogCounts();
+            }
+          }).catch(() => {});
         }
 
         updateLiveCatalogCounts();
@@ -2018,7 +2035,8 @@
           document.getElementById('fs-artist').textContent = initial.artist;
           document.getElementById('fs-album').textContent = initial.album || '';
           document.getElementById('fs-total-time').textContent = initial.duration_formatted;
-          document.getElementById('fs-tg-link').href = initial.telegram_url;
+          const fsTgEl = document.getElementById('fs-tg-link');
+          if (fsTgEl) fsTgEl.href = initial.telegram_url || (initial.message_id ? `https://t.me/PicturesOfABrokenMind/${initial.message_id}` : '#');
           const initVisPls = visiblePlaylists(initial.playlists);
           document.getElementById('fs-header-subtitle').textContent = initVisPls.length > 0 ? initVisPls[0] : 'THE MASTER VAULT';
           renderFSTags(initial);
@@ -3623,7 +3641,8 @@
       document.getElementById('fs-total-time').textContent = track.duration_formatted;
       document.getElementById('mini-progress-bar').style.width = '0%';
       document.getElementById('fs-progress-bar').style.width = '0%';
-      document.getElementById('fs-tg-link').href = track.telegram_url;
+      const fsTgEl = document.getElementById('fs-tg-link');
+      if (fsTgEl) fsTgEl.href = track.telegram_url || (track.message_id ? `https://t.me/PicturesOfABrokenMind/${track.message_id}` : '#');
       const visPls = visiblePlaylists(track.playlists);
       const activePl = (playingSourcePlaylist && visPls.includes(playingSourcePlaylist))
         ? playingSourcePlaylist

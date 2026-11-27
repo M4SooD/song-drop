@@ -1,8 +1,26 @@
-/sw.js
-  Cache-Control: no-cache, no-store, must-revalidate
+/
+  Cache-Control: public, max-age=0, must-revalidate
 
 /index.html
-  Cache-Control: no-cache, no-store, must-revalidate
+  Cache-Control: public, max-age=0, must-revalidate
+
+/sw.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/manifest.json
+  Cache-Control: public, max-age=0, must-revalidate
 
 /manifest.webmanifest
-  Cache-Control: no-cache, no-store, must-revalidate
+  Cache-Control: public, max-age=0, must-revalidate
+
+/data/catalog.json
+  Cache-Control: public, max-age=300, s-maxage=3600, stale-while-revalidate=86400
+
+/assets/*
+  Cache-Control: public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000
+
+/*.png
+  Cache-Control: public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000
+
+/*.svg
+  Cache-Control: public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000
