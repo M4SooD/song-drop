@@ -21,7 +21,7 @@
   
   <script src="/assets/telegram-web-app.js"></script>
   <script src="/assets/tailwind.min.js"></script>
-  <script src="/assets/lucide.min.js"></script>
+  <script defer src="/assets/lucide.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -50,6 +50,7 @@
 
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    .cv-auto-row { content-visibility: auto; contain-intrinsic-size: auto 68px; }
     body {
       font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
       background-color: #07080c;
@@ -1836,6 +1837,14 @@
     let usingRealAudio = false;
     let listLimit = 100;
     let currentLoadToken = 0;
+    let _lucideRaf = 0;
+    function scheduleLucideIcons() {
+      if (_lucideRaf) return;
+      _lucideRaf = requestAnimationFrame(() => {
+        _lucideRaf = 0;
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+      });
+    }
 
     async function initApp() {
       try {
@@ -2044,7 +2053,7 @@
           renderQueuePanel();
           updateHeartIcons(initial.id);
         }
-        lucide.createIcons();
+        scheduleLucideIcons();
       } catch (e) {
         document.getElementById('loading-screen').innerHTML = `<p class="text-sm text-rose-400">Failed to load archive. Please reload.</p>`;
       }
@@ -2436,7 +2445,7 @@
 
       viewTracks = cachedDiscoveryTracks;
       container.innerHTML = cachedDiscoveryTracks.map(t => renderTrackRow(t)).join('');
-      lucide.createIcons();
+      scheduleLucideIcons();
     }
 
     function reshuffleDiscoveryMood() {
@@ -2538,7 +2547,7 @@
           </div>
         `;
       }).join('');
-      lucide.createIcons();
+      scheduleLucideIcons();
     }
 
     function renderHome() {
@@ -2574,7 +2583,7 @@
         `;
       }).join('');
 
-      lucide.createIcons();
+      scheduleLucideIcons();
     }
 
     function renderExploreGenres() {
@@ -2644,7 +2653,7 @@
         `;
       }).join('');
 
-      lucide.createIcons();
+      scheduleLucideIcons();
     }
 
     const exSearchInput = document.getElementById('explore-search-input');
@@ -2739,7 +2748,7 @@
         } else {
           listEl.innerHTML = matched.slice(0, 100).map(t => renderTrackRow(t)).join('');
         }
-        lucide.createIcons();
+        scheduleLucideIcons();
       }
     });
     exClearBtn.addEventListener('click', () => {
@@ -2819,7 +2828,7 @@
           `;
         }
       }
-      lucide.createIcons();
+      scheduleLucideIcons();
     }
 
     function renderLibraryArtists(query) {
@@ -2846,7 +2855,7 @@
         ? t.playlist_subfilters[currentPlaylistTarget]
         : (t.sub_filter || '');
       return `
-        <div onclick="playTrackFromView('${t.id}')" class="group flex items-center justify-between gap-3 p-2 sm:p-2.5 rounded-xl transition-all cursor-pointer border ${isCurrent ? 'bg-brand-700/90 border-white/20 text-white shadow-sm' : 'glass-panel border-transparent hover:border-white/10 text-slate-300 hover:bg-white/[0.04]'}">
+        <div onclick="playTrackFromView('${t.id}')" class="cv-auto-row group flex items-center justify-between gap-3 p-2 sm:p-2.5 rounded-xl transition-all cursor-pointer border ${isCurrent ? 'bg-brand-700/90 border-white/20 text-white shadow-sm' : 'glass-panel border-transparent hover:border-white/10 text-slate-300 hover:bg-white/[0.04]'}">
           <div class="flex items-center gap-3 min-w-0 flex-1">
             <div class="relative w-11 h-11 rounded-xl overflow-hidden bg-brand-700 border border-white/10 flex-shrink-0 shadow-sm">
               <img decoding="async" src="${getTrackCover(t)}" loading="lazy" onerror="this.onerror=null; this.src=getTrackCoverFallback('${safeEnc((t.playlists || []).join(';'))}');" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
@@ -2931,7 +2940,7 @@
         if (sentinel) sentinel.classList.remove('hidden');
       }
 
-      lucide.createIcons();
+      scheduleLucideIcons();
     }
 
     function renderPlaylistDetail(plName, preserveFilter = false) {
@@ -3148,7 +3157,7 @@
       document.getElementById('artist-tracks-list').innerHTML = tracks.map(t => renderTrackRow(t)).join('');
       if (tracks[0]) warmTrack(tracks[0].message_id);
       if (tracks[1]) setTimeout(() => warmTrack(tracks[1].message_id), 400);
-      lucide.createIcons();
+      scheduleLucideIcons();
     }
 
     function renderGenreDetail(genreName) {
@@ -3174,7 +3183,7 @@
       document.getElementById('genre-tracks-list').innerHTML = tracks.map(t => renderTrackRow(t)).join('');
       if (tracks[0]) warmTrack(tracks[0].message_id);
       if (tracks[1]) setTimeout(() => warmTrack(tracks[1].message_id), 400);
-      lucide.createIcons();
+      scheduleLucideIcons();
     }
 
     function renderListView(param, keepLimit = false) {
@@ -3197,7 +3206,7 @@
         html += `<div class="pt-4 text-center"><button onclick="loadMoreListTracks()" class="px-6 py-2.5 rounded-full bg-brand-700 hover:bg-brand-600 text-xs font-bold text-white border border-white/10">Show More (${tracks.length - listLimit} remaining)</button></div>`;
       }
       document.getElementById('list-tracks-container').innerHTML = html;
-      lucide.createIcons();
+      scheduleLucideIcons();
     }
     function loadMoreListTracks() { listLimit += 150; renderListView(currentListTarget, true); }
 
@@ -3234,7 +3243,7 @@
       rpDot.classList.toggle('hidden', !isRpActive);
       if (rpOne) rpOne.classList.toggle('hidden', repeatMode !== 'one');
       rpIcon.setAttribute('data-lucide', repeatMode === 'one' ? 'repeat-1' : 'repeat');
-      lucide.createIcons();
+      scheduleLucideIcons();
     }
 
     function startRadio() {
@@ -3475,7 +3484,7 @@
 
     function renderVaultBrowser() {
       renderCollectionsGrid();
-      lucide.createIcons();
+      scheduleLucideIcons();
     }
 
     let currentCollectionTarget = null;
@@ -3514,7 +3523,7 @@
         }).join('');
       }
 
-      lucide.createIcons();
+      scheduleLucideIcons();
     }
 
     function playCollectionQueue(shuffle = false) {
@@ -3574,7 +3583,7 @@
       document.getElementById('cover-lightbox-title').textContent = title || '';
       modal.classList.remove('hidden');
       modal.classList.add('flex');
-      if (window.lucide) lucide.createIcons();
+      if (window.lucide) scheduleLucideIcons();
     }
 
     function closeCoverLightbox() {
@@ -3959,7 +3968,7 @@
       const eq = document.getElementById('mini-eq-bars');
       if (eq) eq.classList.toggle('hidden', !isPlaying);
 
-      lucide.createIcons();
+      scheduleLucideIcons();
       const fsIcon = document.getElementById('fs-play-icon');
       if (fsIcon) fsIcon.classList.toggle('hidden', isBuffering);
       if (isPlaying) startHaloLoop();
@@ -4188,7 +4197,7 @@
           if (modalText) modalText.textContent = 'Download Master Audio';
         }
       }
-      lucide.createIcons();
+      scheduleLucideIcons();
     }
 
     function downloadCurrentTrackAudio() {
@@ -4299,7 +4308,7 @@
         `);
       }
       container.innerHTML = pills.join('');
-      lucide.createIcons();
+      scheduleLucideIcons();
     }
 
     function openTrackPlaylistsSheet() {
@@ -4336,7 +4345,7 @@
       `;
       sheet.classList.remove('hidden');
       sheet.classList.add('flex');
-      lucide.createIcons();
+      scheduleLucideIcons();
     }
 
     function shuffleUpcomingQueue() {
@@ -4649,7 +4658,7 @@
           </div>
         `;
       }).join('');
-      lucide.createIcons();
+      scheduleLucideIcons();
     }
 
     function playTrackFromResonance(trackId) {
@@ -4784,7 +4793,7 @@
             </button>
           </div>
         </div>`;
-      lucide.createIcons();
+      scheduleLucideIcons();
     }
 
     function syncActiveLyricLine(sec) {
@@ -4886,7 +4895,7 @@
         const muteBtn = document.getElementById('btn-mute');
         if (muteBtn) {
           muteBtn.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4" id="icon-volume"></i>`;
-          lucide.createIcons();
+          scheduleLucideIcons();
         }
       }
     }
@@ -5766,7 +5775,7 @@
       populateAdminPlaylistFilterDropdown();
       renderAdminStats();
       switchAdminTab('curate');
-      lucide.createIcons();
+      scheduleLucideIcons();
     }
 
     function closeAdminDashboard() {
@@ -5800,7 +5809,7 @@
       } else if (tabName === 'stats') {
         renderAdminStats();
       }
-      lucide.createIcons();
+      scheduleLucideIcons();
     }
 
     function populateAdminPlaylistFilterDropdown() {
@@ -6016,7 +6025,7 @@
       if (moreWrap) {
         moreWrap.classList.toggle('hidden', filtered.length <= adminRenderLimit);
       }
-      lucide.createIcons();
+      scheduleLucideIcons();
     }
 
     function getAudioUrl(msgId) {
@@ -6090,7 +6099,7 @@
           testTrackStreamHealth(t);
         } catch (e) {}
 
-        lucide.createIcons();
+        scheduleLucideIcons();
       } catch (err) {
         console.error('Failed to open track editor:', err);
       }
@@ -6151,7 +6160,7 @@
       if (adminCuratingTrack) {
         adminCuratingTrack.sub_filter = sf;
         renderSubFilterEditorOptions(adminCuratingTrack);
-        lucide.createIcons();
+        scheduleLucideIcons();
       }
     }
 
@@ -6161,7 +6170,7 @@
       if (adminCuratingTrack) {
         adminCuratingTrack.sub_filter = '';
         renderSubFilterEditorOptions(adminCuratingTrack);
-        lucide.createIcons();
+        scheduleLucideIcons();
       }
     }
 
@@ -6239,7 +6248,7 @@
         `;
       }).join('');
 
-      lucide.createIcons();
+      scheduleLucideIcons();
     }
 
     function toggleTrackEditorPlaylist(encodedPl) {
@@ -6284,7 +6293,7 @@
       const icon = document.getElementById('ate-play-icon');
       if (icon) {
         icon.setAttribute('data-lucide', playing ? 'pause' : 'play');
-        lucide.createIcons();
+        scheduleLucideIcons();
       }
     }
 
@@ -6365,7 +6374,7 @@
       } finally {
         btn.disabled = false;
         btn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i><span>Save to Cloudflare KV</span>';
-        lucide.createIcons();
+        scheduleLucideIcons();
       }
     }
 
@@ -6422,7 +6431,7 @@
         `).join('');
       }
       document.getElementById('adm-bulk-pl-modal').classList.remove('hidden');
-      lucide.createIcons();
+      scheduleLucideIcons();
     }
 
     function closeBulkPlaylistModal() {
@@ -6496,7 +6505,7 @@
       }
 
       document.getElementById('adm-bulk-sf-modal').classList.remove('hidden');
-      lucide.createIcons();
+      scheduleLucideIcons();
     }
 
     function closeBulkSubFilterModal() {
@@ -6611,7 +6620,7 @@
           </div>
         `;
       }).join('');
-      lucide.createIcons();
+      scheduleLucideIcons();
     }
 
     async function toggleAdminPlaylistVisibility(encodedPl) {
@@ -6772,7 +6781,7 @@
             <p class="text-[11px] text-slate-500">Audio uploaded to the Telegram Channel or Vault will appear here automatically.</p>
           </div>
         `;
-        lucide.createIcons();
+        scheduleLucideIcons();
         return;
       }
 
@@ -6798,7 +6807,7 @@
           </div>
         `;
       }).join('');
-      lucide.createIcons();
+      scheduleLucideIcons();
     }
 
     function curateVaultTrack(msgId) {
