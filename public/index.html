@@ -1994,10 +1994,16 @@
 
         if (savedState && Array.isArray(savedState.queueIds) && savedState.queueIds.length > 0) {
           playingSourcePlaylist = savedState.sourcePlaylist || null;
+          playingSourceLabel = savedState.sourceLabel || playingSourcePlaylist || null;
           const restoredQueue = savedState.queueIds.map(id => trackById.get(id)).filter(Boolean);
+          const restoredOrig = Array.isArray(savedState.originalQueueIds)
+            ? savedState.originalQueueIds.map(id => trackById.get(id)).filter(Boolean)
+            : [];
           if (restoredQueue.length > 0) {
             playingQueue = restoredQueue;
-            if (playingSourcePlaylist) {
+            if (restoredOrig.length > 0) {
+              originalQueue = restoredOrig;
+            } else if (playingSourcePlaylist) {
               const plTracks = allTracks.filter(t => t.playlists && t.playlists.includes(playingSourcePlaylist));
               originalQueue = plTracks.length > 0 ? plTracks : [...restoredQueue];
             } else {
@@ -2052,9 +2058,11 @@
           const fsTgEl = document.getElementById('fs-tg-link');
           if (fsTgEl) fsTgEl.href = initial.telegram_url || (initial.message_id ? `https://t.me/PicturesOfABrokenMind/${initial.message_id}` : '#');
           const initVisPls = visiblePlaylists(initial.playlists);
-          const restoredPlCol = (playingSourcePlaylist && plConfig[playingSourcePlaylist] && plConfig[playingSourcePlaylist].col)
-            ? plConfig[playingSourcePlaylist].col.toUpperCase()
-            : (playingSourcePlaylist ? playingSourcePlaylist.toUpperCase() : (initVisPls.length > 0 ? initVisPls[0] : 'THE MASTER VAULT'));
+          const restoredPlCol = playingSourceLabel
+            ? playingSourceLabel.toUpperCase()
+            : ((playingSourcePlaylist && plConfig[playingSourcePlaylist] && plConfig[playingSourcePlaylist].col)
+                ? plConfig[playingSourcePlaylist].col.toUpperCase()
+                : (playingSourcePlaylist ? playingSourcePlaylist.toUpperCase() : (initVisPls.length > 0 ? initVisPls[0] : 'THE MASTER VAULT')));
           document.getElementById('fs-header-subtitle').textContent = restoredPlCol;
           renderFSTags(initial);
           renderQueuePanel();
@@ -2333,6 +2341,7 @@
     function playPlaylistDirectly(plName) {
       const name = decodeURIComponent(plName || '');
       playingSourcePlaylist = name;
+      playingSourceLabel = name;
       let tracks = allTracks.filter(t => t.playlists && t.playlists.includes(name));
       if (!tracks.length) {
         const yr = parseInt(name);
@@ -2862,7 +2871,7 @@
         ? t.playlist_subfilters[currentPlaylistTarget]
         : (t.sub_filter || '');
       return `
-        <div onclick="playTrackFromView('${t.id}')" class="cv-auto-row group flex items-center justify-between gap-3 p-2 sm:p-2.5 rounded-xl transition-all cursor-pointer border ${isCurrent ? 'bg-brand-700/90 border-white/20 text-white shadow-sm' : 'glass-panel border-transparent hover:border-white/10 text-slate-300 hover:bg-white/[0.04]'}">
+        <div onpointerdown="warmTrackById('${t.id}')" onclick="playTrackFromView('${t.id}')" class="cv-auto-row group flex items-center justify-between gap-3 p-2 sm:p-2.5 rounded-xl transition-all cursor-pointer border ${isCurrent ? 'bg-brand-700/90 border-white/20 text-white shadow-sm' : 'glass-panel border-transparent hover:border-white/10 text-slate-300 hover:bg-white/[0.04]'}">
           <div class="flex items-center gap-3 min-w-0 flex-1">
             <div class="relative w-11 h-11 rounded-xl overflow-hidden bg-brand-700 border border-white/10 flex-shrink-0 shadow-sm">
               <img decoding="async" src="${getTrackCover(t)}" loading="lazy" onerror="this.onerror=null; this.src=getTrackCoverFallback('${safeEnc((t.playlists || []).join(';'))}');" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
@@ -3232,13 +3241,15 @@
         const cur = playingQueue[currentIndex];
         if (!cur) return;
         localStorage.setItem('poabm_last_track', cur.id);
-        const capQueue = playingQueue.length > 1000
-          ? playingQueue.slice(Math.max(0, currentIndex - 50), Math.max(0, currentIndex - 50) + 1000)
-          : playingQueue;
+        const capSlice = (arr) => arr.length > 1000
+          ? arr.slice(Math.max(0, currentIndex - 50), Math.max(0, currentIndex - 50) + 1000)
+          : arr;
         localStorage.setItem('poabm_playback_state', JSON.stringify({
           trackId: cur.id,
           sourcePlaylist: playingSourcePlaylist || null,
-          queueIds: capQueue.map(t => t.id)
+          sourceLabel: playingSourceLabel || playingSourcePlaylist || null,
+          queueIds: capSlice(playingQueue).map(t => t.id),
+          originalQueueIds: capSlice(originalQueue).map(t => t.id)
         }));
       } catch(e) {}
     }
@@ -3352,6 +3363,8 @@
 
     function startRadio() {
       haptic('medium');
+      playingSourcePlaylist = null;
+      playingSourceLabel = 'Radio Shuffle';
       originalQueue = [...allTracks];
       isShuffle = true;
       localStorage.setItem('poabm_shuffle', 'true');
@@ -3363,6 +3376,7 @@
     function playTrackFromView(trackId) {
       haptic('light');
       playingSourcePlaylist = (currentView === 'playlist' && currentPlaylistTarget) ? currentPlaylistTarget : null;
+      playingSourceLabel = getActiveViewLabel();
       originalQueue = [...viewTracks];
       const clicked = originalQueue.find(t => t.id === trackId);
       if (!clicked) return;
@@ -3651,14 +3665,25 @@
     }
 
     let playingSourcePlaylist = null;
+    let playingSourceLabel = null;
+    function getActiveViewLabel() {
+      if (currentView === 'playlist' && currentPlaylistTarget) return currentPlaylistTarget;
+      if (currentView === 'artist' && currentArtistTarget) return currentArtistTarget;
+      if (currentView === 'genre' && currentGenreTarget) return currentGenreTarget;
+      if (currentView === 'collection' && currentCollectionTarget) return currentCollectionTarget;
+      if (currentView === 'library') return 'Your Library';
+      if (currentView === 'vault') return 'The Master Vault';
+      return 'Song Drop';
+    }
     function playViewQueue(shuffle = false) {
       haptic('medium');
       if (!viewTracks || viewTracks.length === 0) return;
       playingSourcePlaylist = (currentView === 'playlist' && currentPlaylistTarget) ? currentPlaylistTarget : null;
-      originalQueue = applySmartArtistSpacing(viewTracks);
+      playingSourceLabel = getActiveViewLabel();
+      originalQueue = [...viewTracks];
       isShuffle = shuffle;
       localStorage.setItem('poabm_shuffle', String(isShuffle));
-      playingQueue = shuffle ? shuffleArrayWithArtistSpacing(originalQueue) : [...originalQueue];
+      playingQueue = shuffle ? shuffleArray(originalQueue) : [...originalQueue];
       currentIndex = 0;
       updateShuffleRepeatUI();
       loadTrack(playingQueue[0]);
@@ -3732,10 +3757,20 @@
 
       fetch(`/api/stream?msg_id=${mid}&warm=1`, { priority: 'low' })
         .then(() => fetch(`/api/stream?msg_id=${mid}&f=audio.mp3`, {
-          headers: { 'Range': 'bytes=0-524287' },
+          headers: { 'Range': 'bytes=0-262143' },
           priority: 'low'
         }))
         .catch(() => {});
+    }
+
+    function warmTrackById(trackId) {
+      if (!trackId || window.location.protocol === 'file:') return;
+      const t = allTracks.find(x => x.id === trackId);
+      if (!t || !t.message_id) return;
+      const mid = String(t.message_id);
+      if (warmedMsgIds.has(mid)) return;
+      warmedMsgIds.add(mid);
+      fetch(`/api/stream?msg_id=${mid}&warm=1`, { priority: 'high' }).catch(() => {});
     }
 
     function prewarmNextTrack() {
@@ -3787,8 +3822,10 @@
       const activePl = (playingSourcePlaylist && visPls.includes(playingSourcePlaylist))
         ? playingSourcePlaylist
         : (visPls.find(pl => !isHighlightPl(pl) && !/^(\d{4}s?|80s|90s|2000s|Classics)/i.test(pl)) || visPls[0]);
-      const plCol = (activePl && plConfig[activePl] && plConfig[activePl].col) ? plConfig[activePl].col : 'SONG DROP';
-      document.getElementById('fs-header-subtitle').textContent = plCol.toUpperCase();
+      const fsHeaderSub = playingSourceLabel
+        ? playingSourceLabel.toUpperCase()
+        : ((activePl && plConfig[activePl] && plConfig[activePl].col) ? plConfig[activePl].col.toUpperCase() : 'SONG DROP');
+      document.getElementById('fs-header-subtitle').textContent = fsHeaderSub;
       try { localStorage.setItem('poabm_last_track', track.id); } catch(e) {}
       recordShufflePlay(track);
       savePlaybackState();

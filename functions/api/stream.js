@@ -22,7 +22,8 @@ export async function onRequest(context) {
     const rMatch = rawRange.match(/bytes=(\d+)-(\d*)/);
     if (rMatch) {
       const rStart = parseInt(rMatch[1], 10);
-      const rEnd = rMatch[2] !== "" ? parseInt(rMatch[2], 10) : (rStart + 524288 - 1);
+      const capSize = rStart === 0 ? 262144 : 524288;
+      const rEnd = rMatch[2] !== "" ? parseInt(rMatch[2], 10) : (rStart + capSize - 1);
       if (rEnd >= rStart && (rEnd - rStart + 1) <= 1048576) {
         boundedCacheReq = new Request(`https://stream-cache.internal/v1/${msgId}?r=${rStart}-${rEnd}`, { method: "GET" });
         try {
@@ -182,7 +183,7 @@ export async function onRequest(context) {
 
         // Case A: Open-ended Range (e.g. Chrome bytes=0-) or small bounded Range (<= 1MB)
         const INTERNAL_CHUNK = 1048576; // 1 MB
-        const CHROME_CAP = 524288; // 512 KB
+        const CHROME_CAP = start === 0 ? 262144 : 524288; // 256 KB on initial start for 2x faster first-byte playback, 512 KB on seeks
 
         if (reqEnd === null) {
           const cappedEnd = start + CHROME_CAP - 1;
