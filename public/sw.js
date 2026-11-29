@@ -1,19 +1,22 @@
-const CACHE_NAME = "the-song-drop-v15";
+const CACHE_NAME = "the-song-drop-v16";
 const PRECACHE = [
   "/",
   "/manifest.json",
-  "/manifest.webmanifest",
   "/assets/app.css?v=1",
-  "/assets/logo.png?v=13",
-  "/assets/logo.svg?v=13",
-  "/assets/icon-192.png?v=13",
+  "/assets/logo.png?v=4",
+  "/assets/logo.svg",
+  "/assets/icon-192.png?v=4",
+  "/assets/icon-512.png?v=4",
+  "/assets/apple-touch-icon.png?v=4",
   "/assets/telegram-web-app.js",
   "/assets/lucide.min.js"
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE)).catch(() => {})
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(PRECACHE.map((url) => cache.add(url)))
+    )
   );
   self.skipWaiting();
 });
@@ -62,7 +65,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
   if (req.headers.get("range")) return;
 
-  // Stale-While-Revalidate for catalog.json, static assets, and root icons (instant 0ms repeat loads + background refresh)
+  // Stale-While-Revalidate for catalog.json, static assets, and root icons
   if (
     url.pathname === "/data/catalog.json" ||
     url.pathname.startsWith("/assets/") ||
@@ -73,23 +76,25 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first with 2.5s timeout fallback to cache for HTML & manifests
+  // Network-first with 2.5s timeout fallback to cache (and "/" fallback for offline navigation)
   event.respondWith(
     caches.match(req).then((cached) => {
       const fetchAndCache = fetch(req).then((res) => {
-        if (res && res.ok && (url.pathname === "/" || url.pathname.endsWith(".html") || url.pathname.endsWith(".json") || url.pathname.endsWith(".webmanifest"))) {
+        if (res && res.ok && (url.pathname === "/" || url.pathname.endsWith(".html") || url.pathname.endsWith(".json"))) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
         }
         return res;
       });
 
+      const offlineFallback = () => cached || (req.mode === "navigate" ? caches.match("/") : undefined);
+
       if (!cached) {
-        return fetchAndCache;
+        return fetchAndCache.catch(offlineFallback);
       }
 
       return Promise.race([
-        fetchAndCache.catch(() => cached),
+        fetchAndCache.catch(offlineFallback),
         new Promise((resolve) => setTimeout(() => resolve(cached), 2500))
       ]);
     })
