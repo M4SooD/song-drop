@@ -1060,7 +1060,7 @@
       </div>
 
       <div class="pt-2 border-t border-white/5 flex items-center justify-between text-[11px] text-brand-muted">
-        <span>POABM Cloudflare KV</span>
+        <span>Song Drop Cloudflare KV</span>
         <button onclick="closeAdminLoginModal()" class="text-slate-400 hover:text-white">Cancel</button>
       </div>
     </div>
@@ -1076,7 +1076,7 @@
           </div>
           <div class="min-w-0">
             <h2 class="text-sm font-bold text-white tracking-tight flex items-center gap-2 truncate">
-              <span>POABM Admin Console</span>
+              <span>Song Drop Admin Console</span>
               <span class="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Live KV</span>
             </h2>
             <p id="admin-status-text" class="text-[10px] text-brand-muted truncate">Connected to Cloudflare Workers KV</p>
@@ -1268,7 +1268,7 @@
           <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300">Authentication & Cloudflare Settings</h4>
           <div class="text-xs space-y-1.5 text-slate-300">
             <p>• <b>Admin Auth Mode:</b> <span id="adm-auth-mode-label" class="text-emerald-400">Passcode</span></p>
-            <p>• <b>Cloudflare KV:</b> <span class="text-emerald-400 font-semibold">POABM_KV Bound ($0/mo tier)</span></p>
+            <p>• <b>Cloudflare KV:</b> <span class="text-emerald-400 font-semibold">KV Storage Bound ($0/mo tier)</span></p>
             <p>• <b>Telegram Bot:</b> <span class="text-sky-400 font-semibold">@TheSongDropBot</span></p>
             <p class="text-[11px] text-brand-muted pt-2">
               Tip: To change the admin passcode, add <code>ADMIN_SECRET</code> in Cloudflare Pages Environment Variables. To enable automatic passwordless login inside Telegram, add your numeric Telegram ID as <code>ADMIN_USER_ID</code>.
@@ -2108,7 +2108,7 @@
           document.getElementById('fs-album').textContent = initial.album || '';
           document.getElementById('fs-total-time').textContent = initial.duration_formatted;
           const fsTgEl = document.getElementById('fs-tg-link');
-          if (fsTgEl) fsTgEl.href = initial.telegram_url || (initial.message_id ? `https://t.me/PicturesOfABrokenMind/${initial.message_id}` : '#');
+          if (fsTgEl) fsTgEl.href = '#';
           const initVisPls = visiblePlaylists(initial.playlists);
           const restoredPlCol = playingSourceLabel
             ? playingSourceLabel.toUpperCase()
@@ -2122,7 +2122,18 @@
         }
         scheduleLucideIcons();
       } catch (e) {
-        document.getElementById('loading-screen').innerHTML = `<p class="text-sm text-rose-400">Failed to load archive. Please reload.</p>`;
+        const splash = document.getElementById('app-splash-screen');
+        if (splash) splash.remove();
+        const loadScn = document.getElementById('loading-screen');
+        if (loadScn) {
+          loadScn.classList.remove('hidden');
+          loadScn.innerHTML = `
+            <div class="max-w-xs mx-auto text-center space-y-4 p-6 rounded-3xl bg-white/[0.04] border border-white/10">
+              <p class="text-sm font-semibold text-rose-400">Failed to load archive</p>
+              <p class="text-xs text-slate-400">Please check your connection and try again.</p>
+              <button onclick="location.reload()" class="px-5 py-2.5 rounded-2xl bg-white text-black text-xs font-bold hover:bg-slate-200 transition-colors">Reload App</button>
+            </div>`;
+        }
       }
     }
 
@@ -2367,6 +2378,13 @@
     const SHOW_YEARLY_HIGHLIGHTS = true;
     let HIDDEN_PLAYLISTS = new Set(['Made in Iran']);
     const visiblePlaylists = (list) => (list || []).filter(pl => !HIDDEN_PLAYLISTS.has(pl));
+    const isTrackVisible = (t) => {
+      if (!t || t.hidden) return false;
+      if (HIDDEN_PLAYLISTS && HIDDEN_PLAYLISTS.size > 0 && Array.isArray(t.playlists) && t.playlists.length > 0) {
+        if (t.playlists.every(p => HIDDEN_PLAYLISTS.has(p))) return false;
+      }
+      return true;
+    };
 
     const isHighlightPl = pl => /^(20\d{2}|2000s|90s|Classics)(\s+Highlights?)?$|^80s\s*&\s*Earlier$/i.test(pl);
 
@@ -2394,11 +2412,11 @@
       const name = decodeURIComponent(plName || '');
       playingSourcePlaylist = name;
       playingSourceLabel = name;
-      let tracks = allTracks.filter(t => t.playlists && t.playlists.includes(name));
+      let tracks = allTracks.filter(t => !t.hidden && t.playlists && t.playlists.includes(name));
       if (!tracks.length) {
         const yr = parseInt(name);
         if (!isNaN(yr)) {
-          tracks = allTracks.filter(t => t.year === yr);
+          tracks = allTracks.filter(t => isTrackVisible(t) && t.year === yr);
         }
       }
       if (!tracks.length) {
@@ -2797,7 +2815,7 @@
 
         ensureSearchIndex();
         const tokens = q.split(/\s+/).filter(Boolean);
-        const matched = allTracks.filter(t => tokens.every(tok => t._s.includes(tok)));
+        const matched = allTracks.filter(t => isTrackVisible(t) && tokens.every(tok => t._s.includes(tok)));
         viewTracks = matched;
         const countEl = document.getElementById('explore-results-count');
         const listEl = document.getElementById('explore-results-list');
@@ -3021,7 +3039,7 @@
       recordRecentPlaylist(plName);
       currentPlaylistTarget = plName;
       const conf = plConfig[plName] || {};
-      currentPlaylistAllTracks = allTracks.filter(t => t.playlists && t.playlists.includes(plName));
+      currentPlaylistAllTracks = allTracks.filter(t => !t.hidden && t.playlists && t.playlists.includes(plName));
       if (!preserveFilter) currentPlaylistActiveFilter = 'ALL';
 
       document.getElementById('pl-hero-img').src = getPlaylistCover(plName);
@@ -3217,7 +3235,7 @@
     function renderArtistDetail(artistName) {
       currentArtistTarget = artistName;
       const targetLow = artistName.toLowerCase();
-      const tracks = allTracks.filter(t => splitArtists(t.artist).some(a => a.toLowerCase() === targetLow));
+      const tracks = allTracks.filter(t => isTrackVisible(t) && splitArtists(t.artist).some(a => a.toLowerCase() === targetLow));
       viewTracks = tracks;
       document.getElementById('artist-hero-img').src = getArtistImage(artistName);
       document.getElementById('artist-hero-name').textContent = artistName;
@@ -3237,7 +3255,7 @@
     function renderGenreDetail(genreName) {
       currentGenreTarget = genreName;
       const info = catalog.genres[genreName] || { desc: '', gradient: 'from-slate-800 to-brand-900' };
-      const tracks = allTracks.filter(t => t.genres.includes(genreName));
+      const tracks = allTracks.filter(t => isTrackVisible(t) && t.genres.includes(genreName));
       viewTracks = tracks;
       document.getElementById('genre-hero-card').className = `p-6 sm:p-8 rounded-3xl bg-gradient-to-br ${info.gradient} border border-white/10 soft-shadow space-y-3`;
       document.getElementById('genre-hero-name').textContent = genreName;
@@ -3263,10 +3281,10 @@
     function renderListView(param, keepLimit = false) {
       if (!keepLimit) listLimit = 100;
       currentListTarget = param;
-      let tracks = allTracks;
+      let tracks = allTracks.filter(t => isTrackVisible(t));
       if (param && param.startsWith('year:')) {
         const yr = param.split(':')[1];
-        tracks = allTracks.filter(t => t.year === yr);
+        tracks = allTracks.filter(t => isTrackVisible(t) && t.year === yr);
         document.getElementById('list-hero-subtitle').textContent = 'Time Machine';
         document.getElementById('list-hero-title').textContent = `Year ${yr}`;
       } else {
@@ -3709,7 +3727,7 @@
       haptic('medium');
 
       const plsSet = new Set(col.playlists);
-      const tracks = allTracks.filter(t => t.playlists && t.playlists.some(p => plsSet.has(p)));
+      const tracks = allTracks.filter(t => !t.hidden && t.playlists && t.playlists.some(p => plsSet.has(p)));
       if (tracks.length === 0) return;
 
       viewTracks = tracks;
@@ -3875,7 +3893,7 @@
       document.getElementById('mini-progress-bar').style.width = '0%';
       document.getElementById('fs-progress-bar').style.width = '0%';
       const fsTgEl = document.getElementById('fs-tg-link');
-      if (fsTgEl) fsTgEl.href = track.telegram_url || (track.message_id ? `https://t.me/PicturesOfABrokenMind/${track.message_id}` : '#');
+      if (fsTgEl) fsTgEl.href = '#';
       const visPls = visiblePlaylists(track.playlists);
       const activePl = (playingSourcePlaylist && visPls.includes(playingSourcePlaylist))
         ? playingSourcePlaylist
@@ -4395,18 +4413,18 @@
 
       if (isDownloaded) {
         if (headerBtn) {
-          headerBtn.className = 'p-1.5 sm:p-2.5 rounded-2xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 transition-all flex items-center justify-center shadow-[0_0_12px_rgba(52,211,153,0.25)]';
-          headerBtn.title = 'Offline Ready (Master Audio Downloaded)';
+          headerBtn.className = 'touch-target w-10 h-10 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 transition-all flex items-center justify-center shadow-[0_0_12px_rgba(52,211,153,0.25)]';
+          headerBtn.title = 'MP3 Downloaded';
           if (headerIcon) headerIcon.setAttribute('data-lucide', 'check-circle-2');
         }
         if (modalBtn) {
           modalBtn.className = 'w-full py-2.5 px-4 rounded-2xl bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-xs font-bold transition-all shadow-lg flex items-center justify-center gap-2 cursor-default';
           if (modalIcon) modalIcon.setAttribute('data-lucide', 'check-circle-2');
-          if (modalText) modalText.textContent = 'Master Audio Offline Ready';
+          if (modalText) modalText.textContent = 'MP3 Downloaded to Device';
         }
       } else {
         if (headerBtn) {
-          headerBtn.className = 'p-1.5 sm:p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-emerald-400 transition-all flex items-center justify-center';
+          headerBtn.className = 'touch-target w-10 h-10 rounded-full bg-white/[0.06] hover:bg-white/10 text-slate-300 hover:text-emerald-400 border border-white/10 transition-all flex items-center justify-center';
           headerBtn.title = 'Direct Download MP3';
           if (headerIcon) headerIcon.setAttribute('data-lucide', 'download');
         }
@@ -4442,7 +4460,7 @@
       } catch(e) {}
 
       updateDownloadStateForCurrentTrack();
-      showToast(`Master Audio Cached & Offline Ready: ${track.artist} — ${track.title}`);
+      showToast(`Downloading MP3: ${track.artist} — ${track.title}`);
     }
 
     let toastTimer = null;
@@ -4755,7 +4773,7 @@
       const targetGenres = new Set((targetTrack.genres || []).map(g => g.toLowerCase()));
       const targetPlaylists = new Set(targetTrack.playlists || []);
 
-      const candidates = allTracks.filter(t => !t.hidden && t.id !== targetTrack.id);
+      const candidates = allTracks.filter(t => isTrackVisible(t) && t.id !== targetTrack.id);
       const scored = candidates.map(cand => {
         let score = 0;
 
@@ -5060,28 +5078,6 @@
           if (r.ok) {
             const d = await r.json();
             if (d && (d.syncedLyrics || d.plainLyrics)) found = d;
-          }
-        } catch(e) {}
-      }
-
-      if (!found) {
-        try {
-          const qs = new URLSearchParams({ artist_name: artist, track_name: title });
-          if (track.duration) qs.set('duration', String(Math.round(track.duration)));
-          const r = await fetch(`https://lrclib.net/api/get?${qs.toString()}`);
-          if (r.ok) found = await r.json();
-        } catch(e) {}
-      }
-
-      if (!found || (!found.syncedLyrics && !found.plainLyrics)) {
-        try {
-          const sq = new URLSearchParams({ q: `${artist} ${title}` });
-          const r2 = await fetch(`https://lrclib.net/api/search?${sq.toString()}`);
-          if (r2.ok) {
-            const arr = await r2.json();
-            if (Array.isArray(arr) && arr.length > 0) {
-              found = arr.find(x => x.syncedLyrics) || arr.find(x => x.plainLyrics) || null;
-            }
           }
         } catch(e) {}
       }
@@ -6310,7 +6306,8 @@
         } catch (e) { console.error('Badges error:', e); }
 
         try {
-          updateEditorPlayIcon(isPlaying && currentTrack && currentTrack.id === t.id);
+          const activeCur = playingQueue[currentIndex];
+          updateEditorPlayIcon(isPlaying && activeCur && activeCur.id === t.id);
         } catch (e) {}
 
         // Stream Status Indicator
@@ -6499,11 +6496,14 @@
 
     function toggleEditorPreview() {
       if (!adminCuratingTrack) return;
-      if (currentTrack && currentTrack.id === adminCuratingTrack.id && isPlaying) {
+      const activeCur = playingQueue[currentIndex];
+      if (activeCur && activeCur.id === adminCuratingTrack.id && isPlaying) {
         togglePlay();
         updateEditorPlayIcon(false);
       } else {
-        playTrack(adminCuratingTrack);
+        playingQueue = [adminCuratingTrack];
+        currentIndex = 0;
+        loadTrack(adminCuratingTrack);
         updateEditorPlayIcon(true);
       }
     }
@@ -6576,9 +6576,16 @@
           adminData.overrides[String(trackId)] = data.override;
 
           // If track currently playing, update UI
-          if (currentTrack && currentTrack.id === trackId) {
-            updateMiniPlayer();
-            updateFullScreenPlayerInfo();
+          const activeCur = playingQueue[currentIndex];
+          if (activeCur && activeCur.id === trackId) {
+            const cov = getTrackCover(activeCur);
+            document.getElementById('mini-cover').src = cov;
+            document.getElementById('mini-title').textContent = activeCur.title;
+            document.getElementById('mini-artist').textContent = activeCur.artist;
+            document.getElementById('fs-artwork').src = cov;
+            document.getElementById('fs-title').textContent = activeCur.title;
+            document.getElementById('fs-artist').textContent = activeCur.artist;
+            renderFSTags(activeCur);
           }
 
           showToast('Track overrides & sub-filter saved to Workers KV!');

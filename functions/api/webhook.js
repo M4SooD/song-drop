@@ -2,9 +2,18 @@ export async function onRequestPost(context) {
   const { request, env } = context;
   if (!env.BOT_TOKEN) return new Response("OK", { status: 200 });
 
+  const expectedSecret = env.TELEGRAM_WEBHOOK_SECRET || env.WEBHOOK_SECRET;
+  if (expectedSecret) {
+    const providedToken = request.headers.get("X-Telegram-Bot-Api-Secret-Token");
+    if (providedToken !== expectedSecret) {
+      return new Response("Unauthorized", { status: 401 });
+    }
+  }
+
   const reqUrl = new URL(request.url);
   const appUrl = env.APP_URL || `${reqUrl.protocol}//${reqUrl.host}`;
-  const tgApiBase = `https://api.telegram.org/bot${env.BOT_TOKEN}`;
+  const tgServer = (env.TG_BOT_API_URL || "https://api.telegram.org").replace(/\/+$/, "");
+  const tgApiBase = `${tgServer}/bot${env.BOT_TOKEN}`;
 
   try {
     const update = await request.json();

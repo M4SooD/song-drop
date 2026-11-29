@@ -1,3 +1,14 @@
+export async function onRequestOptions() {
+  return new Response(null, {
+    status: 204,
+    headers: {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type"
+    }
+  });
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
 
@@ -25,7 +36,8 @@ export async function onRequestPost(context) {
     }
     const sourceChatId = isVaultTrack ? env.VAULT_CHAT_ID : (env.CHANNEL_ID || "@PicturesOfABrokenMind");
     const numericMsgId = Number(isVaultTrack ? strId.slice(2) : strId);
-    const tgApiBase = `https://api.telegram.org/bot${env.BOT_TOKEN}`;
+    const tgServer = (env.TG_BOT_API_URL || "https://api.telegram.org").replace(/\/+$/, "");
+    const tgApiBase = `${tgServer}/bot${env.BOT_TOKEN}`;
 
     const copyRes = await fetch(`${tgApiBase}/copyMessage`, {
       method: "POST",
@@ -54,41 +66,50 @@ export async function onRequestPost(context) {
 
 async function verifyInitData(initData, botToken) {
   if (!initData) return null;
-  const params = new URLSearchParams(initData);
-  const hash = params.get("hash");
-  if (!hash) return null;
+  try {
+    const params = new URLSearchParams(initData);
+    const hash = params.get("hash");
+    if (!hash) return null;
 
-  params.delete("hash");
-  const keys = Array.from(params.keys()).sort();
-  const dataCheckString = keys.map(k => `${k}=${params.get(k)}`).join("\n");
+    params.delete("hash");
+    const keys = Array.from(params.keys()).sort();
+    const dataCheckString = keys.map(k => `${k}=${params.get(k)}`).join("\n");
 
-  const enc = new TextEncoder();
-  const secretKey = await crypto.subtle.importKey(
-    "raw",
-    enc.encode("WebAppData"),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"]
-  );
-  const secretHash = await crypto.subtle.sign("HMAC", secretKey, enc.encode(botToken));
+    const enc = new TextEncoder();
+    const secretKey = await crypto.subtle.importKey(
+      "raw",
+      enc.encode("WebAppData"),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"]
+    );
+    const secretHash = await crypto.subtle.sign("HMAC", secretKey, enc.encode(botToken));
 
-  const dataKey = await crypto.subtle.importKey(
-    "raw",
-    secretHash,
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"]
-  );
-  const signature = await crypto.subtle.sign("HMAC", dataKey, enc.encode(dataCheckString));
+    const dataKey = await crypto.subtle.importKey(
+      "raw",
+      secretHash,
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"]
+    );
+    const signature = await crypto.subtle.sign("HMAC", dataKey, enc.encode(dataCheckString));
 
-  const computedHex = Array.from(new Uint8Array(signature))
-    .map(b => b.toString(16).padStart(2, "0"))
-    .join("");
+    const computedHex = Array.from(new Uint8Array(signature))
+      .map(b => b.toString(16).padStart(2, "0"))
+      .join("");
 
-  if (computedHex !== hash) return null;
+    if (computedHex !== hash) return null;
 
-  const userJson = params.get("user");
-  return userJson ? JSON.parse(userJson) : null;
+    const authDate = Number(params.get("auth_date") || 0);
+    if (!authDate || Math.abs(Math.floor(Date.now() / 1000) - authDate) > 86400) {
+      return null;
+    }
+
+    const userJson = params.get("user");
+    return userJson ? JSON.parse(userJson) : null;
+  } catch (e) {
+    return null;
+  }
 }
 
 function jsonResp(obj, status = 200) {

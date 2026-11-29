@@ -4,7 +4,8 @@ export async function onRequestGet(context) {
   let botInfo = null;
   if (env.BOT_TOKEN) {
     try {
-      const res = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/getMe`);
+      const tgServer = (env.TG_BOT_API_URL || "https://api.telegram.org").replace(/\/+$/, "");
+      const res = await fetch(`${tgServer}/bot${env.BOT_TOKEN}/getMe`);
       const data = await res.json();
       if (data.ok) {
         botInfo = { username: data.result.username, first_name: data.result.first_name };
@@ -18,7 +19,9 @@ export async function onRequestGet(context) {
     bot_reachable: Boolean(botInfo),
     bot_username: botInfo ? `@${botInfo.username}` : null,
     vault_chat_configured: Boolean(env.VAULT_CHAT_ID),
-    kv_bound: Boolean(env.POABM_KV)
+    kv_bound: Boolean(env.POABM_KV),
+    r2_bound: Boolean(env.R2_BUCKET),
+    admin_configured: Boolean(env.ADMIN_SECRET || env.ADMIN_USER_ID)
   }, null, 2), {
     headers: { "Content-Type": "application/json" }
   });

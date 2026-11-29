@@ -1,5 +1,15 @@
 export async function onRequest(context) {
   const { request, env } = context;
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+        "Access-Control-Allow-Headers": "Range"
+      }
+    });
+  }
   const url = new URL(request.url);
   const msgId = url.searchParams.get("msg_id");
   const isWarm = url.searchParams.get("warm") === "1";
@@ -244,7 +254,14 @@ export async function onRequest(context) {
 
         const cr = firstRes.headers.get("Content-Range") || "";
         const crMatch = cr.match(/bytes \d+-\d+\/(\d+)/);
-        const totalSize = crMatch ? parseInt(crMatch[1], 10) : (reqEnd + 1);
+        if (!crMatch) {
+          copyRangeHeaders(firstRes.headers, respHeaders);
+          return new Response(request.method === "HEAD" ? null : firstRes.body, {
+            status: firstRes.status,
+            headers: respHeaders
+          });
+        }
+        const totalSize = parseInt(crMatch[1], 10);
         const actualEnd = Math.min(reqEnd, totalSize - 1);
         const expectedLen = actualEnd - start + 1;
 

@@ -84,17 +84,19 @@ export async function onRequestPost(context) {
     const { track_id, playlists, genres, sub_filter, hidden, notes, cover_url, artist, title, album, year } = body;
     if (!track_id) return jsonResp({ ok: false, error: "track_id required" }, 400);
 
+    const prev = overrides.track_overrides[String(track_id)] || {};
     overrides.track_overrides[String(track_id)] = {
-      playlists: Array.isArray(playlists) ? playlists : [],
-      genres: Array.isArray(genres) ? genres : [],
-      sub_filter: sub_filter !== undefined ? String(sub_filter).trim() : undefined,
-      hidden: Boolean(hidden),
-      cover_url: cover_url ? String(cover_url).trim() : undefined,
-      artist: artist ? String(artist).trim() : undefined,
-      title: title ? String(title).trim() : undefined,
-      album: album ? String(album).trim() : undefined,
-      year: year ? Number(year) : undefined,
-      notes: notes || undefined,
+      ...prev,
+      playlists: Array.isArray(playlists) ? playlists : (prev.playlists || []),
+      genres: Array.isArray(genres) ? genres : (prev.genres || []),
+      sub_filter: sub_filter !== undefined ? String(sub_filter).trim() : prev.sub_filter,
+      hidden: hidden !== undefined ? Boolean(hidden) : Boolean(prev.hidden),
+      cover_url: cover_url !== undefined ? (cover_url ? String(cover_url).trim() : undefined) : prev.cover_url,
+      artist: artist ? String(artist).trim() : prev.artist,
+      title: title ? String(title).trim() : prev.title,
+      album: album !== undefined ? (album ? String(album).trim() : undefined) : prev.album,
+      year: year ? Number(year) : prev.year,
+      notes: notes !== undefined ? (notes || undefined) : prev.notes,
       updated_at: Date.now()
     };
 
@@ -222,30 +224,21 @@ export async function onRequestPost(context) {
 }
 
 async function checkAuth(request, env) {
-  const reqUrl = new URL(request.url);
   const secretHeader = request.headers.get("x-admin-secret");
   const authHeader = request.headers.get("authorization");
   const bearerToken = authHeader && authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
-  const providedSecret = secretHeader || bearerToken || reqUrl.searchParams.get("secret");
+  const providedSecret = secretHeader || bearerToken;
 
-  const configuredSecret = env.ADMIN_SECRET || "poabm2026";
-  if (providedSecret && providedSecret === configuredSecret) {
+  if (env.ADMIN_SECRET && providedSecret && providedSecret === env.ADMIN_SECRET) {
     return { ok: true, admin: { type: "secret", name: "Passcode Admin" } };
   }
 
-  // Check Telegram initData verification
-  const initData = request.headers.get("x-telegram-init-data") || reqUrl.searchParams.get("initData");
-  if (initData && env.BOT_TOKEN) {
+  // Check Telegram initData verification (strictly requires ADMIN_USER_ID)
+  const initData = request.headers.get("x-telegram-init-data");
+  if (initData && env.BOT_TOKEN && env.ADMIN_USER_ID) {
     const tgUser = await verifyInitData(initData, env.BOT_TOKEN);
-    if (tgUser && tgUser.id) {
-      if (env.ADMIN_USER_ID) {
-        if (String(tgUser.id) === String(env.ADMIN_USER_ID)) {
-          return { ok: true, admin: { type: "telegram", id: tgUser.id, name: tgUser.first_name || tgUser.username || "Telegram Admin" } };
-        }
-      } else {
-        // If ADMIN_USER_ID not explicitly configured yet, accept valid Telegram user
-        return { ok: true, admin: { type: "telegram", id: tgUser.id, name: tgUser.first_name || tgUser.username || "Telegram Admin" } };
-      }
+    if (tgUser && tgUser.id && String(tgUser.id) === String(env.ADMIN_USER_ID)) {
+      return { ok: true, admin: { type: "telegram", id: tgUser.id, name: tgUser.first_name || tgUser.username || "Telegram Admin" } };
     }
   }
 
@@ -287,6 +280,11 @@ async function verifyInitData(initData, botToken) {
       .join("");
 
     if (computedHex !== hash) return null;
+
+    const authDate = Number(params.get("auth_date") || 0);
+    if (!authDate || Math.abs(Math.floor(Date.now() / 1000) - authDate) > 86400) {
+      return null;
+    }
 
     const userJson = params.get("user");
     return userJson ? JSON.parse(userJson) : null;
