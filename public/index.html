@@ -2062,12 +2062,12 @@
             }
             currentIndex = initial ? Math.max(0, playingQueue.findIndex(t => t.id === initial.id)) : 0;
           } else {
-            originalQueue = [...allTracks];
+            originalQueue = allTracks.filter(t => isTrackVisible(t) && !isIranianTrack(t));
             playingQueue = isShuffle && initial ? [initial, ...shuffleArray(originalQueue.filter(t => t.id !== initial.id), initial)] : [...originalQueue];
             currentIndex = initial ? Math.max(0, playingQueue.findIndex(t => t.id === initial.id)) : 0;
           }
         } else {
-          originalQueue = [...allTracks];
+          originalQueue = allTracks.filter(t => isTrackVisible(t) && !isIranianTrack(t));
           if (isShuffle && initial) {
             playingQueue = [initial, ...shuffleArray(originalQueue.filter(t => t.id !== initial.id), initial)];
             currentIndex = 0;
@@ -2376,6 +2376,8 @@
 
     const SHOW_YEARLY_HIGHLIGHTS = true;
     let HIDDEN_PLAYLISTS = new Set([]);
+    const IRANIAN_PLAYLISTS = new Set(['Made in Iran', 'Persian Classics', 'Persian Indie & Alt', 'Persian Rap']);
+    const isIranianTrack = (t) => Boolean(t && Array.isArray(t.playlists) && t.playlists.some(p => IRANIAN_PLAYLISTS.has(p)));
     const visiblePlaylists = (list) => (list || []).filter(pl => !HIDDEN_PLAYLISTS.has(pl));
     const isTrackVisible = (t) => {
       if (!t || t.hidden) return false;
@@ -3287,7 +3289,7 @@
     function renderListView(param, keepLimit = false) {
       if (!keepLimit) listLimit = 100;
       currentListTarget = param;
-      let tracks = allTracks.filter(t => isTrackVisible(t));
+      let tracks = allTracks.filter(t => isTrackVisible(t) && !isIranianTrack(t));
       if (param && param.startsWith('year:')) {
         const yr = param.split(':')[1];
         tracks = allTracks.filter(t => isTrackVisible(t) && t.year === yr);
@@ -3447,7 +3449,7 @@
       haptic('medium');
       playingSourcePlaylist = null;
       playingSourceLabel = 'Radio Shuffle';
-      originalQueue = [...allTracks];
+      originalQueue = allTracks.filter(t => isTrackVisible(t) && !isIranianTrack(t));
       isShuffle = true;
       localStorage.setItem('poabm_shuffle', 'true');
       playingQueue = shuffleArray(originalQueue);

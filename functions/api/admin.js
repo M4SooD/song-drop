@@ -15,7 +15,7 @@ export async function onRequestGet(context) {
     return jsonResp({ ok: false, error: auth.error }, 401);
   }
 
-  let overrides = { track_overrides: {}, hidden_playlists: ["Made in Iran"], custom_playlists: {} };
+  let overrides = { track_overrides: {}, hidden_playlists: [], custom_playlists: {} };
   let newTracks = [];
 
   if (env.POABM_KV) {
@@ -28,7 +28,7 @@ export async function onRequestGet(context) {
         const parsed = JSON.parse(rawOverrides);
         overrides = {
           track_overrides: parsed.track_overrides || {},
-          hidden_playlists: Array.isArray(parsed.hidden_playlists) ? parsed.hidden_playlists : ["Made in Iran"],
+          hidden_playlists: Array.isArray(parsed.hidden_playlists) ? parsed.hidden_playlists : [],
           custom_playlists: parsed.custom_playlists || {}
         };
       }
@@ -69,7 +69,7 @@ export async function onRequestPost(context) {
   }
 
   const action = body.action;
-  let overrides = { track_overrides: {}, hidden_playlists: ["Made in Iran"], custom_playlists: {} };
+  let overrides = { track_overrides: {}, hidden_playlists: [], custom_playlists: {} };
   try {
     const raw = await env.POABM_KV.get("catalog_overrides");
     if (raw) {

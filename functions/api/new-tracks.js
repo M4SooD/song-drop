@@ -18,7 +18,7 @@ export async function onRequestGet(context) {
     ok: true,
     tracks,
     overrides: (overrides && overrides.track_overrides) ? overrides.track_overrides : {},
-    hidden_playlists: (overrides && Array.isArray(overrides.hidden_playlists)) ? overrides.hidden_playlists : ["Made in Iran"],
+    hidden_playlists: (overrides && Array.isArray(overrides.hidden_playlists)) ? overrides.hidden_playlists : [],
     custom_playlists: (overrides && overrides.custom_playlists) ? overrides.custom_playlists : {}
   }), {
     headers: {
