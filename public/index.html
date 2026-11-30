@@ -754,25 +754,42 @@
       <div class="space-y-1" id="genre-tracks-list"></div>
     </section>
 
-    <!-- DETAIL VIEW: YEAR / ALL TRACKS -->
+    <!-- DETAIL VIEW: YEAR / ALL TRACKS / PERSONAL PLAYLIST -->
     <section id="view-list" class="hidden space-y-5">
-      <div class="p-6 rounded-3xl bg-brand-800/80 border border-white/5 soft-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <span class="text-[10px] font-bold uppercase tracking-widest text-brand-muted" id="list-hero-subtitle">Archive</span>
-          <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mt-0.5" id="list-hero-title"></h1>
-          <p class="text-xs text-brand-muted mt-1" id="list-hero-stats"></p>
+      <div class="p-6 rounded-3xl bg-brand-800/80 border border-white/5 soft-shadow flex flex-col sm:flex-row sm:items-end justify-between gap-5">
+        <div class="flex flex-col sm:flex-row items-center sm:items-end gap-5 flex-1 min-w-0">
+          <div id="list-hero-cover" class="hidden w-32 h-32 sm:w-40 sm:h-40 rounded-2xl overflow-hidden flex-shrink-0 border border-white/10 soft-shadow"></div>
+          <div class="text-center sm:text-left min-w-0 flex-1">
+            <span class="text-[10px] font-bold uppercase tracking-widest text-amber-300/90" id="list-hero-subtitle">Archive</span>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mt-0.5 truncate" id="list-hero-title"></h1>
+            <p id="list-hero-note" class="hidden text-xs italic text-slate-300 mt-1 max-w-xl"></p>
+            <p class="text-xs text-brand-muted mt-1" id="list-hero-stats"></p>
+          </div>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2 flex-shrink-0">
           <button onclick="playViewQueue(false)" class="px-5 py-2.5 rounded-full bg-white text-black font-bold text-xs sm:text-sm hover:scale-105 transition-transform flex items-center gap-2 shadow">
             <i data-lucide="play" class="w-4 h-4 fill-current"></i>
             <span>Play</span>
           </button>
-          <button onclick="playViewQueue(true)" class="p-2.5 rounded-full bg-brand-700 hover:bg-brand-600 text-slate-200 transition-colors">
+          <button onclick="playViewQueue(true)" class="p-2.5 rounded-full bg-brand-700 hover:bg-brand-600 text-slate-200 transition-colors" title="Shuffle">
             <i data-lucide="shuffle" class="w-4 h-4"></i>
           </button>
+          <div id="list-upl-actions" class="hidden items-center gap-2">
+            <button onclick="focusUplStudioSearch()" class="px-3.5 py-2.5 rounded-full bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/30 text-xs font-bold flex items-center gap-1.5 transition-colors">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Add Tracks</span>
+            </button>
+            <button onclick="editCurrentUserPlaylistPrompt()" class="p-2.5 rounded-full bg-brand-700 hover:bg-white/15 text-slate-200 border border-white/10 transition-colors" title="Edit Playlist">
+              <i data-lucide="pencil" class="w-4 h-4"></i>
+            </button>
+            <button onclick="deleteCurrentUserPlaylist()" class="p-2.5 rounded-full bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border border-rose-500/25 transition-colors" title="Delete Playlist">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
         </div>
       </div>
       <div class="space-y-1" id="list-tracks-container"></div>
+      <div id="list-upl-studio" class="hidden pt-4 border-t border-white/10 space-y-4"></div>
     </section>
 
   </main>
@@ -2976,31 +2993,215 @@
       showToast('Recently played history cleared.');
     }
 
+    const UPL_THEMES = {
+      gold:     { label: 'Midnight Gold', bg: 'from-amber-500/35 via-stone-900 to-zinc-950', accent: 'text-amber-300', ring: 'border-amber-400/35' },
+      rose:     { label: 'Velvet Rose',   bg: 'from-rose-500/35 via-zinc-900 to-neutral-950', accent: 'text-rose-300', ring: 'border-rose-400/35' },
+      violet:   { label: 'Neon Dusk',     bg: 'from-violet-500/35 via-slate-900 to-zinc-950', accent: 'text-violet-300', ring: 'border-violet-400/35' },
+      emerald:  { label: 'Emerald Mist',  bg: 'from-emerald-500/35 via-slate-900 to-zinc-950', accent: 'text-emerald-300', ring: 'border-emerald-400/35' },
+      sky:      { label: 'Deep Ocean',    bg: 'from-sky-500/35 via-slate-900 to-zinc-950', accent: 'text-sky-300', ring: 'border-sky-400/35' },
+      obsidian: { label: 'Obsidian',      bg: 'from-zinc-600/30 via-zinc-900 to-black', accent: 'text-slate-200', ring: 'border-white/20' }
+    };
+
+    function getUplTheme(themeKey) {
+      return UPL_THEMES[themeKey] || UPL_THEMES.gold;
+    }
+
+    function renderUserPlaylistCoverHtml(up, isHero = false) {
+      const tracks = (up.trackIds || []).map(id => allTracks.find(x => x.id === id)).filter(Boolean);
+      const uniqueCovers = [];
+      for (const t of tracks) {
+        const c = getTrackCover(t);
+        if (c && !uniqueCovers.includes(c)) uniqueCovers.push(c);
+        if (uniqueCovers.length >= 4) break;
+      }
+      if (uniqueCovers.length >= 4) {
+        return `
+          <div class="w-full h-full grid grid-cols-2 grid-rows-2 gap-0.5 bg-black">
+            ${uniqueCovers.slice(0, 4).map(c => `<img loading="lazy" src="${c}" decoding="async" class="w-full h-full object-cover">`).join('')}
+          </div>`;
+      }
+      if (uniqueCovers.length >= 1) {
+        return `<img loading="lazy" src="${uniqueCovers[0]}" decoding="async" class="w-full h-full object-cover">`;
+      }
+      const th = getUplTheme(up.theme);
+      const initials = ((up.name || 'P').trim().slice(0, 2) || 'PL').toUpperCase();
+      return `
+        <div class="w-full h-full bg-gradient-to-br ${th.bg} relative flex flex-col items-center justify-center p-3 overflow-hidden select-none">
+          <div class="absolute inset-3 rounded-full border ${th.ring} opacity-45 pointer-events-none"></div>
+          <div class="absolute inset-6 rounded-full border border-white/10 opacity-40 pointer-events-none"></div>
+          <div class="w-11 h-11 ${isHero ? 'sm:w-14 sm:h-14' : ''} rounded-full bg-black/45 border ${th.ring} flex items-center justify-center shadow-inner backdrop-blur-sm">
+            <span class="font-extrabold tracking-tight ${isHero ? 'text-base sm:text-lg' : 'text-sm'} ${th.accent}">${escHtml(initials)}</span>
+          </div>
+          <span class="mt-2 text-[9px] font-bold uppercase tracking-[0.2em] text-white/60 truncate max-w-full px-2">${escHtml(up.name || 'Playlist')}</span>
+        </div>`;
+    }
+
+    let selectedNewPlTheme = 'gold';
+    let selectedNewPlSeed = 'empty';
+
+    function updatePlStudioPreview() {
+      const prev = document.getElementById('inapp-pl-preview');
+      const nameInp = document.getElementById('inapp-pl-name-input');
+      if (!prev) return;
+      const name = (nameInp ? nameInp.value : '').trim() || 'Untitled Mix';
+      prev.innerHTML = renderUserPlaylistCoverHtml({ name, theme: selectedNewPlTheme, trackIds: [] }, false);
+    }
+
+    function selectNewPlTheme(key) {
+      selectedNewPlTheme = key;
+      Object.keys(UPL_THEMES).forEach(k => {
+        const el = document.getElementById(`pl-theme-btn-${k}`);
+        if (!el) return;
+        el.classList.toggle('ring-2', k === key);
+        el.classList.toggle('ring-white', k === key);
+        el.classList.toggle('scale-110', k === key);
+      });
+      updatePlStudioPreview();
+    }
+
+    function selectNewPlSeed(seedKey) {
+      selectedNewPlSeed = seedKey;
+      ['empty', 'liked', 'night', 'persian', 'discover'].forEach(k => {
+        const el = document.getElementById(`pl-seed-btn-${k}`);
+        if (!el) return;
+        const active = k === seedKey;
+        el.className = active
+          ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-white text-black transition-all'
+          : 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-all';
+      });
+    }
+
+    function buildSeedTrackIds(seedKey) {
+      if (seedKey === 'liked') return favorites.slice(0, 12);
+      if (seedKey === 'night') {
+        const pool = allTracks.filter(t => isTrackVisible(t) && /night|rain|ambient|piano|sleep|chill/i.test((t.playlists || []).join(' ') + ' ' + (t.genre || '')));
+        return pool.sort(() => Math.random() - 0.5).slice(0, 10).map(t => t.id);
+      }
+      if (seedKey === 'persian') {
+        const pool = allTracks.filter(t => isTrackVisible(t) && /persian/i.test((t.playlists || []).join(' ') + ' ' + (t.genre || '')));
+        return pool.sort(() => Math.random() - 0.5).slice(0, 10).map(t => t.id);
+      }
+      if (seedKey === 'discover') {
+        const pool = allTracks.filter(t => isTrackVisible(t));
+        return pool.sort(() => Math.random() - 0.5).slice(0, 10).map(t => t.id);
+      }
+      return [];
+    }
+
     function submitCreateUserPlaylist() {
       const inp = document.getElementById('inapp-pl-name-input');
+      const noteInp = document.getElementById('inapp-pl-note-input');
       const name = (inp ? inp.value : '').trim();
       if (!name) return;
+      const note = (noteInp ? noteInp.value : '').trim();
       const id = 'upl_' + Date.now();
-      userPlaylists.unshift({ id, name, trackIds: [] });
+      const trackIds = buildSeedTrackIds(selectedNewPlSeed);
+      userPlaylists.unshift({ id, name, note, theme: selectedNewPlTheme, trackIds });
       saveUserPlaylists();
       closeInAppDialog();
-      if (currentView === 'library' && currentLibTab === 'playlists') switchLibrarySubtab('playlists');
-      showToast(`Created playlist "${name}"`);
+      showToast(`Created "${name}"`);
+      openUserPlaylist(id);
     }
 
     function createUserPlaylistPrompt() {
+      selectedNewPlTheme = 'gold';
+      selectedNewPlSeed = 'empty';
+      const swatches = Object.entries(UPL_THEMES).map(([k, th]) => `
+        <button id="pl-theme-btn-${k}" type="button" onclick="selectNewPlTheme('${k}')" title="${th.label}" class="w-7 h-7 rounded-full bg-gradient-to-br ${th.bg} border border-white/25 transition-all ${k === 'gold' ? 'ring-2 ring-white scale-110' : ''}"></button>
+      `).join('');
+      const seeds = [
+        ['empty', 'Start Empty'],
+        ['liked', 'From Liked'],
+        ['night', 'Late Night'],
+        ['persian', 'Persian Gems'],
+        ['discover', '10 Surprise Picks']
+      ].map(([k, lbl]) => `
+        <button id="pl-seed-btn-${k}" type="button" onclick="selectNewPlSeed('${k}')" class="${k === 'empty' ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-white text-black transition-all' : 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-all'}">${lbl}</button>
+      `).join('');
+
       openInAppDialog({
-        title: 'Create New Playlist',
+        title: 'Create Playlist Studio',
         bodyHtml: `
-          <p class="text-xs text-brand-muted">Give your personal playlist a name.</p>
-          <input id="inapp-pl-name-input" type="text" placeholder="e.g. Late Night Drive" onkeydown="if(event.key==='Enter') submitCreateUserPlaylist()" class="w-full bg-brand-800 text-sm rounded-2xl px-4 py-3 text-white placeholder-slate-500 border border-white/10 focus:border-amber-400/50 focus:outline-none">
+          <div class="flex items-center gap-3.5">
+            <div id="inapp-pl-preview" class="w-20 h-20 rounded-2xl overflow-hidden border border-white/15 flex-shrink-0 shadow-lg"></div>
+            <div class="flex-1 space-y-2 min-w-0">
+              <input id="inapp-pl-name-input" type="text" placeholder="Playlist name..." oninput="updatePlStudioPreview()" onkeydown="if(event.key==='Enter') submitCreateUserPlaylist()" class="w-full bg-brand-800 text-sm rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 border border-white/10 focus:border-amber-400/50 focus:outline-none">
+              <input id="inapp-pl-note-input" type="text" placeholder="Optional vibe note..." class="w-full bg-brand-800/70 text-xs rounded-xl px-3.5 py-2 text-slate-200 placeholder-slate-500 border border-white/10 focus:border-amber-400/40 focus:outline-none">
+            </div>
+          </div>
+          <div class="space-y-1.5">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-brand-muted">Cover Vibe</span>
+            <div class="flex items-center gap-2.5">${swatches}</div>
+          </div>
+          <div class="space-y-1.5">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-brand-muted">Quick Start (Optional)</span>
+            <div class="flex flex-wrap gap-1.5">${seeds}</div>
+          </div>
         `,
         actionsHtml: `
           <button onclick="closeInAppDialog()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-semibold">Cancel</button>
-          <button onclick="submitCreateUserPlaylist()" class="px-4 py-2 rounded-xl bg-white text-black text-xs font-bold hover:bg-slate-200">Create</button>
+          <button onclick="submitCreateUserPlaylist()" class="px-4 py-2 rounded-xl bg-white text-black text-xs font-bold hover:bg-slate-200">Create &amp; Open</button>
         `
       });
+      updatePlStudioPreview();
       setTimeout(() => { const i = document.getElementById('inapp-pl-name-input'); if (i) i.focus(); }, 60);
+    }
+
+    function editCurrentUserPlaylistPrompt() {
+      if (!currentListTarget || !currentListTarget.startsWith('upl:')) return;
+      const uplId = currentListTarget.slice(4);
+      const pl = userPlaylists.find(p => p.id === uplId);
+      if (!pl) return;
+      selectedNewPlTheme = pl.theme || 'gold';
+      const swatches = Object.entries(UPL_THEMES).map(([k, th]) => `
+        <button id="pl-theme-btn-${k}" type="button" onclick="selectNewPlTheme('${k}')" title="${th.label}" class="w-7 h-7 rounded-full bg-gradient-to-br ${th.bg} border border-white/25 transition-all ${k === selectedNewPlTheme ? 'ring-2 ring-white scale-110' : ''}"></button>
+      `).join('');
+      openInAppDialog({
+        title: 'Edit Playlist',
+        bodyHtml: `
+          <div class="space-y-2.5">
+            <input id="inapp-pl-edit-name" type="text" value="${escHtml(pl.name)}" placeholder="Playlist name..." class="w-full bg-brand-800 text-sm rounded-xl px-3.5 py-2.5 text-white border border-white/10 focus:border-amber-400/50 focus:outline-none">
+            <input id="inapp-pl-edit-note" type="text" value="${escHtml(pl.note || '')}" placeholder="Optional vibe note..." class="w-full bg-brand-800/70 text-xs rounded-xl px-3.5 py-2 text-slate-200 border border-white/10 focus:border-amber-400/40 focus:outline-none">
+          </div>
+          <div class="space-y-1.5">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-brand-muted">Cover Vibe</span>
+            <div class="flex items-center gap-2.5">${swatches}</div>
+          </div>
+        `,
+        actionsHtml: `
+          <button onclick="closeInAppDialog()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-semibold">Cancel</button>
+          <button onclick="submitEditUserPlaylist('${uplId}')" class="px-4 py-2 rounded-xl bg-white text-black text-xs font-bold hover:bg-slate-200">Save</button>
+        `
+      });
+    }
+
+    function submitEditUserPlaylist(uplId) {
+      const pl = userPlaylists.find(p => p.id === uplId);
+      if (!pl) return closeInAppDialog();
+      const name = (document.getElementById('inapp-pl-edit-name')?.value || '').trim();
+      if (!name) return;
+      pl.name = name;
+      pl.note = (document.getElementById('inapp-pl-edit-note')?.value || '').trim();
+      pl.theme = selectedNewPlTheme;
+      saveUserPlaylists();
+      closeInAppDialog();
+      renderListView(`upl:${uplId}`, true);
+      showToast('Playlist updated');
+    }
+
+    function deleteCurrentUserPlaylist() {
+      if (!currentListTarget || !currentListTarget.startsWith('upl:')) return;
+      deleteUserPlaylist(currentListTarget.slice(4));
+    }
+
+    function removeTrackFromUserPlaylist(e, uplId, trackId) {
+      if (e) e.stopPropagation();
+      const pl = userPlaylists.find(p => p.id === uplId);
+      if (!pl) return;
+      pl.trackIds = pl.trackIds.filter(id => id !== trackId);
+      saveUserPlaylists();
+      renderListView(`upl:${uplId}`, true);
+      showToast('Removed from playlist');
     }
 
     function deleteUserPlaylist(uplId) {
@@ -3025,19 +3226,23 @@
       saveUserPlaylists();
       closeInAppDialog();
       if (currentView === 'library' && currentLibTab === 'playlists') switchLibrarySubtab('playlists');
-      else navigateBack();
+      else navigateTo('library');
       showToast(`Deleted "${name}"`);
     }
 
-    function addTrackToUserPlaylistPrompt(trackId) {
+    function addTrackToUserPlaylistPrompt(trackId, e) {
+      if (e) e.stopPropagation();
       const t = allTracks.find(x => x.id === trackId) || playingQueue[currentIndex];
       if (!t) return;
       const listHtml = userPlaylists.length
-        ? `<div class="space-y-1.5 max-h-48 overflow-y-auto">${userPlaylists.map(p => `
-            <button onclick="assignTrackToUserPl('${p.id}', '${t.id}')" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-left text-xs text-white transition-colors">
-              <span class="font-semibold truncate">${escHtml(p.name)}</span>
-              <span class="text-[10px] text-brand-muted">${p.trackIds.length} tracks</span>
-            </button>`).join('')}</div>`
+        ? `<div class="space-y-1.5 max-h-48 overflow-y-auto">${userPlaylists.map(p => {
+            const hasIt = p.trackIds.includes(t.id);
+            return `
+              <button onclick="assignTrackToUserPl('${p.id}', '${t.id}')" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-left text-xs text-white transition-colors">
+                <span class="font-semibold truncate">${escHtml(p.name)}</span>
+                <span class="text-[10px] ${hasIt ? 'text-emerald-400 font-bold' : 'text-brand-muted'}">${hasIt ? '✓ Added' : `${p.trackIds.length} tracks`}</span>
+              </button>`;
+          }).join('')}</div>`
         : `<p class="text-xs text-brand-muted">No personal playlists yet. Create one below:</p>`;
       openInAppDialog({
         title: 'Add to Playlist',
@@ -3045,7 +3250,7 @@
           <p class="text-xs text-slate-300 truncate">${escHtml(t.artist)} — ${escHtml(t.title)}</p>
           ${listHtml}
           <div class="flex gap-2 pt-1">
-            <input id="inapp-quick-pl-name" type="text" placeholder="Or new playlist name..." class="flex-1 bg-brand-800 text-xs rounded-xl px-3 py-2 text-white placeholder-slate-500 border border-white/10 focus:outline-none">
+            <input id="inapp-quick-pl-name" type="text" placeholder="Or new playlist name..." onkeydown="if(event.key==='Enter') createAndAddTrackToPl('${t.id}')" class="flex-1 bg-brand-800 text-xs rounded-xl px-3 py-2 text-white placeholder-slate-500 border border-white/10 focus:outline-none">
             <button onclick="createAndAddTrackToPl('${t.id}')" class="px-3.5 py-2 rounded-xl bg-amber-400 text-black text-xs font-bold">Create</button>
           </div>
         `,
@@ -3066,7 +3271,7 @@
       const inp = document.getElementById('inapp-quick-pl-name');
       const name = (inp ? inp.value : '').trim();
       if (!name) return;
-      userPlaylists.unshift({ id: 'upl_' + Date.now(), name, trackIds: [trackId] });
+      userPlaylists.unshift({ id: 'upl_' + Date.now(), name, note: '', theme: 'gold', trackIds: [trackId] });
       saveUserPlaylists();
       closeInAppDialog();
       showToast(`Created & added to "${name}"`);
@@ -3247,17 +3452,18 @@
             <h3 class="text-xs font-bold uppercase tracking-wider text-brand-muted">Your Playlists</h3>
             <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
               ${userPlaylists.map(up => {
-                const firstT = up.trackIds.map(id => allTracks.find(x => x.id === id)).find(Boolean);
-                const cov = firstT ? getTrackCover(firstT) : '/assets/logo.png';
                 return `
                   <div onclick="openUserPlaylist('${up.id}')" class="group cursor-pointer rounded-2xl overflow-hidden glass-panel transition-all hover:-translate-y-1 hover:border-amber-400/40 relative soft-shadow p-2.5 space-y-2">
                     <div class="w-full aspect-square rounded-xl overflow-hidden bg-brand-700 relative">
-                      <img loading="lazy" src="${cov}" decoding="async" class="w-full h-full object-cover">
+                      ${renderUserPlaylistCoverHtml(up, false)}
+                      <button onclick="event.stopPropagation(); deleteUserPlaylist('${up.id}')" title="Delete Playlist" class="absolute top-2 left-2 p-1.5 rounded-full bg-black/65 hover:bg-rose-500 text-white/80 hover:text-white border border-white/15 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-all">
+                        <i data-lucide="trash-2" class="w-3 h-3"></i>
+                      </button>
                       <div class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/65 text-[9px] font-bold text-white border border-white/15">${up.trackIds.length} tracks</div>
                     </div>
                     <div class="px-0.5">
                       <h4 class="text-xs font-bold text-white truncate">${escHtml(up.name)}</h4>
-                      <p class="text-[10px] text-brand-muted">Personal Playlist</p>
+                      <p class="text-[10px] text-brand-muted truncate">${up.note ? escHtml(up.note) : 'Personal Playlist'}</p>
                     </div>
                   </div>`;
               }).join('')}
@@ -3409,8 +3615,11 @@
               </div>
             </div>
           </div>
-          <div class="flex items-center gap-1.5 sm:gap-2 text-xs text-brand-muted flex-shrink-0">
-            <span class="hidden sm:inline text-[11px] font-mono text-slate-400">${t.duration_formatted}</span>
+          <div class="flex items-center gap-1 sm:gap-1.5 text-xs text-brand-muted flex-shrink-0">
+            <span class="hidden sm:inline text-[11px] font-mono text-slate-400 mr-1">${t.duration_formatted}</span>
+            <button onclick="addTrackToUserPlaylistPrompt('${t.id}', event)" class="icon-hit-expand p-2 rounded-lg opacity-80 hover:opacity-100 hover:bg-white/10 text-slate-400 hover:text-amber-300 transition-all" title="Add to Personal Playlist">
+              <i data-lucide="folder-plus" class="w-4 h-4"></i>
+            </button>
             <button onclick="addTrackToQueue(event, '${t.id}')" class="icon-hit-expand p-2 rounded-lg opacity-80 hover:opacity-100 hover:bg-white/10 text-slate-400 hover:text-sky-300 transition-all" title="Add to Up Next Queue">
               <i data-lucide="list-plus" class="w-4 h-4"></i>
             </button>
@@ -3781,6 +3990,16 @@
       if (!keepLimit) listLimit = 100;
       currentListTarget = param;
       let tracks = allTracks.filter(t => isTrackVisible(t) && !isIranianTrack(t));
+      let activeUpl = null;
+      const coverEl = document.getElementById('list-hero-cover');
+      const noteEl = document.getElementById('list-hero-note');
+      const uplActionsEl = document.getElementById('list-upl-actions');
+      const uplStudioEl = document.getElementById('list-upl-studio');
+      if (coverEl) coverEl.classList.add('hidden');
+      if (noteEl) noteEl.classList.add('hidden');
+      if (uplActionsEl) { uplActionsEl.classList.add('hidden'); uplActionsEl.classList.remove('flex'); }
+      if (uplStudioEl) uplStudioEl.classList.add('hidden');
+
       if (param && param.startsWith('year:')) {
         const yr = param.split(':')[1];
         tracks = allTracks.filter(t => isTrackVisible(t) && t.year === yr);
@@ -3788,17 +4007,43 @@
         document.getElementById('list-hero-title').textContent = `Year ${yr}`;
       } else if (param && param.startsWith('upl:')) {
         const uplId = param.slice(4);
-        const upl = userPlaylists.find(p => p.id === uplId);
-        tracks = upl ? upl.trackIds.map(id => allTracks.find(t => t.id === id)).filter(Boolean) : [];
+        activeUpl = userPlaylists.find(p => p.id === uplId);
+        tracks = activeUpl ? activeUpl.trackIds.map(id => allTracks.find(t => t.id === id)).filter(Boolean) : [];
         document.getElementById('list-hero-subtitle').textContent = 'Personal Playlist';
-        document.getElementById('list-hero-title').textContent = upl ? upl.name : 'Playlist';
+        document.getElementById('list-hero-title').textContent = activeUpl ? activeUpl.name : 'Playlist';
+        if (activeUpl && coverEl) {
+          coverEl.innerHTML = renderUserPlaylistCoverHtml(activeUpl, true);
+          coverEl.classList.remove('hidden');
+        }
+        if (activeUpl && activeUpl.note && noteEl) {
+          noteEl.textContent = `"${activeUpl.note}"`;
+          noteEl.classList.remove('hidden');
+        }
+        if (activeUpl && uplActionsEl) {
+          uplActionsEl.classList.remove('hidden');
+          uplActionsEl.classList.add('flex');
+        }
       } else {
         document.getElementById('list-hero-subtitle').textContent = 'Full Catalog';
         document.getElementById('list-hero-title').textContent = 'All Tracks';
       }
       viewTracks = tracks;
       document.getElementById('list-hero-stats').textContent = `${tracks.length} tracks`;
-      let html = tracks.slice(0, listLimit).map(t => renderTrackRow(t)).join('');
+      let html = '';
+      if (activeUpl) {
+        html = tracks.length > 0
+          ? tracks.slice(0, listLimit).map(t => `
+              <div class="flex items-center gap-1.5">
+                <div class="flex-1 min-w-0">${renderTrackRow(t)}</div>
+                <button onclick="removeTrackFromUserPlaylist(event, '${activeUpl.id}', '${t.id}')" class="p-2 rounded-xl bg-white/5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 transition-colors flex-shrink-0" title="Remove from Playlist">
+                  <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+              </div>`).join('')
+          : `<div class="py-10 px-4 text-center rounded-2xl bg-brand-800/40 border border-white/5 text-xs text-brand-muted">This playlist has no tracks yet. Use the <strong class="text-white">Crate Digger</strong> below to add tracks in one tap!</div>`;
+        renderUplAddStudio(activeUpl);
+      } else {
+        html = tracks.slice(0, listLimit).map(t => renderTrackRow(t)).join('');
+      }
       if (tracks.length > listLimit) {
         html += `<div class="pt-4 text-center"><button onclick="loadMoreListTracks()" class="px-6 py-2.5 rounded-full bg-brand-700 hover:bg-brand-600 text-xs font-bold text-white border border-white/10">Show More (${tracks.length - listLimit} remaining)</button></div>`;
       }
@@ -3806,6 +4051,91 @@
       scheduleLucideIcons();
     }
     function loadMoreListTracks() { listLimit += 150; renderListView(currentListTarget, true); }
+
+    let uplStudioQuery = '';
+    let uplStudioRandomSeed = 0;
+
+    function focusUplStudioSearch() {
+      const inp = document.getElementById('upl-studio-search');
+      if (inp) { inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => inp.focus(), 200); }
+    }
+
+    function addTrackDirectlyToUpl(uplId, trackId) {
+      const pl = userPlaylists.find(p => p.id === uplId);
+      if (!pl) return;
+      if (!pl.trackIds.includes(trackId)) pl.trackIds.push(trackId);
+      saveUserPlaylists();
+      renderListView(`upl:${uplId}`, true);
+      showToast(`Added to "${pl.name}"`);
+    }
+
+    function getUplStudioCandidates(upl) {
+      const q = uplStudioQuery.trim().toLowerCase();
+      if (q) {
+        return allTracks.filter(t =>
+          isTrackVisible(t) &&
+          !upl.trackIds.includes(t.id) &&
+          ((t.title || '').toLowerCase().includes(q) || (t.artist || '').toLowerCase().includes(q) || (t.album || '').toLowerCase().includes(q))
+        ).slice(0, 12);
+      }
+      const likedPool = favorites.map(id => allTracks.find(t => t.id === id)).filter(t => t && isTrackVisible(t) && !upl.trackIds.includes(t.id));
+      const vaultPool = allTracks.filter(t => isTrackVisible(t) && !upl.trackIds.includes(t.id));
+      const combined = [...likedPool.slice(0, 4)];
+      const step = Math.max(1, Math.floor(vaultPool.length / 10));
+      const offset = (uplStudioRandomSeed * 17) % Math.max(1, vaultPool.length);
+      for (let i = 0; combined.length < 10 && i < vaultPool.length; i++) {
+        const cand = vaultPool[(offset + i * step) % vaultPool.length];
+        if (cand && !combined.some(x => x.id === cand.id)) combined.push(cand);
+      }
+      return combined;
+    }
+
+    function renderUplStudioResultsOnly(uplId) {
+      const upl = userPlaylists.find(p => p.id === uplId);
+      const resEl = document.getElementById('upl-studio-results');
+      if (!upl || !resEl) return;
+      const candidates = getUplStudioCandidates(upl);
+      resEl.innerHTML = candidates.length ? candidates.map(t => `
+        <div class="flex items-center justify-between gap-3 p-2 rounded-xl bg-brand-800/50 hover:bg-brand-800 border border-white/5 transition-colors">
+          <div onclick="playTrackFromResonance('${t.id}')" class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer">
+            <img loading="lazy" src="${getTrackCover(t)}" class="w-10 h-10 rounded-lg object-cover bg-brand-700 flex-shrink-0">
+            <div class="min-w-0 flex-1">
+              <h4 class="text-xs font-semibold text-white truncate">${escHtml(t.title)}</h4>
+              <p class="text-[10px] text-brand-muted truncate">${escHtml(t.artist)}</p>
+            </div>
+          </div>
+          <button onclick="addTrackDirectlyToUpl('${upl.id}', '${t.id}')" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-amber-400 text-white hover:text-black text-[11px] font-bold flex items-center gap-1 transition-all flex-shrink-0">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Add</span>
+          </button>
+        </div>`).join('')
+        : `<p class="text-xs text-brand-muted col-span-2 py-4 text-center">No matching tracks found.</p>`;
+      scheduleLucideIcons();
+    }
+
+    function renderUplAddStudio(upl) {
+      const studio = document.getElementById('list-upl-studio');
+      if (!studio || !upl) return;
+      studio.classList.remove('hidden');
+      const q = uplStudioQuery.trim();
+      studio.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-extrabold text-white tracking-tight">Crate Digger — Add Tracks</h3>
+            <p class="text-[11px] text-brand-muted">Search the 7,143-track vault or tap + on curated suggestions</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1 sm:w-72">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="upl-studio-search" type="text" value="${escHtml(uplStudioQuery)}" oninput="uplStudioQuery=this.value; renderUplStudioResultsOnly('${upl.id}')" placeholder="Search title, artist, album..." class="w-full bg-brand-800 text-xs rounded-full pl-9 pr-4 py-2 text-white placeholder-slate-500 border border-white/10 focus:border-amber-400/50 focus:outline-none">
+            </div>
+            ${!q ? `<button onclick="uplStudioRandomSeed++; renderUplStudioResultsOnly('${upl.id}')" class="px-3 py-2 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 text-[11px] font-semibold border border-white/10 flex items-center gap-1.5 flex-shrink-0" title="Refresh Suggestions"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-300"></i><span>Refresh</span></button>` : ''}
+          </div>
+        </div>
+        <div id="upl-studio-results" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div>
+      `;
+      renderUplStudioResultsOnly(upl.id);
+    }
 
     // ================= CLOUDFLARE REAL STREAMING ENGINE =================
     const recentShuffleIds = [];
