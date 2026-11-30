@@ -16,20 +16,17 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=4">
   <link rel="icon" type="image/png" href="/assets/logo.png?v=4">
   <link rel="preload" href="/data/catalog.json" as="fetch" crossorigin>
-  <link rel="preconnect" href="https://cdn-images.dzcdn.net" crossorigin>
   
   <link rel="stylesheet" href="/assets/app.css?v=1">
+  <link rel="stylesheet" href="/assets/fonts/fonts.css">
   <script src="/assets/telegram-web-app.js"></script>
   <script defer src="/assets/lucide.min.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     .cv-auto-row { content-visibility: auto; contain-intrinsic-size: auto 68px; }
     body {
-      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-family: 'Plus Jakarta Sans', 'Vazirmatn', system-ui, sans-serif;
       background-color: #07080c;
       color: #f1f5f9;
       overflow-x: hidden;
@@ -2263,10 +2260,23 @@
       return '/assets/logo.png';
     }
 
+    const PROXYABLE_COVER_HOST_RE = /(?:^|\.)(?:dzcdn\.net|mzstatic\.com|scdn\.co|genius\.com|fastly\.net)$/i;
+    function proxyCoverUrl(url) {
+      if (!url || typeof url !== 'string') return url;
+      if (window.location.protocol === 'file:' || url.startsWith('/') || url.startsWith('data:')) return url;
+      try {
+        const u = new URL(url);
+        if (u.protocol === 'https:' && PROXYABLE_COVER_HOST_RE.test(u.hostname)) {
+          return `/api/cover?url=${encodeURIComponent(url)}`;
+        }
+      } catch(e) {}
+      return url;
+    }
+
     function getTrackCover(track) {
       if (!track) return '/assets/logo.png';
       if (track.cover_url && !track.cover_url.includes('default') && (track.cover_url.startsWith('http') || track.cover_url.startsWith('/'))) {
-        return track.cover_url;
+        return proxyCoverUrl(track.cover_url);
       }
       if (track.playlists && track.playlists.length > 0) {
         for (const pl of track.playlists) {
@@ -2306,9 +2316,9 @@
     function getArtistImage(artistName) {
       if (!artistName) return getArtistAvatarFallback('Artist');
       const found = allArtists.find(a => a.name.toLowerCase() === artistName.toLowerCase());
-      if (found && found.img) return found.img;
+      if (found && found.img) return proxyCoverUrl(found.img);
       const track = allTracks.find(t => t.artist.toLowerCase() === artistName.toLowerCase() && t.cover_url);
-      return track ? track.cover_url : getArtistAvatarFallback(artistName);
+      return track ? proxyCoverUrl(track.cover_url) : getArtistAvatarFallback(artistName);
     }
 
     let isRestoringPopstate = false;
