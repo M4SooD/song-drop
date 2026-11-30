@@ -570,19 +570,27 @@
     <section id="view-library" class="hidden space-y-5">
       <div class="flex items-center gap-2 border-b border-brand-border pb-3 overflow-x-auto hide-scrollbar">
         <button onclick="switchLibrarySubtab('playlists')" id="lib-tab-playlists" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-white text-black flex-shrink-0">Playlists</button>
-        <button onclick="switchLibrarySubtab('artists')" id="lib-tab-artists" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-700 text-slate-300 hover:text-white flex-shrink-0">Artists</button>
+        <button onclick="switchLibrarySubtab('downloads')" id="lib-tab-downloads" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-700 text-slate-300 hover:text-white flex-shrink-0 flex items-center gap-1.5">
+          <i data-lucide="arrow-down-circle" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <span>Downloads</span>
+        </button>
         <button onclick="switchLibrarySubtab('favorites')" id="lib-tab-favorites" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-700 text-slate-300 hover:text-white flex-shrink-0">Liked Songs</button>
-        
+        <button onclick="switchLibrarySubtab('recent')" id="lib-tab-recent" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-700 text-slate-300 hover:text-white flex-shrink-0">Recent</button>
+        <button onclick="switchLibrarySubtab('artists')" id="lib-tab-artists" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-700 text-slate-300 hover:text-white flex-shrink-0">Artists</button>
       </div>
 
-      <div id="lib-content-playlists" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5"></div>
+      <div id="lib-content-playlists" class="space-y-5"></div>
+
+      <div id="lib-content-downloads" class="hidden space-y-3"></div>
+
+      <div id="lib-content-favorites" class="hidden space-y-2"></div>
+
+      <div id="lib-content-recent" class="hidden space-y-2"></div>
 
       <div id="lib-content-artists" class="hidden space-y-4">
         <input type="text" id="artist-filter-input" placeholder="Filter artists..." class="w-full max-w-sm bg-brand-800 text-xs rounded-xl px-4 py-2.5 text-white placeholder-slate-500 border border-white/10 focus:outline-none focus:border-white/25">
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3" id="lib-artists-grid"></div>
       </div>
-
-      <div id="lib-content-favorites" class="hidden space-y-2"></div>
     </section>
 
     
@@ -688,8 +696,11 @@
               <i data-lucide="play" class="w-4 h-4 fill-current"></i>
               <span>Play All</span>
             </button>
-            <button onclick="playViewQueue(true)" class="p-2.5 rounded-full bg-brand-700 hover:bg-brand-600 text-slate-200 transition-colors">
+            <button onclick="playViewQueue(true)" class="p-2.5 rounded-full bg-brand-700 hover:bg-brand-600 text-slate-200 transition-colors" title="Shuffle Playlist">
               <i data-lucide="shuffle" class="w-4 h-4"></i>
+            </button>
+            <button id="pl-download-all-btn" onclick="downloadCurrentPlaylistOffline()" class="p-2.5 rounded-full bg-brand-700 hover:bg-emerald-500/20 text-slate-200 hover:text-emerald-300 border border-white/10 hover:border-emerald-400/30 transition-colors" title="Download Playlist Offline">
+              <i data-lucide="arrow-down-circle" class="w-4 h-4"></i>
             </button>
           </div>
         </div>
@@ -1864,6 +1875,7 @@
 
     async function initApp() {
       try {
+        initOfflineIndex().catch(() => {});
         const catPromise = fetch('/data/catalog.json');
         const newPromise = fetch(`/api/new-tracks?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
         const cachedCat = await idbGetCatalog();
@@ -2852,21 +2864,269 @@
       exSearchInput.dispatchEvent(new Event('input'));
     });
 
+    let userPlaylists = JSON.parse(localStorage.getItem('songdrop_user_playlists') || '[]');
+    let recentTrackIds = JSON.parse(localStorage.getItem('songdrop_recent_tracks') || '[]');
+    let favSearchQuery = '';
+    let favSortMode = 'recent';
+
+    function saveUserPlaylists() {
+      try { localStorage.setItem('songdrop_user_playlists', JSON.stringify(userPlaylists)); } catch(e) {}
+    }
+
+    function recordRecentTrack(track) {
+      if (!track || !track.id) return;
+      recentTrackIds = [track.id, ...recentTrackIds.filter(id => id !== track.id)].slice(0, 60);
+      try { localStorage.setItem('songdrop_recent_tracks', JSON.stringify(recentTrackIds)); } catch(e) {}
+    }
+
+    function clearRecentHistory() {
+      recentTrackIds = [];
+      try { localStorage.removeItem('songdrop_recent_tracks'); } catch(e) {}
+      if (currentView === 'library' && currentLibTab === 'recent') switchLibrarySubtab('recent');
+      showToast('Recently played history cleared.');
+    }
+
+    function createUserPlaylistPrompt() {
+      const name = (prompt('New playlist name:') || '').trim();
+      if (!name) return;
+      const id = 'upl_' + Date.now();
+      userPlaylists.unshift({ id, name, trackIds: [] });
+      saveUserPlaylists();
+      if (currentView === 'library' && currentLibTab === 'playlists') switchLibrarySubtab('playlists');
+      showToast(`Created playlist "${name}"`);
+    }
+
+    function deleteUserPlaylist(uplId) {
+      const idx = userPlaylists.findIndex(p => p.id === uplId);
+      if (idx === -1) return;
+      const name = userPlaylists[idx].name;
+      if (!confirm(`Delete "${name}"?`)) return;
+      userPlaylists.splice(idx, 1);
+      saveUserPlaylists();
+      if (currentView === 'library' && currentLibTab === 'playlists') switchLibrarySubtab('playlists');
+      else navigateBack();
+      showToast(`Deleted "${name}"`);
+    }
+
+    function addTrackToUserPlaylistPrompt(trackId) {
+      const t = allTracks.find(x => x.id === trackId) || playingQueue[currentIndex];
+      if (!t) return;
+      if (userPlaylists.length === 0) {
+        const name = (prompt(`Create a playlist for "${t.title}":`) || '').trim();
+        if (!name) return;
+        userPlaylists.unshift({ id: 'upl_' + Date.now(), name, trackIds: [t.id] });
+        saveUserPlaylists();
+        showToast(`Added to "${name}"`);
+        return;
+      }
+      const listStr = userPlaylists.map((p, i) => `${i + 1}. ${p.name} (${p.trackIds.length})`).join('
+');
+      const pick = prompt(`Add "${t.title}" to playlist (enter number, or type a new name):
+${listStr}`);
+      if (!pick) return;
+      const num = parseInt(pick.trim(), 10);
+      if (!isNaN(num) && num >= 1 && num <= userPlaylists.length) {
+        const pl = userPlaylists[num - 1];
+        if (!pl.trackIds.includes(t.id)) pl.trackIds.unshift(t.id);
+        saveUserPlaylists();
+        showToast(`Added to "${pl.name}"`);
+      } else {
+        const newName = pick.trim();
+        userPlaylists.unshift({ id: 'upl_' + Date.now(), name: newName, trackIds: [t.id] });
+        saveUserPlaylists();
+        showToast(`Created & added to "${newName}"`);
+      }
+    }
+
+    function openUserPlaylist(uplId) {
+      const upl = userPlaylists.find(p => p.id === uplId);
+      if (!upl) return;
+      navigateTo('list', `upl:${uplId}`);
+    }
+
+    function renderFavoritesTab() {
+      const box = document.getElementById('lib-content-favorites');
+      const baseFavs = favorites.map(id => allTracks.find(t => t.id === id)).filter(Boolean);
+      if (baseFavs.length === 0) {
+        viewTracks = [];
+        box.innerHTML = `
+          <div class="py-20 text-center space-y-3">
+            <div class="w-14 h-14 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center mx-auto">
+              <i data-lucide="heart" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-sm font-bold text-white">Your Sanctuary is Empty</h3>
+            <p class="text-xs text-brand-muted max-w-xs mx-auto">Tap the heart icon on any track in the vault to collect your personal masterpieces here.</p>
+            <button onclick="switchTab('home')" class="px-5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-all">Explore the Vault</button>
+          </div>`;
+        scheduleLucideIcons();
+        return;
+      }
+
+      let filtered = baseFavs;
+      if (favSearchQuery) {
+        const q = favSearchQuery.toLowerCase();
+        filtered = filtered.filter(t =>
+          (t.title || '').toLowerCase().includes(q) ||
+          (t.artist || '').toLowerCase().includes(q) ||
+          (t.album || '').toLowerCase().includes(q)
+        );
+      }
+      if (favSortMode === 'artist') filtered = [...filtered].sort((a, b) => (a.artist || '').localeCompare(b.artist || ''));
+      else if (favSortMode === 'title') filtered = [...filtered].sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+      else if (favSortMode === 'duration') filtered = [...filtered].sort((a, b) => (b.duration || 0) - (a.duration || 0));
+
+      viewTracks = filtered;
+      const totalMins = Math.round(baseFavs.reduce((acc, t) => acc + (t.duration || 0), 0) / 60);
+      box.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-r from-rose-950/40 via-brand-800/60 to-brand-900 border border-rose-500/15 mb-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-rose-400 animate-pulse"></span>
+              <span class="text-[10px] font-bold uppercase tracking-widest text-rose-300">Personal Sanctuary</span>
+            </div>
+            <h3 class="text-lg font-black text-white tracking-tight mt-0.5">Liked Masterpieces</h3>
+            <p class="text-xs text-brand-muted">${baseFavs.length} tracks • ${totalMins} minutes of curated solitude</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
+            <button onclick="playAllFavorites(false)" class="flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black font-bold text-xs shadow-lg active:scale-95 transition-all">
+              <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
+              <span>Play All</span>
+            </button>
+            <button onclick="playAllFavorites(true)" class="flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/15 text-white font-semibold text-xs border border-white/10 active:scale-95 transition-all">
+              <i data-lucide="shuffle" class="w-3.5 h-3.5 text-sky-400"></i>
+              <span>Shuffle</span>
+            </button>
+            <button onclick="queueAllFavorites()" class="px-3 py-2 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white text-xs font-semibold border border-white/10 transition-all" title="Add all liked songs to queue">
+              + Queue
+            </button>
+          </div>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2 mb-2">
+          <input type="text" id="fav-search-input" value="${escHtml(favSearchQuery)}" oninput="favSearchQuery=this.value.trim(); renderFavoritesTab();" placeholder="Search liked songs..." class="flex-1 bg-brand-800 text-xs rounded-xl px-3.5 py-2 text-white placeholder-slate-500 border border-white/10 focus:outline-none focus:border-white/25">
+          <select onchange="favSortMode=this.value; renderFavoritesTab();" class="bg-brand-800 text-xs rounded-xl px-3 py-2 text-slate-200 border border-white/10 focus:outline-none">
+            <option value="recent" ${favSortMode === 'recent' ? 'selected' : ''}>Recently Liked</option>
+            <option value="artist" ${favSortMode === 'artist' ? 'selected' : ''}>By Artist</option>
+            <option value="title" ${favSortMode === 'title' ? 'selected' : ''}>By Title</option>
+            <option value="duration" ${favSortMode === 'duration' ? 'selected' : ''}>By Duration</option>
+          </select>
+        </div>
+        <div class="space-y-1.5">${filtered.length ? filtered.map(t => renderTrackRow(t)).join('') : '<div class="py-12 text-center text-xs text-brand-muted">No liked songs match your filter.</div>'}</div>
+      `;
+      const inp = document.getElementById('fav-search-input');
+      if (inp && favSearchQuery) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      scheduleLucideIcons();
+    }
+
+    function queueAllFavorites() {
+      const favTracks = favorites.map(id => allTracks.find(t => t.id === id)).filter(Boolean);
+      if (!favTracks.length) return;
+      const existing = new Set(playingQueue.map(t => t.id));
+      const toAdd = favTracks.filter(t => !existing.has(t.id));
+      playingQueue = [...playingQueue, ...toAdd];
+      renderQueuePanel();
+      savePlaybackState();
+      showToast(`Added ${toAdd.length} liked tracks to queue.`);
+    }
+
+    async function renderDownloadsTab() {
+      const box = document.getElementById('lib-content-downloads');
+      const dlTracks = allTracks.filter(t => offlineTrackIds.has(String(t.id)));
+      viewTracks = dlTracks;
+
+      let storageStr = '';
+      if (navigator.storage && navigator.storage.estimate) {
+        try {
+          const est = await navigator.storage.estimate();
+          const usedMb = ((est.usage || 0) / (1024 * 1024)).toFixed(1);
+          storageStr = ` • ${usedMb} MB used`;
+        } catch(e) {}
+      }
+
+      if (dlTracks.length === 0) {
+        box.innerHTML = `
+          <div class="py-20 text-center space-y-3">
+            <div class="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
+              <i data-lucide="arrow-down-circle" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-sm font-bold text-white">No Offline Downloads Yet</h3>
+            <p class="text-xs text-brand-muted max-w-xs mx-auto">Tap the download icon in the player or on any playlist to listen offline with zero internet.</p>
+          </div>`;
+        scheduleLucideIcons();
+        return;
+      }
+
+      box.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-r from-emerald-950/40 via-brand-800/60 to-brand-900 border border-emerald-500/20 mb-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span class="text-[10px] font-bold uppercase tracking-widest text-emerald-300">Offline Vault</span>
+            </div>
+            <h3 class="text-lg font-black text-white tracking-tight mt-0.5">Downloaded Audio</h3>
+            <p class="text-xs text-brand-muted">${dlTracks.length} offline tracks ready${storageStr}</p>
+          </div>
+          <div class="flex items-center gap-2 flex-shrink-0">
+            <button onclick="playViewQueue(false)" class="flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-400 hover:bg-emerald-300 text-black font-bold text-xs shadow-lg active:scale-95 transition-all">
+              <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
+              <span>Play Offline</span>
+            </button>
+            <button onclick="clearAllOfflineTracks()" class="px-3.5 py-2 rounded-full bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-semibold border border-rose-500/25 transition-all">
+              Clear All
+            </button>
+          </div>
+        </div>
+        <div class="space-y-1.5">
+          ${dlTracks.map(t => `
+            <div class="flex items-center gap-2">
+              <div class="flex-1 min-w-0">${renderTrackRow(t)}</div>
+              <button onclick="deleteOfflineTrack('${t.id}')" class="p-2 rounded-xl bg-white/5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 transition-colors flex-shrink-0" title="Remove offline copy">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          `).join('')}
+        </div>`;
+      scheduleLucideIcons();
+    }
+
     function switchLibrarySubtab(tab) {
       currentLibTab = tab;
-      ['playlists', 'artists', 'favorites'].forEach(t => {
+      ['playlists', 'downloads', 'favorites', 'recent', 'artists'].forEach(t => {
         const btn = document.getElementById(`lib-tab-${t}`);
+        if (!btn) return;
         const isActive = t === tab;
         btn.classList.toggle('bg-white', isActive);
         btn.classList.toggle('text-black', isActive);
         btn.classList.toggle('bg-brand-700', !isActive);
         btn.classList.toggle('text-slate-300', !isActive);
         btn.classList.toggle('hover:text-white', !isActive);
-        document.getElementById(`lib-content-${t}`).classList.toggle('hidden', !isActive);
+        const content = document.getElementById(`lib-content-${t}`);
+        if (content) content.classList.toggle('hidden', !isActive);
       });
 
       if (tab === 'playlists') {
-        document.getElementById('lib-content-playlists').innerHTML = visiblePlaylists(Object.keys(plConfig)).filter(pl => (catalog.playlists[pl] || 0) > 0).map(pl => {
+        const userHtml = userPlaylists.length > 0 ? `
+          <div class="space-y-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-brand-muted">Your Playlists</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
+              ${userPlaylists.map(up => {
+                const firstT = up.trackIds.map(id => allTracks.find(x => x.id === id)).find(Boolean);
+                const cov = firstT ? getTrackCover(firstT) : '/assets/logo.png';
+                return `
+                  <div onclick="openUserPlaylist('${up.id}')" class="group cursor-pointer rounded-2xl overflow-hidden glass-panel transition-all hover:-translate-y-1 hover:border-amber-400/40 relative soft-shadow p-2.5 space-y-2">
+                    <div class="w-full aspect-square rounded-xl overflow-hidden bg-brand-700 relative">
+                      <img loading="lazy" src="${cov}" decoding="async" class="w-full h-full object-cover">
+                      <div class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/65 text-[9px] font-bold text-white border border-white/15">${up.trackIds.length} tracks</div>
+                    </div>
+                    <div class="px-0.5">
+                      <h4 class="text-xs font-bold text-white truncate">${escHtml(up.name)}</h4>
+                      <p class="text-[10px] text-brand-muted">Personal Playlist</p>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>` : '';
+
+        const curatedCards = visiblePlaylists(Object.keys(plConfig)).filter(pl => (catalog.playlists[pl] || 0) > 0).map(pl => {
           const count = catalog.playlists[pl] || 0;
           return `
             <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" class="group cursor-pointer rounded-2xl overflow-hidden glass-panel transition-all hover:-translate-y-1.5 hover:border-amber-400/40 relative soft-shadow">
@@ -2876,52 +3136,49 @@
                   ${formatTrackCount(count)}
                 </div>
               </div>
-            </div>
-          `;
+            </div>`;
         }).join('');
+
+        document.getElementById('lib-content-playlists').innerHTML = `
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-brand-muted">Collections &amp; Playlists</h3>
+            <button onclick="createUserPlaylistPrompt()" class="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/10 flex items-center gap-1.5 transition-all">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>New Playlist</span>
+            </button>
+          </div>
+          ${userHtml}
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">${curatedCards}</div>
+        `;
+      } else if (tab === 'downloads') {
+        renderDownloadsTab();
       } else if (tab === 'artists') {
         renderLibraryArtists('');
       } else if (tab === 'favorites') {
-        const favTracks = allTracks.filter(t => favorites.includes(t.id));
-        viewTracks = favTracks;
-        const box = document.getElementById('lib-content-favorites');
-        if (favTracks.length === 0) {
+        renderFavoritesTab();
+      } else if (tab === 'recent') {
+        const recTracks = recentTrackIds.map(id => allTracks.find(t => t.id === id)).filter(Boolean);
+        viewTracks = recTracks;
+        const box = document.getElementById('lib-content-recent');
+        if (recTracks.length === 0) {
           box.innerHTML = `
             <div class="py-20 text-center space-y-3">
-              <div class="w-14 h-14 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center mx-auto">
-                <i data-lucide="heart" class="w-6 h-6"></i>
+              <div class="w-14 h-14 rounded-full bg-sky-500/10 border border-sky-500/20 text-sky-400 flex items-center justify-center mx-auto">
+                <i data-lucide="history" class="w-6 h-6"></i>
               </div>
-              <h3 class="text-sm font-bold text-white">Your Sanctuary is Empty</h3>
-              <p class="text-xs text-brand-muted max-w-xs mx-auto">Tap the heart icon on any track in the vault to collect your personal masterpieces here.</p>
-              <button onclick="switchTab('home')" class="px-5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-all">Explore the Vault</button>
-            </div>
-          `;
+              <h3 class="text-sm font-bold text-white">No Listening History Yet</h3>
+              <p class="text-xs text-brand-muted max-w-xs mx-auto">Tracks you play will appear here so you can jump right back in.</p>
+            </div>`;
         } else {
-          const totalSecs = favTracks.reduce((acc, t) => acc + (t.duration || 0), 0);
-          const totalMins = Math.round(totalSecs / 60);
           box.innerHTML = `
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-r from-rose-950/40 via-brand-800/60 to-brand-900 border border-rose-500/15 mb-3">
-              <div>
-                <div class="flex items-center gap-2">
-                  <span class="w-2 h-2 rounded-full bg-rose-400 animate-pulse"></span>
-                  <span class="text-[10px] font-bold uppercase tracking-widest text-rose-300">Personal Sanctuary</span>
-                </div>
-                <h3 class="text-lg font-black text-white tracking-tight mt-0.5">Liked Masterpieces</h3>
-                <p class="text-xs text-brand-muted">${favTracks.length} tracks • ${totalMins} minutes of curated solitude</p>
-              </div>
-              <div class="flex items-center gap-2 flex-shrink-0">
-                <button onclick="playAllFavorites(false)" class="flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black font-bold text-xs shadow-lg active:scale-95 transition-all">
-                  <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
-                  <span>Play All</span>
-                </button>
-                <button onclick="playAllFavorites(true)" class="flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/15 text-white font-semibold text-xs border border-white/10 active:scale-95 transition-all" title="Shuffle Liked Songs">
-                  <i data-lucide="shuffle" class="w-3.5 h-3.5 text-sky-400"></i>
-                  <span>Shuffle</span>
-                </button>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs text-brand-muted">${recTracks.length} recently played tracks</span>
+              <div class="flex items-center gap-2">
+                <button onclick="playViewQueue(false)" class="px-3.5 py-1.5 rounded-full bg-white text-black text-xs font-bold">Play Recent</button>
+                <button onclick="clearRecentHistory()" class="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-semibold">Clear</button>
               </div>
             </div>
-            <div class="space-y-1.5">${favTracks.map(t => renderTrackRow(t)).join('')}</div>
-          `;
+            <div class="space-y-1.5">${recTracks.map(t => renderTrackRow(t)).join('')}</div>`;
         }
       }
       scheduleLucideIcons();
@@ -2930,7 +3187,7 @@
     function renderLibraryArtists(query) {
       const q = query.toLowerCase();
       const filtered = allArtists.filter(a => a.name.toLowerCase().includes(q)).slice(0, 120);
-      document.getElementById('lib-artists-grid').innerHTML = filtered.map(art => `
+      document.getElementById('lib-artists-grid').innerHTML = filtered.length ? filtered.map(art => `
         <div onclick="navigateTo('artist', '${safeEnc(art.name)}')" class="flex items-center gap-3 p-2.5 rounded-2xl glass-panel cursor-pointer transition-all">
           <img decoding="async" src="${art.img || getArtistImage(art.name)}" loading="lazy" class="w-11 h-11 rounded-full object-cover bg-brand-700 border border-white/10 flex-shrink-0">
           <div class="min-w-0">
@@ -2938,7 +3195,7 @@
             <p class="text-[10px] text-brand-muted">${art.count} tracks</p>
           </div>
         </div>
-      `).join('');
+      `).join('') : '<div class="col-span-full py-12 text-center text-xs text-brand-muted">No artists match your filter.</div>';
     }
     document.getElementById('artist-filter-input').addEventListener('input', e => renderLibraryArtists(e.target.value.trim()));
 
@@ -3346,6 +3603,12 @@
         tracks = allTracks.filter(t => isTrackVisible(t) && t.year === yr);
         document.getElementById('list-hero-subtitle').textContent = 'Time Machine';
         document.getElementById('list-hero-title').textContent = `Year ${yr}`;
+      } else if (param && param.startsWith('upl:')) {
+        const uplId = param.slice(4);
+        const upl = userPlaylists.find(p => p.id === uplId);
+        tracks = upl ? upl.trackIds.map(id => allTracks.find(t => t.id === id)).filter(Boolean) : [];
+        document.getElementById('list-hero-subtitle').textContent = 'Personal Playlist';
+        document.getElementById('list-hero-title').textContent = upl ? upl.name : 'Playlist';
       } else {
         document.getElementById('list-hero-subtitle').textContent = 'Full Catalog';
         document.getElementById('list-hero-title').textContent = 'All Tracks';
@@ -3916,16 +4179,38 @@
       if (nextIdx !== currentIndex) prewarmTrack(playingQueue[nextIdx]);
     }
 
+    let activeOfflineBlobUrl = null;
+
     async function loadTrack(track) {
       const myToken = ++currentLoadToken;
       const streamUrl = `/api/stream?msg_id=${track.message_id}&f=audio.mp3`;
 
-      // Start playback synchronously on user tap before any DOM rebuilds (Critical for iOS 15!)
       clearInterval(simTimer);
       usingRealAudio = true;
       currentSeconds = 0;
-      audioEl.src = streamUrl;
-      const playPromise = audioEl.play();
+      recordRecentTrack(track);
+
+      if (activeOfflineBlobUrl) {
+        try { URL.revokeObjectURL(activeOfflineBlobUrl); } catch(e) {}
+        activeOfflineBlobUrl = null;
+      }
+
+      let playPromise;
+      if (offlineTrackIds.has(String(track.id))) {
+        const offlineBlob = await getOfflineAudioBlob(track.id);
+        if (myToken !== currentLoadToken) return;
+        if (offlineBlob) {
+          activeOfflineBlobUrl = URL.createObjectURL(offlineBlob);
+          audioEl.src = activeOfflineBlobUrl;
+        } else {
+          audioEl.src = streamUrl;
+        }
+        playPromise = audioEl.play();
+      } else {
+        // Start playback synchronously on user tap before any DOM rebuilds (Critical for iOS 15!)
+        audioEl.src = streamUrl;
+        playPromise = audioEl.play();
+      }
 
       hideToast();
       const coverSrc = getTrackCover(track);
@@ -4459,12 +4744,99 @@
       }
     }
 
-    let downloadedTracks = new Set(JSON.parse(localStorage.getItem('poabm_downloaded_tracks') || '[]'));
+    let offlineTrackIds = new Set(JSON.parse(localStorage.getItem('poabm_downloaded_tracks') || '[]'));
+    let isBulkDownloading = false;
+
+    function openOfflineDB() {
+      return new Promise((resolve) => {
+        if (!window.indexedDB) return resolve(null);
+        const req = indexedDB.open('songdrop_offline_db', 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('tracks')) db.createObjectStore('tracks', { keyPath: 'id' });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    async function initOfflineIndex() {
+      const db = await openOfflineDB();
+      if (!db) return;
+      return new Promise((resolve) => {
+        const tx = db.transaction('tracks', 'readonly');
+        const req = tx.objectStore('tracks').getAllKeys();
+        req.onsuccess = () => {
+          offlineTrackIds = new Set((req.result || []).map(String));
+          try { localStorage.setItem('poabm_downloaded_tracks', JSON.stringify([...offlineTrackIds])); } catch(e) {}
+          updateDownloadStateForCurrentTrack();
+          resolve();
+        };
+        req.onerror = () => resolve();
+      });
+    }
+
+    async function getOfflineAudioBlob(trackId) {
+      const db = await openOfflineDB();
+      if (!db) return null;
+      return new Promise((resolve) => {
+        const tx = db.transaction('tracks', 'readonly');
+        const req = tx.objectStore('tracks').get(String(trackId));
+        req.onsuccess = () => resolve(req.result && req.result.blob ? req.result.blob : null);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    async function saveOfflineTrackRecord(record) {
+      const db = await openOfflineDB();
+      if (!db) return false;
+      return new Promise((resolve) => {
+        const tx = db.transaction('tracks', 'readwrite');
+        tx.objectStore('tracks').put(record);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      });
+    }
+
+    async function deleteOfflineTrack(trackId) {
+      const db = await openOfflineDB();
+      if (db) {
+        await new Promise((resolve) => {
+          const tx = db.transaction('tracks', 'readwrite');
+          tx.objectStore('tracks').delete(String(trackId));
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      }
+      offlineTrackIds.delete(String(trackId));
+      try { localStorage.setItem('poabm_downloaded_tracks', JSON.stringify([...offlineTrackIds])); } catch(e) {}
+      updateDownloadStateForCurrentTrack();
+      if (currentView === 'library' && currentLibTab === 'downloads') renderDownloadsTab();
+      showToast('Removed offline copy.');
+    }
+
+    async function clearAllOfflineTracks() {
+      if (!confirm('Remove all offline downloaded songs from this device?')) return;
+      const db = await openOfflineDB();
+      if (db) {
+        await new Promise((resolve) => {
+          const tx = db.transaction('tracks', 'readwrite');
+          tx.objectStore('tracks').clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      }
+      offlineTrackIds.clear();
+      try { localStorage.setItem('poabm_downloaded_tracks', '[]'); } catch(e) {}
+      updateDownloadStateForCurrentTrack();
+      if (currentView === 'library' && currentLibTab === 'downloads') renderDownloadsTab();
+      showToast('All offline downloads cleared.');
+    }
 
     function updateDownloadStateForCurrentTrack() {
       const track = playingQueue[currentIndex];
       if (!track) return;
-      const isDownloaded = downloadedTracks.has(String(track.id)) || (track.message_id && downloadedTracks.has(String(track.message_id)));
+      const isDownloaded = offlineTrackIds.has(String(track.id));
 
       const headerBtn = document.getElementById('fs-header-download-btn');
       const headerIcon = document.getElementById('fs-header-download-icon');
@@ -4475,53 +4847,127 @@
       if (isDownloaded) {
         if (headerBtn) {
           headerBtn.className = 'touch-target w-10 h-10 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 transition-all flex items-center justify-center shadow-[0_0_12px_rgba(52,211,153,0.25)]';
-          headerBtn.title = 'MP3 Downloaded';
+          headerBtn.title = 'Offline Ready (Tap to remove)';
           if (headerIcon) headerIcon.setAttribute('data-lucide', 'check-circle-2');
         }
         if (modalBtn) {
-          modalBtn.className = 'w-full py-2.5 px-4 rounded-2xl bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-xs font-bold transition-all shadow-lg flex items-center justify-center gap-2 cursor-default';
+          modalBtn.className = 'w-full py-2.5 px-4 rounded-2xl bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-xs font-bold transition-all shadow-lg flex items-center justify-center gap-2';
           if (modalIcon) modalIcon.setAttribute('data-lucide', 'check-circle-2');
-          if (modalText) modalText.textContent = 'MP3 Downloaded to Device';
+          if (modalText) modalText.textContent = 'Offline Ready (Tap to Remove)';
         }
       } else {
         if (headerBtn) {
           headerBtn.className = 'touch-target w-10 h-10 rounded-full bg-white/[0.06] hover:bg-white/10 text-slate-300 hover:text-emerald-400 border border-white/10 transition-all flex items-center justify-center';
-          headerBtn.title = 'Direct Download MP3';
+          headerBtn.title = 'Save Offline';
           if (headerIcon) headerIcon.setAttribute('data-lucide', 'download');
         }
         if (modalBtn) {
           modalBtn.className = 'w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-black text-xs font-bold transition-all shadow-lg hover:shadow-emerald-500/25 active:scale-[0.98] flex items-center justify-center gap-2';
           if (modalIcon) modalIcon.setAttribute('data-lucide', 'download');
-          if (modalText) modalText.textContent = 'Download Master Audio';
+          if (modalText) modalText.textContent = 'Save Offline (In-App)';
         }
       }
       scheduleLucideIcons();
     }
 
-    function downloadCurrentTrackAudio() {
+    async function downloadTrackOffline(track, silent = false) {
+      if (!track || !track.message_id) return false;
+      const tid = String(track.id);
+      if (offlineTrackIds.has(tid)) return true;
+
+      if (!silent) showToast(`Downloading offline: ${track.title} (0%)...`);
+      try {
+        if (navigator.storage && navigator.storage.persist) {
+          navigator.storage.persist().catch(() => {});
+        }
+        const res = await fetch(`/api/stream?msg_id=${track.message_id}&f=audio.mp3`);
+        if (!res.ok) throw new Error('Stream unavailable');
+
+        const total = parseInt(res.headers.get('Content-Length') || '0', 10);
+        const chunks = [];
+        let loaded = 0;
+        const reader = res.body ? res.body.getReader() : null;
+        if (reader) {
+          let lastPct = -1;
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunks.push(value);
+            loaded += value.byteLength;
+            if (!silent && total > 0) {
+              const pct = Math.min(99, Math.round((loaded / total) * 100));
+              if (pct >= lastPct + 15) {
+                lastPct = pct;
+                showToast(`Downloading offline: ${track.title} (${pct}%)...`);
+              }
+            }
+          }
+        }
+        const blob = reader ? new Blob(chunks, { type: res.headers.get('Content-Type') || 'audio/mpeg' }) : await res.blob();
+        if (!blob || blob.size < 1024) throw new Error('Empty audio');
+
+        await saveOfflineTrackRecord({
+          id: tid,
+          message_id: track.message_id,
+          blob,
+          size: blob.size,
+          cachedAt: Date.now()
+        });
+
+        // Cache cover & lyrics in background for full offline playback
+        fetch(getTrackCover(track)).catch(() => {});
+        if (track.artist && track.title) {
+          fetch(`/api/lyrics?artist=${encodeURIComponent(track.artist)}&title=${encodeURIComponent(track.title)}`).catch(() => {});
+        }
+
+        offlineTrackIds.add(tid);
+        try { localStorage.setItem('poabm_downloaded_tracks', JSON.stringify([...offlineTrackIds])); } catch(e) {}
+        updateDownloadStateForCurrentTrack();
+        if (currentView === 'library' && currentLibTab === 'downloads') renderDownloadsTab();
+        if (!silent) showToast(`Offline Ready: ${track.artist} — ${track.title}`);
+        return true;
+      } catch (e) {
+        if (!silent) showToast(`Offline download failed: ${track.title}`);
+        return false;
+      }
+    }
+
+    async function downloadCurrentTrackAudio() {
       const track = playingQueue[currentIndex];
       if (!track) return;
       haptic('medium');
-      const cleanArtist = (track.artist || 'Artist').replace(/[^a-zA-Z0-9_\- .()]/g, '_').trim();
-      const cleanTitle = (track.title || 'Track').replace(/[^a-zA-Z0-9_\- .()]/g, '_').trim();
-      const fn = `${cleanArtist} - ${cleanTitle}.mp3`;
-      const downloadUrl = `/api/stream?msg_id=${track.message_id}&download=1&fn=${encodeURIComponent(fn)}`;
+      if (offlineTrackIds.has(String(track.id))) {
+        await deleteOfflineTrack(track.id);
+        return;
+      }
+      await downloadTrackOffline(track, false);
+    }
 
-      const a = document.createElement('a');
-      a.href = downloadUrl;
-      a.download = fn;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+    async function downloadCurrentPlaylistOffline() {
+      if (isBulkDownloading) {
+        isBulkDownloading = false;
+        showToast('Stopping playlist download...');
+        return;
+      }
+      const list = (currentPlaylistAllTracks || []).filter(t => t && t.message_id && !offlineTrackIds.has(String(t.id)));
+      if (list.length === 0) {
+        showToast('All tracks in this playlist are already offline!');
+        return;
+      }
+      isBulkDownloading = true;
+      const btn = document.getElementById('pl-download-all-btn');
+      if (btn) btn.classList.add('text-emerald-400', 'animate-pulse');
 
-      downloadedTracks.add(String(track.id));
-      if (track.message_id) downloadedTracks.add(String(track.message_id));
-      try {
-        localStorage.setItem('poabm_downloaded_tracks', JSON.stringify([...downloadedTracks]));
-      } catch(e) {}
-
-      updateDownloadStateForCurrentTrack();
-      showToast(`Downloading MP3: ${track.artist} — ${track.title}`);
+      let done = 0;
+      for (const tr of list) {
+        if (!isBulkDownloading) break;
+        done++;
+        showToast(`Offline Playlist: ${done}/${list.length} — ${tr.title}`);
+        await downloadTrackOffline(tr, true);
+      }
+      isBulkDownloading = false;
+      if (btn) btn.classList.remove('text-emerald-400', 'animate-pulse');
+      showToast(`Playlist offline sync complete (${done}/${list.length})`);
     }
 
     let toastTimer = null;
