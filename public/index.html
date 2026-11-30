@@ -3076,27 +3076,78 @@
       const noteEl = document.getElementById('pl-hero-note');
       const moodsEl = document.getElementById('pl-hero-moods');
       const CURATOR_NOTES = {
-        'Melancholic Muses': 'Nocturnal confessions and velvet shadows—every track chosen for quiet emotional weight.',
-        'Sunlit Sirens': 'Radiant, fearless, and theatrical art-pop voices stepping out of the shadows.',
+        'Trip The Light Fantastic': 'Kinetic disco basslines, radiant pop-rock hooks, and pure dancefloor lift.',
+        'Parisian Touch': 'Filtered French house, velvet vocoders, and effortless nocturnal chic.',
+        'Indie Euphoria': 'Bright synth-pop choruses and sun-drenched indie anthems built for motion.',
+        'Velvet Dancefloor': 'Lush club-pop, sultry mirrorball grooves, and late-night elegance.',
+        'Afterhours 2AM': 'Deep hypnotic electronics, UK garage textures, and 2AM headphone immersion.',
+        'Midnight Chrome': 'Neon-lit synthwave, dark electro pulses, and rain on midnight asphalt.',
+        'Warehouse 90s': 'Raw breakbeats, acid basslines, and unfiltered 90s rave electricity.',
+        'Neon & New Wave': 'Cold analog synths, sharp 80s romanticism, and monochrome neon glow.',
         'Kinetic Indie': 'Electric guitars, tight rhythms, and midnight city pavement under neon.',
         'Albion & Britrock': 'Rain-slicked cobblestones, sharp hooks, and unmistakable British swagger.',
-        'Punk & 90s Alt': 'Distorted 90s catharsis, raw nerve, and unapologetic volume.',
+        'Astral & Psychedelic': 'Kaleidoscopic guitars, cosmic drift, and weightless sonic horizons.',
+        'The Prog Odyssey': 'Long-form architecture for listeners who want every minute to unfold a story.',
+        'Desert Fuzz': 'Sun-baked stoner riffs, heavy fuzz distortion, and relentless low-end.',
+        'Shadowplay': 'Cold basslines, monochrome silhouettes, and post-punk tension.',
+        'Obsidian Mass': 'Monumental riffs, crushing dynamics, and dark atmospheric weight.',
         'Classic Rock & Roots': 'Timeless analog warmth from the foundational architects of rock.',
         'Haze & Shoegaze': 'Blur the edges of the room in waves of reverb and feedback.',
-        'The Prog Odyssey': 'Long-form architecture for listeners who want every minute to unfold a story.',
-        'Shadowplay': 'Cold basslines, monochrome silhouettes, and post-punk tension.',
+        'Punk & 90s Alt': 'Distorted 90s catharsis, raw nerve, and unapologetic volume.',
         'Tears of Solitude': 'Sparse chords and unhurried silence for late-night solitude.',
-        'Feel Peace': 'Breathable space, felt piano, and stillness without distractions.'
+        'Melancholic Muses': 'Nocturnal confessions and velvet shadows—every track chosen for quiet emotional weight.',
+        'Heartstrings': 'Delicate fingerpicking, chamber strings, and songs that ache gently.',
+        'Rain & Cigarettes': 'Warm acoustic intimacy for rainy windows and quiet midnight hours.',
+        'Feel Peace': 'Breathable space, felt piano, and stillness without distractions.',
+        '3AM Piano & Rain': 'Solo keys, soft pedal resonance, and calm in the quietest hour.',
+        'Bedroom Reverie': 'Hazy lo-fi warmth, daydreaming vocals, and soft-focus intimacy.',
+        'Dark Americana': 'Dusty gothic folk, haunted storytelling, and wide desert skies.',
+        'Subterranean 3AM': 'Slow trip-hop shadows, deep sub-bass, and underground nocturnal drift.',
+        'Velvet Soul & R&B': 'Silken neo-soul, smoked-out R&B grooves, and late-night warmth.',
+        'Jupiter Jazz': 'Smoky brass, midnight piano, and timeless blue-note poise.',
+        'Concrete & Cadence': 'Sharp lyricism, heavy drum pockets, and uncompromising hip-hop craft.',
+        'Poetic & Nocturnal Rap': 'Reflective verses, moody jazz-rap loops, and late-night storytelling.',
+        'Cover Versions': 'Familiar classics reimagined through unexpected voices and arrangements.',
+        'Duets & Broken Hearts': 'Two voices in dialogue—tragic, tender, and unforgettable collaborations.',
+        'Sunlit Sirens': 'Radiant, fearless, and theatrical art-pop voices stepping out of the shadows.',
+        'Soundtracks': 'Cinematic scores and silver-screen moments that linger long after the credits.',
+        'Sonic Epics (7 Min+)': 'Expansive journeys where patience is rewarded with towering payoffs.',
+        'One-Take & Studio Sessions': 'Unfiltered live takes, stripped-back rooms, and pure human presence.',
+        'Avant-Garde & Oddities': 'Rule-breaking experiments and strange sonic worlds off the beaten map.',
+        'Avant-Latino': 'Bold Latin rhythms, art-pop innovation, and nocturnal tropical heat.',
+        'Chansons': 'Poetic French vocals, timeless café melancholy, and cinematic grace.',
+        'City Pop': '80s Tokyo skyline glow, silky slap-bass funk, and nostalgic summer nights.',
+        'Persian Classics': 'Golden-era Persian voices and timeless melodies etched into collective memory.',
+        'Persian Indie & Alt': 'Modern Iranian underground bands, fearless lyrics, and post-2000s alt-rock.',
+        'Persian Rap': 'Unfiltered Persian street poetry, conscious bars, and raw underground beats.'
       };
-      const noteText = conf.note || CURATOR_NOTES[plName] || '';
+      const noteText = conf.note || CURATOR_NOTES[plName] || (isHighlightPl(plName)
+        ? `A sonic time-capsule capturing the defining sounds and standout releases of ${plName}.`
+        : 'Hand-picked cuts arranged for late-night listening and unbroken flow.');
       if (noteEl) {
         if (noteText) { noteEl.textContent = `"${noteText}"`; noteEl.classList.remove('hidden'); }
         else { noteEl.classList.add('hidden'); }
       }
       if (moodsEl) {
-        const moods = conf.moods || (conf.col ? [conf.col.replace(/^The\s+/i, ''), `${currentPlaylistAllTracks.length} Curated`] : []);
-        if (moods.length > 0) {
-          moodsEl.innerHTML = moods.map(m => `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-white/5 text-slate-300 border border-white/10">${escHtml(m)}</span>`).join('');
+        let pills = [];
+        if (conf.moods && conf.moods.length) {
+          pills = [...conf.moods];
+        } else {
+          if (conf.col) pills.push(conf.col.replace(/^The\s+/i, ''));
+          const gCnt = {};
+          let minY = 9999, maxY = 0;
+          for (const t of currentPlaylistAllTracks) {
+            const g0 = t.genres && t.genres[0];
+            if (g0) gCnt[g0] = (gCnt[g0] || 0) + 1;
+            const y = parseInt(t.year || 0, 10);
+            if (y >= 1950 && y <= 2030) { if (y < minY) minY = y; if (y > maxY) maxY = y; }
+          }
+          const topG = Object.entries(gCnt).sort((a, b) => b[1] - a[1])[0];
+          if (topG) pills.push(topG[0]);
+          if (maxY > 0) pills.push(minY === maxY ? String(maxY) : `${minY}–${maxY}`);
+        }
+        if (pills.length > 0) {
+          moodsEl.innerHTML = pills.map(m => `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-white/5 text-slate-300 border border-white/10">${escHtml(m)}</span>`).join('');
           moodsEl.classList.remove('hidden');
           moodsEl.classList.add('flex');
         } else {
@@ -3117,7 +3168,7 @@
       const sfWrap = document.getElementById('pl-subfilters-wrapper');
       const sfBar = document.getElementById('pl-subfilters-bar');
 
-      if (subFilters.length > 0 && sfWrap && sfBar) {
+      if (subFilters.length > 0 && !IRANIAN_PLAYLISTS.has(plName) && sfWrap && sfBar) {
         sfWrap.classList.remove('hidden');
         let pillsHtml = `
           <button onclick="selectPlaylistSubFilter('ALL')" id="sf-pill-ALL" class="sf-pill flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all bg-white text-black shadow-md flex items-center gap-1.5">
