@@ -257,6 +257,21 @@
     <div id="ambient-glow" class="absolute -top-32 left-1/2 -translate-x-1/2 w-[750px] h-[450px] rounded-full blur-[160px] opacity-25 transition-all duration-1000" style="background-color: #334155;"></div>
   </div>
 
+  <!-- IN-APP MODAL DIALOG (Replaces browser prompt/confirm) -->
+  <div id="inapp-dialog-modal" class="hidden fixed inset-0 z-[130] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+    <div onclick="closeInAppDialog()" class="absolute inset-0"></div>
+    <div class="relative w-full max-w-sm rounded-3xl bg-zinc-900/95 border border-white/15 p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <h3 id="inapp-dialog-title" class="text-base font-extrabold text-white tracking-tight"></h3>
+        <button onclick="closeInAppDialog()" class="p-1.5 rounded-full bg-white/5 hover:bg-white/15 text-slate-400 hover:text-white transition-colors" aria-label="Close">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="inapp-dialog-body" class="space-y-3"></div>
+      <div id="inapp-dialog-actions" class="flex items-center justify-end gap-2 pt-1"></div>
+    </div>
+  </div>
+
   <!-- Minimal Luxury Dynamic Island Toast (Below Top Header on Mobile, Zero Occlusion) -->
   <div id="toast-banner" role="status" aria-live="polite" class="pointer-events-none fixed top-3 sm:top-4 inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 z-[120] flex items-center gap-2 px-3.5 py-2 rounded-2xl sm:rounded-full bg-zinc-900/95 border border-white/15 text-white text-xs font-medium shadow-[0_14px_40px_rgba(0,0,0,0.85)] backdrop-blur-2xl transition-all duration-300 opacity-0 -translate-y-3 sm:w-max sm:max-w-lg">
     <div class="w-4 h-4 rounded-full bg-amber-400/20 text-amber-400 flex items-center justify-center flex-shrink-0">
@@ -658,6 +673,12 @@
             <button onclick="playViewQueue(true)" class="p-2.5 rounded-full bg-brand-700 hover:bg-brand-600 text-slate-200 transition-colors" title="Shuffle">
               <i data-lucide="shuffle" class="w-4 h-4"></i>
             </button>
+            <button id="pl-download-all-btn" onclick="downloadCurrentPlaylistOffline()" class="p-2.5 rounded-full bg-brand-700 hover:bg-emerald-500/20 text-slate-200 hover:text-emerald-300 border border-white/10 hover:border-emerald-400/30 transition-colors" title="Download Playlist Offline">
+              <i data-lucide="arrow-down-circle" class="w-4 h-4"></i>
+            </button>
+            <button id="pl-save-lib-btn" onclick="toggleSavePlaylistToLibrary()" class="p-2.5 rounded-full bg-brand-700 hover:bg-white/15 text-slate-200 border border-white/10 transition-colors" title="Save Playlist to Library">
+              <i id="pl-save-lib-icon" data-lucide="bookmark" class="w-4 h-4"></i>
+            </button>
           </div>
         </div>
       </div>
@@ -696,11 +717,12 @@
               <i data-lucide="play" class="w-4 h-4 fill-current"></i>
               <span>Play All</span>
             </button>
-            <button onclick="playViewQueue(true)" class="p-2.5 rounded-full bg-brand-700 hover:bg-brand-600 text-slate-200 transition-colors" title="Shuffle Playlist">
+            <button onclick="playViewQueue(true)" class="p-2.5 rounded-full bg-brand-700 hover:bg-brand-600 text-slate-200 transition-colors" title="Shuffle Artist">
               <i data-lucide="shuffle" class="w-4 h-4"></i>
             </button>
-            <button id="pl-download-all-btn" onclick="downloadCurrentPlaylistOffline()" class="p-2.5 rounded-full bg-brand-700 hover:bg-emerald-500/20 text-slate-200 hover:text-emerald-300 border border-white/10 hover:border-emerald-400/30 transition-colors" title="Download Playlist Offline">
-              <i data-lucide="arrow-down-circle" class="w-4 h-4"></i>
+            <button id="artist-follow-btn" onclick="toggleFollowCurrentArtist()" class="px-4 py-2.5 rounded-full bg-brand-700 hover:bg-white/15 text-slate-200 border border-white/10 text-xs font-bold flex items-center gap-1.5 transition-colors">
+              <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+              <span>Follow</span>
             </button>
           </div>
         </div>
@@ -2865,12 +2887,80 @@
     });
 
     let userPlaylists = JSON.parse(localStorage.getItem('songdrop_user_playlists') || '[]');
+    let savedCuratedPlaylists = JSON.parse(localStorage.getItem('songdrop_saved_playlists') || '[]');
+    let followedArtists = JSON.parse(localStorage.getItem('songdrop_followed_artists') || '[]');
     let recentTrackIds = JSON.parse(localStorage.getItem('songdrop_recent_tracks') || '[]');
     let favSearchQuery = '';
     let favSortMode = 'recent';
 
     function saveUserPlaylists() {
       try { localStorage.setItem('songdrop_user_playlists', JSON.stringify(userPlaylists)); } catch(e) {}
+    }
+
+    function openInAppDialog({ title, bodyHtml, actionsHtml }) {
+      const m = document.getElementById('inapp-dialog-modal');
+      document.getElementById('inapp-dialog-title').textContent = title || '';
+      document.getElementById('inapp-dialog-body').innerHTML = bodyHtml || '';
+      document.getElementById('inapp-dialog-actions').innerHTML = actionsHtml || '';
+      m.classList.remove('hidden');
+      scheduleLucideIcons();
+    }
+
+    function closeInAppDialog() {
+      const m = document.getElementById('inapp-dialog-modal');
+      if (m) m.classList.add('hidden');
+    }
+
+    function toggleSavePlaylistToLibrary() {
+      if (!currentPlaylistTarget) return;
+      haptic('light');
+      const idx = savedCuratedPlaylists.indexOf(currentPlaylistTarget);
+      if (idx === -1) {
+        savedCuratedPlaylists.unshift(currentPlaylistTarget);
+        showToast(`Saved "${currentPlaylistTarget}" to Library`);
+      } else {
+        savedCuratedPlaylists.splice(idx, 1);
+        showToast(`Removed "${currentPlaylistTarget}" from Library`);
+      }
+      try { localStorage.setItem('songdrop_saved_playlists', JSON.stringify(savedCuratedPlaylists)); } catch(e) {}
+      updatePlaylistSaveUI();
+    }
+
+    function updatePlaylistSaveUI() {
+      const btn = document.getElementById('pl-save-lib-btn');
+      const icon = document.getElementById('pl-save-lib-icon');
+      if (!btn || !currentPlaylistTarget) return;
+      const isSaved = savedCuratedPlaylists.includes(currentPlaylistTarget);
+      btn.className = isSaved
+        ? 'p-2.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40 transition-colors'
+        : 'p-2.5 rounded-full bg-brand-700 hover:bg-white/15 text-slate-200 border border-white/10 transition-colors';
+      if (icon) icon.setAttribute('data-lucide', isSaved ? 'bookmark-check' : 'bookmark');
+      scheduleLucideIcons();
+    }
+
+    function toggleFollowCurrentArtist() {
+      if (!currentArtistTarget) return;
+      haptic('light');
+      const idx = followedArtists.indexOf(currentArtistTarget);
+      if (idx === -1) {
+        followedArtists.unshift(currentArtistTarget);
+        showToast(`Following ${currentArtistTarget}`);
+      } else {
+        followedArtists.splice(idx, 1);
+        showToast(`Unfollowed ${currentArtistTarget}`);
+      }
+      try { localStorage.setItem('songdrop_followed_artists', JSON.stringify(followedArtists)); } catch(e) {}
+      updateArtistFollowUI();
+    }
+
+    function updateArtistFollowUI() {
+      const btn = document.getElementById('artist-follow-btn');
+      if (!btn || !currentArtistTarget) return;
+      const isF = followedArtists.includes(currentArtistTarget);
+      btn.textContent = isF ? 'Following' : 'Follow';
+      btn.className = isF
+        ? 'px-4 py-2 rounded-full bg-amber-400/20 text-amber-300 text-xs font-bold border border-amber-400/40 transition-all'
+        : 'px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/15 transition-all';
     }
 
     function recordRecentTrack(track) {
@@ -2886,23 +2976,54 @@
       showToast('Recently played history cleared.');
     }
 
-    function createUserPlaylistPrompt() {
-      const name = (prompt('New playlist name:') || '').trim();
+    function submitCreateUserPlaylist() {
+      const inp = document.getElementById('inapp-pl-name-input');
+      const name = (inp ? inp.value : '').trim();
       if (!name) return;
       const id = 'upl_' + Date.now();
       userPlaylists.unshift({ id, name, trackIds: [] });
       saveUserPlaylists();
+      closeInAppDialog();
       if (currentView === 'library' && currentLibTab === 'playlists') switchLibrarySubtab('playlists');
       showToast(`Created playlist "${name}"`);
+    }
+
+    function createUserPlaylistPrompt() {
+      openInAppDialog({
+        title: 'Create New Playlist',
+        bodyHtml: `
+          <p class="text-xs text-brand-muted">Give your personal playlist a name.</p>
+          <input id="inapp-pl-name-input" type="text" placeholder="e.g. Late Night Drive" onkeydown="if(event.key==='Enter') submitCreateUserPlaylist()" class="w-full bg-brand-800 text-sm rounded-2xl px-4 py-3 text-white placeholder-slate-500 border border-white/10 focus:border-amber-400/50 focus:outline-none">
+        `,
+        actionsHtml: `
+          <button onclick="closeInAppDialog()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-semibold">Cancel</button>
+          <button onclick="submitCreateUserPlaylist()" class="px-4 py-2 rounded-xl bg-white text-black text-xs font-bold hover:bg-slate-200">Create</button>
+        `
+      });
+      setTimeout(() => { const i = document.getElementById('inapp-pl-name-input'); if (i) i.focus(); }, 60);
     }
 
     function deleteUserPlaylist(uplId) {
       const idx = userPlaylists.findIndex(p => p.id === uplId);
       if (idx === -1) return;
       const name = userPlaylists[idx].name;
-      if (!confirm(`Delete "${name}"?`)) return;
+      openInAppDialog({
+        title: 'Delete Playlist',
+        bodyHtml: `<p class="text-xs text-slate-300">Are you sure you want to delete <span class="text-white font-bold">"${escHtml(name)}"</span>?</p>`,
+        actionsHtml: `
+          <button onclick="closeInAppDialog()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-semibold">Cancel</button>
+          <button onclick="confirmDeleteUserPlaylist('${uplId}')" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold">Delete</button>
+        `
+      });
+    }
+
+    function confirmDeleteUserPlaylist(uplId) {
+      const idx = userPlaylists.findIndex(p => p.id === uplId);
+      if (idx === -1) return closeInAppDialog();
+      const name = userPlaylists[idx].name;
       userPlaylists.splice(idx, 1);
       saveUserPlaylists();
+      closeInAppDialog();
       if (currentView === 'library' && currentLibTab === 'playlists') switchLibrarySubtab('playlists');
       else navigateBack();
       showToast(`Deleted "${name}"`);
@@ -2911,29 +3032,44 @@
     function addTrackToUserPlaylistPrompt(trackId) {
       const t = allTracks.find(x => x.id === trackId) || playingQueue[currentIndex];
       if (!t) return;
-      if (userPlaylists.length === 0) {
-        const name = (prompt(`Create a playlist for "${t.title}":`) || '').trim();
-        if (!name) return;
-        userPlaylists.unshift({ id: 'upl_' + Date.now(), name, trackIds: [t.id] });
-        saveUserPlaylists();
-        showToast(`Added to "${name}"`);
-        return;
-      }
-      const listStr = userPlaylists.map((p, i) => `${i + 1}. ${p.name} (${p.trackIds.length})`).join('\n');
-      const pick = prompt(`Add "${t.title}" to playlist (enter number, or type a new name):\n${listStr}`);
-      if (!pick) return;
-      const num = parseInt(pick.trim(), 10);
-      if (!isNaN(num) && num >= 1 && num <= userPlaylists.length) {
-        const pl = userPlaylists[num - 1];
-        if (!pl.trackIds.includes(t.id)) pl.trackIds.unshift(t.id);
-        saveUserPlaylists();
-        showToast(`Added to "${pl.name}"`);
-      } else {
-        const newName = pick.trim();
-        userPlaylists.unshift({ id: 'upl_' + Date.now(), name: newName, trackIds: [t.id] });
-        saveUserPlaylists();
-        showToast(`Created & added to "${newName}"`);
-      }
+      const listHtml = userPlaylists.length
+        ? `<div class="space-y-1.5 max-h-48 overflow-y-auto">${userPlaylists.map(p => `
+            <button onclick="assignTrackToUserPl('${p.id}', '${t.id}')" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-left text-xs text-white transition-colors">
+              <span class="font-semibold truncate">${escHtml(p.name)}</span>
+              <span class="text-[10px] text-brand-muted">${p.trackIds.length} tracks</span>
+            </button>`).join('')}</div>`
+        : `<p class="text-xs text-brand-muted">No personal playlists yet. Create one below:</p>`;
+      openInAppDialog({
+        title: 'Add to Playlist',
+        bodyHtml: `
+          <p class="text-xs text-slate-300 truncate">${escHtml(t.artist)} — ${escHtml(t.title)}</p>
+          ${listHtml}
+          <div class="flex gap-2 pt-1">
+            <input id="inapp-quick-pl-name" type="text" placeholder="Or new playlist name..." class="flex-1 bg-brand-800 text-xs rounded-xl px-3 py-2 text-white placeholder-slate-500 border border-white/10 focus:outline-none">
+            <button onclick="createAndAddTrackToPl('${t.id}')" class="px-3.5 py-2 rounded-xl bg-amber-400 text-black text-xs font-bold">Create</button>
+          </div>
+        `,
+        actionsHtml: `<button onclick="closeInAppDialog()" class="px-4 py-2 rounded-xl bg-white/5 text-slate-300 text-xs font-semibold">Close</button>`
+      });
+    }
+
+    function assignTrackToUserPl(uplId, trackId) {
+      const pl = userPlaylists.find(p => p.id === uplId);
+      if (!pl) return;
+      if (!pl.trackIds.includes(trackId)) pl.trackIds.unshift(trackId);
+      saveUserPlaylists();
+      closeInAppDialog();
+      showToast(`Added to "${pl.name}"`);
+    }
+
+    function createAndAddTrackToPl(trackId) {
+      const inp = document.getElementById('inapp-quick-pl-name');
+      const name = (inp ? inp.value : '').trim();
+      if (!name) return;
+      userPlaylists.unshift({ id: 'upl_' + Date.now(), name, trackIds: [trackId] });
+      saveUserPlaylists();
+      closeInAppDialog();
+      showToast(`Created & added to "${name}"`);
     }
 
     function openUserPlaylist(uplId) {
@@ -2975,6 +3111,15 @@
 
       viewTracks = filtered;
       const totalMins = Math.round(baseFavs.reduce((acc, t) => acc + (t.duration || 0), 0) / 60);
+      const sortPills = [
+        ['recent', 'Recent'],
+        ['artist', 'Artist'],
+        ['title', 'Title'],
+        ['duration', 'Duration']
+      ].map(([mode, label]) => `
+        <button onclick="favSortMode='${mode}'; renderFavoritesTab();" class="px-3 py-1 rounded-full text-[11px] font-semibold transition-all flex-shrink-0 ${favSortMode === mode ? 'bg-white text-black shadow-sm' : 'bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10'}">${label}</button>
+      `).join('');
+
       box.innerHTML = `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-r from-rose-950/40 via-brand-800/60 to-brand-900 border border-rose-500/15 mb-3">
           <div>
@@ -2999,14 +3144,9 @@
             </button>
           </div>
         </div>
-        <div class="flex flex-col sm:flex-row gap-2 mb-2">
-          <input type="text" id="fav-search-input" value="${escHtml(favSearchQuery)}" oninput="favSearchQuery=this.value.trim(); renderFavoritesTab();" placeholder="Search liked songs..." class="flex-1 bg-brand-800 text-xs rounded-xl px-3.5 py-2 text-white placeholder-slate-500 border border-white/10 focus:outline-none focus:border-white/25">
-          <select onchange="favSortMode=this.value; renderFavoritesTab();" class="bg-brand-800 text-xs rounded-xl px-3 py-2 text-slate-200 border border-white/10 focus:outline-none">
-            <option value="recent" ${favSortMode === 'recent' ? 'selected' : ''}>Recently Liked</option>
-            <option value="artist" ${favSortMode === 'artist' ? 'selected' : ''}>By Artist</option>
-            <option value="title" ${favSortMode === 'title' ? 'selected' : ''}>By Title</option>
-            <option value="duration" ${favSortMode === 'duration' ? 'selected' : ''}>By Duration</option>
-          </select>
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 mb-2">
+          <input type="text" id="fav-search-input" value="${escHtml(favSearchQuery)}" oninput="favSearchQuery=this.value.trim(); renderFavoritesTab();" placeholder="Search liked songs..." class="flex-1 bg-brand-800 text-xs rounded-full px-4 py-2 text-white placeholder-slate-500 border border-white/10 focus:outline-none focus:border-white/25">
+          <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar">${sortPills}</div>
         </div>
         <div class="space-y-1.5">${filtered.length ? filtered.map(t => renderTrackRow(t)).join('') : '<div class="py-12 text-center text-xs text-brand-muted">No liked songs match your filter.</div>'}</div>
       `;
@@ -3124,29 +3264,50 @@
             </div>
           </div>` : '';
 
-        const curatedCards = visiblePlaylists(Object.keys(plConfig)).filter(pl => (catalog.playlists[pl] || 0) > 0).map(pl => {
-          const count = catalog.playlists[pl] || 0;
-          return `
-            <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" class="group cursor-pointer rounded-2xl overflow-hidden glass-panel transition-all hover:-translate-y-1.5 hover:border-amber-400/40 relative soft-shadow">
-              <div class="w-full aspect-square relative bg-brand-700 overflow-hidden">
-                <img loading="lazy" src="${getPlaylistCover(pl)}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
-                <div class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-black/65 backdrop-blur-md text-[9px] font-bold text-white/90 border border-white/15 tracking-wider shadow pointer-events-none">
-                  ${formatTrackCount(count)}
-                </div>
-              </div>
-            </div>`;
-        }).join('');
+        const validSaved = savedCuratedPlaylists.filter(pl => (catalog.playlists[pl] || 0) > 0);
+        const savedHtml = validSaved.length > 0 ? `
+          <div class="space-y-2.5 pt-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-brand-muted">Saved Playlists</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
+              ${validSaved.map(pl => {
+                const count = catalog.playlists[pl] || 0;
+                return `
+                  <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" class="group cursor-pointer rounded-2xl overflow-hidden glass-panel transition-all hover:-translate-y-1.5 hover:border-amber-400/40 relative soft-shadow">
+                    <div class="w-full aspect-square relative bg-brand-700 overflow-hidden">
+                      <img loading="lazy" src="${getPlaylistCover(pl)}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                      <div class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-black/65 backdrop-blur-md text-[9px] font-bold text-white/90 border border-white/15 tracking-wider shadow pointer-events-none">
+                        ${formatTrackCount(count)}
+                      </div>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>` : '';
+
+        const emptyPlHtml = (userPlaylists.length === 0 && validSaved.length === 0) ? `
+          <div class="py-14 px-6 text-center rounded-3xl bg-brand-800/40 border border-white/5 space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-amber-400/10 border border-amber-400/20 text-amber-300 flex items-center justify-center mx-auto">
+              <i data-lucide="list-music" class="w-5 h-5"></i>
+            </div>
+            <h4 class="text-sm font-bold text-white">Your Personal Playlists Live Here</h4>
+            <p class="text-xs text-brand-muted max-w-sm mx-auto leading-relaxed">Create custom playlists with <strong>+ New Playlist</strong> or bookmark any curated room using the bookmark icon on its page.</p>
+            <div class="pt-1 flex items-center justify-center gap-2">
+              <button onclick="createUserPlaylistPrompt()" class="px-4 py-2 rounded-full bg-white text-black text-xs font-bold hover:bg-slate-200 transition-colors">+ New Playlist</button>
+              <button onclick="switchTab('vault')" class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/15 text-white text-xs font-semibold border border-white/10 transition-colors">Explore Vault</button>
+            </div>
+          </div>` : '';
 
         document.getElementById('lib-content-playlists').innerHTML = `
           <div class="flex items-center justify-between">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-brand-muted">Collections &amp; Playlists</h3>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-brand-muted">My Library Playlists</h3>
             <button onclick="createUserPlaylistPrompt()" class="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/10 flex items-center gap-1.5 transition-all">
               <i data-lucide="plus" class="w-3.5 h-3.5"></i>
               <span>New Playlist</span>
             </button>
           </div>
           ${userHtml}
-          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">${curatedCards}</div>
+          ${savedHtml}
+          ${emptyPlHtml}
         `;
       } else if (tab === 'downloads') {
         renderDownloadsTab();
@@ -3183,9 +3344,23 @@
     }
 
     function renderLibraryArtists(query) {
-      const q = query.toLowerCase();
-      const filtered = allArtists.filter(a => a.name.toLowerCase().includes(q)).slice(0, 120);
-      document.getElementById('lib-artists-grid').innerHTML = filtered.length ? filtered.map(art => `
+      const q = (query || '').toLowerCase();
+      const grid = document.getElementById('lib-artists-grid');
+      if (q) {
+        const filtered = allArtists.filter(a => a.name.toLowerCase().includes(q)).slice(0, 80);
+        grid.innerHTML = filtered.length ? filtered.map(art => `
+          <div onclick="navigateTo('artist', '${safeEnc(art.name)}')" class="flex items-center gap-3 p-2.5 rounded-2xl glass-panel cursor-pointer transition-all">
+            <img decoding="async" src="${art.img || getArtistImage(art.name)}" loading="lazy" class="w-11 h-11 rounded-full object-cover bg-brand-700 border border-white/10 flex-shrink-0">
+            <div class="min-w-0">
+              <h4 class="text-xs font-bold text-white truncate">${escHtml(art.name)}</h4>
+              <p class="text-[10px] text-brand-muted">${art.count} tracks</p>
+            </div>
+          </div>
+        `).join('') : '<div class="col-span-full py-12 text-center text-xs text-brand-muted">No artists match your filter.</div>';
+        return;
+      }
+      const followedObjs = followedArtists.map(name => allArtists.find(a => a.name === name)).filter(Boolean);
+      grid.innerHTML = followedObjs.length ? followedObjs.map(art => `
         <div onclick="navigateTo('artist', '${safeEnc(art.name)}')" class="flex items-center gap-3 p-2.5 rounded-2xl glass-panel cursor-pointer transition-all">
           <img decoding="async" src="${art.img || getArtistImage(art.name)}" loading="lazy" class="w-11 h-11 rounded-full object-cover bg-brand-700 border border-white/10 flex-shrink-0">
           <div class="min-w-0">
@@ -3193,7 +3368,15 @@
             <p class="text-[10px] text-brand-muted">${art.count} tracks</p>
           </div>
         </div>
-      `).join('') : '<div class="col-span-full py-12 text-center text-xs text-brand-muted">No artists match your filter.</div>';
+      `).join('') : `
+        <div class="col-span-full py-16 text-center space-y-3 rounded-3xl bg-white/[0.02] border border-white/5">
+          <div class="w-12 h-12 rounded-full bg-sky-500/10 border border-sky-500/20 text-sky-400 flex items-center justify-center mx-auto">
+            <i data-lucide="user-plus" class="w-5 h-5"></i>
+          </div>
+          <h3 class="text-sm font-bold text-white">No Followed Artists Yet</h3>
+          <p class="text-xs text-brand-muted max-w-xs mx-auto">Search above or tap Follow on any artist page to pin them here.</p>
+        </div>`;
+      scheduleLucideIcons();
     }
     document.getElementById('artist-filter-input').addEventListener('input', e => renderLibraryArtists(e.target.value.trim()));
 
@@ -3302,6 +3485,7 @@
       if (!preserveFilter) currentPlaylistActiveFilter = 'ALL';
 
       document.getElementById('pl-hero-img').src = getPlaylistCover(plName);
+      updatePlaylistSaveUI();
       document.getElementById('pl-hero-title').textContent = plName;
       const colEl = document.getElementById('pl-hero-col');
       if (colEl) colEl.textContent = conf.col || 'Curated Playlist';
@@ -3548,6 +3732,7 @@
       const tracks = allTracks.filter(t => isTrackVisible(t) && splitArtists(t.artist).some(a => a.toLowerCase() === targetLow));
       viewTracks = tracks;
       document.getElementById('artist-hero-img').src = getArtistImage(artistName);
+      updateArtistFollowUI();
       document.getElementById('artist-hero-name').textContent = artistName;
       document.getElementById('artist-hero-stats').textContent = `${tracks.length} tracks in The Master Vault`;
       const genres = new Set();
@@ -4814,7 +4999,18 @@
     }
 
     async function clearAllOfflineTracks() {
-      if (!confirm('Remove all offline downloaded songs from this device?')) return;
+      openInAppDialog({
+        title: 'Clear Offline Downloads',
+        bodyHtml: '<p class="text-xs text-slate-300">Remove all offline downloaded songs from this device?</p>',
+        actionsHtml: `
+          <button onclick="closeInAppDialog()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-semibold">Cancel</button>
+          <button onclick="confirmClearAllOfflineTracks()" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold">Clear All</button>
+        `
+      });
+    }
+
+    async function confirmClearAllOfflineTracks() {
+      closeInAppDialog();
       const db = await openOfflineDB();
       if (db) {
         await new Promise((resolve) => {
