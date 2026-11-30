@@ -2919,10 +2919,8 @@
         showToast(`Added to "${name}"`);
         return;
       }
-      const listStr = userPlaylists.map((p, i) => `${i + 1}. ${p.name} (${p.trackIds.length})`).join('
-');
-      const pick = prompt(`Add "${t.title}" to playlist (enter number, or type a new name):
-${listStr}`);
+      const listStr = userPlaylists.map((p, i) => `${i + 1}. ${p.name} (${p.trackIds.length})`).join('\n');
+      const pick = prompt(`Add "${t.title}" to playlist (enter number, or type a new name):\n${listStr}`);
       if (!pick) return;
       const num = parseInt(pick.trim(), 10);
       if (!isNaN(num) && num >= 1 && num <= userPlaylists.length) {
