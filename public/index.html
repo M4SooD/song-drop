@@ -2375,7 +2375,7 @@
     }
 
     const SHOW_YEARLY_HIGHLIGHTS = true;
-    let HIDDEN_PLAYLISTS = new Set(['Made in Iran']);
+    let HIDDEN_PLAYLISTS = new Set([]);
     const visiblePlaylists = (list) => (list || []).filter(pl => !HIDDEN_PLAYLISTS.has(pl));
     const isTrackVisible = (t) => {
       if (!t || t.hidden) return false;
@@ -3601,7 +3601,9 @@
             "Duets & Broken Hearts",
             "3AM Piano & Rain",
             "One-Take & Studio Sessions",
-            "Made in Iran"
+            "Persian Classics",
+            "Persian Indie & Alt",
+            "Persian Rap"
         ]
     }
 };
