@@ -2376,7 +2376,7 @@
 
     const SHOW_YEARLY_HIGHLIGHTS = true;
     let HIDDEN_PLAYLISTS = new Set([]);
-    const IRANIAN_PLAYLISTS = new Set(['Made in Iran', 'Persian Classics', 'Persian Indie & Alt', 'Persian Rap']);
+    const IRANIAN_PLAYLISTS = new Set(['Persian Classics', 'Persian Indie & Alt', 'Persian Rap']);
     const isIranianTrack = (t) => Boolean(t && Array.isArray(t.playlists) && t.playlists.some(p => IRANIAN_PLAYLISTS.has(p)));
     const visiblePlaylists = (list) => (list || []).filter(pl => !HIDDEN_PLAYLISTS.has(pl));
     const isTrackVisible = (t) => {
