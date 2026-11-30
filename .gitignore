@@ -15,3 +15,5 @@ __pycache__/
 /index.html
 
 release_year_cache.json
+
+_archive/

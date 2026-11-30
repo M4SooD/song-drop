@@ -44,9 +44,9 @@ export async function onRequestPost(context) {
 
         if (text.startsWith("/start")) {
           const welcome =
-            `🎧 <b>Pictures of a Broken Mind</b>\n\n` +
-            `Welcome to the 9-year music archive.\n` +
-            `Browse 2,347 curated tracks, mood collections, and artist discographies directly inside Telegram.`;
+            `🎧 <b>The Song Drop</b>\n\n` +
+            `Welcome to the Master Vault.\n` +
+            `Browse 7,143+ curated tracks, listening rooms, and artist discographies directly inside Telegram.`;
 
           await fetch(`${tgApiBase}/sendMessage`, {
             method: "POST",

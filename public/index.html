@@ -4636,7 +4636,34 @@
       }
     }
 
+    let lastMediaPosSync = 0;
+    function updateMediaSessionPosition(force = false) {
+      if (!('mediaSession' in navigator) || typeof navigator.mediaSession.setPositionState !== 'function') return;
+      const now = Date.now();
+      if (!force && now - lastMediaPosSync < 4000) return;
+      lastMediaPosSync = now;
+      try {
+        const dur = (audioEl.duration && isFinite(audioEl.duration)) ? audioEl.duration : (playingQueue[currentIndex]?.duration || 0);
+        if (dur > 0) {
+          navigator.mediaSession.setPositionState({
+            duration: dur,
+            playbackRate: audioEl.playbackRate || 1,
+            position: Math.min(dur, Math.max(0, audioEl.currentTime || 0))
+          });
+        }
+      } catch(e) {}
+    }
+
+    function updateDocumentTitle(track, playing) {
+      if (track && track.title) {
+        document.title = playing ? `▶ ${track.title} — ${track.artist} • The Song Drop` : `${track.title} — ${track.artist} • The Song Drop`;
+      } else {
+        document.title = 'The Song Drop — Master Music Vault';
+      }
+    }
+
     function updateMediaSession(track) {
+      updateDocumentTitle(track, isPlaying);
       if ('mediaSession' in navigator) {
         try {
           navigator.mediaSession.metadata = new MediaMetadata({
@@ -4649,6 +4676,24 @@
           navigator.mediaSession.setActionHandler('pause', () => togglePlay());
           navigator.mediaSession.setActionHandler('previoustrack', () => prevTrack());
           navigator.mediaSession.setActionHandler('nexttrack', () => nextTrack());
+          navigator.mediaSession.setActionHandler('seekto', (details) => {
+            if (details && typeof details.seekTime === 'number' && isFinite(audioEl.duration)) {
+              audioEl.currentTime = Math.min(audioEl.duration, Math.max(0, details.seekTime));
+              updateMediaSessionPosition(true);
+            }
+          });
+          navigator.mediaSession.setActionHandler('seekbackward', (details) => {
+            const offset = (details && details.seekOffset) || 10;
+            audioEl.currentTime = Math.max(0, (audioEl.currentTime || 0) - offset);
+            updateMediaSessionPosition(true);
+          });
+          navigator.mediaSession.setActionHandler('seekforward', (details) => {
+            const offset = (details && details.seekOffset) || 10;
+            const dur = isFinite(audioEl.duration) ? audioEl.duration : (audioEl.currentTime || 0) + offset;
+            audioEl.currentTime = Math.min(dur, (audioEl.currentTime || 0) + offset);
+            updateMediaSessionPosition(true);
+          });
+          updateMediaSessionPosition(true);
         } catch(e) {}
       }
     }
@@ -4881,9 +4926,15 @@
     audioEl.addEventListener('playing', () => {
       setLoadingSpinner(false);
       prewarmUpcoming();
+      updateDocumentTitle(playingQueue[currentIndex], true);
+      updateMediaSessionPosition(true);
+    });
+    audioEl.addEventListener('pause', () => {
+      updateDocumentTitle(playingQueue[currentIndex], false);
+      updateMediaSessionPosition(true);
     });
     audioEl.addEventListener('canplay', () => setLoadingSpinner(false));
-    audioEl.addEventListener('seeked', () => setLoadingSpinner(false));
+    audioEl.addEventListener('seeked', () => { setLoadingSpinner(false); updateMediaSessionPosition(true); });
     audioEl.addEventListener('waiting', () => setLoadingSpinner(true));
     audioEl.addEventListener('timeupdate', () => {
       if (!usingRealAudio || !isPlaying || isScrubbing) return;
@@ -4896,6 +4947,7 @@
       if (audioEl.duration && isFinite(audioEl.duration)) {
         document.getElementById('fs-total-time').textContent = formatSeconds(audioEl.duration);
       }
+      updateMediaSessionPosition(false);
       if (fsPanelMode === 'lyrics') syncActiveLyricLine(cur);
       if ((dur - cur <= 25 || pct >= 75) && playingQueue.length > 1 && preloadAudioEl && window.location.protocol !== 'file:') {
         const nextIdx = (currentIndex + 1) % playingQueue.length;
