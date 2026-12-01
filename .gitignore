@@ -17,3 +17,9 @@ __pycache__/
 release_year_cache.json
 
 _archive/
+
+*_cache.json
+*_backup*
+spotify_*.json
+local_overrides.json
+PLAYER_IDEAS_BACKLOG.md
