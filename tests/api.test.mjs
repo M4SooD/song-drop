@@ -1,0 +1,182 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+
+import { onRequest as streamHandler } from "../functions/api/stream.js";
+import { onRequestGet as coverGet, onRequestOptions as coverOptions } from "../functions/api/cover.js";
+import { onRequestGet as adminGet, onRequestPost as adminPost } from "../functions/api/admin.js";
+import { onRequestPost as sendTrackPost } from "../functions/api/send-track.js";
+
+function createMemoryKv(initial = {}) {
+  const store = new Map(Object.entries(initial));
+  return {
+    async get(key) { return store.has(key) ? store.get(key) : null; },
+    async put(key, val) { store.set(key, String(val)); },
+    async delete(key) { store.delete(key); }
+  };
+}
+
+async function signTelegramInitData({ botToken, user, authDate }) {
+  const params = new URLSearchParams();
+  params.set("auth_date", String(authDate));
+  params.set("user", JSON.stringify(user));
+  const keys = Array.from(params.keys()).sort();
+  const dataCheckString = keys.map(k => `${k}=${params.get(k)}`).join("\n");
+
+  const enc = new TextEncoder();
+  const secretKey = await crypto.subtle.importKey("raw", enc.encode("WebAppData"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const secretHash = await crypto.subtle.sign("HMAC", secretKey, enc.encode(botToken));
+  const dataKey = await crypto.subtle.importKey("raw", secretHash, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", dataKey, enc.encode(dataCheckString));
+  const hash = Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, "0")).join("");
+  params.set("hash", hash);
+  return params.toString();
+}
+
+test("stream.js handles CORS OPTIONS preflight with Range header", async () => {
+  const req = new Request("https://example.com/api/stream", { method: "OPTIONS" });
+  const res = await streamHandler({ request: req, env: {} });
+  assert.equal(res.status, 204);
+  assert.equal(res.headers.get("Access-Control-Allow-Headers"), "Range");
+});
+
+test("stream.js rejects missing or invalid msg_id with 400", async () => {
+  const res1 = await streamHandler({
+    request: new Request("https://example.com/api/stream"),
+    env: { BOT_TOKEN: "t", VAULT_CHAT_ID: "-1001" }
+  });
+  assert.equal(res1.status, 400);
+
+  const res2 = await streamHandler({
+    request: new Request("https://example.com/api/stream?msg_id=../etc/passwd"),
+    env: { BOT_TOKEN: "t", VAULT_CHAT_ID: "-1001" }
+  });
+  assert.equal(res2.status, 400);
+});
+
+test("stream.js fails with 500 when server config is incomplete", async () => {
+  const res = await streamHandler({
+    request: new Request("https://example.com/api/stream?msg_id=v_1234"),
+    env: {}
+  });
+  assert.equal(res.status, 500);
+});
+
+test("cover.js enforces HTTPS and strict CDN host allowlist (SSRF protection)", async () => {
+  const optRes = await coverOptions();
+  assert.equal(optRes.status, 204);
+
+  const missing = await coverGet({ request: new Request("https://example.com/api/cover"), waitUntil() {} });
+  assert.equal(missing.status, 400);
+
+  const evilHost = await coverGet({
+    request: new Request("https://example.com/api/cover?url=" + encodeURIComponent("https://169.254.169.254/latest/meta-data")),
+    waitUntil() {}
+  });
+  assert.equal(evilHost.status, 403);
+
+  const nonHttps = await coverGet({
+    request: new Request("https://example.com/api/cover?url=" + encodeURIComponent("http://cdn-images.dzcdn.net/images/cover/abc.jpg")),
+    waitUntil() {}
+  });
+  assert.equal(nonHttps.status, 403);
+});
+
+test("admin.js rejects unauthenticated requests and accepts valid secret", async () => {
+  const kv = createMemoryKv({
+    catalog_overrides: JSON.stringify({ track_overrides: { "1": { hidden: true } }, hidden_playlists: [] })
+  });
+  const env = { ADMIN_SECRET: "super-secret-123", BOT_TOKEN: "123:abc", ADMIN_USER_ID: "42", POABM_KV: kv };
+
+  const unauth = await adminGet({ request: new Request("https://example.com/api/admin"), env });
+  assert.equal(unauth.status, 401);
+
+  const auth = await adminGet({
+    request: new Request("https://example.com/api/admin", { headers: { "x-admin-secret": "super-secret-123" } }),
+    env
+  });
+  assert.equal(auth.status, 200);
+  const body = await auth.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.catalog_overrides.track_overrides["1"].hidden, true);
+});
+
+test("admin.js verifies Telegram HMAC-SHA256 initData and rejects expired auth_date", async () => {
+  const botToken = "999999:test_bot_token";
+  const env = { BOT_TOKEN: botToken, ADMIN_USER_ID: "777", POABM_KV: createMemoryKv() };
+  const nowSec = Math.floor(Date.now() / 1000);
+
+  const validInitData = await signTelegramInitData({
+    botToken,
+    user: { id: 777, first_name: "Masood" },
+    authDate: nowSec - 60
+  });
+  const okRes = await adminGet({
+    request: new Request("https://example.com/api/admin", { headers: { "x-telegram-init-data": validInitData } }),
+    env
+  });
+  assert.equal(okRes.status, 200);
+
+  const expiredInitData = await signTelegramInitData({
+    botToken,
+    user: { id: 777, first_name: "Masood" },
+    authDate: nowSec - 90000
+  });
+  const expRes = await adminGet({
+    request: new Request("https://example.com/api/admin", { headers: { "x-telegram-init-data": expiredInitData } }),
+    env
+  });
+  assert.equal(expRes.status, 401);
+
+  const wrongUserInitData = await signTelegramInitData({
+    botToken,
+    user: { id: 888, first_name: "Other" },
+    authDate: nowSec - 10
+  });
+  const wrongRes = await adminPost({
+    request: new Request("https://example.com/api/admin", {
+      method: "POST",
+      headers: { "x-telegram-init-data": wrongUserInitData, "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "save_track_override", track_id: "1" })
+    }),
+    env
+  });
+  assert.equal(wrongRes.status, 401);
+});
+
+test("send-track.js validates msg_id and requires Telegram auth", async () => {
+  const env = { BOT_TOKEN: "999999:test_bot_token", VAULT_CHAT_ID: "-100123" };
+
+  const badId = await sendTrackPost({
+    request: new Request("https://example.com/api/send-track", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ msg_id: "bad_id", initData: "" })
+    }),
+    env
+  });
+  assert.equal(badId.status, 400);
+
+  const noAuth = await sendTrackPost({
+    request: new Request("https://example.com/api/send-track", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ msg_id: "v_100", initData: "tampered=1&hash=0000" })
+    }),
+    env
+  });
+  assert.equal(noAuth.status, 401);
+});
+
+test("public PWA manifest & SPA shell sanity checks", () => {
+  const manifestPath = path.resolve("public/manifest.json");
+  const duplicateManifestPath = path.resolve("public/manifest.webmanifest");
+  const indexPath = path.resolve("public/index.html");
+
+  assert.equal(fs.existsSync(manifestPath), true);
+  assert.equal(fs.existsSync(duplicateManifestPath), false);
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  assert.ok(manifest.name);
+  assert.equal(fs.existsSync(indexPath), true);
+});

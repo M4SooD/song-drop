@@ -1,6 +1,19 @@
 # The Song Drop
 
+[![CI](https://github.com/M4SooD/song-drop/actions/workflows/ci.yml/badge.svg)](https://github.com/M4SooD/song-drop/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-poabm--music.pages.dev-f59e0b?style=flat&logo=cloudflarepages&logoColor=white)](https://poabm-music.pages.dev)
+
 > **Serverless Edge Music Streaming PWA & Telegram Mini App** — A curated 7,143+ track music vault built with zero-cost Edge architecture, HTTP `206` Range streaming, IndexedDB offline playback, and cryptographic Telegram WebApp authentication.
+
+**Live App:** [https://poabm-music.pages.dev](https://poabm-music.pages.dev)
+
+---
+
+## Preview
+
+| Listening Rooms & Collections | Playlist Detail & Curator Notes | Personal Library & Playlist Studio |
+| :---: | :---: | :---: |
+| ![Collections Grid](docs/screenshots/collections-grid.jpg) | ![Playlist Detail](docs/screenshots/playlist-detail.jpg) | ![Personal Library](docs/screenshots/library-personal.png) |
 
 ---
 
@@ -27,6 +40,18 @@
 
 ## Architecture
 
+```text
+  [ Client SPA (PWA / Telegram Mini App) ]
+        │
+        ├──► IndexedDB (songdrop_audio_db) ──► 0ms Offline Blob Playback
+        │
+        └──► Edge Runtime (Cloudflare Pages Functions / Deno Adapter)
+                ├──► Edge Cache (caches.default) ──► 256KB/512KB Range Chunks + 30d Covers
+                ├──► Workers KV / Deno KV (POABM_KV) ──► file_id & Catalog Overrides
+                ├──► Optional R2 / External CDN ──► >20 MB Master Audio
+                └──► Telegram Bot API ──► Cold Audio Resolution & Webhook Indexing
+```
+
 ```mermaid
 flowchart LR
     Client["Client SPA (PWA / Telegram Mini App)"] -->|"Range 206 / Cover / Lyrics"| Edge["Cloudflare Pages Functions\n(or Deno Deploy Adapter)"]
@@ -43,34 +68,46 @@ flowchart LR
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Frontend** | Vanilla ES6+ SPA, Tailwind CSS, Lucide Icons, Web Audio / `<audio>` Range Streaming, `MediaSession` API, IndexedDB, Service Worker |
+| **Frontend** | Vanilla ES6+ SPA, Tailwind CSS, Lucide Icons, `<audio>` Range Streaming, `MediaSession` API, IndexedDB, Service Worker |
 | **Edge Backend** | Cloudflare Pages Functions (ESM Web Fetch API), Cloudflare Workers KV, Cloudflare Edge Cache (`caches.default`), Optional R2 |
 | **Portable Runtime** | Deno (`deno_server.ts`, `Deno.openKv()`, `@std/http/file-server`) |
-| **Integrations** | Telegram Bot API, Telegram Mini App SDK (`WebApp` + `HMAC-SHA256` `initData`), LRCLIB Synced Lyrics |
+| **Integrations & CI** | Telegram Bot API, Telegram Mini App SDK (`HMAC-SHA256` `initData`), LRCLIB Synced Lyrics, Node.js `--test`, GitHub Actions |
 
 ---
 
 ## Project Structure
 
 ```text
+├── .github/workflows/ci.yml  # Automated test suite on push/PR
 ├── functions/api/
-│   ├── stream.js       # HTTP 206 Range audio streaming proxy + Edge Cache + KV/R2
-│   ├── cover.js        # Allowlisted 30-day edge-cached cover art proxy
-│   ├── lyrics.js       # Synced lyrics lookup & caching
-│   ├── admin.js        # HMAC-authenticated catalog overrides & playlist curation API
-│   ├── webhook.js      # Telegram bot webhook (/start, /id, auto-indexing channel posts)
-│   ├── send-track.js   # Authenticated direct-to-chat track delivery
-│   ├── new-tracks.js   # Recently indexed tracks feed
-│   └── health.js       # Service & binding diagnostics endpoint
+│   ├── stream.js             # HTTP 206 Range audio streaming proxy + Edge Cache + KV/R2
+│   ├── cover.js              # Allowlisted 30-day edge-cached cover art proxy
+│   ├── lyrics.js             # Synced lyrics lookup & caching
+│   ├── admin.js              # HMAC-authenticated catalog overrides & curation API
+│   ├── webhook.js            # Telegram bot webhook (/start, /id, channel indexing)
+│   ├── send-track.js         # Authenticated direct-to-chat track delivery
+│   ├── new-tracks.js         # Recently indexed tracks feed
+│   └── health.js             # Service & binding diagnostics endpoint
 ├── public/
-│   ├── index.html      # Production SPA shell
-│   ├── sw.js           # Offline-first Service Worker
-│   ├── manifest.json   # PWA manifest
-│   ├── _headers        # Edge & browser cache headers
-│   ├── assets/         # Compiled Tailwind CSS, self-hosted woff2 fonts, covers, icons
-│   └── data/           # Curated catalog metadata (catalog.json)
-├── deno_server.ts      # Portable Deno runtime adapter (Edge Cache + Deno KV + LRU)
-└── deno.json           # Deno tasks & deployment config
+│   ├── index.html            # Production SPA shell
+│   ├── sw.js                 # Offline-first Service Worker
+│   ├── manifest.json         # PWA manifest
+│   ├── _headers              # Edge & browser cache headers
+│   ├── assets/               # Compiled Tailwind CSS, self-hosted woff2 fonts, covers, icons
+│   └── data/                 # Curated catalog metadata (catalog.json)
+├── tests/api.test.mjs        # Automated Edge API, auth & PWA sanity tests
+├── deno_server.ts            # Portable Deno runtime adapter (Edge Cache + Deno KV + LRU)
+└── deno.json                 # Deno tasks & deployment config
+```
+
+---
+
+## Testing
+
+Zero-dependency test suite using the native Node.js test runner (`Node 22+`):
+
+```bash
+node --test tests/api.test.mjs
 ```
 
 ---
