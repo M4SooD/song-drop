@@ -11,9 +11,9 @@
 
 ## Preview
 
-| Listening Rooms & Collections | Playlist Detail & Curator Notes | Personal Library & Playlist Studio |
+| Home & Master Collections | Playlist Detail & Curator Notes | Personal Library & Playlist Studio |
 | :---: | :---: | :---: |
-| ![Collections Grid](docs/screenshots/collections-grid.jpg) | ![Playlist Detail](docs/screenshots/playlist-detail.jpg) | ![Personal Library](docs/screenshots/library-personal.png) |
+| ![Home & Collections](docs/screenshots/home-collections.png) | ![Playlist Detail](docs/screenshots/playlist-detail.png) | ![Personal Library](docs/screenshots/library-studio.png) |
 
 ---
 
