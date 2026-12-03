@@ -612,57 +612,105 @@
       color: #ffffff;
     }
 
-    /* DJ Liner-Note Banner & Flip A/B Button */
-    .dj-banner {
-      display: flex;
+    /* Stage 2 Polish: Frosted Card Hover Play, Single-Surface DJ, Mirror Pill, Blind Listen */
+    .card-hover-play {
+      display: none;
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      width: 36px;
+      height: 36px;
+      border-radius: 9999px;
+      background: rgba(239, 236, 225, 0.94);
+      color: #07080c;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 7px 12px;
-      margin-bottom: 6px;
-      border-radius: 14px;
-      background: rgba(15, 17, 25, 0.94);
-      backdrop-filter: blur(20px);
-      border: 1px solid rgba(246, 184, 86, 0.28);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.2s ease, transform 0.2s ease, background 0.2s ease;
     }
-    .dj-switch-btn {
+    @media (min-width: 640px) {
+      .card-hover-play { display: flex; }
+      .group:hover .card-hover-play { opacity: 1; transform: translateY(0); }
+      .card-hover-play:hover { background: #ffffff; transform: scale(1.06); }
+    }
+    .blind-play-btn {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 4px 10px;
+      gap: 6px;
+      padding: 8px 15px;
       border-radius: 9999px;
-      font-size: 10.5px;
+      font-size: 12px;
       font-weight: 700;
-      background: linear-gradient(135deg, #f6b856 0%, #e07a38 100%);
+      background: #efece1;
       color: #07080c;
       white-space: nowrap;
       flex-shrink: 0;
       cursor: pointer;
-      transition: transform 0.15s ease;
+      transition: background 0.2s ease, transform 0.15s ease;
     }
-    .dj-switch-btn:active { transform: scale(0.94); }
-    .flip-ab-btn {
+    .blind-play-btn:hover { background: #ffffff; }
+    .blind-play-btn:active { transform: scale(0.96); }
+    .unmarked-bottom-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .glass-mini-player.is-dj-active {
+      border-color: rgba(246, 184, 86, 0.34);
+      box-shadow: 0 12px 35px -8px rgba(0, 0, 0, 0.78), 0 0 24px rgba(246, 184, 86, 0.08);
+    }
+    .mini-dj-chip {
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      height: 28px;
-      padding: 0 8px;
+      gap: 5px;
+      padding: 5px 10px;
       border-radius: 9999px;
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 0.06em;
+      font-size: 11px;
+      font-weight: 600;
       color: #f6b856;
-      background: rgba(246, 184, 86, 0.1);
-      border: 1px solid rgba(246, 184, 86, 0.28);
+      background: rgba(246, 184, 86, 0.12);
+      border: 1px solid rgba(246, 184, 86, 0.26);
+      white-space: nowrap;
       cursor: pointer;
       transition: all 0.2s ease;
-      flex-shrink: 0;
     }
-    .flip-ab-btn:hover {
+    .mini-dj-chip:hover {
       background: rgba(246, 184, 86, 0.22);
       color: #ffffff;
     }
+    .mini-dj-chip.is-hidden { display: none !important; }
+    .fs-mirror-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #e2e8f0;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .fs-mirror-pill:hover {
+      background: rgba(246, 184, 86, 0.16);
+      border-color: rgba(246, 184, 86, 0.35);
+      color: #fde68a;
+    }
+    @keyframes sleeveFlipAnim {
+      0% { transform: perspective(900px) rotateY(0deg) scale(0.95); }
+      50% { transform: perspective(900px) rotateY(90deg) scale(0.9); }
+      100% { transform: perspective(900px) rotateY(0deg) scale(0.95); }
+    }
+    .sleeve-flipping { animation: sleeveFlipAnim 0.48s ease-in-out; }
 
     @keyframes spin-slow {
       from { transform: rotate(0deg); }
@@ -837,7 +885,7 @@
       </div>
     </div>
 
-    <!-- TAB 1: HOME (Stage 2 Council Architecture) -->
+    <!-- TAB 1: HOME (Stage 2 Polished Architecture) -->
     <section id="view-home" class="hidden space-y-6 sm:space-y-7">
 
       <!-- 1. Jump Back In (returning listeners only) -->
@@ -848,13 +896,16 @@
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5" id="home-quick-grid"></div>
       </div>
 
-      <!-- 2. Unified Context-Switchable Stage (Hero + Hand-Vetted Rooms) -->
+      <!-- 2. Unified Context-Switchable Stage (Pills + Single-CTA Hero + 4 Rooms) -->
       <div id="home-context-stage" class="space-y-4">
-        <!-- Context Switcher Bar -->
         <div class="stage-switcher" id="home-stage-switcher" role="tablist" aria-label="Listening Context">
           <button type="button" role="tab" aria-selected="true" onclick="setHomeStageContext('auto', this)" data-ctx="auto" id="stage-pill-auto" class="stage-pill active">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-            <span id="stage-pill-auto-label">Auto: Now</span>
+            <span>Now</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" onclick="setHomeStageContext('dj', this)" data-ctx="dj" class="stage-pill">
+            <i data-lucide="radio" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span>Song Drop DJ</span>
           </button>
           <button type="button" role="tab" aria-selected="false" onclick="setHomeStageContext('focus', this)" data-ctx="focus" class="stage-pill">
             <i data-lucide="headphones" class="w-3.5 h-3.5" aria-hidden="true"></i>
@@ -870,7 +921,7 @@
           </button>
           <button type="button" role="tab" aria-selected="false" onclick="setHomeStageContext('persian', this)" data-ctx="persian" class="stage-pill">
             <i data-lucide="sparkles" class="w-3.5 h-3.5" aria-hidden="true"></i>
-            <span>Persian Sanctuary</span>
+            <span>Persian</span>
           </button>
           <button type="button" role="tab" aria-selected="false" onclick="setHomeStageContext('fresh', this)" data-ctx="fresh" class="stage-pill">
             <i data-lucide="disc-3" class="w-3.5 h-3.5" aria-hidden="true"></i>
@@ -878,8 +929,8 @@
           </button>
         </div>
 
-        <!-- Living Hero Spotlight -->
-        <div onclick="playActiveStageContext()" class="hero-stream-card cursor-pointer group relative overflow-hidden rounded-3xl p-5 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+        <!-- Living Hero Spotlight (ONLY ONE warm orange CTA on the entire screen) -->
+        <div onclick="playActiveStageContext()" class="hero-stream-card cursor-pointer group relative overflow-hidden rounded-3xl p-6 sm:p-8 flex items-center justify-between gap-4">
           <svg class="absolute -right-8 -top-10 w-64 h-64 pointer-events-none select-none" style="color:#efece1;opacity:0.06;" viewBox="0 0 240 240" fill="none" aria-hidden="true">
             <circle cx="120" cy="120" r="108" stroke="currentColor" stroke-width="1.5"/>
             <circle cx="120" cy="120" r="84" stroke="currentColor" stroke-width="1.5"/>
@@ -891,28 +942,22 @@
             <div class="flex items-center gap-2 flex-wrap">
               <div class="hero-stream-badge inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" style="box-shadow:0 0 8px rgba(52,211,153,0.9);"></span>
-                <span id="home-hero-eyebrow">Late Night Session</span>
+                <span id="home-hero-eyebrow">Golden Hour</span>
               </div>
             </div>
             <h1 id="home-hero-title" class="text-2xl sm:text-3xl font-black tracking-tight text-white">Infinite Stream</h1>
             <p id="home-stream-sub" class="text-xs sm:text-sm text-slate-300 max-w-md font-medium leading-relaxed">Hand-picked tracks across every room — press play and let the vault take over.</p>
           </div>
 
-          <div class="flex items-center gap-2.5 relative z-10 flex-shrink-0" onclick="event.stopPropagation()">
-            <button type="button" onclick="startSongDropDJ()" class="hero-dj-btn" title="Start Song Drop DJ — 4-track curated chapters with 1-tap Switch Vibe">
-              <i data-lucide="radio" class="w-3.5 h-3.5 text-amber-300" aria-hidden="true"></i>
-              <span>Start DJ</span>
-            </button>
-            <button type="button" onclick="playActiveStageContext()" class="hero-stream-cta w-13 h-13 sm:w-15 sm:h-15 rounded-full flex items-center justify-center flex-shrink-0 active:scale-95 transition-all" style="width:54px;height:54px;" aria-label="Play current session">
-              <i data-lucide="play" class="w-6 h-6 fill-current ml-0.5" aria-hidden="true"></i>
-            </button>
-          </div>
+          <button type="button" onclick="event.stopPropagation(); playActiveStageContext()" class="hero-stream-cta rounded-full flex items-center justify-center flex-shrink-0 active:scale-95 transition-all relative z-10" style="width:58px;height:58px;" aria-label="Play current session">
+            <i data-lucide="play" class="w-6 h-6 fill-current ml-0.5" aria-hidden="true"></i>
+          </button>
         </div>
 
-        <!-- Stage Content: 4 Hand-Vetted Rooms (or Fresh Drops track list) -->
+        <!-- Stage Content: 4 Hand-Vetted Rooms -->
         <div id="home-stage-rooms-wrap" class="space-y-2.5">
           <div class="flex items-center justify-between">
-            <h2 id="home-stage-rooms-title" class="text-sm sm:text-base font-extrabold text-white tracking-tight">Rooms for This Hour</h2>
+            <h2 id="home-stage-rooms-title" class="text-sm sm:text-base font-extrabold text-white tracking-tight">Curated for Right Now</h2>
             <button type="button" onclick="switchTab('vault', 'rooms')" class="text-xs text-slate-400 hover:text-white font-semibold flex items-center gap-1 transition-colors">
               <span>All 45 Rooms</span>
               <i data-lucide="chevron-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
@@ -921,6 +966,7 @@
           <div id="home-stage-rooms" class="stage-rooms-grid"></div>
         </div>
 
+        <!-- Stage Content: Fresh Drops Track List -->
         <div id="home-stage-fresh-wrap" class="hidden space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div>
@@ -942,42 +988,7 @@
         </div>
       </div>
 
-      <!-- 3. Unmarked Pressing (Blind Vinyl Discovery) -->
-      <div id="unmarked-pressing-card" class="unmarked-card">
-        <div class="flex items-center gap-3.5 min-w-0 flex-1">
-          <div class="unmarked-sleeve">
-            <svg class="w-8 h-8 text-amber-300/60" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-              <circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="1.5" opacity="0.45"/>
-              <circle cx="24" cy="24" r="13" stroke="currentColor" stroke-width="1.5" opacity="0.65"/>
-              <circle cx="24" cy="24" r="5" fill="currentColor" opacity="0.85"/>
-            </svg>
-            <img id="unmarked-art" src="/assets/logo.png" alt="Unmarked pressing cover" style="opacity:0;filter:blur(12px);">
-          </div>
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2">
-              <span class="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-300/90" id="unmarked-stamp">UNMARKED PRESSING</span>
-            </div>
-            <h3 id="unmarked-title" class="text-sm sm:text-base font-extrabold text-white truncate mt-0.5">Trust the Vault — Play Blind</h3>
-            <p id="unmarked-sub" class="text-[11px] text-slate-400 truncate mt-0.5">Title &amp; cover warm up after 30s of listening</p>
-            <div id="unmarked-progress-wrap" class="unmarked-progress hidden">
-              <div id="unmarked-progress-fill" class="unmarked-progress-fill"></div>
-            </div>
-          </div>
-        </div>
-        <div class="flex items-center gap-1.5 flex-shrink-0">
-          <button type="button" id="unmarked-reveal-btn" onclick="revealUnmarkedPressing()" class="hidden px-2.5 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 text-[11px] font-semibold text-slate-200 transition-colors">
-            Reveal
-          </button>
-          <button type="button" onclick="drawUnmarkedPressing(false)" aria-label="Draw another unmarked pressing" title="Draw another" class="p-2 rounded-full bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 text-slate-300 hover:text-white transition-colors">
-            <i data-lucide="refresh-cw" class="w-3.5 h-3.5" aria-hidden="true"></i>
-          </button>
-          <button type="button" onclick="playUnmarkedPressing()" aria-label="Play unmarked pressing" class="warm-play-btn w-10 h-10 rounded-full flex items-center justify-center active:scale-95 transition-transform">
-            <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5" aria-hidden="true"></i>
-          </button>
-        </div>
-      </div>
-
-      <!-- 4. Compact By Era Strip -->
+      <!-- 3. By Era Strip -->
       <div class="space-y-3" id="home-highlights-section">
         <div class="flex items-center justify-between">
           <div>
@@ -992,14 +1003,39 @@
         <div class="flex gap-3 overflow-x-auto hide-scrollbar py-1 pr-5 fade-edges-x" id="home-highlights-strip"></div>
       </div>
 
-      <!-- Quiet Bridge to The Vault -->
-      <button type="button" onclick="switchTab('vault')" class="vault-bridge-btn">
-        <span class="flex items-center gap-2.5">
-          <i data-lucide="layers" class="w-4 h-4 text-amber-300" aria-hidden="true"></i>
-          <span id="home-vault-bridge-label">Explore all 7,744 tracks, 6 Collections &amp; 45 Rooms in The Vault</span>
-        </span>
-        <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400 flex-shrink-0" aria-hidden="true"></i>
-      </button>
+      <!-- 4. Quiet Closing Ritual: Blind Listen (Unmarked Pressing) -->
+      <div id="unmarked-pressing-card" class="unmarked-card">
+        <div class="flex items-center gap-3.5 min-w-0 flex-1">
+          <div class="unmarked-sleeve">
+            <svg class="w-7 h-7 text-slate-400/70" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+              <circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="1.5" opacity="0.45"/>
+              <circle cx="24" cy="24" r="13" stroke="currentColor" stroke-width="1.5" opacity="0.65"/>
+              <circle cx="24" cy="24" r="5" fill="currentColor" opacity="0.85"/>
+            </svg>
+            <img id="unmarked-art" src="/assets/logo.png?v=5" alt="Blind listen cover" style="opacity:0;filter:blur(12px);">
+          </div>
+          <div class="min-w-0 flex-1">
+            <span class="text-[10px] font-mono font-bold uppercase tracking-widest text-slate-400" id="unmarked-stamp">UNMARKED PRESSING</span>
+            <h3 id="unmarked-title" class="text-sm sm:text-base font-extrabold text-white truncate mt-0.5">Blind Listen</h3>
+            <p id="unmarked-sub" class="text-[11px] text-slate-400 truncate mt-0.5">Title &amp; cover reveal after 30s</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 flex-shrink-0">
+          <button type="button" id="unmarked-reveal-btn" onclick="revealUnmarkedPressing()" class="hidden px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] border border-white/10 text-[11px] font-semibold text-slate-200 transition-colors">
+            Reveal
+          </button>
+          <button type="button" id="unmarked-draw-btn" onclick="drawUnmarkedPressing(false)" aria-label="Draw another blind track" class="hidden px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 text-[11px] font-semibold text-slate-300 transition-colors">
+            Draw Another
+          </button>
+          <button type="button" id="unmarked-play-btn" onclick="playUnmarkedPressing()" class="blind-play-btn">
+            <i data-lucide="play" class="w-3.5 h-3.5 fill-current" aria-hidden="true"></i>
+            <span>Play Blind</span>
+          </button>
+        </div>
+        <div id="unmarked-progress-wrap" class="unmarked-bottom-bar hidden">
+          <div id="unmarked-progress-fill" class="unmarked-progress-fill"></div>
+        </div>
+      </div>
 
     </section>
 
@@ -1147,7 +1183,16 @@
 
       <!-- Subtab 4: Artists Directory -->
       <div id="vault-panel-artists" class="hidden space-y-4">
-        <input type="text" id="vault-artist-filter" oninput="renderVaultArtists(this.value)" placeholder="Filter artists in the vault..." class="w-full max-w-sm bg-brand-800 text-xs rounded-xl px-4 py-2.5 text-white placeholder-slate-500 border border-white/10 focus:outline-none focus:border-white/25">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="relative w-full max-w-sm">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+            <input type="text" id="vault-artist-filter" oninput="renderVaultArtists(this.value)" placeholder="Filter artists in the vault..." class="w-full bg-brand-800 text-xs rounded-xl pl-9 pr-4 py-2.5 text-white placeholder-slate-500 border border-white/10 focus:outline-none focus:border-white/25">
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="vault-art-sort-count" onclick="setVaultArtistSort('count')" class="stage-pill active">Most Tracks</button>
+            <button type="button" id="vault-art-sort-az" onclick="setVaultArtistSort('az')" class="stage-pill">A–Z</button>
+          </div>
+        </div>
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3" id="vault-artists-grid"></div>
       </div>
     </section>
@@ -1299,23 +1344,8 @@
   </main>
   </div><!-- /#app-root -->
 
-  <!-- FLOATING MINI PLAYER + OPTIONAL DJ LINER-NOTE BANNER -->
+  <!-- FLOATING MINI PLAYER (Single-Surface, Clean) -->
   <div class="fixed safe-mini-player left-2 right-2 sm:left-1/2 sm:-translate-x-1/2 sm:max-w-3xl z-40">
-    <div id="dj-liner-banner" class="dj-banner hidden">
-      <div class="flex items-center gap-2 min-w-0 flex-1">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0"></span>
-        <p id="dj-liner-text" class="text-[11px] font-medium text-slate-200 truncate">Song Drop DJ · Curating your next chapter...</p>
-      </div>
-      <div class="flex items-center gap-1.5 flex-shrink-0">
-        <button type="button" onclick="switchDJVibe()" class="dj-switch-btn" title="Pivot to a fresh contrasting chapter">
-          <i data-lucide="sparkles" class="w-3 h-3" aria-hidden="true"></i>
-          <span>Switch Vibe</span>
-        </button>
-        <button type="button" onclick="closeDJMode()" aria-label="Exit DJ mode" class="p-1 text-slate-400 hover:text-white">
-          <i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i>
-        </button>
-      </div>
-    </div>
     <div id="mini-player-bar" class="glass-mini-player rounded-2xl p-2.5 sm:px-3.5 flex items-center justify-between gap-3 cursor-pointer select-none touch-pan-y transition-transform duration-100 ease-out">
       <div class="flex items-center gap-3 min-w-0 flex-1">
         <div class="relative w-11 h-11 flex-shrink-0">
@@ -1338,7 +1368,10 @@
       </div>
 
       <div class="flex items-center gap-1 sm:gap-2 flex-shrink-0" onclick="event.stopPropagation()">
-        <button type="button" onclick="flipSleeveMirror(event)" aria-label="Flip the Sleeve: Persian and Global Mirror" title="Flip the Sleeve (A/B) — Persian ↔ Global Mirror" class="flip-ab-btn hidden sm:inline-flex">A/B</button>
+        <button type="button" id="mini-dj-next-btn" onclick="switchDJVibe()" aria-label="Next DJ vibe" title="Switch to next DJ chapter" class="mini-dj-chip is-hidden">
+          <i data-lucide="sparkles" class="w-3 h-3" aria-hidden="true"></i>
+          <span class="hidden sm:inline">Next Vibe</span>
+        </button>
         <button onclick="toggleFavoriteCurrent(event)" aria-label="Like current track" class="p-2 text-slate-400 hover:text-rose-400 transition-colors">
           <i data-lucide="heart" class="w-4 h-4" id="mini-heart-icon"></i>
         </button>
@@ -1397,7 +1430,7 @@
       </div>
 
       <div class="flex items-center gap-1.5 flex-shrink-0 z-10 ml-auto">
-        <button type="button" onclick="flipSleeveMirror(event)" aria-label="Flip the Sleeve: Persian and Global Mirror" title="Flip the Sleeve (A/B) — Persian ↔ Global Mirror" class="flip-ab-btn mr-0.5">A/B</button>
+        <button type="button" id="fs-mirror-btn" onclick="flipSleeveMirror(event)" aria-label="Switch between Persian and Global mirror track" title="Flip to matching Persian / Global track" class="fs-mirror-pill mr-0.5"><i data-lucide="repeat-2" class="w-3.5 h-3.5 text-amber-300" aria-hidden="true"></i><span id="fs-mirror-label">Persian</span></button>
         <button type="button" onclick="downloadCurrentTrackAudio()" id="fs-header-download-btn" aria-label="Download MP3" class="touch-target w-10 h-10 rounded-full bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 text-slate-300 hover:text-emerald-400 transition-all flex items-center justify-center active:scale-95" title="Direct Download MP3">
           <i data-lucide="download" class="w-4 h-4 sm:w-[18px] sm:h-[18px]" id="fs-header-download-icon" aria-hidden="true"></i>
         </button>
@@ -3265,6 +3298,11 @@
     }
 
     const HOME_CONTEXTS = {
+      dj: {
+        eyebrow: 'Song Drop DJ', title: 'Song Drop DJ',
+        sub: '4-track curated chapters across eras, moods & favorites — pivot the vibe anytime.',
+        rooms: ['Persian Indie & Alt', 'Rain & Cigarettes', 'City Pop', 'Kinetic Indie']
+      },
       focus: {
         eyebrow: 'Deep Focus', title: 'Deep Code & Focus',
         sub: 'Hand-vetted low-distraction rooms for steady flow and deep work.',
@@ -3309,8 +3347,7 @@
 
     function renderHomeStage() {
       const slot = getLocalTimeSlot();
-      const autoLbl = document.getElementById('stage-pill-auto-label');
-      if (autoLbl) autoLbl.textContent = `Auto: ${slot.eyebrow.replace(' Session', '')}`;
+      // Clean 'Now' pill — eyebrow carries the time slot once
 
       const spec = getActiveContextSpec();
       const eyeEl = document.getElementById('home-hero-eyebrow');
@@ -3337,7 +3374,7 @@
       } else {
         if (freshWrap) freshWrap.classList.add('hidden');
         if (roomsWrap) roomsWrap.classList.remove('hidden');
-        if (roomsTitle) roomsTitle.textContent = activeHomeContext === 'auto' ? `Tuned for ${slot.eyebrow}` : `${spec.eyebrow} Rooms`;
+        if (roomsTitle) roomsTitle.textContent = activeHomeContext === 'auto' ? 'Curated for Right Now' : (activeHomeContext === 'dj' ? 'Featured DJ Chapters' : `${spec.eyebrow} Rooms`);
         const visSet = new Set(visiblePlaylists(Object.keys(plConfig)));
         const rooms = (spec.rooms || []).filter(r => visSet.has(r) && (catalog.playlists[r] || 0) > 0).slice(0, 4);
         if (roomsGrid) {
@@ -3348,7 +3385,7 @@
               <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" class="stage-room-card group">
                 <div class="room-art-wrap">
                   <img loading="lazy" decoding="async" src="${cover}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
-                  <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" class="warm-play-btn absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full flex items-center justify-center opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-all hover:scale-105 active:scale-95">
+                  <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" class="card-hover-play">
                     <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5" aria-hidden="true"></i>
                   </button>
                 </div>
@@ -3365,7 +3402,12 @@
     }
 
     function playActiveStageContext() {
+      if (activeHomeContext === 'dj') {
+        startSongDropDJ();
+        return;
+      }
       if (activeHomeContext === 'auto') {
+        closeDJMode();
         startRadio();
         return;
       }
@@ -3421,53 +3463,76 @@
       unmarkedRevealed = false;
       if (unmarkedTimer) { clearInterval(unmarkedTimer); unmarkedTimer = null; }
 
-      const visRooms = visiblePlaylists(Object.keys(plConfig)).filter(p => !isHighlightPl(p));
-      const room = (unmarkedTrack.playlists || []).find(p => !isHighlightPl(p)) || 'Vault Cut';
-      const roomIdx = Math.max(1, visRooms.indexOf(room) + 1);
       const yr = unmarkedTrack.release_year || unmarkedTrack.year || 'Archive';
-
       const stampEl = document.getElementById('unmarked-stamp');
       const titleEl = document.getElementById('unmarked-title');
       const subEl = document.getElementById('unmarked-sub');
       const artEl = document.getElementById('unmarked-art');
       const revBtn = document.getElementById('unmarked-reveal-btn');
+      const drawBtn = document.getElementById('unmarked-draw-btn');
+      const playBtn = document.getElementById('unmarked-play-btn');
       const progWrap = document.getElementById('unmarked-progress-wrap');
       const progFill = document.getElementById('unmarked-progress-fill');
 
-      if (stampEl) stampEl.textContent = `UNMARKED PRESSING · ROOM ${String(roomIdx).padStart(2, '0')} · ${yr}`;
-      if (titleEl) titleEl.textContent = 'Trust the Vault — Play Blind';
-      if (subEl) subEl.textContent = 'Title & cover warm up after 30s of listening';
+      if (stampEl) stampEl.textContent = `UNMARKED PRESSING · ${yr}`;
+      if (titleEl) titleEl.textContent = 'Blind Listen';
+      if (subEl) subEl.textContent = 'Title & cover reveal after 30s';
       if (artEl) { artEl.src = getTrackCover(unmarkedTrack); artEl.style.opacity = '0'; artEl.style.filter = 'blur(12px)'; }
       if (revBtn) revBtn.classList.add('hidden');
+      if (drawBtn) drawBtn.classList.add('hidden');
+      if (playBtn) playBtn.classList.remove('hidden');
       if (progWrap) progWrap.classList.add('hidden');
       if (progFill) progFill.style.width = '0%';
       if (autoPlay) playUnmarkedPressing();
     }
 
+    function applyBlindPlayerMask(remSecs = 30) {
+      const mt = document.getElementById('mini-title');
+      const ma = document.getElementById('mini-artist');
+      const mc = document.getElementById('mini-cover');
+      const ft = document.getElementById('fs-title');
+      const fa = document.getElementById('fs-artist');
+      const fc = document.getElementById('fs-artwork');
+      if (mt) mt.textContent = 'Blind Listen';
+      if (ma) ma.textContent = `Revealing in ${remSecs}s…`;
+      if (mc) mc.src = '/assets/logo.png?v=5';
+      if (ft) ft.textContent = 'Blind Listen';
+      if (fa) fa.textContent = `Unmarked Pressing · Revealing in ${remSecs}s…`;
+      if (fc) fc.src = '/assets/logo.png?v=5';
+    }
+
     function playUnmarkedPressing() {
       if (!unmarkedTrack) drawUnmarkedPressing(false);
       if (!unmarkedTrack) return;
+      closeDJMode();
       playingQueue = [unmarkedTrack];
       originalQueue = [unmarkedTrack];
       currentIndex = 0;
       loadTrack(unmarkedTrack);
       audioEl.play().catch(() => {});
+      if (!unmarkedRevealed) applyBlindPlayerMask(30);
 
       const revBtn = document.getElementById('unmarked-reveal-btn');
+      const playBtn = document.getElementById('unmarked-play-btn');
       const progWrap = document.getElementById('unmarked-progress-wrap');
       const progFill = document.getElementById('unmarked-progress-fill');
       const subEl = document.getElementById('unmarked-sub');
       if (revBtn && !unmarkedRevealed) revBtn.classList.remove('hidden');
+      if (playBtn && !unmarkedRevealed) playBtn.classList.add('hidden');
       if (progWrap && !unmarkedRevealed) progWrap.classList.remove('hidden');
-      if (subEl && !unmarkedRevealed) subEl.textContent = 'Spinning blind… warming up reveal';
+      if (subEl && !unmarkedRevealed) subEl.textContent = 'Spinning blind… revealing in 30s';
 
       if (unmarkedTimer) clearInterval(unmarkedTimer);
       let elapsed = 0;
       unmarkedTimer = setInterval(() => {
-        if (unmarkedRevealed) { clearInterval(unmarkedTimer); unmarkedTimer = null; return; }
+        const cur = playingQueue[currentIndex];
+        if (unmarkedRevealed || !cur || cur.id !== unmarkedTrack.id) { clearInterval(unmarkedTimer); unmarkedTimer = null; return; }
         if (!isPlaying) return;
         elapsed += 1;
+        const rem = Math.max(0, 30 - elapsed);
         if (progFill) progFill.style.width = `${Math.min(100, (elapsed / 30) * 100)}%`;
+        if (subEl) subEl.textContent = `Spinning blind… revealing in ${rem}s`;
+        applyBlindPlayerMask(rem);
         if (elapsed >= 30) revealUnmarkedPressing();
       }, 1000);
     }
@@ -3480,13 +3545,34 @@
       const subEl = document.getElementById('unmarked-sub');
       const artEl = document.getElementById('unmarked-art');
       const revBtn = document.getElementById('unmarked-reveal-btn');
+      const drawBtn = document.getElementById('unmarked-draw-btn');
+      const playBtn = document.getElementById('unmarked-play-btn');
       const progWrap = document.getElementById('unmarked-progress-wrap');
       const room = (unmarkedTrack.playlists || []).find(p => !isHighlightPl(p)) || 'Vault';
       if (titleEl) titleEl.textContent = unmarkedTrack.title;
       if (subEl) subEl.textContent = `${unmarkedTrack.artist} · ${room}`;
       if (artEl) { artEl.style.opacity = '1'; artEl.style.filter = 'blur(0px)'; }
       if (revBtn) revBtn.classList.add('hidden');
+      if (playBtn) playBtn.classList.add('hidden');
+      if (drawBtn) drawBtn.classList.remove('hidden');
       if (progWrap) progWrap.classList.add('hidden');
+      // Unmask mini-player & fullscreen player if still on this track
+      const cur = playingQueue[currentIndex];
+      if (cur && cur.id === unmarkedTrack.id) {
+        const cov = getTrackCover(unmarkedTrack);
+        const mt = document.getElementById('mini-title');
+        const ma = document.getElementById('mini-artist');
+        const mc = document.getElementById('mini-cover');
+        const ft = document.getElementById('fs-title');
+        const fa = document.getElementById('fs-artist');
+        const fc = document.getElementById('fs-artwork');
+        if (mt) mt.textContent = unmarkedTrack.title;
+        if (ma) ma.textContent = unmarkedTrack.artist;
+        if (mc) mc.src = cov;
+        if (ft) ft.textContent = unmarkedTrack.title;
+        if (fa) fa.textContent = unmarkedTrack.artist;
+        if (fc) fc.src = cov;
+      }
     }
 
     // === VAULT SEGMENTED ATLAS ===
@@ -3539,8 +3625,7 @@
           <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" class="vault-room-card group">
             <div class="room-art-wrap">
               <img loading="lazy" decoding="async" src="${cover}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
-              <span class="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-black/70 text-[9px] font-mono font-bold text-slate-300 border border-white/10">${String(idx + 1).padStart(2, '0')}</span>
-              <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" class="warm-play-btn absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full flex items-center justify-center opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-all hover:scale-105 active:scale-95">
+              <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" class="card-hover-play">
                 <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5" aria-hidden="true"></i>
               </button>
             </div>
@@ -3567,7 +3652,7 @@
           <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" class="vault-room-card group">
             <div class="room-art-wrap">
               <img loading="lazy" decoding="async" src="${cover}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
-              <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" class="warm-play-btn absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full flex items-center justify-center opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-all hover:scale-105 active:scale-95">
+              <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" class="card-hover-play">
                 <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5" aria-hidden="true"></i>
               </button>
             </div>
@@ -3581,11 +3666,23 @@
       scheduleLucideIcons();
     }
 
+    let vaultArtistSort = 'count';
+    function setVaultArtistSort(mode) {
+      vaultArtistSort = mode || 'count';
+      const cBtn = document.getElementById('vault-art-sort-count');
+      const aBtn = document.getElementById('vault-art-sort-az');
+      if (cBtn) cBtn.classList.toggle('active', vaultArtistSort === 'count');
+      if (aBtn) aBtn.classList.toggle('active', vaultArtistSort === 'az');
+      renderVaultArtists(document.getElementById('vault-artist-filter')?.value || '');
+    }
     function renderVaultArtists(query = '') {
       const gridEl = document.getElementById('vault-artists-grid');
       if (!gridEl) return;
       const q = (query || '').trim().toLowerCase();
-      const list = (q ? allArtists.filter(a => a.name.toLowerCase().includes(q)) : allArtists).slice(0, 60);
+      let list = q ? allArtists.filter(a => a.name.toLowerCase().includes(q)) : [...allArtists];
+      if (vaultArtistSort === 'az') list.sort((a, b) => a.name.localeCompare(b.name));
+      else list.sort((a, b) => (b.count || 0) - (a.count || 0));
+      list = list.slice(0, 80);
       gridEl.innerHTML = list.map(art => {
         const img = art.img || getArtistImage(art.name);
         return `
@@ -3660,27 +3757,34 @@
       switchDJVibe();
     }
 
+    let djCurrentChapterLabel = '';
+    function syncDJMiniUI() {
+      const bar = document.getElementById('mini-player-bar');
+      const btn = document.getElementById('mini-dj-next-btn');
+      if (bar) bar.classList.toggle('is-dj-active', djModeActive);
+      if (btn) btn.classList.toggle('is-hidden', !djModeActive);
+    }
+
     function switchDJVibe() {
       djModeActive = true;
       djChapterNum += 1;
       const ch = buildDJChapter(djLastKind);
       djLastKind = ch.kind;
+      djCurrentChapterLabel = ch.label;
       playingQueue = [...ch.tracks];
       originalQueue = [...ch.tracks];
       currentIndex = 0;
-      const banner = document.getElementById('dj-liner-banner');
-      const txt = document.getElementById('dj-liner-text');
-      if (banner) banner.classList.remove('hidden');
-      if (txt) txt.textContent = `Ch. ${String(djChapterNum).padStart(2, '0')} · ${ch.label}`;
+      syncDJMiniUI();
       loadTrack(playingQueue[0]);
       audioEl.play().catch(() => {});
+      showToast(`DJ Ch. ${String(djChapterNum).padStart(2, '0')} · ${ch.label}`);
       scheduleLucideIcons();
     }
 
     function closeDJMode() {
       djModeActive = false;
-      const banner = document.getElementById('dj-liner-banner');
-      if (banner) banner.classList.add('hidden');
+      djCurrentChapterLabel = '';
+      syncDJMiniUI();
     }
 
     // === FLIP THE SLEEVE (A/B Persian <-> International Cultural Mirror) ===
@@ -3711,7 +3815,9 @@
       currentIndex = 0;
       loadTrack(pick);
       audioEl.play().catch(() => {});
-      showToast(curIsPersian ? `Side A · Global Mirror (${pick.artist})` : `Side B · Persian Mirror (${pick.artist})`);
+      const sleeve = document.getElementById('fs-sleeve-box');
+      if (sleeve) { sleeve.classList.remove('sleeve-flipping'); void sleeve.offsetWidth; sleeve.classList.add('sleeve-flipping'); }
+      showToast(curIsPersian ? `Global Mirror · ${pick.artist}` : `Persian Mirror · ${pick.artist}`);
     }
 
 
@@ -5522,14 +5628,14 @@
           </div>
           <div class="flex items-center justify-between gap-3 mt-3">
             <p class="text-[11px] text-slate-300 line-clamp-2 leading-relaxed flex-1 min-w-0">${escHtml(col.tagline)}</p>
-            <div class="flex items-center -space-x-3 group-hover:-space-x-1.5 transition-all duration-300 flex-shrink-0 pr-1" aria-hidden="true">
+            <div class="hidden sm:flex items-center -space-x-3 group-hover:-space-x-1.5 transition-all duration-300 flex-shrink-0 pr-1" aria-hidden="true">
               ${miniCoversHtml}
             </div>
           </div>
           <div class="flex items-center gap-2 text-[10px] text-brand-muted mt-3 pt-2.5 border-t border-white/10">
-            <span>${formatTrackCount(trackCount)} in Vault</span>
+            <span>${col.playlists.length} Rooms</span>
             <span>•</span>
-            <span class="text-amber-300 font-medium">Explore Collection →</span>
+            <span>${formatTrackCount(trackCount)}</span>
           </div>
         </div>
       `;
@@ -5760,7 +5866,18 @@
 
     function updateMediaSession(track) {
       updateDocumentTitle(track, isPlaying);
-      if (track) updateDynamicAmbientFromCover(getTrackCover(track));
+      if (track) {
+        updateDynamicAmbientFromCover(getTrackCover(track));
+        const mLbl = document.getElementById('fs-mirror-label');
+        if (mLbl) {
+          const isP = track.playlists && track.playlists.some(p => p.startsWith('Persian '));
+          mLbl.textContent = isP ? 'Global' : 'Persian';
+        }
+        if (djModeActive) {
+          const ma = document.getElementById('mini-artist');
+          if (ma && track.artist) ma.textContent = `● DJ · ${track.artist}`;
+        }
+      }
       if ('mediaSession' in navigator) {
         try {
           navigator.mediaSession.metadata = new MediaMetadata({
