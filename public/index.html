@@ -5,6 +5,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>The Song Drop</title>
+  <meta name="description" content="A private curated music vault — 7,700+ hand-picked tracks across listening rooms, sonic eras, and synced lyrics.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="The Song Drop">
+  <meta property="og:description" content="A private curated music vault — hand-picked listening rooms, eras, and synced lyrics.">
+  <meta property="og:image" content="/assets/icon-512.png?v=5">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="The Song Drop">
+  <meta name="twitter:description" content="A private curated music vault — hand-picked listening rooms, eras, and synced lyrics.">
+  <meta name="twitter:image" content="/assets/icon-512.png?v=5">
   
   <!-- PWA & Mobile Web App Meta -->
   <link rel="manifest" href="/manifest.json">
@@ -319,7 +328,10 @@
 
         <div class="flex items-center gap-2.5 cursor-pointer min-w-0 group" onclick="switchTab('home')" id="top-bar-brand">
           <img src="/assets/logo.png?v=5" alt="The Song Drop" class="w-9 h-9 rounded-[10px] object-cover shadow-[0_4px_14px_rgba(0,0,0,0.45)] flex-shrink-0 group-hover:scale-105 active:scale-95 transition-transform duration-200">
-          <h1 class="text-[15px] sm:text-base font-extrabold text-white tracking-tight truncate group-hover:text-emerald-300 transition-colors"><span class="font-medium text-slate-400">The</span> Song Drop</h1>
+          <div class="flex items-center gap-2 min-w-0">
+            <h1 class="text-[15px] sm:text-base font-extrabold text-white tracking-tight truncate group-hover:text-[#efece1] transition-colors"><span class="font-medium text-slate-400">The</span> Song Drop</h1>
+            <span id="brand-live-led" class="hidden w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)] animate-pulse flex-shrink-0" title="Now Playing"></span>
+          </div>
         </div>
       </div>
 
@@ -343,9 +355,14 @@
         </button>
       </nav>
 
-      <div class="flex items-center gap-2 flex-shrink-0">
-        <button id="btn-admin-header" onclick="openAdminModal()" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-emerald-400 border border-white/10 transition-colors" title="Admin Console">
-          <i data-lucide="shield" class="w-4 h-4"></i>
+      <div class="flex items-center gap-1.5 flex-shrink-0">
+        <button onclick="openQuickSearch()" class="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] text-slate-400 hover:text-white border border-white/[0.08] transition-all text-xs" title="Quick Search (/ or Ctrl+K)" aria-label="Quick Search">
+          <i data-lucide="search" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline text-[11px] font-medium text-slate-400">Search</span>
+          <kbd class="hidden md:inline-block px-1.5 py-0.5 text-[9px] font-mono text-slate-500 bg-white/[0.05] rounded border border-white/[0.07]">/</kbd>
+        </button>
+        <button id="btn-admin-header" onclick="openAdminModal()" class="p-2 rounded-xl text-slate-500 hover:text-slate-200 hover:bg-white/[0.06] transition-colors" title="Admin Console" aria-label="Admin Console">
+          <i data-lucide="shield" class="w-3.5 h-3.5"></i>
         </button>
       </div>
     </div>
@@ -409,33 +426,40 @@
       </div>
 
       <!-- 2. Editorial Hero Spotlight -->
-      <div onclick="startRadio()" class="cursor-pointer group relative overflow-hidden rounded-3xl p-6 sm:p-8 bg-gradient-to-br from-indigo-950/70 via-brand-900/90 to-brand-950 border border-white/15 soft-shadow flex items-center justify-between gap-4 hover:border-amber-400/30 transition-all">
-        <div class="absolute -right-16 -top-16 w-56 h-56 bg-sky-500/15 rounded-full blur-3xl pointer-events-none group-hover:bg-sky-500/25 transition-all"></div>
-        <div class="absolute -left-16 -bottom-16 w-56 h-56 bg-amber-500/15 rounded-full blur-3xl pointer-events-none group-hover:bg-amber-500/25 transition-all"></div>
+      <div onclick="startRadio()" class="cursor-pointer group relative overflow-hidden rounded-3xl p-6 sm:p-8 bg-gradient-to-br from-[#141720] via-[#0c0e14] to-[#08090d] border border-white/[0.1] soft-shadow flex items-center justify-between gap-4 hover:border-emerald-400/30 transition-all duration-300">
+        <!-- Subtle architectural vinyl grooves watermark echoing brand mark -->
+        <svg class="absolute -right-10 -top-12 w-72 h-72 text-[#efece1] opacity-[0.045] group-hover:opacity-[0.08] transition-opacity duration-500 pointer-events-none select-none" viewBox="0 0 240 240" fill="none" aria-hidden="true">
+          <circle cx="120" cy="120" r="108" stroke="currentColor" stroke-width="1.5"/>
+          <circle cx="120" cy="120" r="84" stroke="currentColor" stroke-width="1.5"/>
+          <circle cx="120" cy="120" r="60" stroke="currentColor" stroke-width="1.5"/>
+          <circle cx="120" cy="120" r="36" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+        <div class="absolute -right-12 -bottom-16 w-56 h-56 bg-emerald-500/12 rounded-full blur-3xl pointer-events-none group-hover:bg-emerald-400/20 transition-all duration-500"></div>
+        <div class="absolute -left-20 -top-20 w-52 h-52 bg-[#efece1]/[0.05] rounded-full blur-3xl pointer-events-none"></div>
 
         <div class="space-y-2.5 relative z-10">
           <div class="flex items-center gap-2 flex-wrap">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-[10px] font-bold uppercase tracking-widest text-sky-300 border border-white/10 shadow-sm">
-              <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
-              <span>The Master Flow</span>
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/[0.06] backdrop-blur-md text-[10px] font-bold uppercase tracking-[0.16em] text-slate-200 border border-white/[0.08]">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)] animate-pulse"></span>
+              <span>Endless Shuffle</span>
             </div>
           </div>
-          <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-white group-hover:text-amber-200 transition-colors">Infinite Stream</h2>
-          <p id="home-stream-sub" class="text-xs sm:text-sm text-slate-300 max-w-md font-medium leading-relaxed">Endless curated shuffle across 2,347 uncompressed nocturnal masterpieces.</p>
+          <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-white group-hover:text-[#efece1] transition-colors">Infinite Stream</h2>
+          <p id="home-stream-sub" class="text-xs sm:text-sm text-slate-400 max-w-md font-medium leading-relaxed">Hand-picked tracks across every room — press play and let the vault take over.</p>
         </div>
-        <button class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-amber-400 to-amber-500 text-black flex items-center justify-center flex-shrink-0 group-hover:scale-110 active:scale-95 transition-all shadow-[0_0_30px_rgba(251,191,36,0.4)] relative z-10">
-          <i data-lucide="shuffle" class="w-6 h-6 sm:w-7 sm:h-7 stroke-[2.5] ml-0.5"></i>
+        <button class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#efece1] hover:bg-white text-[#07080c] flex items-center justify-center flex-shrink-0 group-hover:scale-105 active:scale-95 transition-all shadow-[0_10px_30px_rgba(0,0,0,0.6),0_0_24px_rgba(239,236,225,0.18)] relative z-10" aria-label="Start Infinite Stream">
+          <i data-lucide="shuffle" class="w-6 h-6 sm:w-7 sm:h-7 stroke-[2.4] ml-0.5"></i>
         </button>
       </div>
 
-      <!-- 2. The 6 Master Collections (2x3 Luxury Grid) -->
+      <!-- 2. Collections (2x3 Grid) -->
       <div class="space-y-3">
         <div class="flex items-center justify-between">
           <div>
-            <h2 class="text-base sm:text-lg font-extrabold text-white tracking-tight">The 6 Master Collections</h2>
-            <p id="home-collections-sub" class="text-[11px] text-brand-muted mt-0.5">Curated Rooms + Sonic Eras across 6 signature movements</p>
+            <h2 class="text-base sm:text-lg font-extrabold text-white tracking-tight">Collections</h2>
+            <p id="home-collections-sub" class="text-[11px] text-brand-muted mt-0.5">6 curated worlds across listening rooms &amp; eras</p>
           </div>
-          <button onclick="switchTab('vault')" class="text-xs text-amber-400 hover:text-amber-300 font-semibold flex items-center gap-1 transition-colors whitespace-nowrap flex-shrink-0">
+          <button onclick="switchTab('vault')" class="text-xs text-slate-300 hover:text-emerald-300 font-semibold flex items-center gap-1 transition-colors whitespace-nowrap flex-shrink-0">
             <span>View Vault</span>
             <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
           </button>
@@ -443,12 +467,12 @@
         <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-2 gap-2.5 sm:gap-3" id="home-collections-grid"></div>
       </div>
 
-      <!-- 3. Sonic Eras (Horizontal Year Shelf) -->
+      <!-- 3. By Era (Horizontal Year Shelf) -->
       <div class="space-y-3" id="home-highlights-section">
         <div class="flex items-center justify-between">
           <div>
-            <h2 class="text-base sm:text-lg font-extrabold text-white tracking-tight">Sonic Eras</h2>
-            <p class="text-[11px] text-brand-muted mt-0.5">Explore the archive through the lens of time (2010–2026 & Classics)</p>
+            <h2 class="text-base sm:text-lg font-extrabold text-white tracking-tight">By Era</h2>
+            <p class="text-[11px] text-brand-muted mt-0.5">Jump to any year — from Classics to 2026</p>
           </div>
         </div>
         <div class="flex gap-3 overflow-x-auto hide-scrollbar py-1 pr-5 fade-edges-x" id="home-highlights-strip"></div>
@@ -458,8 +482,8 @@
       <div>
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
           <div class="min-w-0">
-            <h2 class="text-base sm:text-lg font-bold text-white tracking-tight">Fresh Drops &amp; Sonic Vibes</h2>
-            <p class="text-[11px] text-brand-muted">Dynamic vault curation attuned to your frequency</p>
+            <h2 class="text-base sm:text-lg font-bold text-white tracking-tight">Pick a Mood</h2>
+            <p class="text-[11px] text-brand-muted">Hand-tuned queues ready to play</p>
           </div>
           <div class="flex items-center gap-1.5 flex-shrink-0">
             <button type="button" onclick="reshuffleDiscoveryMood()" class="min-h-[34px] sm:min-h-[30px] px-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] font-semibold text-slate-200 hover:text-white flex items-center gap-1.5 transition-all active:scale-95" aria-label="Reshuffle current vibe">
@@ -481,27 +505,27 @@
           </button>
           <button type="button" onclick="filterDiscoveryMood('nocturnal', this)" aria-pressed="false" class="disc-pill snap-start px-3 py-1.5 rounded-full text-[11px] font-medium transition-all bg-brand-800/80 hover:bg-brand-700 text-slate-300 hover:text-white border border-white/10 flex-shrink-0 flex items-center gap-1.5">
             <i data-lucide="moon" class="w-3.5 h-3.5 text-indigo-300" aria-hidden="true"></i>
-            <span>Midnight Solitude</span>
+            <span>Late Night</span>
           </button>
           <button type="button" onclick="filterDiscoveryMood('unplugged', this)" aria-pressed="false" class="disc-pill snap-start px-3 py-1.5 rounded-full text-[11px] font-medium transition-all bg-brand-800/80 hover:bg-brand-700 text-slate-300 hover:text-white border border-white/10 flex-shrink-0 flex items-center gap-1.5">
             <i data-lucide="coffee" class="w-3.5 h-3.5 text-amber-300" aria-hidden="true"></i>
-            <span>Velvet Unplugged</span>
+            <span>Acoustic</span>
           </button>
           <button type="button" onclick="filterDiscoveryMood('dreamhaze', this)" aria-pressed="false" class="disc-pill snap-start px-3 py-1.5 rounded-full text-[11px] font-medium transition-all bg-brand-800/80 hover:bg-brand-700 text-slate-300 hover:text-white border border-white/10 flex-shrink-0 flex items-center gap-1.5">
             <i data-lucide="zap" class="w-3.5 h-3.5 text-fuchsia-300" aria-hidden="true"></i>
-            <span>Ethereal Dream Haze</span>
+            <span>Dreamy</span>
           </button>
           <button type="button" onclick="filterDiscoveryMood('cinematic', this)" aria-pressed="false" class="disc-pill snap-start px-3 py-1.5 rounded-full text-[11px] font-medium transition-all bg-brand-800/80 hover:bg-brand-700 text-slate-300 hover:text-white border border-white/10 flex-shrink-0 flex items-center gap-1.5">
             <i data-lucide="cloud-rain" class="w-3.5 h-3.5 text-sky-300" aria-hidden="true"></i>
-            <span>Cinematic Horizon</span>
+            <span>Cinematic</span>
           </button>
           <button type="button" onclick="filterDiscoveryMood('reimagined', this)" aria-pressed="false" class="disc-pill snap-start px-3 py-1.5 rounded-full text-[11px] font-medium transition-all bg-brand-800/80 hover:bg-brand-700 text-slate-300 hover:text-white border border-white/10 flex-shrink-0 flex items-center gap-1.5">
             <i data-lucide="gem" class="w-3.5 h-3.5 text-emerald-300" aria-hidden="true"></i>
-            <span>Rare Reimagined</span>
+            <span>Covers</span>
           </button>
           <button type="button" onclick="filterDiscoveryMood('wildcard', this)" aria-pressed="false" class="disc-pill snap-start px-3 py-1.5 rounded-full text-[11px] font-medium transition-all bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 hover:text-white border border-sky-500/25 flex-shrink-0 flex items-center gap-1.5" title="Cosmic Wildcard - Surprise curation">
             <i data-lucide="dice-5" class="w-3.5 h-3.5 text-sky-400" aria-hidden="true"></i>
-            <span>Cosmic Wildcard</span>
+            <span>Surprise Me</span>
           </button>
         </div>
 
@@ -512,8 +536,8 @@
       <div>
         <div class="flex items-center justify-between mb-3">
           <div>
-            <h2 class="text-base sm:text-lg font-bold text-white tracking-tight">Featured Artists</h2>
-            <p class="text-[11px] text-brand-muted">Voices and architects of the sound</p>
+            <h2 class="text-base sm:text-lg font-bold text-white tracking-tight">Artists</h2>
+            <p class="text-[11px] text-brand-muted">Discographies &amp; deep cuts</p>
           </div>
           <button onclick="switchTab('library', 'artists')" class="text-xs font-semibold text-brand-muted hover:text-white transition-colors">Browse all</button>
         </div>
@@ -543,10 +567,10 @@
         <div class="space-y-2.5">
           <div class="flex items-center justify-between">
             <div>
-              <h2 class="text-base sm:text-lg font-extrabold text-white tracking-tight">Browse by Mood &amp; Sub-Filter</h2>
-              <p id="search-mood-sub" class="text-[11px] text-brand-muted">Curated Rooms + Eras &amp; Moods structured across musical movements</p>
+              <h2 class="text-base sm:text-lg font-extrabold text-white tracking-tight">Explore by Mood</h2>
+              <p id="search-mood-sub" class="text-[11px] text-brand-muted">Filter by texture, tempo, and vibe</p>
             </div>
-            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-400/10 text-amber-300 border border-amber-400/20 whitespace-nowrap flex-shrink-0">12 MOODS</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-400/10 text-emerald-300 border border-emerald-400/20 whitespace-nowrap flex-shrink-0">12 MOODS</span>
           </div>
           <div class="flex gap-2 overflow-x-auto hide-scrollbar py-1 pr-5 fade-edges-x" id="explore-subfilters-shelf">
             <button onclick="setSearchQuery('Slowcore')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 hover:border-amber-400/30 transition-all flex-shrink-0">Slowcore</button>
@@ -567,8 +591,8 @@
         <!-- BROWSE BY GENRE (CLEAN MINIMALIST CARDS) -->
         <div class="space-y-3">
           <div>
-            <h2 class="text-base sm:text-lg font-extrabold text-white tracking-tight">Browse by Genre</h2>
-            <p class="text-[11px] text-brand-muted" id="search-genre-sub">2,347 Unique Tracks across 34 Curated Rooms &amp; 20 Eras</p>
+            <h2 class="text-base sm:text-lg font-extrabold text-white tracking-tight">Explore by Genre</h2>
+            <p class="text-[11px] text-brand-muted" id="search-genre-sub">Curated tracks across listening rooms &amp; eras</p>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-3.5" id="explore-genres-grid"></div>
         </div>
@@ -636,8 +660,8 @@
     <!-- VIEW: VAULT BROWSER -->
     <section id="view-vault" class="hidden space-y-6">
       <div class="space-y-1">
-        <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">The Master Vault</h1>
-        <p id="vault-sub" class="text-xs sm:text-sm text-slate-300">Explore the 6 signature collections across Curated Rooms &amp; Sonic Eras</p>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">The Vault</h1>
+        <p id="vault-sub" class="text-xs sm:text-sm text-slate-400">6 curated collections, listening rooms, and eras</p>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="vault-collections-grid"></div>
     </section>
@@ -2189,15 +2213,15 @@
       const eraCount = visPls.filter(p => isHighlightPl(p)).length;
 
       const headerEl = document.getElementById('header-sub');
-      if (headerEl) headerEl.textContent = `The Master Vault • ${activeCount} Curated Drops`;
+      if (headerEl) headerEl.textContent = `${activeCount} Curated Drops`;
       const streamEl = document.getElementById('home-stream-sub');
-      if (streamEl) streamEl.textContent = `Endless curated shuffle across ${activeCount} uncompressed nocturnal masterpieces.`;
+      if (streamEl) streamEl.textContent = `${activeCount} hand-picked tracks — press play and let the vault take over.`;
       const colSub = document.getElementById('home-collections-sub');
-      if (colSub) colSub.textContent = `${roomCount} Curated Rooms + ${eraCount} Eras & Moods across 6 signature movements`;
+      if (colSub) colSub.textContent = `6 curated worlds across ${roomCount} rooms & ${eraCount} eras`;
       const vaultSub = document.getElementById('vault-sub');
-      if (vaultSub) vaultSub.textContent = `Explore the 6 signature collections, ${roomCount} Curated Rooms + ${eraCount} Eras & Moods`;
+      if (vaultSub) vaultSub.textContent = `6 collections, ${roomCount} listening rooms, and ${eraCount} eras`;
       const searchSub = document.getElementById('search-genre-sub');
-      if (searchSub) searchSub.textContent = `${activeCount} Unique Tracks across ${roomCount} Curated Rooms & ${eraCount} Eras`;
+      if (searchSub) searchSub.textContent = `${activeCount} tracks across ${roomCount} rooms & ${eraCount} eras`;
       const searchMoodSub = document.getElementById('search-mood-sub');
       if (searchMoodSub) searchMoodSub.textContent = `${roomCount} Curated Rooms + ${eraCount} Eras & Moods structured across musical movements`;
     }
@@ -4661,11 +4685,33 @@
       } catch(e) {}
     }
 
+    function openQuickSearch() {
+      switchTab('search');
+      setTimeout(() => {
+        const inp = document.getElementById('search-input');
+        if (inp) { inp.focus(); inp.select(); }
+      }, 60);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+      const isTyping = tag === 'input' || tag === 'textarea' || (e.target && e.target.isContentEditable);
+      if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        openQuickSearch();
+      } else if (e.key === '/' && !isTyping && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        openQuickSearch();
+      }
+    });
+
     function updateDocumentTitle(track, playing) {
+      const led = document.getElementById('brand-live-led');
+      if (led) led.classList.toggle('hidden', !playing);
       if (track && track.title) {
         document.title = playing ? `▶ ${track.title} — ${track.artist} • The Song Drop` : `${track.title} — ${track.artist} • The Song Drop`;
       } else {
-        document.title = 'The Song Drop — Master Music Vault';
+        document.title = 'The Song Drop';
       }
     }
 
