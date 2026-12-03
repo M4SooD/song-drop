@@ -238,32 +238,69 @@
     .hide-scrollbar::-webkit-scrollbar { display: none; }
     .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .soft-shadow { box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.7); }
+    :root {
+      --ambient-r: 224;
+      --ambient-g: 122;
+      --ambient-b: 56;
+      --ambient-2-r: 109;
+      --ambient-2-g: 40;
+      --ambient-2-b: 217;
+    }
+    .app-ambient-wash {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 460px;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse 65% 55% at 80% 0%, rgba(var(--ambient-r), var(--ambient-g), var(--ambient-b), 0.14) 0%, transparent 72%),
+        radial-gradient(ellipse 55% 50% at 15% 5%, rgba(var(--ambient-2-r), var(--ambient-2-g), var(--ambient-2-b), 0.12) 0%, transparent 70%);
+      transition: opacity 0.8s ease;
+    }
     .hero-stream-card {
       background:
-        radial-gradient(circle at 92% 85%, rgba(52, 211, 153, 0.18) 0%, transparent 48%),
-        radial-gradient(circle at 8% 12%, rgba(239, 236, 225, 0.08) 0%, transparent 45%),
-        linear-gradient(135deg, #171c28 0%, #0e1119 56%, #0b1313 100%);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 42px -12px rgba(0, 0, 0, 0.75);
-      transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+        radial-gradient(circle at 90% 82%, rgba(var(--ambient-r), var(--ambient-g), var(--ambient-b), 0.30) 0%, transparent 56%),
+        radial-gradient(circle at 12% 15%, rgba(var(--ambient-2-r), var(--ambient-2-g), var(--ambient-2-b), 0.22) 0%, transparent 54%),
+        linear-gradient(135deg, #16141f 0%, #100e16 55%, #16100e 100%);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 18px 44px -12px rgba(0, 0, 0, 0.78);
+      transition: border-color 0.3s ease, box-shadow 0.4s ease;
     }
     .hero-stream-card:hover {
-      border-color: rgba(52, 211, 153, 0.38);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 22px 48px -12px rgba(0, 0, 0, 0.85), 0 0 32px rgba(52, 211, 153, 0.08);
+      border-color: rgba(var(--ambient-r), var(--ambient-g), var(--ambient-b), 0.48);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 22px 50px -12px rgba(0, 0, 0, 0.86), 0 0 38px rgba(var(--ambient-r), var(--ambient-g), var(--ambient-b), 0.14);
     }
     .hero-stream-badge {
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid rgba(255, 255, 255, 0.14);
-      color: #e2e8f0;
+      color: #f1f5f9;
     }
     .hero-stream-cta {
-      background: #efece1;
-      color: #07080c;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 24px rgba(239, 236, 225, 0.22);
+      background: linear-gradient(135deg, #f6b856 0%, #e07a38 100%);
+      color: #090a0d;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 26px rgba(224, 122, 56, 0.36);
     }
     .hero-stream-card:hover .hero-stream-cta {
-      background: #ffffff;
+      filter: brightness(1.07);
       transform: scale(1.06);
+    }
+    .warm-play-btn {
+      background: linear-gradient(135deg, #f6b856 0%, #e07a38 100%);
+      color: #090a0d;
+      box-shadow: 0 4px 14px rgba(224, 122, 56, 0.32);
+    }
+    .header-logo-img {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.48);
+    }
+    @media (min-width: 768px) {
+      .desktop-nav-center {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+      }
     }
     .profile-avatar-btn {
       width: 34px;
@@ -279,7 +316,7 @@
     }
     .profile-avatar-btn:hover {
       background: rgba(255, 255, 255, 0.12);
-      border-color: rgba(52, 211, 153, 0.4);
+      border-color: rgba(246, 184, 86, 0.45);
       color: #ffffff;
     }
     @keyframes spin-slow {
@@ -362,25 +399,26 @@
     </div>
   </div>
 
-  <div id="app-root" class="transition-all duration-500 origin-top">
+  <div id="app-root" class="transition-all duration-500 origin-top relative">
+  <div id="app-ambient-wash" class="app-ambient-wash" aria-hidden="true"></div>
   <header class="sticky top-0 z-30 glass-nav">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+    <div class="relative max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
         <button id="btn-nav-back" onclick="navigateBack()" class="hidden p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all flex-shrink-0" title="Back">
           <i data-lucide="chevron-left" class="w-5 h-5"></i>
         </button>
 
         <div class="flex items-center gap-2.5 cursor-pointer min-w-0 group" onclick="switchTab('home')" id="top-bar-brand">
-          <img src="/assets/logo.png?v=5" alt="The Song Drop" class="w-9 h-9 rounded-xl object-cover shadow-[0_4px_14px_rgba(0,0,0,0.45)] flex-shrink-0 group-hover:scale-105 active:scale-95 transition-transform duration-200">
+          <img src="/assets/logo.png?v=5" alt="The Song Drop" class="header-logo-img w-9 h-9 rounded-xl object-cover flex-shrink-0 group-hover:scale-105 active:scale-95 transition-transform duration-200">
           <div class="flex items-center gap-2 min-w-0">
-            <h1 class="text-[15px] sm:text-base font-extrabold text-white tracking-tight truncate group-hover:text-emerald-300 transition-colors"><span class="font-medium text-slate-400">The</span> Song Drop</h1>
+            <h1 class="text-[15px] sm:text-base font-extrabold text-white tracking-tight truncate group-hover:text-amber-300 transition-colors"><span class="font-medium text-slate-400">The</span> Song Drop</h1>
             <span id="brand-live-led" class="hidden w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)] animate-pulse flex-shrink-0" title="Now Playing"></span>
           </div>
         </div>
       </div>
 
-      <!-- Desktop Inline Navigation Dock -->
-      <nav class="hidden md:flex items-center gap-1 p-1 rounded-full bg-white/[0.04] border border-white/10" aria-label="Main Navigation">
+      <!-- Desktop Inline Navigation Dock (mathematically centered) -->
+      <nav class="hidden md:flex desktop-nav-center items-center gap-1 p-1 rounded-full bg-white/[0.04] border border-white/10" aria-label="Main Navigation">
         <button onclick="switchTab('home')" id="desk-nav-home" class="px-3.5 py-1.5 rounded-full text-xs font-bold transition-all bg-white/10 text-white border border-white/10 flex items-center gap-1.5">
           <i data-lucide="home" class="w-3.5 h-3.5"></i>
           <span>Home</span>
@@ -2581,12 +2619,12 @@
 
     const DISCOVERY_MOOD_LABELS = {
       fresh: 'Fresh Drops',
-      nocturnal: 'Midnight Solitude',
-      unplugged: 'Velvet Unplugged',
-      dreamhaze: 'Ethereal Dream Haze',
-      cinematic: 'Cinematic Horizon',
-      reimagined: 'Rare Reimagined',
-      wildcard: 'Cosmic Wildcard'
+      nocturnal: 'Late Night',
+      unplugged: 'Acoustic',
+      dreamhaze: 'Dreamy',
+      cinematic: 'Cinematic',
+      reimagined: 'Covers',
+      wildcard: 'Surprise Me'
     };
 
     function getDiscoveryMoodPool(mood = 'fresh') {
@@ -2724,9 +2762,9 @@
       const n = items.length;
 
       if (n === 1) {
-        container.className = 'grid grid-cols-1 gap-2 sm:gap-2.5';
+        container.className = 'grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-2.5';
       } else if (n === 2) {
-        container.className = 'grid grid-cols-2 gap-2 sm:gap-2.5';
+        container.className = 'grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5';
       } else if (n === 3) {
         // Horizontal 1-row rail on mobile (zero half-empty 2nd row), 3 even cols on sm/desktop
         container.className = 'flex gap-2 overflow-x-auto pb-1 hide-scrollbar fade-edges-x pr-4 sm:grid sm:grid-cols-3 sm:gap-2.5 sm:overflow-visible sm:pb-0 sm:pr-0';
@@ -2750,7 +2788,7 @@
                 <p class="text-[10px] text-brand-muted truncate mt-0.5">${formatTrackCount(count)}</p>
               </div>
             </div>
-            <button onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" class="icon-hit-expand w-8 h-8 rounded-full bg-gradient-to-br from-amber-400 to-amber-500 text-black flex items-center justify-center opacity-85 sm:opacity-0 sm:group-hover:opacity-100 group-hover:scale-105 active:scale-95 transition-all shadow-md mr-0.5 flex-shrink-0" title="Play ${escHtml(pl)}">
+            <button onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" class="warm-play-btn icon-hit-expand w-8 h-8 rounded-full flex items-center justify-center opacity-90 sm:opacity-0 sm:group-hover:opacity-100 group-hover:scale-105 active:scale-95 transition-all mr-0.5 flex-shrink-0" title="Play ${escHtml(pl)}">
               <i data-lucide="play" class="w-3.5 h-3.5 fill-current ml-0.5"></i>
             </button>
           </div>
@@ -4755,8 +4793,52 @@
       }
     }
 
+    let _lastAmbientUrl = '';
+    function updateDynamicAmbientFromCover(coverUrl) {
+      if (!coverUrl || coverUrl === _lastAmbientUrl) return;
+      _lastAmbientUrl = coverUrl;
+      try {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          try {
+            const c = document.createElement('canvas');
+            c.width = 16; c.height = 16;
+            const ctx = c.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(img, 0, 0, 16, 16);
+            const data = ctx.getImageData(0, 0, 16, 16).data;
+            let bestR = 224, bestG = 122, bestB = 56, bestScore = -1;
+            let sumR = 0, sumG = 0, sumB = 0, cnt = 0;
+            for (let i = 0; i < data.length; i += 4) {
+              const r = data[i], g = data[i + 1], b = data[i + 2];
+              const max = Math.max(r, g, b), min = Math.min(r, g, b);
+              const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+              if (luma < 28 || luma > 230) continue;
+              const sat = max === 0 ? 0 : (max - min) / max;
+              sumR += r; sumG += g; sumB += b; cnt++;
+              const score = sat * (1 - Math.abs(luma - 130) / 140);
+              if (score > bestScore) { bestScore = score; bestR = r; bestG = g; bestB = b; }
+            }
+            const root = document.documentElement.style;
+            if (bestScore > 0.18) {
+              root.setProperty('--ambient-r', Math.round(bestR));
+              root.setProperty('--ambient-g', Math.round(bestG));
+              root.setProperty('--ambient-b', Math.round(bestB));
+              if (cnt > 0) {
+                root.setProperty('--ambient-2-r', Math.round(sumR / cnt));
+                root.setProperty('--ambient-2-g', Math.round(sumG / cnt));
+                root.setProperty('--ambient-2-b', Math.round(sumB / cnt));
+              }
+            }
+          } catch (e) {}
+        };
+        img.src = coverUrl;
+      } catch (e) {}
+    }
+
     function updateMediaSession(track) {
       updateDocumentTitle(track, isPlaying);
+      if (track) updateDynamicAmbientFromCover(getTrackCover(track));
       if ('mediaSession' in navigator) {
         try {
           navigator.mediaSession.metadata = new MediaMetadata({
