@@ -238,6 +238,26 @@
     .hide-scrollbar::-webkit-scrollbar { display: none; }
     .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .soft-shadow { box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.7); }
+    .skip-link {
+      position: fixed;
+      top: -100px;
+      left: 16px;
+      z-index: 200;
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: #f6b856;
+      color: #07080c;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+      transition: top 0.15s ease;
+    }
+    .skip-link:focus { top: 12px; }
+    :focus-visible {
+      outline: 2px solid #f6b856;
+      outline-offset: 2px;
+    }
     :root {
       --ambient-r: 224;
       --ambient-g: 122;
@@ -339,6 +359,7 @@
 </head>
 
 <body class="selection:bg-slate-700 selection:text-white">
+  <a href="#main-content" class="skip-link">Skip to content</a>
 
   <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
     <div id="ambient-glow" class="absolute -top-32 left-1/2 -translate-x-1/2 w-[750px] h-[450px] rounded-full blur-[160px] opacity-25 transition-all duration-1000" style="background-color: #334155;"></div>
@@ -365,7 +386,7 @@
       <i data-lucide="sparkles" class="w-2.5 h-2.5"></i>
     </div>
     <p id="toast-msg" class="text-slate-200 truncate flex-1 min-w-0 leading-snug"></p>
-    <button id="toast-action-btn" class="pointer-events-auto hidden px-2.5 py-1 rounded-full bg-white text-black text-[11px] font-bold hover:bg-slate-200 transition-colors flex-shrink-0 ml-1 whitespace-nowrap"></button>
+    <button id="toast-action-btn" aria-label="Toast action" class="pointer-events-auto hidden px-2.5 py-1 rounded-full bg-white text-black text-[11px] font-bold hover:bg-slate-200 transition-colors flex-shrink-0 ml-1 whitespace-nowrap"></button>
   </div>
 
   <!-- FULLSCREEN LUXURY SPLASH SCREEN -->
@@ -381,7 +402,7 @@
 
       <!-- App Title Typography -->
       <div class="mt-5 text-center space-y-1.5 relative z-10">
-        <h1 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight"><span class="font-medium text-slate-400">The</span> Song Drop</h1>
+        <div class="text-xl sm:text-2xl font-extrabold text-white tracking-tight"><span class="font-medium text-slate-400">The</span> Song Drop</div>
         <p class="text-[11px] sm:text-xs text-brand-muted flex items-center justify-center gap-2">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span>
           <span>The Master Vault</span>
@@ -404,14 +425,14 @@
   <header class="sticky top-0 z-30 glass-nav">
     <div class="relative max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
-        <button id="btn-nav-back" onclick="navigateBack()" class="hidden p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all flex-shrink-0" title="Back">
+        <button id="btn-nav-back" onclick="navigateBack()" aria-label="Go back" class="hidden p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all flex-shrink-0" title="Back">
           <i data-lucide="chevron-left" class="w-5 h-5"></i>
         </button>
 
         <div class="flex items-center gap-2.5 cursor-pointer min-w-0 group" onclick="switchTab('home')" id="top-bar-brand">
           <img src="/assets/logo.png?v=5" alt="The Song Drop" class="header-logo-img w-9 h-9 rounded-xl object-cover flex-shrink-0 group-hover:scale-105 active:scale-95 transition-transform duration-200">
           <div class="flex items-center gap-2 min-w-0">
-            <h1 class="text-[15px] sm:text-base font-extrabold text-white tracking-tight truncate group-hover:text-amber-300 transition-colors"><span class="font-medium text-slate-400">The</span> Song Drop</h1>
+            <span class="text-[15px] sm:text-base font-extrabold text-white tracking-tight truncate group-hover:text-amber-300 transition-colors"><span class="font-medium text-slate-400">The</span> Song Drop</span>
             <span id="brand-live-led" class="hidden w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)] animate-pulse flex-shrink-0" title="Now Playing"></span>
           </div>
         </div>
@@ -419,7 +440,7 @@
 
       <!-- Desktop Inline Navigation Dock (mathematically centered) -->
       <nav class="hidden md:flex desktop-nav-center items-center gap-1 p-1 rounded-full bg-white/[0.04] border border-white/10" aria-label="Main Navigation">
-        <button onclick="switchTab('home')" id="desk-nav-home" class="px-3.5 py-1.5 rounded-full text-xs font-bold transition-all bg-white/10 text-white border border-white/10 flex items-center gap-1.5">
+        <button onclick="switchTab('home')" id="desk-nav-home" aria-current="page" class="px-3.5 py-1.5 rounded-full text-xs font-bold transition-all bg-white/10 text-white border border-white/10 flex items-center gap-1.5">
           <i data-lucide="home" class="w-3.5 h-3.5"></i>
           <span>Home</span>
         </button>
@@ -445,7 +466,7 @@
     </div>
   </header>
 
-  <main class="relative z-10 max-w-5xl mx-auto px-4 pt-3.5 sm:pt-4 safe-main-container pb-36 md:pb-24">
+  <main id="main-content" tabindex="-1" class="relative z-10 max-w-5xl mx-auto px-4 pt-3.5 sm:pt-4 safe-main-container pb-36 md:pb-24">
 
     <!-- Luxury Skeleton Wireframe Loader -->
     <div id="loading-screen" class="space-y-6 pt-2 pb-16 animate-pulse select-none">
@@ -627,7 +648,7 @@
         <div class="relative">
           <i data-lucide="search" class="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
           <input type="text" id="explore-search-input" placeholder="Search tracks, artists, moods, or year..." class="w-full bg-brand-700 text-sm rounded-2xl pr-10 pl-11 py-3 text-white placeholder-slate-400 border border-white/10 focus:border-white/30 focus:outline-none transition-all">
-          <button id="explore-clear-btn" class="hidden absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+          <button id="explore-clear-btn" aria-label="Clear search" class="hidden absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
       </div>
 
@@ -745,7 +766,7 @@
     <section id="view-playlist" class="hidden space-y-6">
       <div class="flex flex-col sm:flex-row items-center sm:items-end gap-5 p-6 rounded-3xl bg-brand-800/80 border border-white/5 soft-shadow">
         <div onclick="openCoverLightbox(document.getElementById('pl-hero-img').src, document.getElementById('pl-hero-title').textContent)" class="w-40 h-40 sm:w-48 sm:h-48 rounded-2xl overflow-hidden bg-brand-700 flex-shrink-0 soft-shadow border border-white/10 cursor-pointer group relative" title="Click to enlarge cover">
-          <img id="pl-hero-img" src="/assets/logo.png" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+          <img id="pl-hero-img" src="/assets/logo.png" alt="Playlist cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
           <div class="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
             <i data-lucide="maximize-2" class="w-5 h-5 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow"></i>
           </div>
@@ -763,13 +784,13 @@
               <i data-lucide="play" class="w-4 h-4 fill-current"></i>
               <span>Play</span>
             </button>
-            <button onclick="playViewQueue(true)" class="p-2.5 rounded-full bg-brand-700 hover:bg-brand-600 text-slate-200 transition-colors" title="Shuffle">
+            <button onclick="playViewQueue(true)" aria-label="Shuffle play" class="p-2.5 rounded-full bg-brand-700 hover:bg-brand-600 text-slate-200 transition-colors" title="Shuffle">
               <i data-lucide="shuffle" class="w-4 h-4"></i>
             </button>
-            <button id="pl-download-all-btn" onclick="downloadCurrentPlaylistOffline()" class="p-2.5 rounded-full bg-brand-700 hover:bg-emerald-500/20 text-slate-200 hover:text-emerald-300 border border-white/10 hover:border-emerald-400/30 transition-colors" title="Download Playlist Offline">
+            <button id="pl-download-all-btn" onclick="downloadCurrentPlaylistOffline()" aria-label="Download playlist offline" class="p-2.5 rounded-full bg-brand-700 hover:bg-emerald-500/20 text-slate-200 hover:text-emerald-300 border border-white/10 hover:border-emerald-400/30 transition-colors" title="Download Playlist Offline">
               <i data-lucide="arrow-down-circle" class="w-4 h-4"></i>
             </button>
-            <button id="pl-save-lib-btn" onclick="toggleSavePlaylistToLibrary()" class="p-2.5 rounded-full bg-brand-700 hover:bg-white/15 text-slate-200 border border-white/10 transition-colors" title="Save Playlist to Library">
+            <button id="pl-save-lib-btn" onclick="toggleSavePlaylistToLibrary()" aria-label="Save playlist to library" class="p-2.5 rounded-full bg-brand-700 hover:bg-white/15 text-slate-200 border border-white/10 transition-colors" title="Save Playlist to Library">
               <i id="pl-save-lib-icon" data-lucide="bookmark" class="w-4 h-4"></i>
             </button>
           </div>
@@ -795,7 +816,7 @@
     <section id="view-artist" class="hidden space-y-6">
       <div class="flex flex-col sm:flex-row items-center sm:items-end gap-5 p-6 rounded-3xl bg-brand-800/80 border border-white/5 soft-shadow">
         <div class="w-36 h-36 sm:w-44 sm:h-44 rounded-full overflow-hidden bg-brand-700 flex-shrink-0 soft-shadow border-2 border-white/10">
-          <img id="artist-hero-img" src="/assets/logo.png" class="w-full h-full object-cover">
+          <img id="artist-hero-img" src="/assets/logo.png" alt="Artist photo" class="w-full h-full object-cover">
         </div>
         <div class="flex-1 text-center sm:text-left space-y-2">
           <span class="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-sky-400">
@@ -810,7 +831,7 @@
               <i data-lucide="play" class="w-4 h-4 fill-current"></i>
               <span>Play All</span>
             </button>
-            <button onclick="playViewQueue(true)" class="p-2.5 rounded-full bg-brand-700 hover:bg-brand-600 text-slate-200 transition-colors" title="Shuffle Artist">
+            <button onclick="playViewQueue(true)" aria-label="Shuffle play" class="p-2.5 rounded-full bg-brand-700 hover:bg-brand-600 text-slate-200 transition-colors" title="Shuffle Artist">
               <i data-lucide="shuffle" class="w-4 h-4"></i>
             </button>
             <button id="artist-follow-btn" onclick="toggleFollowCurrentArtist()" class="px-4 py-2.5 rounded-full bg-brand-700 hover:bg-white/15 text-slate-200 border border-white/10 text-xs font-bold flex items-center gap-1.5 transition-colors">
@@ -835,7 +856,7 @@
             <i data-lucide="play" class="w-4 h-4 fill-current"></i>
             <span>Play Genre</span>
           </button>
-          <button onclick="playViewQueue(true)" class="p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">
+          <button onclick="playViewQueue(true)" aria-label="Shuffle play" class="p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">
             <i data-lucide="shuffle" class="w-4 h-4"></i>
           </button>
         </div>
@@ -864,7 +885,7 @@
             <i data-lucide="play" class="w-4 h-4 fill-current"></i>
             <span>Play</span>
           </button>
-          <button onclick="playViewQueue(true)" class="p-2.5 rounded-full bg-brand-700 hover:bg-brand-600 text-slate-200 transition-colors" title="Shuffle">
+          <button onclick="playViewQueue(true)" aria-label="Shuffle play" class="p-2.5 rounded-full bg-brand-700 hover:bg-brand-600 text-slate-200 transition-colors" title="Shuffle">
             <i data-lucide="shuffle" class="w-4 h-4"></i>
           </button>
           <div id="list-upl-actions" class="hidden items-center gap-2">
@@ -872,10 +893,10 @@
               <i data-lucide="plus" class="w-3.5 h-3.5"></i>
               <span>Add Tracks</span>
             </button>
-            <button onclick="editCurrentUserPlaylistPrompt()" class="p-2.5 rounded-full bg-brand-700 hover:bg-white/15 text-slate-200 border border-white/10 transition-colors" title="Edit Playlist">
+            <button onclick="editCurrentUserPlaylistPrompt()" aria-label="Edit playlist" class="p-2.5 rounded-full bg-brand-700 hover:bg-white/15 text-slate-200 border border-white/10 transition-colors" title="Edit Playlist">
               <i data-lucide="pencil" class="w-4 h-4"></i>
             </button>
-            <button onclick="deleteCurrentUserPlaylist()" class="p-2.5 rounded-full bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border border-rose-500/25 transition-colors" title="Delete Playlist">
+            <button onclick="deleteCurrentUserPlaylist()" aria-label="Delete playlist" class="p-2.5 rounded-full bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border border-rose-500/25 transition-colors" title="Delete Playlist">
               <i data-lucide="trash-2" class="w-4 h-4"></i>
             </button>
           </div>
@@ -893,7 +914,7 @@
     <div id="mini-player-bar" class="glass-mini-player rounded-2xl p-2.5 sm:px-3.5 flex items-center justify-between gap-3 cursor-pointer select-none touch-pan-y transition-transform duration-100 ease-out">
       <div class="flex items-center gap-3 min-w-0 flex-1">
         <div class="relative w-11 h-11 flex-shrink-0">
-          <img id="mini-cover" src="/assets/logo.png" class="w-full h-full rounded-xl object-cover bg-brand-700 border border-white/10">
+          <img id="mini-cover" src="/assets/logo.png" alt="Now playing cover" class="w-full h-full rounded-xl object-cover bg-brand-700 border border-white/10">
           <div id="mini-loading-spinner" class="hidden absolute inset-0 bg-black/60 rounded-xl flex items-center justify-center">
             <div class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
           </div>
@@ -912,16 +933,16 @@
       </div>
 
       <div class="flex items-center gap-1 sm:gap-2 flex-shrink-0" onclick="event.stopPropagation()">
-        <button onclick="toggleFavoriteCurrent(event)" class="p-2 text-slate-400 hover:text-rose-400 transition-colors">
+        <button onclick="toggleFavoriteCurrent(event)" aria-label="Like current track" class="p-2 text-slate-400 hover:text-rose-400 transition-colors">
           <i data-lucide="heart" class="w-4 h-4" id="mini-heart-icon"></i>
         </button>
-        <button onclick="prevTrack()" class="hidden sm:flex p-2 text-slate-300 hover:text-white transition-colors">
+        <button onclick="prevTrack()" aria-label="Previous track" class="hidden sm:flex p-2 text-slate-300 hover:text-white transition-colors">
           <i data-lucide="skip-back" class="w-4 h-4"></i>
         </button>
-        <button onclick="togglePlay()" class="w-9 h-9 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 active:scale-95 transition-all shadow">
+        <button onclick="togglePlay()" aria-label="Play or pause" class="w-9 h-9 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 active:scale-95 transition-all shadow">
           <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5" id="btn-mini-play-icon"></i>
         </button>
-        <button onclick="nextTrack()" class="p-2 text-slate-300 hover:text-white transition-colors">
+        <button onclick="nextTrack()" aria-label="Next track" class="p-2 text-slate-300 hover:text-white transition-colors">
           <i data-lucide="skip-forward" class="w-4 h-4"></i>
         </button>
       </div>
@@ -1234,7 +1255,7 @@
             <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-400"></i>
             <span class="hidden sm:inline">CSV</span>
           </button>
-          <button onclick="closeAdminDashboard()" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all">
+          <button onclick="closeAdminDashboard()" aria-label="Close admin dashboard" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all">
             <i data-lucide="x" class="w-5 h-5"></i>
           </button>
         </div>
@@ -1261,7 +1282,7 @@
       </div>
     </header>
 
-    <main class="flex-1 overflow-y-auto px-4 py-5 max-w-5xl mx-auto w-full space-y-6">
+    <div role="region" aria-label="Admin Dashboard Content" class="flex-1 overflow-y-auto px-4 py-5 max-w-5xl mx-auto w-full space-y-6">
       <!-- SUBTAB 1: CURATE TRACKS -->
       <div id="adm-content-curate" class="space-y-4">
         <div class="flex flex-col sm:flex-row gap-2.5 sm:items-center justify-between">
@@ -1423,7 +1444,7 @@
           </div>
         </div>
       </div>
-    </main>
+    </div>
   </div>
 
   <!-- ADMIN TRACK CURATOR MODAL -->
@@ -1444,14 +1465,14 @@
           </div>
           <p id="ate-track-id" class="text-[10px] text-brand-muted truncate mt-0.5"></p>
         </div>
-        <button onclick="closeTrackEditor()" class="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white">
+        <button onclick="closeTrackEditor()" aria-label="Close track editor" class="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
 
       <!-- Live Player Preview Card -->
       <div class="flex items-center gap-3.5 p-3 rounded-2xl bg-brand-800/80 border border-white/5">
-        <img id="ate-cover" src="/assets/logo.png" class="w-14 h-14 rounded-xl object-cover border border-white/10 flex-shrink-0 bg-brand-950">
+        <img id="ate-cover" src="/assets/logo.png" alt="Track cover preview" class="w-14 h-14 rounded-xl object-cover border border-white/10 flex-shrink-0 bg-brand-950">
         <div class="min-w-0 flex-1 space-y-0.5">
           <h4 id="ate-title" class="text-sm font-bold text-white truncate"></h4>
           <p id="ate-artist" class="text-xs text-slate-300 truncate"></p>
@@ -1460,7 +1481,7 @@
             <span id="ate-stream-status" class="text-emerald-400 font-medium">Ready</span>
           </div>
         </div>
-        <button id="btn-ate-preview" onclick="toggleEditorPreview()" class="w-10 h-10 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 transition-transform flex-shrink-0 shadow-lg" title="Listen / Preview">
+        <button id="btn-ate-preview" onclick="toggleEditorPreview()" aria-label="Preview track audio" class="w-10 h-10 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 transition-transform flex-shrink-0 shadow-lg" title="Listen / Preview">
           <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5" id="ate-play-icon"></i>
         </button>
       </div>
@@ -1577,7 +1598,7 @@
           <i data-lucide="folder-plus" class="w-4 h-4 text-emerald-400"></i>
           <span>Assign Playlist to <span id="bulk-pl-count" class="text-emerald-400">0</span> Tracks</span>
         </h3>
-        <button onclick="closeBulkPlaylistModal()" class="p-1 rounded-xl bg-white/5 text-slate-400 hover:text-white">
+        <button onclick="closeBulkPlaylistModal()" aria-label="Close bulk playlist modal" class="p-1 rounded-xl bg-white/5 text-slate-400 hover:text-white">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
@@ -1597,7 +1618,7 @@
           <i data-lucide="layers" class="w-4 h-4 text-sky-400"></i>
           <span>Set Sub-Filter for <span id="bulk-sf-count" class="text-sky-400">0</span> Tracks</span>
         </h3>
-        <button onclick="closeBulkSubFilterModal()" class="p-1 rounded-xl bg-white/5 text-slate-400 hover:text-white">
+        <button onclick="closeBulkSubFilterModal()" aria-label="Close bulk sub-filter modal" class="p-1 rounded-xl bg-white/5 text-slate-400 hover:text-white">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
@@ -2491,6 +2512,7 @@
           btn.classList.toggle('shadow-sm', isActive);
           btn.classList.toggle('text-slate-400', !isActive);
           btn.classList.toggle('border-transparent', !isActive);
+          if (isActive) btn.setAttribute('aria-current', 'page'); else btn.removeAttribute('aria-current');
         });
       });
       window.scrollTo({ top: 0, behavior: 'instant' });
@@ -4544,7 +4566,8 @@
 };
 
     function formatTrackCount(n) {
-      return `${n} ${n === 1 ? 'track' : 'tracks'}`;
+      const num = Number(n || 0);
+      return num === 1 ? '1 track' : `${num.toLocaleString()} tracks`;
     }
 
     function getCollectionUniqueTrackCount(playlists) {
