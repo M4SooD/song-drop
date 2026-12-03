@@ -898,14 +898,10 @@
 
       <!-- 2. Unified Context-Switchable Stage (Pills + Single-CTA Hero + 4 Rooms) -->
       <div id="home-context-stage" class="space-y-4">
-        <div class="stage-switcher" id="home-stage-switcher" role="tablist" aria-label="Listening Context">
+        <div class="stage-switcher fade-edges-x pr-5" id="home-stage-switcher" role="tablist" aria-label="Listening Context">
           <button type="button" role="tab" aria-selected="true" onclick="setHomeStageContext('auto', this)" data-ctx="auto" id="stage-pill-auto" class="stage-pill active">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
             <span>Now</span>
-          </button>
-          <button type="button" role="tab" aria-selected="false" onclick="setHomeStageContext('dj', this)" data-ctx="dj" class="stage-pill">
-            <i data-lucide="radio" class="w-3.5 h-3.5" aria-hidden="true"></i>
-            <span>Song Drop DJ</span>
           </button>
           <button type="button" role="tab" aria-selected="false" onclick="setHomeStageContext('focus', this)" data-ctx="focus" class="stage-pill">
             <i data-lucide="headphones" class="w-3.5 h-3.5" aria-hidden="true"></i>
@@ -918,10 +914,6 @@
           <button type="button" role="tab" aria-selected="false" onclick="setHomeStageContext('coffee', this)" data-ctx="coffee" class="stage-pill">
             <i data-lucide="coffee" class="w-3.5 h-3.5" aria-hidden="true"></i>
             <span>Coffee &amp; Calm</span>
-          </button>
-          <button type="button" role="tab" aria-selected="false" onclick="setHomeStageContext('persian', this)" data-ctx="persian" class="stage-pill">
-            <i data-lucide="sparkles" class="w-3.5 h-3.5" aria-hidden="true"></i>
-            <span>Persian</span>
           </button>
           <button type="button" role="tab" aria-selected="false" onclick="setHomeStageContext('fresh', this)" data-ctx="fresh" class="stage-pill">
             <i data-lucide="disc-3" class="w-3.5 h-3.5" aria-hidden="true"></i>
@@ -956,10 +948,15 @@
 
         <!-- Stage Content: 4 Hand-Vetted Rooms -->
         <div id="home-stage-rooms-wrap" class="space-y-2.5">
-          <div class="flex items-center justify-between">
-            <h2 id="home-stage-rooms-title" class="text-sm sm:text-base font-extrabold text-white tracking-tight">Curated for Right Now</h2>
-            <button type="button" onclick="switchTab('vault', 'rooms')" class="text-xs text-slate-400 hover:text-white font-semibold flex items-center gap-1 transition-colors">
-              <span>All 45 Rooms</span>
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <h2 id="home-stage-rooms-title" class="text-sm sm:text-base font-extrabold text-white tracking-tight truncate">Curated for Right Now</h2>
+              <button type="button" id="btn-rotate-home-rooms" onclick="rotateHomeStageRooms()" aria-label="Show different rooms" title="Show different rooms" class="w-7 h-7 rounded-full bg-white/[0.04] hover:bg-white/[0.11] border border-white/10 text-slate-400 hover:text-white inline-flex items-center justify-center transition-all active:scale-90 flex-shrink-0">
+                <i data-lucide="refresh-cw" class="w-3 h-3" aria-hidden="true"></i>
+              </button>
+            </div>
+            <button type="button" onclick="switchTab('vault', 'rooms')" class="text-xs text-slate-400 hover:text-white font-semibold flex items-center gap-1 transition-colors whitespace-nowrap flex-shrink-0">
+              <span id="home-all-rooms-link-label">All Rooms</span>
               <i data-lucide="chevron-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
             </button>
           </div>
@@ -977,10 +974,6 @@
               <button type="button" onclick="renderStageFreshDrops(true)" class="px-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
                 <i data-lucide="refresh-cw" class="w-3 h-3" aria-hidden="true"></i>
                 <span>Reshuffle</span>
-              </button>
-              <button type="button" onclick="playStageFreshQueue()" class="px-3 py-1 rounded-full bg-white text-black hover:bg-amber-200 text-[11px] font-bold flex items-center gap-1.5">
-                <i data-lucide="play" class="w-3 h-3 fill-current" aria-hidden="true"></i>
-                <span>Play All</span>
               </button>
             </div>
           </div>
@@ -1172,7 +1165,7 @@
 
       <!-- Subtab 2: Filterable 45 Listening Rooms -->
       <div id="vault-panel-rooms" class="hidden space-y-4">
-        <div class="stage-switcher" id="vault-room-filters" role="group" aria-label="Filter Rooms by Collection"></div>
+        <div class="stage-switcher fade-edges-x pr-5" id="vault-room-filters" role="group" aria-label="Filter Rooms by Collection"></div>
         <div class="vault-rooms-grid" id="vault-rooms-grid"></div>
       </div>
 
@@ -1186,13 +1179,18 @@
         <div class="flex flex-wrap items-center justify-between gap-2.5">
           <div class="relative w-full max-w-sm">
             <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
-            <input type="text" id="vault-artist-filter" oninput="renderVaultArtists(this.value)" placeholder="Filter artists in the vault..." class="w-full bg-brand-800 text-xs rounded-xl pl-9 pr-4 py-2.5 text-white placeholder-slate-500 border border-white/10 focus:outline-none focus:border-white/25">
+            <input type="text" id="vault-artist-filter" oninput="renderVaultArtists(this.value)" placeholder="Filter artists in the vault..." class="w-full bg-brand-800 text-xs rounded-xl pl-9 pr-9 py-2.5 text-white placeholder-slate-500 border border-white/10 focus:outline-none focus:border-white/25">
+            <button type="button" id="vault-artist-clear" onclick="clearVaultArtistFilter()" aria-label="Clear artist filter" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
+              <i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            </button>
           </div>
           <div class="flex items-center gap-1.5">
             <button type="button" id="vault-art-sort-count" onclick="setVaultArtistSort('count')" class="stage-pill active">Most Tracks</button>
             <button type="button" id="vault-art-sort-az" onclick="setVaultArtistSort('az')" class="stage-pill">A–Z</button>
+            <button type="button" id="vault-art-sort-shuffle" onclick="setVaultArtistSort('shuffle')" class="stage-pill">Shuffle</button>
           </div>
         </div>
+        <p id="vault-artists-meta" class="text-[11px] text-brand-muted"></p>
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3" id="vault-artists-grid"></div>
       </div>
     </section>
@@ -1358,9 +1356,9 @@
           <div class="flex items-center gap-1.5 min-w-0">
             <div class="overflow-hidden min-w-0 max-w-[170px] sm:max-w-xs"><h4 class="text-xs sm:text-sm font-bold text-white truncate whitespace-nowrap" id="mini-title">Loading...</h4></div>
             <div id="mini-eq-bars" class="hidden flex items-end gap-0.5 h-3 flex-shrink-0">
-              <span class="w-0.5 bg-sky-400 rounded-full eq-bar-1"></span>
-              <span class="w-0.5 bg-indigo-400 rounded-full eq-bar-2"></span>
-              <span class="w-0.5 bg-amber-400 rounded-full eq-bar-3"></span>
+              <span class="w-0.5 rounded-full eq-bar-1" style="background:#f6b856;"></span>
+              <span class="w-0.5 rounded-full eq-bar-2" style="background:#efece1;"></span>
+              <span class="w-0.5 rounded-full eq-bar-3" style="background:#e07a38;"></span>
             </div>
           </div>
           <p class="text-[11px] text-brand-muted truncate" id="mini-artist">The Song Drop</p>
@@ -1368,10 +1366,6 @@
       </div>
 
       <div class="flex items-center gap-1 sm:gap-2 flex-shrink-0" onclick="event.stopPropagation()">
-        <button type="button" id="mini-dj-next-btn" onclick="switchDJVibe()" aria-label="Next DJ vibe" title="Switch to next DJ chapter" class="mini-dj-chip is-hidden">
-          <i data-lucide="sparkles" class="w-3 h-3" aria-hidden="true"></i>
-          <span class="hidden sm:inline">Next Vibe</span>
-        </button>
         <button onclick="toggleFavoriteCurrent(event)" aria-label="Like current track" class="p-2 text-slate-400 hover:text-rose-400 transition-colors">
           <i data-lucide="heart" class="w-4 h-4" id="mini-heart-icon"></i>
         </button>
@@ -1430,7 +1424,6 @@
       </div>
 
       <div class="flex items-center gap-1.5 flex-shrink-0 z-10 ml-auto">
-        <button type="button" id="fs-mirror-btn" onclick="flipSleeveMirror(event)" aria-label="Switch between Persian and Global mirror track" title="Flip to matching Persian / Global track" class="fs-mirror-pill mr-0.5"><i data-lucide="repeat-2" class="w-3.5 h-3.5 text-amber-300" aria-hidden="true"></i><span id="fs-mirror-label">Persian</span></button>
         <button type="button" onclick="downloadCurrentTrackAudio()" id="fs-header-download-btn" aria-label="Download MP3" class="touch-target w-10 h-10 rounded-full bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 text-slate-300 hover:text-emerald-400 transition-all flex items-center justify-center active:scale-95" title="Direct Download MP3">
           <i data-lucide="download" class="w-4 h-4 sm:w-[18px] sm:h-[18px]" id="fs-header-download-icon" aria-hidden="true"></i>
         </button>
@@ -3210,7 +3203,7 @@
         recents = JSON.parse(localStorage.getItem('poabm_recent_playlists') || '[]');
       } catch (e) {}
 
-      const selected = recents.filter(p => allPls.includes(p));
+      const selected = recents.filter(p => allPls.includes(p) && isGlobalRoom(p));
       
       // First-time user with no listening history: hide Jump Back In completely
       if (!selected.length) {
@@ -3220,7 +3213,7 @@
 
       // User has listened to playlists: display cleanly without orphan empty slots
       sectionEl.classList.remove('hidden');
-      const items = selected.slice(0, 6);
+      const items = selected.slice(0, 4);
       const n = items.length;
 
       if (n === 1) {
@@ -3261,71 +3254,124 @@
 
 
     // =========================================================================
-    // STAGE 2 ENGINE: CONTEXT STAGE, UNMARKED PRESSING, VAULT ATLAS, DJ, FLIP A/B
+    // STAGE 2 FINAL ENGINE: SMART NON-REPETITIVE ROTATION, GLOBAL HOME, BLIND LISTEN, VAULT ATLAS
     // =========================================================================
     let activeHomeContext = 'auto';
     let currentVaultSubtab = 'collections';
     let activeVaultRoomFilter = 'all';
     let cachedStageFreshTracks = [];
+    let homeRoomRotationOffset = {};
+
+    function isPersianPlaylistName(name) {
+      return typeof name === 'string' && (name.startsWith('Persian ') || name === 'Made in Iran');
+    }
+    function isPersianTrack(t) {
+      return !!(t && t.playlists && t.playlists.some(isPersianPlaylistName));
+    }
+    function isGlobalTrack(t) {
+      return isTrackVisible(t) && !isPersianTrack(t);
+    }
+    function isGlobalRoom(name) {
+      return !isPersianPlaylistName(name);
+    }
+
+    function getVisitSeed() {
+      let sVal = sessionStorage.getItem('poabm_visit_seed');
+      if (!sVal) {
+        sVal = String(Math.floor(Math.random() * 100000));
+        try { sessionStorage.setItem('poabm_visit_seed', sVal); } catch (e) {}
+      }
+      const d = new Date();
+      return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}-${sVal}`;
+    }
+
+    function seededShuffle(arr, seedStr) {
+      let h = 2166136261;
+      for (let i = 0; i < seedStr.length; i++) {
+        h ^= seedStr.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      const out = [...arr];
+      for (let i = out.length - 1; i > 0; i--) {
+        h ^= h << 13; h ^= h >>> 17; h ^= h << 5;
+        const j = (h >>> 0) % (i + 1);
+        [out[i], out[j]] = [out[j], out[i]];
+      }
+      return out;
+    }
+
+    function getRoomCollectionName(roomName) {
+      for (const [colName, col] of Object.entries(COLLECTIONS)) {
+        if ((col.playlists || []).includes(roomName)) return colName;
+      }
+      return 'Other';
+    }
+
+    const _roomArtistPreviewCache = {};
+    function getRoomArtistPreview(roomName) {
+      if (_roomArtistPreviewCache[roomName]) return _roomArtistPreviewCache[roomName];
+      const tracksInRoom = allTracks.filter(t => isTrackVisible(t) && t.playlists && t.playlists.includes(roomName) && t.artist);
+      if (!tracksInRoom.length) return '';
+      const counts = {};
+      for (const t of tracksInRoom) {
+        const primary = String(t.artist).split(/,|&|feat\./i)[0].trim();
+        if (primary && primary.length <= 22) counts[primary] = (counts[primary] || 0) + 1;
+      }
+      const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 8).map(x => x[0]);
+      const picked = seededShuffle(top, getVisitSeed() + roomName).slice(0, 2);
+      const res = picked.join(', ');
+      _roomArtistPreviewCache[roomName] = res;
+      return res;
+    }
 
     function getLocalTimeSlot() {
       const h = new Date().getHours();
       if (h >= 5 && h < 12) return {
         key: 'morning', eyebrow: 'Morning Spin', title: 'Morning Vinyl',
         sub: 'Warm light and easy rhythms to ease into the day.',
-        rooms: ['City Pop', 'Jupiter Jazz', 'Kinetic Indie', 'Persian Classics', 'Heartstrings', 'Sunlit Sirens']
+        rooms: ['City Pop', 'Jupiter Jazz', 'Sunlit Sirens', 'Heartstrings', 'Chansons', 'Organic Electronica', 'One-Take & Studio Sessions', 'Bedroom Reverie', 'Indie Euphoria', 'Feel Peace', 'Avant-Latino', 'Cover Versions']
       };
       if (h >= 12 && h < 17) return {
         key: 'afternoon', eyebrow: 'Afternoon Flow', title: 'Afternoon Session',
         sub: 'Crisp grooves, indie guitar lines, and effortless momentum.',
-        rooms: ['Kinetic Indie', 'Organic Electronica', 'Velvet Soul & R&B', 'Persian Indie & Alt', 'Albion & Britrock', 'City Pop']
+        rooms: ['Kinetic Indie', 'Albion & Britrock', 'Velvet Soul & R&B', 'Parisian Touch', 'Trip The Light Fantastic', 'Classic Rock & Roots', 'Concrete & Cadence', 'Punk & 90s Alt', 'Avant-Latino', 'Neon & New Wave', 'Astral & Psychedelic', 'One-Take & Studio Sessions']
       };
       if (h >= 17 && h < 20) return {
         key: 'golden', eyebrow: 'Golden Hour', title: 'Golden Hour Spin',
         sub: 'Warm analog shimmer as the light drops across the city.',
-        rooms: ['City Pop', 'Jupiter Jazz', 'Sunlit Sirens', 'Persian Indie & Alt', 'Chansons', 'Haze & Shoegaze']
+        rooms: ['City Pop', 'Jupiter Jazz', 'Sunlit Sirens', 'Chansons', 'Haze & Shoegaze', 'Velvet Soul & R&B', 'Parisian Touch', 'Indie Euphoria', 'Duets & Broken Hearts', 'Bedroom Reverie', 'Avant-Garde & Oddities', 'Cover Versions']
       };
       if (h >= 20 && h < 23) return {
         key: 'evening', eyebrow: 'Evening Session', title: 'After Dusk',
         sub: 'Velvet grooves, smoky jazz noir, and rich late-evening cuts.',
-        rooms: ['Velvet Soul & R&B', 'Rain & Cigarettes', 'Jupiter Jazz', 'Persian Indie & Alt', 'Afterhours 2AM', 'Shadowplay']
+        rooms: ['Velvet Soul & R&B', 'Rain & Cigarettes', 'Jupiter Jazz', 'Afterhours 2AM', 'Shadowplay', 'Poetic & Nocturnal Rap', 'Dark Americana', 'Velvet Dancefloor', 'Midnight Chrome', 'Duets & Broken Hearts', 'Concrete & Cadence', 'Sonic Epics (7 Min+)']
       };
       return {
         key: 'latenight', eyebrow: 'Late Night Session', title: 'Midnight Sanctuary',
         sub: 'Low lamplight, quiet solitude, and deep nocturnal cuts.',
-        rooms: ['Rain & Cigarettes', '3AM Piano & Rain', 'Tears of Solitude', 'Persian Indie & Alt', 'Afterhours 2AM', 'Melancholic Muses']
+        rooms: ['Rain & Cigarettes', '3AM Piano & Rain', 'Tears of Solitude', 'Subterranean 3AM', 'Afterhours 2AM', 'Melancholic Muses', 'Dark Americana', 'Shadowplay', 'Bedroom Reverie', 'Haze & Shoegaze', 'Poetic & Nocturnal Rap', 'Feel Peace']
       };
     }
 
     const HOME_CONTEXTS = {
-      dj: {
-        eyebrow: 'Song Drop DJ', title: 'Song Drop DJ',
-        sub: '4-track curated chapters across eras, moods & favorites — pivot the vibe anytime.',
-        rooms: ['Persian Indie & Alt', 'Rain & Cigarettes', 'City Pop', 'Kinetic Indie']
-      },
       focus: {
         eyebrow: 'Deep Focus', title: 'Deep Code & Focus',
         sub: 'Hand-vetted low-distraction rooms for steady flow and deep work.',
-        rooms: ['Feel Peace', '3AM Piano & Rain', 'Organic Electronica', 'Jupiter Jazz', 'Haze & Shoegaze', 'Soundtracks']
+        rooms: ['Feel Peace', '3AM Piano & Rain', 'Organic Electronica', 'Jupiter Jazz', 'Haze & Shoegaze', 'Soundtracks', 'Subterranean 3AM', 'The Prog Odyssey', 'Sonic Epics (7 Min+)', 'Astral & Psychedelic', 'Bedroom Reverie']
       },
       drive: {
         eyebrow: 'Night Drive', title: 'Open Road & Neon',
         sub: 'Steady pulse, wide horizons, and late-night highway momentum.',
-        rooms: ['Midnight Chrome', 'City Pop', 'Kinetic Indie', 'Velvet Dancefloor', 'Classic Rock & Roots', 'Persian Rap']
+        rooms: ['Midnight Chrome', 'City Pop', 'Velvet Dancefloor', 'Neon & New Wave', 'Afterhours 2AM', 'Warehouse 90s', 'Kinetic Indie', 'Classic Rock & Roots', 'Desert Fuzz', 'Parisian Touch', 'Shadowplay', 'Trip The Light Fantastic']
       },
       coffee: {
         eyebrow: 'Coffee & Calm', title: 'Analog Café',
         sub: 'Warm acoustics, French chansons, and unhurried afternoon records.',
-        rooms: ['Rain & Cigarettes', 'Heartstrings', 'Chansons', 'Jupiter Jazz', 'Persian Indie & Alt', 'Bedroom Reverie']
-      },
-      persian: {
-        eyebrow: 'Persian Sanctuary', title: 'Made in Iran',
-        sub: 'From underground Persian rap and indie alt to timeless Iranian classics.',
-        rooms: ['Persian Indie & Alt', 'Persian Classics', 'Persian Rap']
+        rooms: ['Rain & Cigarettes', 'Heartstrings', 'Chansons', 'Jupiter Jazz', 'Bedroom Reverie', 'One-Take & Studio Sessions', 'Melancholic Muses', 'Dark Americana', 'Tears of Solitude', 'Cover Versions', 'Feel Peace', 'Duets & Broken Hearts']
       },
       fresh: {
         eyebrow: 'Fresh Drops', title: 'Latest Vault Additions',
-        sub: 'The newest hand-picked tracks added to The Song Drop.',
+        sub: 'The newest hand-picked global tracks added to The Song Drop.',
         rooms: []
       }
     };
@@ -3333,6 +3379,55 @@
     function getActiveContextSpec() {
       if (activeHomeContext === 'auto') return getLocalTimeSlot();
       return HOME_CONTEXTS[activeHomeContext] || getLocalTimeSlot();
+    }
+
+    function pickRotatedRooms(pool, ctxKey) {
+      const visSet = new Set(visiblePlaylists(Object.keys(plConfig)).filter(isGlobalRoom));
+      const valid = (pool || []).filter(r => visSet.has(r) && (catalog.playlists[r] || 0) > 0);
+      if (valid.length <= 4) return valid;
+
+      let recents = [];
+      let lastShown = [];
+      try { recents = JSON.parse(localStorage.getItem('poabm_recent_playlists') || '[]').slice(0, 4); } catch (e) {}
+      try { lastShown = JSON.parse(localStorage.getItem('poabm_last_home_rooms') || '[]'); } catch (e) {}
+      const recentSet = new Set(recents);
+      const lastSet = new Set(lastShown);
+
+      const offset = homeRoomRotationOffset[ctxKey] || 0;
+      const seed = `${getVisitSeed()}-${ctxKey}-${offset}`;
+      // Prioritize rooms not in Jump Back In and not shown on last visit
+      const freshPool = seededShuffle(valid.filter(r => !recentSet.has(r) && !lastSet.has(r)), seed);
+      const fallbackPool = seededShuffle(valid.filter(r => !freshPool.includes(r)), seed + '-fb');
+      const ordered = [...freshPool, ...fallbackPool];
+
+      // Enforce max 2 rooms from the same Collection for visual & sonic contrast
+      const chosen = [];
+      const colCounts = {};
+      for (const r of ordered) {
+        const c = getRoomCollectionName(r);
+        if ((colCounts[c] || 0) >= 2 && ordered.length - chosen.length > 4 - chosen.length) continue;
+        chosen.push(r);
+        colCounts[c] = (colCounts[c] || 0) + 1;
+        if (chosen.length >= 4) break;
+      }
+      while (chosen.length < 4 && ordered.length > chosen.length) {
+        const next = ordered.find(r => !chosen.includes(r));
+        if (!next) break;
+        chosen.push(next);
+      }
+      try { localStorage.setItem('poabm_last_home_rooms', JSON.stringify(chosen)); } catch (e) {}
+      return chosen;
+    }
+
+    function rotateHomeStageRooms() {
+      const key = activeHomeContext === 'auto' ? getLocalTimeSlot().key : activeHomeContext;
+      homeRoomRotationOffset[key] = (homeRoomRotationOffset[key] || 0) + 1;
+      const btn = document.getElementById('btn-rotate-home-rooms');
+      if (btn) {
+        btn.style.transform = 'rotate(180deg)';
+        setTimeout(() => { btn.style.transform = ''; }, 240);
+      }
+      renderHomeStage();
     }
 
     function setHomeStageContext(ctx, btnEl) {
@@ -3347,8 +3442,6 @@
 
     function renderHomeStage() {
       const slot = getLocalTimeSlot();
-      // Clean 'Now' pill — eyebrow carries the time slot once
-
       const spec = getActiveContextSpec();
       const eyeEl = document.getElementById('home-hero-eyebrow');
       const titEl = document.getElementById('home-hero-title');
@@ -3359,11 +3452,11 @@
       const roomsGrid = document.getElementById('home-stage-rooms');
 
       if (eyeEl) eyeEl.textContent = spec.eyebrow;
-      if (titEl) titEl.textContent = activeHomeContext === 'auto' ? 'Infinite Stream' : spec.title;
+      if (titEl) titEl.textContent = spec.title;
       if (subEl) {
-        const activeCount = allTracks.filter(t => isTrackVisible(t)).length.toLocaleString();
+        const globalCount = allTracks.filter(isGlobalTrack).length.toLocaleString();
         subEl.textContent = activeHomeContext === 'auto'
-          ? `${activeCount} hand-picked tracks — ${spec.sub}`
+          ? `${spec.sub} (${globalCount} global cuts in the vault)`
           : spec.sub;
       }
 
@@ -3374,13 +3467,15 @@
       } else {
         if (freshWrap) freshWrap.classList.add('hidden');
         if (roomsWrap) roomsWrap.classList.remove('hidden');
-        if (roomsTitle) roomsTitle.textContent = activeHomeContext === 'auto' ? 'Curated for Right Now' : (activeHomeContext === 'dj' ? 'Featured DJ Chapters' : `${spec.eyebrow} Rooms`);
-        const visSet = new Set(visiblePlaylists(Object.keys(plConfig)));
-        const rooms = (spec.rooms || []).filter(r => visSet.has(r) && (catalog.playlists[r] || 0) > 0).slice(0, 4);
+        if (roomsTitle) roomsTitle.textContent = activeHomeContext === 'auto' ? 'Curated for Right Now' : `${spec.eyebrow} Rooms`;
+        const ctxKey = activeHomeContext === 'auto' ? slot.key : activeHomeContext;
+        const rooms = pickRotatedRooms(spec.rooms, ctxKey);
         if (roomsGrid) {
           roomsGrid.innerHTML = rooms.map(pl => {
             const cover = getPlaylistCover(pl);
             const count = catalog.playlists[pl] || 0;
+            const artCue = getRoomArtistPreview(pl);
+            const subLine = artCue ? `${artCue} · ${count} tracks` : formatTrackCount(count);
             return `
               <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" class="stage-room-card group">
                 <div class="room-art-wrap">
@@ -3391,7 +3486,7 @@
                 </div>
                 <div class="px-0.5 min-w-0">
                   <div class="room-card-title group-hover:text-amber-300 transition-colors">${escHtml(pl)}</div>
-                  <div class="room-card-sub">${formatTrackCount(count)}</div>
+                  <div class="room-card-sub">${escHtml(subLine)}</div>
                 </div>
               </div>
             `;
@@ -3402,26 +3497,27 @@
     }
 
     function playActiveStageContext() {
-      if (activeHomeContext === 'dj') {
-        startSongDropDJ();
-        return;
-      }
-      if (activeHomeContext === 'auto') {
-        closeDJMode();
-        startRadio();
-        return;
-      }
       if (activeHomeContext === 'fresh') {
         playStageFreshQueue();
         return;
       }
       const spec = getActiveContextSpec();
       const targetRooms = new Set(spec.rooms || []);
-      const pool = allTracks.filter(t => isTrackVisible(t) && t.playlists && t.playlists.some(p => targetRooms.has(p)));
-      if (!pool.length) { startRadio(); return; }
-      const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 60);
-      playingQueue = shuffled;
-      originalQueue = [...shuffled];
+      const roomPool = allTracks.filter(t => isGlobalTrack(t) && t.playlists && t.playlists.some(p => targetRooms.has(p)));
+      const globalPool = allTracks.filter(isGlobalTrack);
+      let queue = [];
+      if (activeHomeContext === 'auto' && roomPool.length >= 10) {
+        // Honest 70% time-slot rooms + 30% global wildcards
+        const primary = [...roomPool].sort(() => Math.random() - 0.5).slice(0, 42);
+        const primaryIds = new Set(primary.map(t => t.id));
+        const wild = globalPool.filter(t => !primaryIds.has(t.id)).sort(() => Math.random() - 0.5).slice(0, 18);
+        queue = [...primary, ...wild].sort(() => Math.random() - 0.5);
+      } else {
+        queue = [...(roomPool.length ? roomPool : globalPool)].sort(() => Math.random() - 0.5).slice(0, 60);
+      }
+      if (!queue.length) return;
+      playingQueue = queue;
+      originalQueue = [...queue];
       currentIndex = 0;
       loadTrack(playingQueue[0]);
       audioEl.play().catch(() => {});
@@ -3432,10 +3528,12 @@
       const container = document.getElementById('home-latest-tracks');
       if (!container) return;
       const sorted = allTracks
-        .filter(t => isTrackVisible(t))
+        .filter(isGlobalTrack)
         .sort((a, b) => (parseInt(String(b.message_id || '0').replace(/\D/g, ''), 10) || 0) - (parseInt(String(a.message_id || '0').replace(/\D/g, ''), 10) || 0))
-        .slice(0, 40);
-      cachedStageFreshTracks = forceReshuffle ? [...sorted].sort(() => Math.random() - 0.5).slice(0, 8) : sorted.slice(0, 8);
+        .slice(0, 28);
+      cachedStageFreshTracks = forceReshuffle
+        ? [...sorted].sort(() => Math.random() - 0.5).slice(0, 8)
+        : seededShuffle(sorted, getVisitSeed() + '-fresh').slice(0, 8);
       container.innerHTML = cachedStageFreshTracks.map((t, i) => renderTrackRow(t, i, 'stage_fresh')).join('');
       scheduleLucideIcons();
     }
@@ -3451,13 +3549,18 @@
       showToast('Playing Fresh Drops');
     }
 
-    // === UNMARKED PRESSING (Blind Vinyl Discovery) ===
+    // === BLIND LISTEN (Unmarked Pressing — Leak-Free + Auto-Queue + Clickable Room) ===
     let unmarkedTrack = null;
     let unmarkedRevealed = false;
     let unmarkedTimer = null;
 
+    function isBlindTrackActive() {
+      const cur = playingQueue[currentIndex];
+      return !!(unmarkedTrack && !unmarkedRevealed && cur && cur.id === unmarkedTrack.id);
+    }
+
     function drawUnmarkedPressing(autoPlay = false) {
-      const pool = allTracks.filter(t => isTrackVisible(t) && t.playlists && t.playlists.length > 0);
+      const pool = allTracks.filter(t => isGlobalTrack(t) && t.playlists && t.playlists.some(p => !isHighlightPl(p) && isGlobalRoom(p)));
       if (!pool.length) return;
       unmarkedTrack = pool[Math.floor(Math.random() * pool.length)];
       unmarkedRevealed = false;
@@ -3476,7 +3579,7 @@
 
       if (stampEl) stampEl.textContent = `UNMARKED PRESSING · ${yr}`;
       if (titleEl) titleEl.textContent = 'Blind Listen';
-      if (subEl) subEl.textContent = 'Title & cover reveal after 30s';
+      if (subEl) { subEl.textContent = 'Title & cover reveal after 30s'; subEl.onclick = null; subEl.classList.remove('cursor-pointer', 'hover:text-amber-300'); }
       if (artEl) { artEl.src = getTrackCover(unmarkedTrack); artEl.style.opacity = '0'; artEl.style.filter = 'blur(12px)'; }
       if (revBtn) revBtn.classList.add('hidden');
       if (drawBtn) drawBtn.classList.add('hidden');
@@ -3499,14 +3602,28 @@
       if (ft) ft.textContent = 'Blind Listen';
       if (fa) fa.textContent = `Unmarked Pressing · Revealing in ${remSecs}s…`;
       if (fc) fc.src = '/assets/logo.png?v=5';
+      document.title = `▶ Blind Listen (${remSecs}s) • The Song Drop`;
+      if ('mediaSession' in navigator) {
+        try {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: 'Blind Listen', artist: 'The Song Drop', album: 'Unmarked Pressing',
+            artwork: [{ src: '/assets/icon-512.png?v=5', sizes: '512x512', type: 'image/png' }]
+          });
+        } catch (e) {}
+      }
     }
 
     function playUnmarkedPressing() {
       if (!unmarkedTrack) drawUnmarkedPressing(false);
       if (!unmarkedTrack) return;
-      closeDJMode();
-      playingQueue = [unmarkedTrack];
-      originalQueue = [unmarkedTrack];
+      // Queue 12 vibe-matched tracks from the same room behind it so music never stops in silence!
+      const room = (unmarkedTrack.playlists || []).find(p => !isHighlightPl(p) && isGlobalRoom(p));
+      const followUp = room
+        ? allTracks.filter(t => isGlobalTrack(t) && t.id !== unmarkedTrack.id && t.playlists && t.playlists.includes(room)).sort(() => Math.random() - 0.5).slice(0, 12)
+        : allTracks.filter(t => isGlobalTrack(t) && t.id !== unmarkedTrack.id).sort(() => Math.random() - 0.5).slice(0, 12);
+
+      playingQueue = [unmarkedTrack, ...followUp];
+      originalQueue = [...playingQueue];
       currentIndex = 0;
       loadTrack(unmarkedTrack);
       audioEl.play().catch(() => {});
@@ -3523,18 +3640,15 @@
       if (subEl && !unmarkedRevealed) subEl.textContent = 'Spinning blind… revealing in 30s';
 
       if (unmarkedTimer) clearInterval(unmarkedTimer);
-      let elapsed = 0;
       unmarkedTimer = setInterval(() => {
-        const cur = playingQueue[currentIndex];
-        if (unmarkedRevealed || !cur || cur.id !== unmarkedTrack.id) { clearInterval(unmarkedTimer); unmarkedTimer = null; return; }
-        if (!isPlaying) return;
-        elapsed += 1;
+        if (!isBlindTrackActive()) { clearInterval(unmarkedTimer); unmarkedTimer = null; return; }
+        const elapsed = Math.floor(audioEl.currentTime || 0);
         const rem = Math.max(0, 30 - elapsed);
         if (progFill) progFill.style.width = `${Math.min(100, (elapsed / 30) * 100)}%`;
         if (subEl) subEl.textContent = `Spinning blind… revealing in ${rem}s`;
         applyBlindPlayerMask(rem);
         if (elapsed >= 30) revealUnmarkedPressing();
-      }, 1000);
+      }, 500);
     }
 
     function revealUnmarkedPressing() {
@@ -3548,15 +3662,20 @@
       const drawBtn = document.getElementById('unmarked-draw-btn');
       const playBtn = document.getElementById('unmarked-play-btn');
       const progWrap = document.getElementById('unmarked-progress-wrap');
-      const room = (unmarkedTrack.playlists || []).find(p => !isHighlightPl(p)) || 'Vault';
+      const room = (unmarkedTrack.playlists || []).find(p => !isHighlightPl(p) && isGlobalRoom(p)) || '';
       if (titleEl) titleEl.textContent = unmarkedTrack.title;
-      if (subEl) subEl.textContent = `${unmarkedTrack.artist} · ${room}`;
+      if (subEl) {
+        subEl.textContent = room ? `${unmarkedTrack.artist} · Enter ${room} →` : unmarkedTrack.artist;
+        if (room) {
+          subEl.classList.add('cursor-pointer', 'hover:text-amber-300');
+          subEl.onclick = () => navigateTo('playlist', safeEnc(room));
+        }
+      }
       if (artEl) { artEl.style.opacity = '1'; artEl.style.filter = 'blur(0px)'; }
       if (revBtn) revBtn.classList.add('hidden');
       if (playBtn) playBtn.classList.add('hidden');
       if (drawBtn) drawBtn.classList.remove('hidden');
       if (progWrap) progWrap.classList.add('hidden');
-      // Unmask mini-player & fullscreen player if still on this track
       const cur = playingQueue[currentIndex];
       if (cur && cur.id === unmarkedTrack.id) {
         const cov = getTrackCover(unmarkedTrack);
@@ -3572,6 +3691,7 @@
         if (ft) ft.textContent = unmarkedTrack.title;
         if (fa) fa.textContent = unmarkedTrack.artist;
         if (fc) fc.src = cov;
+        updateMediaSession(unmarkedTrack);
       }
     }
 
@@ -3600,10 +3720,11 @@
 
       const visRooms = visiblePlaylists(Object.keys(plConfig)).filter(p => !isHighlightPl(p) && (catalog.playlists[p] || 0) > 0);
       if (filtersEl) {
+        const persianCount = visRooms.filter(isPersianPlaylistName).length;
         const chips = [
           { key: 'all', label: `All (${visRooms.length})` },
-          { key: 'persian', label: 'Persian (3)' },
-          ...Object.keys(COLLECTIONS).map(c => ({ key: c, label: c.replace(/^The /, '') }))
+          ...Object.keys(COLLECTIONS).map(c => ({ key: c, label: c.replace(/^The /, '') })),
+          ...(persianCount ? [{ key: 'persian', label: `Persian (${persianCount})` }] : [])
         ];
         filtersEl.innerHTML = chips.map(ch => `
           <button type="button" onclick="renderVaultRooms('${safeEnc(ch.key)}')" class="stage-pill ${activeVaultRoomFilter === ch.key ? 'active' : ''}">${escHtml(ch.label)}</button>
@@ -3612,13 +3733,13 @@
 
       let filtered = visRooms;
       if (activeVaultRoomFilter === 'persian') {
-        filtered = visRooms.filter(p => p.startsWith('Persian '));
+        filtered = visRooms.filter(isPersianPlaylistName);
       } else if (activeVaultRoomFilter !== 'all' && COLLECTIONS[activeVaultRoomFilter]) {
         const set = new Set(COLLECTIONS[activeVaultRoomFilter].playlists || []);
         filtered = visRooms.filter(p => set.has(p));
       }
 
-      gridEl.innerHTML = filtered.map((pl, idx) => {
+      gridEl.innerHTML = filtered.map(pl => {
         const cover = getPlaylistCover(pl);
         const count = catalog.playlists[pl] || 0;
         return `
@@ -3667,23 +3788,42 @@
     }
 
     let vaultArtistSort = 'count';
+    function clearVaultArtistFilter() {
+      const inp = document.getElementById('vault-artist-filter');
+      if (inp) { inp.value = ''; inp.focus(); }
+      renderVaultArtists('');
+    }
     function setVaultArtistSort(mode) {
       vaultArtistSort = mode || 'count';
-      const cBtn = document.getElementById('vault-art-sort-count');
-      const aBtn = document.getElementById('vault-art-sort-az');
-      if (cBtn) cBtn.classList.toggle('active', vaultArtistSort === 'count');
-      if (aBtn) aBtn.classList.toggle('active', vaultArtistSort === 'az');
+      ['count', 'az', 'shuffle'].forEach(m => {
+        const b = document.getElementById(`vault-art-sort-${m}`);
+        if (b) b.classList.toggle('active', vaultArtistSort === m);
+      });
       renderVaultArtists(document.getElementById('vault-artist-filter')?.value || '');
     }
     function renderVaultArtists(query = '') {
       const gridEl = document.getElementById('vault-artists-grid');
+      const metaEl = document.getElementById('vault-artists-meta');
+      const clearBtn = document.getElementById('vault-artist-clear');
       if (!gridEl) return;
       const q = (query || '').trim().toLowerCase();
+      if (clearBtn) clearBtn.classList.toggle('hidden', !q);
       let list = q ? allArtists.filter(a => a.name.toLowerCase().includes(q)) : [...allArtists];
+      const totalMatched = list.length;
       if (vaultArtistSort === 'az') list.sort((a, b) => a.name.localeCompare(b.name));
+      else if (vaultArtistSort === 'shuffle') list.sort(() => Math.random() - 0.5);
       else list.sort((a, b) => (b.count || 0) - (a.count || 0));
-      list = list.slice(0, 80);
-      gridEl.innerHTML = list.map(art => {
+      const shown = list.slice(0, 80);
+      if (metaEl) {
+        metaEl.textContent = totalMatched === 0
+          ? ''
+          : (totalMatched > 80 ? `Showing 80 of ${totalMatched.toLocaleString()} artists` : `${totalMatched.toLocaleString()} artists`);
+      }
+      if (!shown.length) {
+        gridEl.innerHTML = `<div class="col-span-full py-10 text-center text-xs text-slate-400">No artists matching "${escHtml(query)}".</div>`;
+        return;
+      }
+      gridEl.innerHTML = shown.map(art => {
         const img = art.img || getArtistImage(art.name);
         return `
           <div onclick="navigateTo('artist', '${safeEnc(art.name)}')" class="group flex flex-col items-center text-center cursor-pointer gap-2 p-2 rounded-2xl hover:bg-white/[0.04] transition-colors">
@@ -3699,127 +3839,6 @@
       }).join('');
     }
 
-    // === SONG DROP DJ (Tier 1 Client-Side DJ Director) ===
-    let djModeActive = false;
-    let djChapterNum = 0;
-    let djLastKind = '';
-
-    function buildDJChapter(avoidKind = '') {
-      const visTracks = allTracks.filter(t => isTrackVisible(t));
-      const slot = getLocalTimeSlot();
-      const visRooms = visiblePlaylists(Object.keys(plConfig)).filter(p => !isHighlightPl(p) && (catalog.playlists[p] || 0) >= 8);
-      const kinds = ['time', 'persian', 'era', 'room', 'favorites'].filter(k => k !== avoidKind);
-      const kind = kinds[Math.floor(Math.random() * kinds.length)] || 'room';
-      let pool = [];
-      let label = '';
-
-      if (kind === 'time') {
-        const rSet = new Set(slot.rooms);
-        pool = visTracks.filter(t => t.playlists && t.playlists.some(p => rSet.has(p)));
-        label = `${slot.eyebrow} — tuned to the hour`;
-      } else if (kind === 'persian') {
-        pool = visTracks.filter(t => t.playlists && t.playlists.some(p => p.startsWith('Persian ')));
-        label = 'Persian Sanctuary — Tehran to the world';
-      } else if (kind === 'era') {
-        const eras = ['90s', '2000s', '2012', '2016', '2019', '2022', '2024', '2025', 'Classics'];
-        const pickEra = eras[Math.floor(Math.random() * eras.length)];
-        pool = visTracks.filter(t => t.playlists && t.playlists.includes(pickEra));
-        label = `Time Capsule · ${pickEra} highlights`;
-      } else if (kind === 'favorites') {
-        const favIds = new Set(Array.from(favorites || []));
-        const favArtists = new Set(visTracks.filter(t => favIds.has(t.id)).map(t => t.artist));
-        pool = favArtists.size ? visTracks.filter(t => favArtists.has(t.artist)) : visTracks;
-        label = favArtists.size ? 'From artists you love + deep cuts' : 'Vault Gems — curator picks';
-      } else {
-        const pickRoom = visRooms[Math.floor(Math.random() * visRooms.length)] || 'Kinetic Indie';
-        pool = visTracks.filter(t => t.playlists && t.playlists.includes(pickRoom));
-        label = `Room Spotlight · ${pickRoom}`;
-      }
-
-      if (pool.length < 4) pool = visTracks;
-      // Pick 4 tracks from distinct artists
-      const shuffled = [...pool].sort(() => Math.random() - 0.5);
-      const chosen = [];
-      const seenArt = new Set();
-      for (const t of shuffled) {
-        if (seenArt.has(t.artist)) continue;
-        seenArt.add(t.artist);
-        chosen.push(t);
-        if (chosen.length >= 4) break;
-      }
-      return { kind, label, tracks: chosen.length ? chosen : shuffled.slice(0, 4) };
-    }
-
-    function startSongDropDJ() {
-      djModeActive = true;
-      djChapterNum = 0;
-      djLastKind = '';
-      switchDJVibe();
-    }
-
-    let djCurrentChapterLabel = '';
-    function syncDJMiniUI() {
-      const bar = document.getElementById('mini-player-bar');
-      const btn = document.getElementById('mini-dj-next-btn');
-      if (bar) bar.classList.toggle('is-dj-active', djModeActive);
-      if (btn) btn.classList.toggle('is-hidden', !djModeActive);
-    }
-
-    function switchDJVibe() {
-      djModeActive = true;
-      djChapterNum += 1;
-      const ch = buildDJChapter(djLastKind);
-      djLastKind = ch.kind;
-      djCurrentChapterLabel = ch.label;
-      playingQueue = [...ch.tracks];
-      originalQueue = [...ch.tracks];
-      currentIndex = 0;
-      syncDJMiniUI();
-      loadTrack(playingQueue[0]);
-      audioEl.play().catch(() => {});
-      showToast(`DJ Ch. ${String(djChapterNum).padStart(2, '0')} · ${ch.label}`);
-      scheduleLucideIcons();
-    }
-
-    function closeDJMode() {
-      djModeActive = false;
-      djCurrentChapterLabel = '';
-      syncDJMiniUI();
-    }
-
-    // === FLIP THE SLEEVE (A/B Persian <-> International Cultural Mirror) ===
-    function flipSleeveMirror(e) {
-      if (e) e.stopPropagation();
-      const cur = playingQueue[currentIndex];
-      const visTracks = allTracks.filter(t => isTrackVisible(t));
-      if (!visTracks.length) return;
-      const curIsPersian = cur && cur.playlists && cur.playlists.some(p => p.startsWith('Persian '));
-      const curYr = parseInt(String((cur && (cur.release_year || cur.year)) || '2020').slice(0, 4), 10) || 2020;
-
-      const oppositePool = visTracks.filter(t => {
-        if (cur && t.id === cur.id) return false;
-        const isP = t.playlists && t.playlists.some(p => p.startsWith('Persian '));
-        return curIsPersian ? !isP : isP;
-      });
-      if (!oppositePool.length) return;
-
-      // Prefer matching era (within +-5 years)
-      const nearEra = oppositePool.filter(t => {
-        const y = parseInt(String(t.release_year || t.year || '2020').slice(0, 4), 10) || 2020;
-        return Math.abs(y - curYr) <= 5;
-      });
-      const pool = nearEra.length >= 3 ? nearEra : oppositePool;
-      const pick = pool[Math.floor(Math.random() * pool.length)];
-      playingQueue = [pick, ...pool.filter(t => t.id !== pick.id).sort(() => Math.random() - 0.5).slice(0, 19)];
-      originalQueue = [...playingQueue];
-      currentIndex = 0;
-      loadTrack(pick);
-      audioEl.play().catch(() => {});
-      const sleeve = document.getElementById('fs-sleeve-box');
-      if (sleeve) { sleeve.classList.remove('sleeve-flipping'); void sleeve.offsetWidth; sleeve.classList.add('sleeve-flipping'); }
-      showToast(curIsPersian ? `Global Mirror · ${pick.artist}` : `Persian Mirror · ${pick.artist}`);
-    }
-
 
     function renderHome() {
       updateLiveCatalogCounts();
@@ -3830,8 +3849,8 @@
       const allPls = visiblePlaylists(Object.keys(plConfig));
       const roomCount = allPls.filter(pl => !isHighlightPl(pl) && (catalog.playlists[pl] || 0) > 0).length;
       const activeCount = allTracks.filter(t => isTrackVisible(t)).length.toLocaleString();
-      const bridgeEl = document.getElementById('home-vault-bridge-label');
-      if (bridgeEl) bridgeEl.textContent = `Explore all ${activeCount} tracks, 6 Collections & ${roomCount} Rooms in The Vault`;
+      const allRoomsLbl = document.getElementById('home-all-rooms-link-label');
+      if (allRoomsLbl) allRoomsLbl.textContent = `All ${roomCount} Rooms`;
 
       const highlightPls = allPls.filter(isHighlightPl).sort((a, b) => highlightSortKey(b) - highlightSortKey(a));
       const hlSec = document.getElementById('home-highlights-section');
@@ -3839,7 +3858,26 @@
         if (SHOW_YEARLY_HIGHLIGHTS && highlightPls.length > 0) {
           hlSec.classList.remove('hidden');
           const strip = document.getElementById('home-highlights-strip');
-          if (strip) strip.innerHTML = highlightPls.map(pl => renderPlaylistCard(pl, true)).join('');
+          if (strip) {
+            strip.innerHTML = highlightPls.map(pl => {
+              const cover = getPlaylistCover(pl);
+              const count = catalog.playlists[pl] || 0;
+              return `
+                <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" class="stage-room-card group" style="flex:0 0 144px;">
+                  <div class="room-art-wrap">
+                    <img loading="lazy" decoding="async" src="${cover}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
+                    <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" class="card-hover-play">
+                      <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                  <div class="px-0.5 min-w-0">
+                    <div class="room-card-title group-hover:text-amber-300 transition-colors">${escHtml(pl)}</div>
+                    <div class="room-card-sub">${formatTrackCount(count)}</div>
+                  </div>
+                </div>
+              `;
+            }).join('');
+          }
         } else {
           hlSec.classList.add('hidden');
         }
@@ -5633,8 +5671,6 @@
             </div>
           </div>
           <div class="flex items-center gap-2 text-[10px] text-brand-muted mt-3 pt-2.5 border-t border-white/10">
-            <span>${col.playlists.length} Rooms</span>
-            <span>•</span>
             <span>${formatTrackCount(trackCount)}</span>
           </div>
         </div>
@@ -5867,16 +5903,11 @@
     function updateMediaSession(track) {
       updateDocumentTitle(track, isPlaying);
       if (track) {
+        if (isBlindTrackActive()) {
+          applyBlindPlayerMask(Math.max(0, 30 - Math.floor(audioEl.currentTime || 0)));
+          return;
+        }
         updateDynamicAmbientFromCover(getTrackCover(track));
-        const mLbl = document.getElementById('fs-mirror-label');
-        if (mLbl) {
-          const isP = track.playlists && track.playlists.some(p => p.startsWith('Persian '));
-          mLbl.textContent = isP ? 'Global' : 'Persian';
-        }
-        if (djModeActive) {
-          const ma = document.getElementById('mini-artist');
-          if (ma && track.artist) ma.textContent = `● DJ · ${track.artist}`;
-        }
       }
       if ('mediaSession' in navigator) {
         try {
@@ -6173,7 +6204,6 @@
       }
     });
     audioEl.addEventListener('ended', () => {
-      if (djModeActive && currentIndex >= playingQueue.length - 1) { switchDJVibe(); return; }
       if (sleepMode === 'end') {
         setSleepMode('off');
         isPlaying = false;
