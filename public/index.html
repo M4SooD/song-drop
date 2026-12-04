@@ -984,10 +984,7 @@
       <!-- 3. By Era Strip -->
       <div class="space-y-3" id="home-highlights-section">
         <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-sm sm:text-base font-extrabold text-white tracking-tight">By Era</h2>
-            <p class="text-[11px] text-brand-muted mt-0.5">Jump to any year — from Classics to 2026</p>
-          </div>
+          <h2 class="text-sm sm:text-base font-extrabold text-white tracking-tight">By Era</h2>
           <button type="button" onclick="switchTab('vault', 'eras')" class="text-xs text-slate-400 hover:text-white font-semibold flex items-center gap-1 transition-colors">
             <span>All Eras</span>
             <i data-lucide="chevron-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
@@ -1016,6 +1013,9 @@
         <div class="flex items-center gap-2 flex-shrink-0">
           <button type="button" id="unmarked-reveal-btn" onclick="revealUnmarkedPressing()" class="hidden px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] border border-white/10 text-[11px] font-semibold text-slate-200 transition-colors">
             Reveal
+          </button>
+          <button type="button" id="unmarked-like-btn" onclick="likeUnmarkedPressing()" aria-label="Like revealed track" title="Save to Liked Songs" class="hidden p-2 rounded-full bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 text-slate-300 hover:text-rose-400 transition-colors">
+            <i data-lucide="heart" class="w-3.5 h-3.5" id="unmarked-like-icon" aria-hidden="true"></i>
           </button>
           <button type="button" id="unmarked-draw-btn" onclick="drawUnmarkedPressing(false)" aria-label="Draw another blind track" class="hidden px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 text-[11px] font-semibold text-slate-300 transition-colors">
             Draw Another
@@ -3451,14 +3451,10 @@
       const roomsTitle = document.getElementById('home-stage-rooms-title');
       const roomsGrid = document.getElementById('home-stage-rooms');
 
-      if (eyeEl) eyeEl.textContent = spec.eyebrow;
+      const globalCount = allTracks.filter(isGlobalTrack).length.toLocaleString();
+      if (eyeEl) eyeEl.textContent = activeHomeContext === 'auto' ? `${spec.eyebrow} · ${globalCount} tracks` : spec.eyebrow;
       if (titEl) titEl.textContent = spec.title;
-      if (subEl) {
-        const globalCount = allTracks.filter(isGlobalTrack).length.toLocaleString();
-        subEl.textContent = activeHomeContext === 'auto'
-          ? `${spec.sub} (${globalCount} global cuts in the vault)`
-          : spec.sub;
-      }
+      if (subEl) subEl.textContent = spec.sub;
 
       if (activeHomeContext === 'fresh') {
         if (roomsWrap) roomsWrap.classList.add('hidden');
@@ -3475,18 +3471,26 @@
             const cover = getPlaylistCover(pl);
             const count = catalog.playlists[pl] || 0;
             const artCue = getRoomArtistPreview(pl);
-            const subLine = artCue ? `${artCue} · ${count} tracks` : formatTrackCount(count);
+            const curT = playingQueue[currentIndex];
+            const isLiveRoom = !!(isPlaying && curT && curT.playlists && curT.playlists.includes(pl));
+            const liveBadge = isLiveRoom
+              ? `<div class="absolute top-2.5 left-2.5 px-2 py-1 rounded-full bg-black/75 backdrop-blur-md border border-amber-400/35 flex items-end gap-0.5 h-5" aria-label="Now playing"><span class="w-0.5 rounded-full eq-bar-1" style="background:#f6b856;"></span><span class="w-0.5 rounded-full eq-bar-2" style="background:#efece1;"></span><span class="w-0.5 rounded-full eq-bar-3" style="background:#e07a38;"></span></div>`
+              : '';
+            const subHtml = artCue
+              ? `<div class="flex items-center justify-between gap-2 mt-0.5"><span class="room-card-sub flex-1 min-w-0" style="margin-top:0;">${escHtml(artCue)}</span><span class="text-[10.5px] text-slate-500 font-medium flex-shrink-0">${count}</span></div>`
+              : `<div class="room-card-sub">${formatTrackCount(count)}</div>`;
             return `
               <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" class="stage-room-card group">
                 <div class="room-art-wrap">
                   <img loading="lazy" decoding="async" src="${cover}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
+                  ${liveBadge}
                   <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" class="card-hover-play">
                     <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5" aria-hidden="true"></i>
                   </button>
                 </div>
                 <div class="px-0.5 min-w-0">
                   <div class="room-card-title group-hover:text-amber-300 transition-colors">${escHtml(pl)}</div>
-                  <div class="room-card-sub">${escHtml(subLine)}</div>
+                  ${subHtml}
                 </div>
               </div>
             `;
@@ -3582,6 +3586,8 @@
       if (subEl) { subEl.textContent = 'Title & cover reveal after 30s'; subEl.onclick = null; subEl.classList.remove('cursor-pointer', 'hover:text-amber-300'); }
       if (artEl) { artEl.src = getTrackCover(unmarkedTrack); artEl.style.opacity = '0'; artEl.style.filter = 'blur(12px)'; }
       if (revBtn) revBtn.classList.add('hidden');
+      const likeBtn = document.getElementById('unmarked-like-btn');
+      if (likeBtn) likeBtn.classList.add('hidden');
       if (drawBtn) drawBtn.classList.add('hidden');
       if (playBtn) playBtn.classList.remove('hidden');
       if (progWrap) progWrap.classList.add('hidden');
@@ -3674,6 +3680,14 @@
       if (artEl) { artEl.style.opacity = '1'; artEl.style.filter = 'blur(0px)'; }
       if (revBtn) revBtn.classList.add('hidden');
       if (playBtn) playBtn.classList.add('hidden');
+      const likeBtn = document.getElementById('unmarked-like-btn');
+      const likeIcon = document.getElementById('unmarked-like-icon');
+      if (likeBtn) likeBtn.classList.remove('hidden');
+      if (likeIcon && unmarkedTrack) {
+        const isFav = favorites && favorites.has(unmarkedTrack.id);
+        likeIcon.classList.toggle('fill-current', !!isFav);
+        likeIcon.classList.toggle('text-rose-400', !!isFav);
+      }
       if (drawBtn) drawBtn.classList.remove('hidden');
       if (progWrap) progWrap.classList.add('hidden');
       const cur = playingQueue[currentIndex];
@@ -3695,7 +3709,25 @@
       }
     }
 
-    // === VAULT SEGMENTED ATLAS ===
+    function likeUnmarkedPressing() {
+      if (!unmarkedTrack) return;
+      if (typeof toggleFavoriteById === 'function') {
+        toggleFavoriteById(unmarkedTrack.id);
+      } else if (favorites) {
+        if (favorites.has(unmarkedTrack.id)) favorites.delete(unmarkedTrack.id);
+        else favorites.add(unmarkedTrack.id);
+        try { localStorage.setItem('poabm_favorites', JSON.stringify(Array.from(favorites))); } catch (e) {}
+      }
+      const isFav = favorites && favorites.has(unmarkedTrack.id);
+      const likeIcon = document.getElementById('unmarked-like-icon');
+      if (likeIcon) {
+        likeIcon.classList.toggle('fill-current', !!isFav);
+        likeIcon.classList.toggle('text-rose-400', !!isFav);
+      }
+      showToast(isFav ? `Saved "${unmarkedTrack.title}" to Liked Songs` : 'Removed from Liked Songs');
+    }
+
+        // === VAULT SEGMENTED ATLAS ===
     function switchVaultSubtab(tab) {
       currentVaultSubtab = tab || 'collections';
       ['collections', 'rooms', 'eras', 'artists'].forEach(t => {
