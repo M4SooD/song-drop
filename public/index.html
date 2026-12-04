@@ -497,6 +497,203 @@
       background: rgba(255, 255, 255, 0.07);
       border-color: rgba(255, 255, 255, 0.14);
     }
+    /* In-Cover Clickable Genre Tags & Track Count Pill (Zero Duplicate Text Below Covers) */
+    .cover-top-bar {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+      z-index: 6;
+      pointer-events: none;
+    }
+    .cover-tags-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      min-width: 0;
+      pointer-events: auto;
+    }
+    .cover-tag-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 7px;
+      border-radius: 9999px;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #f8fafc;
+      background: rgba(7, 8, 12, 0.66);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .cover-tag-pill:hover {
+      background: rgba(246, 184, 86, 0.92);
+      border-color: rgba(246, 184, 86, 1);
+      color: #07080c;
+    }
+    .cover-count-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 9999px;
+      font-size: 9.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: rgba(248, 250, 252, 0.92);
+      background: rgba(7, 8, 12, 0.66);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      white-space: nowrap;
+      flex-shrink: 0;
+      line-height: 1.2;
+    }
+
+    /* 16:9 MUBI-Style Screening Room (Live & Music Videos) */
+    .cinema-rail {
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+    .cinema-rail::-webkit-scrollbar { display: none; }
+    .cinema-card {
+      flex: 0 0 270px;
+      min-width: 0;
+      scroll-snap-align: start;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    @media (min-width: 768px) {
+      .cinema-rail {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        overflow-x: visible;
+        mask-image: none !important;
+        -webkit-mask-image: none !important;
+        padding-right: 0 !important;
+      }
+      .cinema-card { flex: initial; }
+    }
+    .cinema-thumb-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 16px;
+      overflow: hidden;
+      background: linear-gradient(135deg, #161924 0%, #090b10 100%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.72);
+    }
+    .cinema-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.5s ease, filter 0.3s ease;
+    }
+    .cinema-card:hover .cinema-thumb-wrap img { transform: scale(1.05); }
+    .cinema-vignette {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(7,8,12,0.72) 0%, rgba(7,8,12,0.12) 45%, rgba(7,8,12,0.35) 100%);
+      pointer-events: none;
+    }
+    .cinema-play-circle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.92);
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      background: rgba(7, 8, 12, 0.72);
+      border: 1px solid rgba(239, 236, 225, 0.45);
+      color: #efece1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(8px);
+      transition: all 0.22s ease;
+    }
+    .cinema-card:hover .cinema-play-circle {
+      background: linear-gradient(135deg, #f6b856 0%, #e07a38 100%);
+      border-color: transparent;
+      color: #07080c;
+      transform: translate(-50%, -50%) scale(1.05);
+    }
+    .cinema-seg {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    .cinema-seg-btn {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #94a3b8;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+    .cinema-seg-btn.active {
+      background: #efece1;
+      color: #07080c;
+    }
+    .cinema-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(4, 5, 8, 0.92);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .cinema-modal-backdrop.is-hidden { display: none !important; }
+    .cinema-modal-box {
+      width: 100%;
+      max-width: 920px;
+      background: #0b0d13;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.85);
+    }
+    .cinema-iframe-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000000;
+    }
+    .cinema-iframe-wrap iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
     .unmarked-card {
       position: relative;
       overflow: hidden;
@@ -870,13 +1067,25 @@
             <i data-lucide="headphones" class="w-3.5 h-3.5" aria-hidden="true"></i>
             <span>Deep Focus</span>
           </button>
-          <button type="button" role="tab" aria-selected="false" onclick="setHomeStageContext('drive', this)" data-ctx="drive" class="stage-pill">
-            <i data-lucide="compass" class="w-3.5 h-3.5" aria-hidden="true"></i>
-            <span>Night Drive</span>
-          </button>
           <button type="button" role="tab" aria-selected="false" onclick="setHomeStageContext('coffee', this)" data-ctx="coffee" class="stage-pill">
             <i data-lucide="coffee" class="w-3.5 h-3.5" aria-hidden="true"></i>
             <span>Coffee &amp; Calm</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" onclick="setHomeStageContext('drive', this)" data-ctx="drive" class="stage-pill">
+            <i data-lucide="moon" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span>Night Drive</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" onclick="setHomeStageContext('groove', this)" data-ctx="groove" class="stage-pill">
+            <i data-lucide="disc-3" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span>Groove &amp; Dance</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" onclick="setHomeStageContext('jazz', this)" data-ctx="jazz" class="stage-pill">
+            <i data-lucide="radio" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span>Jazz &amp; Soul</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" onclick="setHomeStageContext('guitar', this)" data-ctx="guitar" class="stage-pill">
+            <i data-lucide="flame" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span>Guitar &amp; Riff</span>
           </button>
         </div>
 
@@ -923,21 +1132,33 @@
         </div>
       </div>
 
-      <!-- 3. Fresh Drops (4 Playable Tracks right on Home — instant taste proof!) -->
+      <!-- 3. Fresh Drops (Newest 4 Playable Global Additions — No Refresh Button) -->
       <div id="home-fresh-section" class="space-y-2.5">
         <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2 min-w-0">
-            <h2 class="text-sm sm:text-base font-extrabold text-white tracking-tight">Fresh Drops</h2>
-            <button type="button" onclick="renderStageFreshDrops(true)" aria-label="Reshuffle fresh drops" title="Shuffle fresh drops" class="icon-hit-expand w-7 h-7 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-slate-400 hover:text-white inline-flex items-center justify-center transition-all active:scale-90 flex-shrink-0">
-              <i data-lucide="refresh-cw" class="w-3 h-3" aria-hidden="true"></i>
-            </button>
-          </div>
+          <h2 class="text-sm sm:text-base font-extrabold text-white tracking-tight">Fresh Drops</h2>
           <button type="button" onclick="playStageFreshQueue()" class="py-1 text-xs text-slate-400 hover:text-white font-semibold flex items-center gap-1 transition-colors whitespace-nowrap flex-shrink-0">
             <span>Play queue</span>
             <i data-lucide="play" class="w-3 h-3 fill-current" aria-hidden="true"></i>
           </button>
         </div>
         <div id="home-latest-tracks" class="fresh-home-grid"></div>
+      </div>
+
+      <!-- 4. The Screening Room (16:9 Live Performances & Music Videos) -->
+      <div id="home-cinema-section" class="space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <h2 class="text-sm sm:text-base font-extrabold text-white tracking-tight truncate">Screening Room</h2>
+            <button type="button" id="btn-rotate-cinema" onclick="rotateHomeCinema()" aria-label="Show different videos" title="Show different videos" class="icon-hit-expand w-7 h-7 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-slate-400 hover:text-white inline-flex items-center justify-center transition-all active:scale-90 flex-shrink-0">
+              <i data-lucide="refresh-cw" class="w-3 h-3" aria-hidden="true"></i>
+            </button>
+          </div>
+          <div class="cinema-seg" role="tablist" aria-label="Screening Room Category">
+            <button type="button" role="tab" aria-selected="true" id="cinema-tab-live" onclick="setCinemaTab('live')" class="cinema-seg-btn active">Live</button>
+            <button type="button" role="tab" aria-selected="false" id="cinema-tab-videos" onclick="setCinemaTab('videos')" class="cinema-seg-btn">Music Videos</button>
+          </div>
+        </div>
+        <div id="home-cinema-rail" class="cinema-rail fade-edges-x pr-5"></div>
       </div>
 
       <!-- 4. By Era Strip -->
@@ -3315,25 +3536,93 @@
     const HOME_CONTEXTS = {
       focus: {
         eyebrow: 'Deep Focus', title: 'Deep Code & Focus',
-        sub: 'Hand-vetted low-distraction rooms for steady flow and deep work.',
-        rooms: ['Feel Peace', '3AM Piano & Rain', 'Organic Electronica', 'Jupiter Jazz', 'Haze & Shoegaze', 'Soundtracks', 'Subterranean 3AM', 'The Prog Odyssey', 'Sonic Epics (7 Min+)', 'Astral & Psychedelic', 'Bedroom Reverie']
-      },
-      drive: {
-        eyebrow: 'Night Drive', title: 'Open Road & Neon',
-        sub: 'Steady pulse, wide horizons, and late-night highway momentum.',
-        rooms: ['Midnight Chrome', 'City Pop', 'Velvet Dancefloor', 'Neon & New Wave', 'Afterhours 2AM', 'Warehouse 90s', 'Kinetic Indie', 'Classic Rock & Roots', 'Desert Fuzz', 'Parisian Touch', 'Shadowplay', 'Trip The Light Fantastic']
+        sub: 'Low-distraction textural rooms for steady flow and deep work.',
+        rooms: ['Feel Peace', '3AM Piano & Rain', 'Organic Electronica', 'Soundtracks', 'Haze & Shoegaze', 'Astral & Psychedelic', 'Bedroom Reverie']
       },
       coffee: {
         eyebrow: 'Coffee & Calm', title: 'Analog Café',
-        sub: 'Warm acoustics, French chansons, and unhurried afternoon records.',
-        rooms: ['Rain & Cigarettes', 'Heartstrings', 'Chansons', 'Jupiter Jazz', 'Bedroom Reverie', 'One-Take & Studio Sessions', 'Melancholic Muses', 'Dark Americana', 'Tears of Solitude', 'Cover Versions', 'Feel Peace', 'Duets & Broken Hearts']
+        sub: 'Warm acoustics, French chansons, and unhurried afternoon vinyl.',
+        rooms: ['Parisian Touch', 'Chansons', 'Sunlit Sirens', 'Heartstrings', 'One-Take & Studio Sessions', 'Cover Versions', 'Duets & Broken Hearts']
       },
-      fresh: {
-        eyebrow: 'Fresh Drops', title: 'Latest Vault Additions',
-        sub: 'The newest hand-picked global tracks added to The Song Drop.',
-        rooms: []
+      drive: {
+        eyebrow: 'Night Drive', title: 'Open Road & Neon',
+        sub: 'Nocturnal neon, rain on glass, and late-night highway momentum.',
+        rooms: ['Midnight Chrome', 'Afterhours 2AM', 'Subterranean 3AM', 'Shadowplay', 'Neon & New Wave', 'Rain & Cigarettes']
+      },
+      groove: {
+        eyebrow: 'Groove & Dance', title: 'Kinetic Pulse',
+        sub: 'Club warmth, Tokyo boogie, disco basslines, and upbeat motion.',
+        rooms: ['Velvet Dancefloor', 'Warehouse 90s', 'City Pop', 'Avant-Latino', 'Indie Euphoria', 'Kinetic Indie']
+      },
+      jazz: {
+        eyebrow: 'Jazz & Soul', title: 'Velvet & Brass',
+        sub: 'Smoky late-night jazz, neo-soul, poetic cadence, and intimate vocals.',
+        rooms: ['Jupiter Jazz', 'Velvet Soul & R&B', 'Concrete & Cadence', 'Poetic & Nocturnal Rap', 'Dark Americana', 'Melancholic Muses', 'Tears of Solitude']
+      },
+      guitar: {
+        eyebrow: 'Guitar & Riff', title: 'Amplified & Raw',
+        sub: 'Classic rock, desert fuzz, Britrock, post-punk, and long-form epics.',
+        rooms: ['Classic Rock & Roots', 'Albion & Britrock', 'Desert Fuzz', 'Punk & 90s Alt', 'Obsidian Mass', 'The Prog Odyssey', 'Sonic Epics (7 Min+)', 'Trip The Light Fantastic']
       }
     };
+
+    const ROOM_GENRE_TAGS = {
+      'Melancholic Muses': ['Chamber Pop', 'Dream Pop'],
+      'Concrete & Cadence': ['Hip-Hop', 'Boom Bap'],
+      'Tears of Solitude': ['Slowcore', 'Sadcore'],
+      'Kinetic Indie': ['Indie Rock', 'Garage'],
+      'The Prog Odyssey': ['Prog Rock', 'Art Rock'],
+      'Heartstrings': ['Indie Folk', 'Acoustic'],
+      'Sonic Epics (7 Min+)': ['Long-Form', 'Post-Rock'],
+      'Feel Peace': ['Ambient', 'Instrumental'],
+      'Obsidian Mass': ['Doom Metal', 'Heavy'],
+      'Bedroom Reverie': ['Lo-Fi Indie', 'Dream Pop'],
+      'Velvet Soul & R&B': ['Neo-Soul', 'R&B'],
+      'Trip The Light Fantastic': ['Trip-Hop', 'Downtempo'],
+      'Albion & Britrock': ['Britpop', 'UK Indie'],
+      'Sunlit Sirens': ['Art Pop', 'Indie Pop'],
+      'Classic Rock & Roots': ['Classic Rock', 'Blues'],
+      'Poetic & Nocturnal Rap': ['Alt Rap', 'Jazz Rap'],
+      '3AM Piano & Rain': ['Piano', 'Ambient'],
+      'Punk & 90s Alt': ['Grunge', '90s Alt'],
+      'Indie Euphoria': ['Synth-Pop', 'Indie'],
+      'Soundtracks': ['Film Score', 'Cinematic'],
+      'Astral & Psychedelic': ['Psych Rock', 'Space'],
+      'Shadowplay': ['Post-Punk', 'Darkwave'],
+      'Dark Americana': ['Alt-Country', 'Folk Noir'],
+      'Cover Versions': ['Covers', 'Reimagined'],
+      'Parisian Touch': ['French Touch', 'Nu-Disco'],
+      'Haze & Shoegaze': ['Shoegaze', 'Dream Pop'],
+      'Velvet Dancefloor': ['Nu-Disco', 'House'],
+      'Neon & New Wave': ['New Wave', 'Synthwave'],
+      'Avant-Garde & Oddities': ['Experimental', 'Art Pop'],
+      'Jupiter Jazz': ['Jazz Noir', 'Nu-Jazz'],
+      'Duets & Broken Hearts': ['Duets', 'Ballads'],
+      'Afterhours 2AM': ['Deep House', 'Nocturnal'],
+      'Subterranean 3AM': ['Minimal', 'Electronic'],
+      'Chansons': ['French Pop', 'Chanson'],
+      'One-Take & Studio Sessions': ['Live Session', 'Unplugged'],
+      'Avant-Latino': ['Alt-Latin', 'Bolero'],
+      'Organic Electronica': ['Electronica', 'IDM'],
+      'Desert Fuzz': ['Stoner Rock', 'Fuzz'],
+      'Rain & Cigarettes': ['Nocturnal', 'Melancholy'],
+      'Midnight Chrome': ['Synthwave', 'Night Drive'],
+      'City Pop': ['80s Tokyo', 'Boogie'],
+      'Warehouse 90s': ['90s Rave', 'Breakbeat']
+    };
+
+    function openGenreTagSearch(encodedTag) {
+      const tag = decodeURIComponent(encodedTag);
+      switchTab('search');
+      setTimeout(() => {
+        const inp = document.getElementById('explore-search-input');
+        if (inp) {
+          inp.value = tag;
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          inp.focus();
+        }
+      }, 60);
+    }
 
     function getActiveContextSpec() {
       if (activeHomeContext === 'auto') return getLocalTimeSlot();
@@ -3422,8 +3711,7 @@
       const roomsTitle = document.getElementById('home-stage-rooms-title');
       const roomsGrid = document.getElementById('home-stage-rooms');
 
-      const globalCount = allTracks.filter(isGlobalTrack).length.toLocaleString();
-      if (eyeEl) eyeEl.textContent = activeHomeContext === 'auto' ? `${spec.eyebrow} · ${globalCount} tracks` : spec.eyebrow;
+      if (eyeEl) eyeEl.textContent = spec.eyebrow;
       if (titEl) titEl.textContent = spec.title;
       if (subEl) subEl.textContent = spec.sub;
 
@@ -3436,27 +3724,19 @@
           roomsGrid.innerHTML = rooms.map(pl => {
             const cover = getPlaylistCover(pl);
             const count = catalog.playlists[pl] || 0;
-            const artCue = getRoomArtistPreview(pl);
-            const curT = playingQueue[currentIndex];
-            const isLiveRoom = !!(isPlaying && curT && curT.playlists && curT.playlists.includes(pl));
-            const liveBadge = isLiveRoom
-              ? `<div class="absolute top-2.5 left-2.5 px-2 py-1 rounded-full bg-black/75 backdrop-blur-md border border-amber-400/35 flex items-end gap-0.5 h-5" aria-label="Now playing"><span class="w-0.5 rounded-full eq-bar-1" style="background:#f6b856;"></span><span class="w-0.5 rounded-full eq-bar-2" style="background:#efece1;"></span><span class="w-0.5 rounded-full eq-bar-3" style="background:#e07a38;"></span></div>`
-              : '';
-            const subHtml = artCue
-              ? `<div class="flex items-center justify-between gap-2 mt-0.5"><span class="room-card-sub flex-1 min-w-0" style="margin-top:0;">${escHtml(artCue)}</span><span class="room-count-num">${count}</span></div>`
-              : `<div class="room-card-sub">${formatTrackCount(count)}</div>`;
+            const tags = (ROOM_GENRE_TAGS[pl] || []).slice(0, 2);
+            const tagsHtml = tags.map(tg => `<button type="button" onclick="event.stopPropagation(); openGenreTagSearch('${safeEnc(tg)}')" class="cover-tag-pill" title="Explore ${escHtml(tg)}">${escHtml(tg)}</button>`).join('');
             return `
-              <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" class="stage-room-card group">
+              <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" aria-label="${escHtml(pl)} (${count} tracks)" class="stage-room-card group">
                 <div class="room-art-wrap">
                   <img loading="lazy" decoding="async" src="${cover}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
-                  ${liveBadge}
+                  <div class="cover-top-bar">
+                    <div class="cover-tags-wrap">${tagsHtml}</div>
+                    <span class="cover-count-pill">${count}</span>
+                  </div>
                   <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" class="card-hover-play">
                     <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5" aria-hidden="true"></i>
                   </button>
-                </div>
-                <div class="px-0.5 min-w-0">
-                  <div class="room-card-title group-hover:text-amber-300 transition-colors">${escHtml(pl)}</div>
-                  ${subHtml}
                 </div>
               </div>
             `;
@@ -3502,11 +3782,7 @@
         .filter(isGlobalTrack)
         .sort((a, b) => (parseInt(String(b.message_id || '0').replace(/\D/g, ''), 10) || 0) - (parseInt(String(a.message_id || '0').replace(/\D/g, ''), 10) || 0))
         .slice(0, 32);
-      if (forceReshuffle || !cachedStageFreshTracks.length) {
-        cachedStageFreshTracks = forceReshuffle
-          ? [...sorted].sort(() => Math.random() - 0.5).slice(0, 4)
-          : seededShuffle(sorted, getVisitSeed() + '-fresh').slice(0, 4);
-      }
+      cachedStageFreshTracks = sorted.slice(0, 4);
       const curT = playingQueue[currentIndex];
       container.innerHTML = cachedStageFreshTracks.map(t => {
         const cov = getTrackCover(t);
@@ -3549,6 +3825,117 @@
       playHomeFreshTrack(safeEnc(cachedStageFreshTracks[0].id));
       showToast('Playing Fresh Drops');
     }
+
+    // === THE SCREENING ROOM (16:9 Live Performances & Music Videos) ===
+    let visualsCatalog = null;
+    let activeCinemaTab = 'live';
+    let cinemaRotationOffset = { live: 0, videos: 0 };
+    let currentCinemaList = [];
+    let currentCinemaIdx = 0;
+
+    async function ensureVisualsLoaded() {
+      if (visualsCatalog) return visualsCatalog;
+      try {
+        const res = await fetch('/data/visuals.json');
+        if (res.ok) visualsCatalog = await res.json();
+      } catch (e) {}
+      if (!visualsCatalog) visualsCatalog = { live: [], videos: [] };
+      return visualsCatalog;
+    }
+
+    function setCinemaTab(tab) {
+      activeCinemaTab = tab === 'videos' ? 'videos' : 'live';
+      const lBtn = document.getElementById('cinema-tab-live');
+      const vBtn = document.getElementById('cinema-tab-videos');
+      if (lBtn) { lBtn.classList.toggle('active', activeCinemaTab === 'live'); lBtn.setAttribute('aria-selected', activeCinemaTab === 'live' ? 'true' : 'false'); }
+      if (vBtn) { vBtn.classList.toggle('active', activeCinemaTab === 'videos'); vBtn.setAttribute('aria-selected', activeCinemaTab === 'videos' ? 'true' : 'false'); }
+      renderHomeCinema();
+    }
+
+    function rotateHomeCinema() {
+      cinemaRotationOffset[activeCinemaTab] = (cinemaRotationOffset[activeCinemaTab] || 0) + 1;
+      const btn = document.getElementById('btn-rotate-cinema');
+      if (btn) { btn.style.transform = 'rotate(180deg)'; setTimeout(() => { btn.style.transform = ''; }, 240); }
+      renderHomeCinema();
+    }
+
+    async function renderHomeCinema() {
+      const rail = document.getElementById('home-cinema-rail');
+      const sec = document.getElementById('home-cinema-section');
+      if (!rail) return;
+      const data = await ensureVisualsLoaded();
+      const pool = activeCinemaTab === 'videos' ? (data.videos || []) : (data.live || []);
+      if (!pool.length) { if (sec) sec.classList.add('hidden'); return; }
+      if (sec) sec.classList.remove('hidden');
+
+      const off = cinemaRotationOffset[activeCinemaTab] || 0;
+      const shuffled = seededShuffle(pool, `${getVisitSeed()}-cinema-${activeCinemaTab}-${off}`);
+      currentCinemaList = shuffled.slice(0, 12);
+      const shown = currentCinemaList.slice(0, 3);
+      const badgeLabel = activeCinemaTab === 'videos' ? 'FILM' : 'LIVE';
+
+      rail.innerHTML = shown.map((v, i) => `
+        <div onclick="openCinemaModal(${i})" class="cinema-card group">
+          <div class="cinema-thumb-wrap">
+            <img loading="lazy" decoding="async" src="https://i.ytimg.com/vi/${escHtml(v.id)}/hqdefault.jpg" alt="${escHtml(v.t)}">
+            <div class="cinema-vignette"></div>
+            <div class="cover-top-bar">
+              <span class="cover-count-pill" style="letter-spacing:0.12em;">${badgeLabel}</span>
+              ${v.d ? `<span class="cover-count-pill">${escHtml(v.d)}</span>` : ''}
+            </div>
+            <div class="cinema-play-circle" aria-hidden="true">
+              <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5"></i>
+            </div>
+          </div>
+          <div class="px-0.5 min-w-0">
+            <div class="room-card-title group-hover:text-amber-300 transition-colors">${escHtml(v.t)}</div>
+            <div class="room-card-sub">${escHtml(v.c || (activeCinemaTab === 'videos' ? 'Music Video' : 'Live Performance'))}</div>
+          </div>
+        </div>
+      `).join('');
+      scheduleLucideIcons();
+    }
+
+    function openCinemaModal(idx) {
+      if (!currentCinemaList.length) return;
+      currentCinemaIdx = ((idx % currentCinemaList.length) + currentCinemaList.length) % currentCinemaList.length;
+      const v = currentCinemaList[currentCinemaIdx];
+      if (!v) return;
+      // Pause audio engine smoothly when opening video
+      try { if (audioEl && !audioEl.paused) audioEl.pause(); } catch (e) {}
+      const modal = document.getElementById('cinema-modal');
+      const iframe = document.getElementById('cinema-iframe');
+      const kicker = document.getElementById('cinema-modal-kicker');
+      const title = document.getElementById('cinema-modal-title');
+      const ch = document.getElementById('cinema-modal-channel');
+      const yt = document.getElementById('cinema-yt-link');
+      if (kicker) kicker.textContent = v.k === 'video' ? 'MUSIC VIDEO' : 'LIVE PERFORMANCE';
+      if (title) title.textContent = v.t;
+      if (ch) ch.textContent = v.c || 'YouTube Archive';
+      if (yt) yt.href = `https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}`;
+      if (iframe) iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}?autoplay=1&rel=0&modestbranding=1`;
+      if (modal) modal.classList.remove('is-hidden');
+      scheduleLucideIcons();
+    }
+
+    function stepCinemaVideo(delta) {
+      if (!currentCinemaList.length) return;
+      openCinemaModal(currentCinemaIdx + delta);
+    }
+
+    function closeCinemaModal() {
+      const modal = document.getElementById('cinema-modal');
+      const iframe = document.getElementById('cinema-iframe');
+      if (iframe) iframe.src = '';
+      if (modal) modal.classList.add('is-hidden');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const modal = document.getElementById('cinema-modal');
+        if (modal && !modal.classList.contains('is-hidden')) closeCinemaModal();
+      }
+    });
 
     // === BLIND LISTEN (Unmarked Pressing — Leak-Free + Auto-Queue + Clickable Room) ===
     let unmarkedTrack = null;
@@ -3869,6 +4256,7 @@
       renderHomeQuickGrid();
       renderHomeStage();
       renderStageFreshDrops(false);
+      renderHomeCinema();
       if (!unmarkedTrack) drawUnmarkedPressing(false);
 
       const allPls = visiblePlaylists(Object.keys(plConfig));
@@ -3888,16 +4276,15 @@
               const cover = getPlaylistCover(pl);
               const count = catalog.playlists[pl] || 0;
               return `
-                <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" class="era-strip-card group">
+                <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" aria-label="${escHtml(pl)} (${count} tracks)" class="era-strip-card group">
                   <div class="room-art-wrap">
                     <img loading="lazy" decoding="async" src="${cover}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
+                    <div class="cover-top-bar" style="justify-content:flex-end;">
+                      <span class="cover-count-pill">${count} tracks</span>
+                    </div>
                     <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" class="card-hover-play">
                       <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5" aria-hidden="true"></i>
                     </button>
-                  </div>
-                  <div class="px-0.5 min-w-0">
-                    <div class="room-card-title group-hover:text-amber-300 transition-colors">${escHtml(pl)}</div>
-                    <div class="room-card-sub">${formatTrackCount(count)}</div>
                   </div>
                 </div>
               `;
@@ -9658,6 +10045,40 @@
     initFsSwipeToDismiss();
     initApp();
   </script>
+
+
+  <!-- OBSIDIAN CINEMA LIGHTBOX MODAL (Live Performances & Music Videos) -->
+  <div id="cinema-modal" class="cinema-modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-label="Screening Room Video Player" onclick="if(event.target===this) closeCinemaModal()">
+    <div class="cinema-modal-box">
+      <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10">
+        <div class="min-w-0">
+          <div id="cinema-modal-kicker" class="text-[10px] font-bold uppercase tracking-widest text-amber-300">LIVE PERFORMANCE</div>
+          <h3 id="cinema-modal-title" class="text-sm sm:text-base font-extrabold text-white truncate"></h3>
+        </div>
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+          <button type="button" onclick="stepCinemaVideo(-1)" aria-label="Previous video" class="p-2 rounded-full bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition-colors">
+            <i data-lucide="chevron-left" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+          <button type="button" onclick="stepCinemaVideo(1)" aria-label="Next video" class="p-2 rounded-full bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition-colors">
+            <i data-lucide="chevron-right" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+          <button type="button" onclick="closeCinemaModal()" aria-label="Close video player" class="p-2 rounded-full bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition-colors">
+            <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+      <div class="cinema-iframe-wrap">
+        <iframe id="cinema-iframe" src="" title="Screening Room Video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </div>
+      <div class="flex items-center justify-between gap-3 px-4 py-2.5 bg-black/40 border-t border-white/5">
+        <p id="cinema-modal-channel" class="text-xs text-slate-400 truncate"></p>
+        <a id="cinema-yt-link" href="#" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-amber-300 hover:text-amber-200 whitespace-nowrap flex items-center gap-1">
+          <span>Open on YouTube</span>
+          <i data-lucide="external-link" class="w-3 h-3" aria-hidden="true"></i>
+        </a>
+      </div>
+    </div>
+  </div>
 
 </body>
 </html>
