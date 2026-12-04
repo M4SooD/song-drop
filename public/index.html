@@ -3913,7 +3913,7 @@
       if (title) title.textContent = v.t;
       if (ch) ch.textContent = v.c || 'YouTube Archive';
       if (yt) yt.href = `https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}`;
-      if (iframe) iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}?autoplay=1&rel=0&modestbranding=1`;
+      if (iframe) iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(v.id)}?autoplay=1&rel=0&playsinline=1&origin=${encodeURIComponent(window.location.origin)}`;
       if (modal) modal.classList.remove('is-hidden');
       scheduleLucideIcons();
     }
