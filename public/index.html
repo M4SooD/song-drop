@@ -230,7 +230,7 @@
       .vault-artists-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     }
     .cinema-footer-bar { background: rgba(0, 0, 0, 0.52); }
-    /* === WAVE D: NIGHT DRIVE COCKPIT (OLED) & SMART MUTUAL-EXCLUSION MINI-VIDEO PIP === */
+    /* === WAVE D: SMART MUTUAL-EXCLUSION MINI-VIDEO PIP === */
     body.cinema-pip-active .mini-player-shell {
       transform: translate(-50%, 140px) !important;
       opacity: 0 !important;
@@ -246,51 +246,6 @@
       body.cinema-pip-active .cinema-modal-backdrop.is-minimized .cinema-modal-box {
         bottom: 20px;
       }
-    }
-    #fullscreen-player.is-night-drive {
-      background: #000000 !important;
-      backdrop-filter: none !important;
-      -webkit-backdrop-filter: none !important;
-    }
-    #fullscreen-player.is-night-drive #fs-art-glow,
-    #fullscreen-player.is-night-drive #fs-panels-wrap,
-    #fullscreen-player.is-night-drive #fs-tags-row,
-    #fullscreen-player.is-night-drive #fs-album,
-    #fullscreen-player.is-night-drive #fs-volume-wrap,
-    #fullscreen-player.is-night-drive #fs-bottom-dock {
-      display: none !important;
-    }
-    #fullscreen-player.is-night-drive #fs-main-grid {
-      display: flex !important;
-      flex-direction: column !important;
-      align-items: center !important;
-      justify-content: center !important;
-      gap: 24px !important;
-    }
-    #fullscreen-player.is-night-drive .fs-art-box {
-      width: min(56vw, 220px) !important;
-      height: min(56vw, 220px) !important;
-      opacity: 0.85;
-    }
-    #fullscreen-player.is-night-drive #fs-controls-block {
-      max-width: 440px !important;
-    }
-    #fullscreen-player.is-night-drive #fs-title {
-      font-size: 26px !important;
-    }
-    #fullscreen-player.is-night-drive #fs-artist {
-      font-size: 16px !important;
-    }
-    #fullscreen-player.is-night-drive #fs-play-btn {
-      width: 82px !important;
-      height: 82px !important;
-    }
-    #fullscreen-player.is-night-drive #fs-transport-row button:not(#fs-play-btn) {
-      width: 56px;
-      height: 56px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
     }
     .mini-play-btn {
       width: 36px;
@@ -1060,18 +1015,31 @@
       aspect-ratio: 16 / 9;
       background: #040508;
       overflow: hidden;
+      contain: paint;
       isolation: isolate;
+      z-index: 1;
     }
-    /* Proportional cinema overscan hides YouTube top/bottom bars cleanly inside overflow:hidden */
+    /* Proportional cinema overscan hides YouTube top/bottom bars cleanly inside contain:paint */
     .cinema-iframe-wrap iframe,
     .cinema-iframe-wrap #cinema-yt-player {
       position: absolute;
       left: 0;
       width: 100%;
-      top: -12%;
-      height: 124%;
+      top: -10%;
+      height: 120%;
       border: 0;
       pointer-events: none;
+      z-index: 1;
+    }
+    #cinema-modal-header,
+    .cinema-controls-bar,
+    #cinema-modal-footer {
+      position: relative;
+      z-index: 20;
+    }
+    .cinema-mini-bar {
+      z-index: 30 !important;
+      transform: translateZ(0);
     }
     .cinema-controls-bar {
       display: flex;
@@ -2533,9 +2501,6 @@
       </div>
 
       <div class="flex items-center gap-1.5 flex-shrink-0 z-10 ml-auto">
-        <button type="button" onclick="toggleNightDriveMode()" id="btn-night-drive" aria-label="Night Drive OLED Mode" class="touch-target w-10 h-10 rounded-full bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 text-slate-300 hover:text-amber-300 transition-all flex items-center justify-center active:scale-95" title="Night Drive Mode (OLED)">
-          <i data-lucide="car" class="w-4 h-4 sm:w-[18px] sm:h-[18px]" aria-hidden="true"></i>
-        </button>
         <button type="button" onclick="downloadCurrentTrackAudio()" id="fs-header-download-btn" aria-label="Download MP3" class="touch-target w-10 h-10 rounded-full bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 text-slate-300 hover:text-emerald-400 transition-all flex items-center justify-center active:scale-95" title="Direct Download MP3">
           <i data-lucide="download" class="w-4 h-4 sm:w-[18px] sm:h-[18px]" id="fs-header-download-icon" aria-hidden="true"></i>
         </button>
@@ -3506,7 +3471,7 @@
         if (!db) return null;
         return await new Promise((resolve) => {
           const tx = db.transaction('kv', 'readonly');
-          const r = tx.objectStore('kv').get('catalog_v1');
+          const r = tx.objectStore('kv').get('catalog_v2');
           r.onsuccess = () => resolve(r.result || null);
           r.onerror = () => resolve(null);
         });
@@ -3518,14 +3483,14 @@
         const db = await openCatalogIDB();
         if (!db || !data) return;
         const tx = db.transaction('kv', 'readwrite');
-        tx.objectStore('kv').put(data, 'catalog_v1');
+        tx.objectStore('kv').put(data, 'catalog_v2');
       } catch(e) {}
     }
 
     async function initApp() {
       try {
         initOfflineIndex().catch(() => {});
-        const catPromise = fetch('/data/catalog.json');
+        const catPromise = fetch('/data/catalog.json?v=2');
         const newPromise = fetch(`/api/new-tracks?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
         const cachedCat = await idbGetCatalog();
 
@@ -6457,9 +6422,9 @@
       let filtered = q
         ? baseFavs.filter(t => (t.title || '').toLowerCase().includes(q) || (t.artist || '').toLowerCase().includes(q) || (t.album || '').toLowerCase().includes(q))
         : [...baseFavs];
-      if (favSortMode === 'az') filtered.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+      if (favSortMode === 'title') filtered.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
       else if (favSortMode === 'artist') filtered.sort((a, b) => (a.artist || '').localeCompare(b.artist || ''));
-      else if (favSortMode === 'newest') filtered.sort((a, b) => (parseInt(b.year || '0', 10) || 0) - (parseInt(a.year || '0', 10) || 0));
+      else if (favSortMode === 'duration') filtered.sort((a, b) => (b.duration || 0) - (a.duration || 0));
       viewTracks = filtered;
       listEl.innerHTML = filtered.length
         ? filtered.map(t => renderTrackRow(t)).join('')
@@ -6594,26 +6559,6 @@
       `;
       el.classList.remove('hidden');
       scheduleLucideIcons();
-    }
-
-    let isNightDriveMode = false;
-    function toggleNightDriveMode(forceState = null) {
-      const fp = document.getElementById('fullscreen-player');
-      const btn = document.getElementById('btn-night-drive');
-      const sub = document.getElementById('fs-header-subtitle');
-      if (!fp) return;
-      isNightDriveMode = forceState !== null ? Boolean(forceState) : !isNightDriveMode;
-      fp.classList.toggle('is-night-drive', isNightDriveMode);
-      if (btn) {
-        btn.classList.toggle('bg-amber-400/20', isNightDriveMode);
-        btn.classList.toggle('text-amber-300', isNightDriveMode);
-        btn.classList.toggle('border-amber-400/40', isNightDriveMode);
-      }
-      if (sub) {
-        sub.textContent = isNightDriveMode ? 'NIGHT DRIVE · OLED' : (playingSourceLabel || 'THE MASTER VAULT').toUpperCase();
-      }
-      haptic('light');
-      if (forceState === null) showToast(isNightDriveMode ? 'Night Drive OLED Mode ON' : 'Night Drive Mode OFF');
     }
 
     function switchLibrarySubtab(tab) {
@@ -11973,7 +11918,6 @@
         }
         const fp = document.getElementById('fullscreen-player');
         if (fp && !fp.classList.contains('translate-y-full')) {
-          if (isNightDriveMode) { toggleNightDriveMode(false); return; }
           closeFullScreenPlayer();
         }
         return;
