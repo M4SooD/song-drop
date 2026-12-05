@@ -380,10 +380,19 @@ async function pumpMultiChunks(tgFileUrl, firstBody, nextOffset, actualEnd, chun
     let offset = nextOffset;
     while (offset <= actualEnd && written < expectedLen) {
       const chunkEnd = Math.min(offset + chunkSize - 1, actualEnd);
-      const chunkRes = await fetch(tgFileUrl, {
-        headers: { "Range": `bytes=${offset}-${chunkEnd}` }
-      });
-      if (!chunkRes.ok && chunkRes.status !== 206) {
+      let chunkRes = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          chunkRes = await fetch(tgFileUrl, {
+            headers: { "Range": `bytes=${offset}-${chunkEnd}` },
+            signal: AbortSignal.timeout(10000)
+          });
+          if (chunkRes.ok || chunkRes.status === 206) break;
+        } catch (err) {
+          if (attempt === 1) throw err;
+        }
+      }
+      if (!chunkRes || (!chunkRes.ok && chunkRes.status !== 206)) {
         await writer.abort(new Error("Upstream chunk failed")).catch(() => {});
         return;
       }

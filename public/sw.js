@@ -1,15 +1,17 @@
-const CACHE_NAME = "the-song-drop-v37";
+const CACHE_NAME = "the-song-drop-v38";
+const MEDIA_CACHE = "the-song-drop-media-v1";
+const MAX_MEDIA_ENTRIES = 400;
 const PRECACHE = [
   "/",
   "/manifest.json",
   "/assets/app.css?v=1",
+  "/assets/fonts/fonts.css",
   "/assets/logo.png?v=5",
   "/assets/logo.svg",
   "/assets/icon-192.png?v=5",
   "/assets/icon-512.png?v=5",
   "/assets/apple-touch-icon.png?v=5",
-  "/assets/telegram-web-app.js",
-  "/assets/lucide.min.js"
+  "/assets/telegram-web-app.js"
 ];
 
 self.addEventListener("install", (event) => {
@@ -24,11 +26,37 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== MEDIA_CACHE).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();
 });
+
+async function trimMediaCache() {
+  try {
+    const cache = await caches.open(MEDIA_CACHE);
+    const keys = await cache.keys();
+    if (keys.length > MAX_MEDIA_ENTRIES) {
+      await Promise.all(keys.slice(0, keys.length - MAX_MEDIA_ENTRIES).map((k) => cache.delete(k)));
+    }
+  } catch (e) {}
+}
+
+function cacheFirstMedia(event, req) {
+  event.respondWith(
+    caches.open(MEDIA_CACHE).then((cache) =>
+      cache.match(req).then((cached) => {
+        if (cached) return cached;
+        return fetch(req).then((res) => {
+          if (res && res.ok) {
+            cache.put(req, res.clone()).then(() => trimMediaCache()).catch(() => {});
+          }
+          return res;
+        }).catch(() => new Response("", { status: 503 }));
+      })
+    )
+  );
+}
 
 function staleWhileRevalidate(event, req) {
   event.respondWith(
@@ -61,9 +89,21 @@ self.addEventListener("fetch", (event) => {
   // NEVER cache on localhost so local preview is always 100% fresh!
   if (url.hostname === "localhost" || url.hostname === "127.0.0.1") return;
 
-  // Never intercept API calls or Range audio requests (protects iOS/Safari <audio> streaming)
-  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+  if (url.origin !== self.location.origin) return;
   if (req.headers.get("range")) return;
+
+  // Offline-capable bounded caching for track covers and synced lyrics
+  if (url.pathname === "/api/cover") {
+    cacheFirstMedia(event, req);
+    return;
+  }
+  if (url.pathname === "/api/lyrics") {
+    staleWhileRevalidate(event, req);
+    return;
+  }
+
+  // Never intercept other API calls (protects iOS/Safari <audio> streaming & admin mutations)
+  if (url.pathname.startsWith("/api/")) return;
 
   // Stale-While-Revalidate for catalog.json, visuals.json, static assets, and root icons
   if (
@@ -89,7 +129,7 @@ self.addEventListener("fetch", (event) => {
         return res;
       });
 
-      const offlineFallback = () => cached || (req.mode === "navigate" ? caches.match("/") : undefined);
+      const offlineFallback = () => cached || (req.mode === "navigate" ? caches.match("/") : new Response("", { status: 503 }));
 
       if (!cached) {
         return fetchAndCache.catch(offlineFallback);

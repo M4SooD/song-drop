@@ -1,9 +1,23 @@
-export async function onRequestOptions() {
+function getAllowedOrigin(request) {
+  const origin = request ? (request.headers.get("Origin") || "") : "";
+  if (!origin) return "https://poabm-music.pages.dev";
+  if (
+    origin === "https://poabm-music.pages.dev" ||
+    /^https:\/\/[a-z0-9-]+\.poabm-music\.pages\.dev$/i.test(origin) ||
+    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)
+  ) {
+    return origin;
+  }
+  return "https://poabm-music.pages.dev";
+}
+
+export async function onRequestOptions(context) {
   return new Response(null, {
     headers: {
-      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Origin": getAllowedOrigin(context && context.request),
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, Authorization, x-admin-secret, x-telegram-init-data"
+      "Access-Control-Allow-Headers": "Content-Type, Authorization, x-admin-secret, x-telegram-init-data",
+      "Vary": "Origin"
     }
   });
 }
@@ -293,14 +307,15 @@ async function verifyInitData(initData, botToken) {
   }
 }
 
-function jsonResp(obj, status = 200) {
+function jsonResp(obj, status = 200, request = null) {
   return new Response(JSON.stringify(obj), {
     status,
     headers: {
       "Content-Type": "application/json",
-      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Origin": getAllowedOrigin(request),
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, Authorization, x-admin-secret, x-telegram-init-data"
+      "Access-Control-Allow-Headers": "Content-Type, Authorization, x-admin-secret, x-telegram-init-data",
+      "Vary": "Origin"
     }
   });
 }

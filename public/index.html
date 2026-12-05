@@ -8117,12 +8117,52 @@
       }
     });
 
+    let retriedTrackId = null;
+    let stallWatchdogTimer = null;
+
     audioEl.addEventListener('playing', () => {
       consecutiveStreamErrors = 0;
+      retriedTrackId = null;
+      if (stallWatchdogTimer) { clearTimeout(stallWatchdogTimer); stallWatchdogTimer = null; }
+    });
+
+    audioEl.addEventListener('stalled', () => {
+      if (!isPlaying || !usingRealAudio) return;
+      if (stallWatchdogTimer) clearTimeout(stallWatchdogTimer);
+      stallWatchdogTimer = setTimeout(() => {
+        if (isPlaying && usingRealAudio && audioEl.readyState < 3 && navigator.onLine !== false) {
+          const pos = audioEl.currentTime || 0;
+          const cur = playingQueue[currentIndex];
+          if (cur && cur.message_id && !offlineTrackIds.has(String(cur.id))) {
+            audioEl.src = `/api/stream?msg_id=${cur.message_id}&f=audio.mp3&r=${Date.now()}`;
+            audioEl.currentTime = pos;
+            audioEl.play().catch(() => {});
+          }
+        }
+      }, 6500);
+    });
+
+    window.addEventListener('online', () => {
+      if (isPlaying && usingRealAudio && audioEl.paused && audioEl.readyState < 3) {
+        const cur = playingQueue[currentIndex];
+        if (cur) loadTrack(cur);
+      }
     });
 
     audioEl.addEventListener('error', (e) => {
-      console.warn('Audio stream error on track:', playingQueue[currentIndex], e);
+      const cur = playingQueue[currentIndex];
+      console.warn('Audio stream error on track:', cur, e);
+      // Single self-heal retry on expired Telegram file_path (404) before skipping
+      if (cur && cur.message_id && retriedTrackId !== cur.id && !offlineTrackIds.has(String(cur.id))) {
+        retriedTrackId = cur.id;
+        setTimeout(() => {
+          if (playingQueue[currentIndex]?.id === cur.id) {
+            audioEl.src = `/api/stream?msg_id=${cur.message_id}&f=audio.mp3&retry=1&_=${Date.now()}`;
+            audioEl.play().catch(() => {});
+          }
+        }, 450);
+        return;
+      }
       consecutiveStreamErrors++;
       if (consecutiveStreamErrors <= 3 && playingQueue.length > 1) {
         showToast(`Stream unavailable • Skipping (${consecutiveStreamErrors}/3)...`);
@@ -8579,7 +8619,7 @@
         // Cache cover & lyrics in background for full offline playback
         fetch(getTrackCover(track)).catch(() => {});
         if (track.artist && track.title) {
-          fetch(`/api/lyrics?artist=${encodeURIComponent(track.artist)}&title=${encodeURIComponent(track.title)}`).catch(() => {});
+          fetch(`/api/lyrics?artist=${encodeURIComponent(track.artist)}&title=${encodeURIComponent(track.title)}&duration=${Math.round(track.duration || 0)}`).catch(() => {});
         }
 
         offlineTrackIds.add(tid);
@@ -10145,22 +10185,8 @@
             }
             return true;
           }
-        } else if (isLocal && (token === 'poabm2026' || token === 'admin')) {
-          adminAuth.isAdmin = true;
-          adminAuth.user = { type: 'secret', name: 'Local Dev Admin' };
-          adminAuth.token = token;
-          sessionStorage.setItem('poabm_admin_secret', token);
-          return true;
         }
-      } catch (e) {
-        if (isLocal && (token === 'poabm2026' || token === 'admin')) {
-          adminAuth.isAdmin = true;
-          adminAuth.user = { type: 'secret', name: 'Local Dev Admin' };
-          adminAuth.token = token;
-          sessionStorage.setItem('poabm_admin_secret', token);
-          return true;
-        }
-      }
+      } catch (e) {}
       return false;
     }
 
