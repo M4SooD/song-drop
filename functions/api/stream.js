@@ -180,6 +180,30 @@ export async function onRequest(context) {
       respHeaders.set("Content-Disposition", `attachment; filename="${cleanFn}"`);
     }
 
+    const fetchWithSelfHeal = async (fetchOpts) => {
+      let res = await fetch(tgFileUrl, fetchOpts);
+      if (res.status === 404 && fileId) {
+        try {
+          const gfRes = await fetch(`${tgApiBase}/getFile?file_id=${encodeURIComponent(fileId)}`);
+          const gfData = await gfRes.json();
+          if (gfData && gfData.ok && gfData.result && gfData.result.file_path) {
+            let resolvedPath = gfData.result.file_path;
+            const botTokenIdx = resolvedPath.indexOf(env.BOT_TOKEN + "/");
+            if (botTokenIdx !== -1) {
+              resolvedPath = resolvedPath.slice(botTokenIdx + env.BOT_TOKEN.length + 1);
+            }
+            filePath = resolvedPath.replace(/^\/+/, "");
+            tgFileUrl = `${tgServer}/file/bot${env.BOT_TOKEN}/${filePath}`;
+            if (env.POABM_KV) {
+              await env.POABM_KV.put(`meta_${msgId}`, JSON.stringify({ fileId, filePath, expiresAt: Date.now() + 2700000 })).catch(() => {});
+            }
+            res = await fetch(tgFileUrl, fetchOpts);
+          }
+        } catch (_) {}
+      }
+      return res;
+    };
+
     // Parse Range header
     if (rawRange) {
       const match = rawRange.match(/bytes=(\d+)-(\d*)/);
@@ -194,25 +218,6 @@ export async function onRequest(context) {
         // Case A: Open-ended Range (e.g. Chrome bytes=0-) or small bounded Range (<= 1MB)
         const INTERNAL_CHUNK = 1048576; // 1 MB
         const CHROME_CAP = start === 0 ? 262144 : 524288; // 256 KB on initial start for 2x faster first-byte playback, 512 KB on seeks
-
-        const fetchWithSelfHeal = async (fetchOpts) => {
-          let res = await fetch(tgFileUrl, fetchOpts);
-          if (res.status === 404 && fileId) {
-            try {
-              const gfRes = await fetch(`${tgApiBase}/getFile?file_id=${encodeURIComponent(fileId)}`);
-              const gfData = await gfRes.json();
-              if (gfData && gfData.ok && gfData.result && gfData.result.file_path) {
-                filePath = gfData.result.file_path.replace(/^\/+/, "");
-                tgFileUrl = `${tgServer}/file/bot${env.BOT_TOKEN}/${filePath}`;
-                if (env.POABM_KV) {
-                  await env.POABM_KV.put(`meta_${msgId}`, JSON.stringify({ fileId, filePath, expiresAt: Date.now() + 2700000 })).catch(() => {});
-                }
-                res = await fetch(tgFileUrl, fetchOpts);
-              }
-            } catch (_) {}
-          }
-          return res;
-        };
 
         if (reqEnd === null) {
           const cappedEnd = start + CHROME_CAP - 1;
@@ -300,7 +305,7 @@ export async function onRequest(context) {
           const { readable, writable } = new FixedLengthStream(expectedLen);
           const writer = writable.getWriter();
           context.waitUntil(
-            pumpMultiChunks(tgFileUrl, firstRes.body, firstEnd + 1, actualEnd, INTERNAL_CHUNK, writer, expectedLen)
+            pumpMultiChunks(fetchWithSelfHeal, firstRes.body, firstEnd + 1, actualEnd, INTERNAL_CHUNK, writer, expectedLen)
           );
           return new Response(readable, { status: 206, headers: respHeaders });
         }
@@ -346,7 +351,7 @@ export async function onRequest(context) {
     }
 
     // Fallback: No Range header
-    const upstream = await fetch(tgFileUrl, {
+    const upstream = await fetchWithSelfHeal({
       method: request.method === "HEAD" ? "HEAD" : "GET"
     });
     if (!upstream.ok) {
@@ -392,7 +397,7 @@ async function pumpBodyToWriter(body, writer, remaining) {
   }
 }
 
-async function pumpMultiChunks(tgFileUrl, firstBody, nextOffset, actualEnd, chunkSize, writer, expectedLen) {
+async function pumpMultiChunks(fetchChunk, firstBody, nextOffset, actualEnd, chunkSize, writer, expectedLen) {
   let written = 0;
   try {
     written += await pumpBodyToWriter(firstBody, writer, expectedLen - written);
@@ -402,7 +407,7 @@ async function pumpMultiChunks(tgFileUrl, firstBody, nextOffset, actualEnd, chun
       let chunkRes = null;
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
-          chunkRes = await fetch(tgFileUrl, {
+          chunkRes = await fetchChunk({
             headers: { "Range": `bytes=${offset}-${chunkEnd}` },
             signal: AbortSignal.timeout(10000)
           });

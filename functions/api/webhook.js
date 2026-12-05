@@ -46,9 +46,10 @@ export async function onRequestPost(context) {
           const payload = text.slice(6).trim();
           let launchUrl = appUrl;
           if (payload) {
-            const cleanTrack = payload.replace(/^track_/i, "").trim();
-            if (cleanTrack && /^[a-zA-Z0-9_-]{2,64}$/.test(cleanTrack)) {
-              launchUrl = `${appUrl}/?track=${encodeURIComponent(cleanTrack)}`;
+            const rawTrack = payload.trim();
+            if (rawTrack && /^[a-zA-Z0-9_-]{2,64}$/.test(rawTrack)) {
+              const normalizedTrack = rawTrack.startsWith("track_") ? rawTrack : `track_${rawTrack}`;
+              launchUrl = `${appUrl}/?track=${encodeURIComponent(normalizedTrack)}`;
             }
           }
           const welcome =

@@ -35,6 +35,7 @@ export async function onRequestGet(context) {
   let album = "";
   let cover = fallbackImg;
 
+  let found = false;
   try {
     const assetRes = env && env.ASSETS
       ? await env.ASSETS.fetch(new Request(`${origin}/data/catalog.json`))
@@ -50,6 +51,7 @@ export async function onRequestGet(context) {
             album = r[4] || "";
             const cov = unpackUrl(r[7] || "");
             if (cov && cov.startsWith("https://")) cover = cov;
+            found = true;
             break;
           }
         }
@@ -60,6 +62,22 @@ export async function onRequestGet(context) {
           artist = hit.artist || artist;
           album = hit.album || "";
           if (hit.cover_url && hit.cover_url.startsWith("https://")) cover = hit.cover_url;
+          found = true;
+        }
+      }
+    }
+    if (!found && env && env.POABM_KV) {
+      const rawNew = await env.POABM_KV.get("new_tracks_list");
+      if (rawNew) {
+        const newList = JSON.parse(rawNew);
+        if (Array.isArray(newList)) {
+          const kvHit = newList.find((t) => t && (t.id === rawId || `track_${t.message_id}` === rawId));
+          if (kvHit) {
+            title = kvHit.title || title;
+            artist = kvHit.artist || artist;
+            album = kvHit.album || "";
+            if (kvHit.cover_url && kvHit.cover_url.startsWith("https://")) cover = kvHit.cover_url;
+          }
         }
       }
     }

@@ -25,11 +25,11 @@
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=5">
   <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png?v=5">
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=5">
-  <link rel="preload" href="/data/catalog.json" as="fetch" crossorigin>
+  <link rel="preload" href="/data/catalog.json?v=3" as="fetch" crossorigin>
   
-  <link rel="stylesheet" href="/assets/app.css?v=1">
+  <link rel="stylesheet" href="/assets/app.css?v=2">
   <link rel="stylesheet" href="/assets/fonts/fonts.css">
-  <script defer src="/assets/telegram-web-app.js"></script>
+  <script src="/assets/telegram-web-app.js"></script>
   <script defer src="/assets/icons.min.js?v=1"></script>
 
   <style>
@@ -240,7 +240,7 @@
     }
     .offline-pill-bar {
       position: fixed;
-      top: 64px;
+      bottom: calc(144px + env(safe-area-inset-bottom, 0px));
       left: 50%;
       transform: translateX(-50%);
       z-index: 60;
@@ -249,12 +249,20 @@
       gap: 6px;
       padding: 6px 14px;
       border-radius: 9999px;
-      background: rgba(6, 78, 59, 0.92);
+      background: rgba(6, 78, 59, 0.94);
       border: 1px solid rgba(52, 211, 153, 0.35);
       color: #d1fae5;
       font-size: 11px;
       font-weight: 700;
       backdrop-filter: blur(14px);
+      pointer-events: none;
+    }
+    @media (min-width: 768px) {
+      .offline-pill-bar {
+        bottom: auto;
+        top: 14px;
+      }
+    }
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
     }
     body.is-offline [data-track-id]:not([data-offline-ready="1"]) {
@@ -1013,13 +1021,11 @@
     }
     .cinema-mini-bar {
       display: none;
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      z-index: 15;
-      padding: 6px 8px;
-      background: linear-gradient(180deg, rgba(6, 7, 11, 0.88) 0%, transparent 100%);
+      position: relative;
+      z-index: 30;
+      padding: 7px 9px;
+      background: #0c0e16;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
       align-items: center;
       justify-content: space-between;
       gap: 6px;
@@ -1086,14 +1092,13 @@
       isolation: isolate;
       z-index: 1;
     }
-    /* Proportional cinema overscan hides YouTube top/bottom bars cleanly inside contain:paint */
+    /* Exact 16:9 containment prevents cross-origin iframe overflow over header & controls */
     .cinema-iframe-wrap iframe,
     .cinema-iframe-wrap #cinema-yt-player {
       position: absolute;
-      left: 0;
+      inset: 0;
       width: 100%;
-      top: -10%;
-      height: 120%;
+      height: 100%;
       border: 0;
       pointer-events: none;
       z-index: 1;
@@ -3445,7 +3450,9 @@
     function setSearchQuery(val) {
       const input = document.getElementById('explore-search-input');
       if (!input) return;
-      input.value = val;
+      let decoded = val;
+      try { decoded = decodeURIComponent(val); } catch (e) {}
+      input.value = decoded;
       input.dispatchEvent(new Event('input'));
     }
 
@@ -3564,7 +3571,18 @@
 
     function haptic(type = 'light') {
       if (tg && tg.HapticFeedback) {
-        try { tg.HapticFeedback.impactOccurred(type); return; } catch(e) {}
+        try {
+          if (type === 'selection' && typeof tg.HapticFeedback.selectionChanged === 'function') {
+            tg.HapticFeedback.selectionChanged();
+            return;
+          }
+          if ((type === 'success' || type === 'warning' || type === 'error') && typeof tg.HapticFeedback.notificationOccurred === 'function') {
+            tg.HapticFeedback.notificationOccurred(type);
+            return;
+          }
+          tg.HapticFeedback.impactOccurred(type);
+          return;
+        } catch(e) {}
       }
       if (navigator && typeof navigator.vibrate === 'function') {
         try { navigator.vibrate(type === 'medium' ? 14 : 7); } catch(e) {}
@@ -3639,36 +3657,39 @@
         const n = Math.max(0, Number(s) || 0);
         return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
       };
-      raw.tracks = raw.t_rows.map(r => {
-        const mid = r[1];
-        const dur = r[6] || 0;
-        let ps = undefined;
-        if (r[10] && typeof r[10] === 'object') {
-          ps = {};
-          for (const k in r[10]) {
-            const pName = pNames[Number(k)];
-            if (pName) ps[pName] = r[10][k];
+      const hydrated = {
+        ...raw,
+        tracks: raw.t_rows.map(r => {
+          const mid = r[1];
+          const dur = r[6] || 0;
+          let ps = undefined;
+          if (r[10] && typeof r[10] === 'object') {
+            ps = {};
+            for (const k in r[10]) {
+              const pName = pNames[Number(k)];
+              if (pName) ps[pName] = r[10][k];
+            }
           }
-        }
-        return {
-          id: r[0] || `track_${mid}`,
-          message_id: mid,
-          title: r[2] || '',
-          artist: r[3] || '',
-          album: r[4] || '',
-          year: r[5] || '',
-          duration: dur,
-          duration_formatted: fmtDur(dur),
-          cover_url: unpackUrl(r[7]),
-          playlists: (r[8] || []).map(i => pNames[i]).filter(Boolean),
-          genres: (r[9] || []).map(i => gNames[i]).filter(Boolean),
-          playlist_subfilters: ps,
-          sub_filter: r[11] || '',
-          hidden: Boolean(r[12])
-        };
-      });
-      raw.all_artists = (raw.a_rows || []).map(a => ({ name: a[0], count: a[1], img: unpackUrl(a[2]) }));
-      return raw;
+          return {
+            id: r[0] || `track_${mid}`,
+            message_id: mid,
+            title: r[2] || '',
+            artist: r[3] || '',
+            album: r[4] || '',
+            year: r[5] || '',
+            duration: dur,
+            duration_formatted: fmtDur(dur),
+            cover_url: unpackUrl(r[7]),
+            playlists: (r[8] || []).map(i => pNames[i]).filter(Boolean),
+            genres: (r[9] || []).map(i => gNames[i]).filter(Boolean),
+            playlist_subfilters: ps,
+            sub_filter: r[11] || '',
+            hidden: Boolean(r[12])
+          };
+        }),
+        all_artists: (raw.a_rows || []).map(a => ({ name: a[0], count: a[1], img: unpackUrl(a[2]) }))
+      };
+      return hydrated;
     }
 
     async function idbGetCatalog() {
@@ -3889,11 +3910,37 @@
             } else {
               originalQueue = [...restoredQueue];
             }
-            currentIndex = initial ? Math.max(0, playingQueue.findIndex(t => t.id === initial.id)) : 0;
+            if (deepTrack) {
+              const deepIdx = playingQueue.findIndex(t => t.id === deepTrack.id);
+              if (deepIdx === -1) {
+                playingQueue = [deepTrack, ...playingQueue];
+                if (!originalQueue.some(t => t.id === deepTrack.id)) {
+                  originalQueue = [deepTrack, ...originalQueue];
+                }
+                currentIndex = 0;
+              } else {
+                currentIndex = deepIdx;
+              }
+            } else {
+              currentIndex = initial ? Math.max(0, playingQueue.findIndex(t => t.id === initial.id)) : 0;
+            }
           } else {
             originalQueue = allTracks.filter(t => isTrackVisible(t) && !isIranianTrack(t));
             playingQueue = isShuffle && initial ? [initial, ...shuffleArray(originalQueue.filter(t => t.id !== initial.id), initial)] : [...originalQueue];
-            currentIndex = initial ? Math.max(0, playingQueue.findIndex(t => t.id === initial.id)) : 0;
+            if (deepTrack) {
+              const deepIdx = playingQueue.findIndex(t => t.id === deepTrack.id);
+              if (deepIdx === -1) {
+                playingQueue = [deepTrack, ...playingQueue];
+                if (!originalQueue.some(t => t.id === deepTrack.id)) {
+                  originalQueue = [deepTrack, ...originalQueue];
+                }
+                currentIndex = 0;
+              } else {
+                currentIndex = deepIdx;
+              }
+            } else {
+              currentIndex = initial ? Math.max(0, playingQueue.findIndex(t => t.id === initial.id)) : 0;
+            }
           }
         } else {
           originalQueue = allTracks.filter(t => isTrackVisible(t) && !isIranianTrack(t));
@@ -3902,7 +3949,20 @@
             currentIndex = 0;
           } else {
             playingQueue = [...originalQueue];
-            currentIndex = initial ? Math.max(0, playingQueue.findIndex(t => t.id === initial.id)) : 0;
+            if (deepTrack) {
+              const deepIdx = playingQueue.findIndex(t => t.id === deepTrack.id);
+              if (deepIdx === -1) {
+                playingQueue = [deepTrack, ...playingQueue];
+                if (!originalQueue.some(t => t.id === deepTrack.id)) {
+                  originalQueue = [deepTrack, ...originalQueue];
+                }
+                currentIndex = 0;
+              } else {
+                currentIndex = deepIdx;
+              }
+            } else {
+              currentIndex = initial ? Math.max(0, playingQueue.findIndex(t => t.id === initial.id)) : 0;
+            }
           }
         }
 
@@ -5034,7 +5094,7 @@
       rail.innerHTML = shown.map((v, i) => `
         <div onclick="openCinemaModal(${i})" class="cinema-card group">
           <div class="cinema-thumb-wrap">
-            <img loading="lazy" decoding="async" width="480" height="270" data-vid="${escHtml(v.id)}" src="https://i.ytimg.com/vi/${escHtml(v.id)}/maxresdefault.jpg" onload="handleCinemaThumbLoad(this)" onerror="handleCinemaThumbError(this)" alt="${escHtml(v.t)}">
+            <img loading="lazy" decoding="async" width="480" height="270" data-vid="${escHtml(v.id)}" src="https://i.ytimg.com/vi/${escHtml(v.id)}/hqdefault.jpg" onload="handleCinemaThumbLoad(this)" onerror="handleCinemaThumbError(this)" alt="${escHtml(v.t)}">
             <div class="cinema-vignette"></div>
             <div class="cover-top-bar">
               <span class="cover-count-pill" style="letter-spacing:0.12em;">${badgeLabel}</span>
@@ -5343,6 +5403,8 @@
     function closeCinemaModal() {
       const modal = document.getElementById('cinema-modal');
       const box = document.getElementById('cinema-modal-box');
+      cinemaPendingId = null;
+      if (cinemaLoadGuardTimer) { clearTimeout(cinemaLoadGuardTimer); cinemaLoadGuardTimer = null; }
       if (cinemaTickTimer) { clearInterval(cinemaTickTimer); cinemaTickTimer = null; }
       try {
         if (cinemaPlayer) {
@@ -5361,13 +5423,6 @@
       }
       if (modal) modal.classList.add('is-hidden');
     }
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        const modal = document.getElementById('cinema-modal');
-        if (modal && !modal.classList.contains('is-hidden')) closeCinemaModal();
-      }
-    });
 
     // === BLIND LISTEN (Unmarked Pressing — Leak-Free + Auto-Queue + Clickable Room) ===
     let unmarkedTrack = null;
@@ -5644,7 +5699,7 @@
       grid.innerHTML = shown.map((v, i) => `
         <div onclick="playVaultVisualQueue(${i})" class="cinema-card group" style="flex:initial;width:100%;">
           <div class="cinema-thumb-wrap">
-            <img loading="lazy" decoding="async" width="480" height="270" data-vid="${escHtml(v.id)}" src="https://i.ytimg.com/vi/${escHtml(v.id)}/maxresdefault.jpg" onload="handleCinemaThumbLoad(this)" onerror="handleCinemaThumbError(this)" alt="${escHtml(v.t)}">
+            <img loading="lazy" decoding="async" width="480" height="270" data-vid="${escHtml(v.id)}" src="https://i.ytimg.com/vi/${escHtml(v.id)}/hqdefault.jpg" onload="handleCinemaThumbLoad(this)" onerror="handleCinemaThumbError(this)" alt="${escHtml(v.t)}">
             <div class="cinema-vignette"></div>
             <div class="cover-top-bar">
               <span class="cover-count-pill" style="letter-spacing:0.12em;">${v.k === 'video' ? 'FILM' : 'LIVE'}</span>
@@ -6017,7 +6072,9 @@
     }
 
     function removeRecentSearch(val) {
-      recentSearches = recentSearches.filter(x => x !== val);
+      let decoded = val;
+      try { decoded = decodeURIComponent(val); } catch (e) {}
+      recentSearches = recentSearches.filter(x => x !== decoded);
       try { localStorage.setItem('songdrop_recent_searches', JSON.stringify(recentSearches)); } catch (e) {}
       renderRecentSearchesBar();
     }
@@ -6891,7 +6948,7 @@
       const btn = document.getElementById('btn-pwa-install');
       if (!row) return;
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-      if (isStandalone || tg) { row.classList.add('hidden'); return; }
+      if (isStandalone || (tg && tg.initData)) { row.classList.add('hidden'); return; }
       const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
       if (deferredInstallPrompt) {
         row.classList.remove('hidden');
@@ -9290,7 +9347,7 @@
       if (stallWatchdogTimer) { clearTimeout(stallWatchdogTimer); stallWatchdogTimer = null; }
     });
 
-    audioEl.addEventListener('stalled', () => {
+    function scheduleStallRecovery() {
       if (!isPlaying || !usingRealAudio) return;
       if (stallWatchdogTimer) clearTimeout(stallWatchdogTimer);
       stallWatchdogTimer = setTimeout(() => {
@@ -9299,12 +9356,20 @@
           const cur = playingQueue[currentIndex];
           if (cur && cur.message_id && !offlineTrackIds.has(String(cur.id))) {
             audioEl.src = `/api/stream?msg_id=${cur.message_id}&f=audio.mp3&r=${Date.now()}`;
-            audioEl.currentTime = pos;
+            if (pos > 0.5) {
+              const restorePos = () => {
+                try { audioEl.currentTime = pos; } catch (e) {}
+              };
+              audioEl.addEventListener('loadedmetadata', restorePos, { once: true });
+            }
             audioEl.play().catch(() => {});
           }
         }
       }, 6500);
-    });
+    }
+
+    audioEl.addEventListener('stalled', scheduleStallRecovery);
+    audioEl.addEventListener('waiting', scheduleStallRecovery);
 
     window.addEventListener('online', () => {
       if (isPlaying && usingRealAudio && audioEl.paused && audioEl.readyState < 3) {
@@ -9455,27 +9520,31 @@
       haptic('light');
       if (playingQueue.length === 0) return;
       const prevCur = playingQueue[currentIndex];
-      if (usingRealAudio && isPlaying && audioEl.currentTime > 0.5 && audioEl.currentTime < 8) {
+      if (usingRealAudio && isPlaying && audioEl.currentTime > 0.15 && audioEl.currentTime < 18) {
         recordTasteSkip(prevCur);
         consecutiveQuickSkips++;
       } else {
         consecutiveQuickSkips = 0;
       }
-      // Smart Radio 2-Skip Pivot: jump to a fresh genre/room when user skips 2 tracks quickly
+      // Smart Radio 2-Skip Pivot: swap in a fresh genre/room when user skips 2 tracks quickly
       if (consecutiveQuickSkips >= 2 && isShuffle && playingQueue.length > 5 && prevCur) {
         const avoidGenre = (prevCur.genres && prevCur.genres[0]) || '';
         const avoidRoom = (prevCur.playlists || []).find(p => !isHighlightPl(p)) || '';
         let pivotIdx = -1;
-        for (let off = 1; off < Math.min(35, playingQueue.length); off++) {
+        for (let off = 2; off < Math.min(40, playingQueue.length); off++) {
           const idx = (currentIndex + off) % playingQueue.length;
           const cand = playingQueue[idx];
           const g = (cand.genres && cand.genres[0]) || '';
           const r = (cand.playlists || []).find(p => !isHighlightPl(p)) || '';
-          if (g !== avoidGenre && r !== avoidRoom) { pivotIdx = idx; break; }
+          if ((avoidGenre && g !== avoidGenre) || (avoidRoom && r !== avoidRoom)) { pivotIdx = idx; break; }
         }
         if (pivotIdx !== -1) {
           consecutiveQuickSkips = 0;
-          currentIndex = pivotIdx;
+          const nextPos = (currentIndex + 1) % playingQueue.length;
+          const picked = playingQueue[pivotIdx];
+          playingQueue[pivotIdx] = playingQueue[nextPos];
+          playingQueue[nextPos] = picked;
+          currentIndex = nextPos;
           showToast('Shifting vibe…');
           loadTrack(playingQueue[currentIndex]);
           return;
@@ -9598,6 +9667,7 @@
       const res = getScrubTarget(e);
       scrubTargetTime = res.targetTime;
       applyScrubVisuals(res.pct, res.targetTime);
+      isScrubbing = true;
       stopScrubbing(e);
     }
     function formatSeconds(sec) {
@@ -11097,7 +11167,11 @@
       const totalBW = bars * (bW + bGap) - bGap;
       const startBX = (W - totalBW) / 2;
       const bCenterY = 1520;
-      const numId = parseInt(track.message_id || 1, 10);
+      const rawIdStr = String(track.message_id || track.id || '1');
+      let numId = parseInt(rawIdStr, 10);
+      if (!Number.isFinite(numId)) {
+        numId = Array.from(rawIdStr).reduce((acc, ch) => ((acc * 31) + ch.charCodeAt(0)) & 0x7fffffff, 7);
+      }
 
       for (let i = 0; i < bars; i++) {
         const factor = Math.sin((i / bars) * Math.PI);
@@ -12695,6 +12769,11 @@
             return;
           }
         }
+        const cm = document.getElementById('cinema-modal');
+        if (cm && !cm.classList.contains('is-hidden') && !cm.classList.contains('is-minimized')) {
+          closeCinemaModal();
+          return;
+        }
         const fp = document.getElementById('fullscreen-player');
         if (fp && !fp.classList.contains('translate-y-full')) {
           closeFullScreenPlayer();
@@ -12705,15 +12784,30 @@
       const tag = (document.activeElement && document.activeElement.tagName) || '';
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
 
+      const cinemaOpen = (() => {
+        const cm = document.getElementById('cinema-modal');
+        return Boolean(cm && !cm.classList.contains('is-hidden') && !cm.classList.contains('is-minimized'));
+      })();
+
       if (e.code === 'Space') {
         e.preventDefault();
-        togglePlay();
-      } else if (e.key === 'ArrowRight' && usingRealAudio && audioEl.duration) {
-        audioEl.currentTime = Math.min(audioEl.duration, audioEl.currentTime + 10);
-      } else if (e.key === 'ArrowLeft' && usingRealAudio && audioEl.duration) {
-        audioEl.currentTime = Math.max(0, audioEl.currentTime - 10);
+        if (cinemaOpen) toggleCinemaPlay();
+        else togglePlay();
+      } else if (e.key === 'ArrowRight') {
+        if (cinemaOpen && cinemaPlayer && typeof cinemaPlayer.getCurrentTime === 'function') {
+          cinemaPlayer.seekTo(cinemaPlayer.getCurrentTime() + 10, true);
+        } else if (usingRealAudio && audioEl.duration) {
+          audioEl.currentTime = Math.min(audioEl.duration, audioEl.currentTime + 10);
+        }
+      } else if (e.key === 'ArrowLeft') {
+        if (cinemaOpen && cinemaPlayer && typeof cinemaPlayer.getCurrentTime === 'function') {
+          cinemaPlayer.seekTo(Math.max(0, cinemaPlayer.getCurrentTime() - 10), true);
+        } else if (usingRealAudio && audioEl.duration) {
+          audioEl.currentTime = Math.max(0, audioEl.currentTime - 10);
+        }
       } else if (e.key.toLowerCase() === 'm') {
-        toggleMute();
+        if (cinemaOpen) toggleCinemaMute();
+        else toggleMute();
       }
     });
 
@@ -12772,20 +12866,20 @@
           </button>
         </div>
       </div>
+      <div class="cinema-mini-bar">
+        <span id="cinema-mini-title" class="text-[11px] font-bold text-white truncate flex-1"></span>
+        <button id="cinema-mini-play-btn" type="button" onclick="event.stopPropagation(); toggleCinemaPlay()" aria-label="Play or pause mini video" title="Play/Pause" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white inline-flex items-center justify-center flex-shrink-0">
+          <i data-lucide="pause" class="w-3.5 h-3.5 fill-current" aria-hidden="true"></i>
+        </button>
+        <button type="button" onclick="event.stopPropagation(); toggleCinemaMinimize(false)" aria-label="Expand video" title="Expand" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white inline-flex items-center justify-center flex-shrink-0">
+          <i data-lucide="maximize-2" class="w-3.5 h-3.5" aria-hidden="true"></i>
+        </button>
+        <button type="button" onclick="event.stopPropagation(); closeCinemaModal()" aria-label="Close mini video" title="Close" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white inline-flex items-center justify-center flex-shrink-0">
+          <i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i>
+        </button>
+      </div>
       <div class="cinema-iframe-wrap">
         <div id="cinema-yt-player"></div>
-        <div class="cinema-mini-bar">
-          <span id="cinema-mini-title" class="text-[11px] font-bold text-white truncate flex-1"></span>
-          <button id="cinema-mini-play-btn" type="button" onclick="event.stopPropagation(); toggleCinemaPlay()" aria-label="Play or pause mini video" title="Play/Pause" class="w-7 h-7 rounded-full bg-black/70 hover:bg-white/20 text-white inline-flex items-center justify-center">
-            <i data-lucide="pause" class="w-3.5 h-3.5 fill-current" aria-hidden="true"></i>
-          </button>
-          <button type="button" onclick="event.stopPropagation(); toggleCinemaMinimize(false)" aria-label="Expand video" title="Expand" class="w-7 h-7 rounded-full bg-black/70 hover:bg-white/20 text-white inline-flex items-center justify-center">
-            <i data-lucide="maximize-2" class="w-3.5 h-3.5" aria-hidden="true"></i>
-          </button>
-          <button type="button" onclick="event.stopPropagation(); closeCinemaModal()" aria-label="Close mini video" title="Close" class="w-7 h-7 rounded-full bg-black/70 hover:bg-white/20 text-white inline-flex items-center justify-center">
-            <i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i>
-          </button>
-        </div>
         <div id="cinema-click-shield" class="cinema-click-shield" onclick="toggleCinemaPlay()" aria-label="Toggle video playback">
           <div id="cinema-center-flash" class="cinema-center-flash">
             <i data-lucide="play" class="w-7 h-7 fill-current ml-0.5" aria-hidden="true"></i>

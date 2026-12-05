@@ -223,3 +223,37 @@ test("d/t/[id].js renders dynamic OpenGraph tags from compact v3 catalog", async
   assert.match(html, /https:\/\/cdn-images\.dzcdn\.net\/images\/cover\/abc123\/500x500\.jpg/);
   assert.match(html, /\?track=track_v_999/);
 });
+
+test("d/t/[id].js falls back to POABM_KV new_tracks_list for newly indexed tracks", async () => {
+  const kv = createMemoryKv({
+    new_tracks_list: JSON.stringify([
+      { id: "track_v_2026", message_id: "v_2026", title: "Midnight Signal", artist: "Khruangbin", album: "A La Sala", cover_url: "https://cdn-images.dzcdn.net/images/cover/xyz/500x500.jpg" }
+    ])
+  });
+  const res = await dropTrackGet({
+    request: new Request("https://poabm-music.pages.dev/d/t/track_v_2026"),
+    params: { id: "track_v_2026" },
+    env: {
+      ASSETS: { fetch: async () => new Response(JSON.stringify({ v: 3, t_rows: [] }), { status: 200 }) },
+      POABM_KV: kv
+    }
+  });
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.match(html, /Midnight Signal — Khruangbin/);
+  assert.match(html, /https:\/\/cdn-images\.dzcdn\.net\/images\/cover\/xyz\/500x500\.jpg/);
+});
+
+test("SPA shell, CSS utilities & Service Worker P0 invariants hold", () => {
+  const html = fs.readFileSync(path.resolve("public/index.html"), "utf8");
+  const css = fs.readFileSync(path.resolve("public/assets/app.css"), "utf8");
+  const sw = fs.readFileSync(path.resolve("public/sw.js"), "utf8");
+
+  assert.match(html, /<script src="\/assets\/telegram-web-app\.js"><\/script>/);
+  assert.doesNotMatch(html, /<script defer src="\/assets\/telegram-web-app\.js"><\/script>/);
+  assert.match(html, /href="\/data\/catalog\.json\?v=3"/);
+  assert.match(css, /\.bg-slate-200\{/);
+  assert.match(css, /\.aspect-video\{/);
+  assert.match(css, /\.bg-black\\\/70\{/);
+  assert.match(sw, /cached \|\| new Response\("", \{ status: 503 \}\)/);
+});

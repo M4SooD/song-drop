@@ -1,10 +1,10 @@
-const CACHE_NAME = "the-song-drop-v46";
+const CACHE_NAME = "the-song-drop-v47";
 const MEDIA_CACHE = "the-song-drop-media-v1";
 const MAX_MEDIA_ENTRIES = 400;
 const PRECACHE = [
   "/",
   "/manifest.json",
-  "/assets/app.css?v=1",
+  "/assets/app.css?v=2",
   "/assets/fonts/fonts.css",
   "/assets/fonts/pjs-1.woff2",
   "/assets/fonts/pjs-2.woff2",
@@ -78,7 +78,7 @@ function staleWhileRevalidate(event, req) {
             }
             return res;
           })
-          .catch(() => cached);
+          .catch(() => cached || new Response("", { status: 503 }));
 
         if (cached) {
           event.waitUntil(networkPromise);
@@ -144,6 +144,7 @@ self.addEventListener("fetch", (event) => {
         return fetchAndCache.catch(offlineFallback);
       }
 
+      event.waitUntil(fetchAndCache.catch(() => {}));
       return Promise.race([
         fetchAndCache.catch(offlineFallback),
         new Promise((resolve) => setTimeout(() => resolve(cached), 2500))

@@ -69,7 +69,7 @@ export async function onRequestGet({ request, waitUntil }) {
       },
     }
   );
-  if (edgeCache && cacheReq && found && typeof waitUntil === "function") {
+  if (edgeCache && cacheReq && typeof waitUntil === "function") {
     waitUntil(edgeCache.put(cacheReq, res.clone()).catch(() => {}));
   }
   return res;
