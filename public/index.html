@@ -422,8 +422,45 @@
       transition: transform 0.45s ease;
     }
     .stage-room-card:hover .room-art-wrap img,
-    .vault-room-card:hover .room-art-wrap img {
-      transform: scale(1.05);
+    .vault-room-card:hover .room-art-wrap img,
+    .era-strip-card:hover .room-art-wrap img {
+      transform: scale(1.03);
+    }
+    .room-artists-line {
+      display: flex;
+      align-items: center;
+      flex-wrap: nowrap;
+      overflow: hidden;
+      gap: 4px;
+      padding: 2px 2px 0;
+      font-size: 11px;
+      line-height: 1.35;
+      color: #8b94a5;
+      min-width: 0;
+    }
+    .room-artist-link {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: #9aa3b2;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: color 0.16s ease;
+      max-width: 110px;
+    }
+    .room-artist-link:hover {
+      color: #f8f4ec;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .room-artist-sep {
+      color: rgba(148, 163, 184, 0.45);
+      flex-shrink: 0;
+      user-select: none;
     }
     .room-card-title {
       font-size: 13px;
@@ -500,9 +537,9 @@
     /* In-Cover Clickable Genre Tags & Track Count Pill (Zero Duplicate Text Below Covers) */
     .cover-top-bar {
       position: absolute;
-      top: 8px;
-      left: 8px;
-      right: 8px;
+      top: 9px;
+      left: 9px;
+      right: 9px;
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
@@ -513,46 +550,49 @@
     .cover-tags-wrap {
       display: flex;
       flex-wrap: wrap;
-      gap: 4px;
+      gap: 5px;
       min-width: 0;
       pointer-events: auto;
     }
     .cover-tag-pill {
       display: inline-flex;
       align-items: center;
-      padding: 3px 7px;
+      padding: 3.5px 8.5px;
       border-radius: 9999px;
-      font-size: 9.5px;
-      font-weight: 700;
-      letter-spacing: 0.02em;
-      color: #f8fafc;
-      background: rgba(7, 8, 12, 0.66);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.025em;
+      color: rgba(248, 244, 236, 0.96);
+      background: rgba(9, 10, 14, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(248, 244, 236, 0.22);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
       cursor: pointer;
-      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.16s ease;
       line-height: 1.2;
       white-space: nowrap;
     }
     .cover-tag-pill:hover {
-      background: rgba(246, 184, 86, 0.92);
+      background: rgba(246, 184, 86, 0.95);
       border-color: rgba(246, 184, 86, 1);
-      color: #07080c;
+      color: #090a0e;
+      transform: translateY(-1px);
     }
     .cover-count-pill {
       display: inline-flex;
       align-items: center;
-      padding: 3px 8px;
+      padding: 3.5px 8.5px;
       border-radius: 9999px;
-      font-size: 9.5px;
-      font-weight: 700;
+      font-size: 10px;
+      font-weight: 600;
       font-variant-numeric: tabular-nums;
-      color: rgba(248, 250, 252, 0.92);
-      background: rgba(7, 8, 12, 0.66);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: rgba(236, 230, 220, 0.92);
+      background: rgba(9, 10, 14, 0.70);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(248, 244, 236, 0.18);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
       white-space: nowrap;
       flex-shrink: 0;
       line-height: 1.2;
@@ -823,28 +863,29 @@
       gap: 8px;
     }
 
-    /* Stage 2 Polish: Frosted Card Hover Play, Single-Surface DJ, Mirror Pill, Blind Listen */
+    /* Stage 3 Polish: Minimalist Collector Hover Play aligned cleanly inside matte sleeve band */
     .card-hover-play {
       display: none;
       position: absolute;
-      bottom: 10px;
+      bottom: 5.5%;
       right: 10px;
-      width: 36px;
-      height: 36px;
+      width: 32px;
+      height: 32px;
       border-radius: 9999px;
-      background: rgba(239, 236, 225, 0.94);
-      color: #07080c;
+      background: rgba(244, 236, 224, 0.96);
+      color: #090a0e;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.58);
       opacity: 0;
-      transform: translateY(4px);
-      transition: opacity 0.2s ease, transform 0.2s ease, background 0.2s ease;
+      transform: translateX(6px);
+      transition: opacity 0.2s ease, transform 0.22s ease, background 0.18s ease;
+      z-index: 7;
     }
     @media (min-width: 640px) {
       .card-hover-play { display: flex; }
-      .group:hover .card-hover-play { opacity: 1; transform: translateY(0); }
-      .card-hover-play:hover { background: #ffffff; transform: scale(1.06); }
+      .group:hover .card-hover-play { opacity: 1; transform: translateX(0); }
+      .card-hover-play:hover { background: #ffffff; transform: scale(1.08); }
     }
     .blind-play-btn {
       display: inline-flex;
@@ -2941,13 +2982,41 @@
     function escHtml(str) {
       return (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
+    const COVER_VERSION = 'v=6';
     function getPlaylistCover(plName) {
-      if (!plName) return '/assets/logo.png';
-      if (plConfig[plName] && plConfig[plName].cover) return plConfig[plName].cover;
-      const matchKey = Object.keys(plConfig).find(k => k.toLowerCase() === plName.toLowerCase());
-      if (matchKey && plConfig[matchKey] && plConfig[matchKey].cover) return plConfig[matchKey].cover;
-      const slug = plName.toLowerCase().replace(/ & /g, '_').replace(/ /g, '_').replace(/\+/g, '').replace(/[\(\)\-]/g, '').replace(/_+/g, '_');
-      return `/assets/covers/${slug}.jpg`;
+      if (!plName) return '/assets/logo.png?v=5';
+      let base = '';
+      if (plConfig[plName] && plConfig[plName].cover) base = plConfig[plName].cover;
+      else {
+        const matchKey = Object.keys(plConfig).find(k => k.toLowerCase() === plName.toLowerCase());
+        if (matchKey && plConfig[matchKey] && plConfig[matchKey].cover) base = plConfig[matchKey].cover;
+        else {
+          const slug = plName.toLowerCase().replace(/ & /g, '_').replace(/ /g, '_').replace(/\+/g, '').replace(/[\(\)\-]/g, '').replace(/_+/g, '_');
+          base = `/assets/covers/${slug}.jpg`;
+        }
+      }
+      return base.includes('?') ? base : `${base}?${COVER_VERSION}`;
+    }
+
+    const _roomTopArtistsCache = {};
+    function getRoomTopArtistsHtml(plName, maxCount = 3) {
+      if (!_roomTopArtistsCache[plName]) {
+        const counts = new Map();
+        for (let i = 0; i < allTracks.length; i++) {
+          const t = allTracks[i];
+          if (!t.playlists || !t.playlists.includes(plName)) continue;
+          const a = (t.artist || '').split(',')[0].trim();
+          if (!a) continue;
+          counts.set(a, (counts.get(a) || 0) + 1);
+        }
+        _roomTopArtistsCache[plName] = [...counts.entries()]
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, maxCount)
+          .map(x => x[0]);
+      }
+      const list = _roomTopArtistsCache[plName] || [];
+      if (!list.length) return '';
+      return `<div class="room-artists-line">${list.map(a => `<button type="button" onclick="event.stopPropagation(); navigateTo('artist', '${safeEnc(a)}')" class="room-artist-link" title="${escHtml(a)}">${escHtml(a)}</button>`).join('<span class="room-artist-sep">·</span>')}</div>`;
     }
 
     function handleCoverFallback(img, rawPlName) {
@@ -3735,9 +3804,10 @@
                     <span class="cover-count-pill">${count}</span>
                   </div>
                   <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" class="card-hover-play">
-                    <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5" aria-hidden="true"></i>
+                    <i data-lucide="play" class="w-3.5 h-3.5 fill-current ml-0.5" aria-hidden="true"></i>
                   </button>
                 </div>
+                ${getRoomTopArtistsHtml(pl, 3)}
               </div>
             `;
           }).join('');
@@ -4153,18 +4223,21 @@
       gridEl.innerHTML = filtered.map(pl => {
         const cover = getPlaylistCover(pl);
         const count = catalog.playlists[pl] || 0;
+        const tags = (ROOM_GENRE_TAGS[pl] || []).slice(0, 2);
+        const tagsHtml = tags.map(tg => `<button type="button" onclick="event.stopPropagation(); openGenreTagSearch('${safeEnc(tg)}')" class="cover-tag-pill" title="Explore ${escHtml(tg)}">${escHtml(tg)}</button>`).join('');
         return `
-          <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" class="vault-room-card group">
+          <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" aria-label="${escHtml(pl)} (${count} tracks)" class="vault-room-card group">
             <div class="room-art-wrap">
               <img loading="lazy" decoding="async" src="${cover}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
+              <div class="cover-top-bar">
+                <div class="cover-tags-wrap">${tagsHtml}</div>
+                <span class="cover-count-pill">${count}</span>
+              </div>
               <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" class="card-hover-play">
-                <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5" aria-hidden="true"></i>
+                <i data-lucide="play" class="w-3.5 h-3.5 fill-current ml-0.5" aria-hidden="true"></i>
               </button>
             </div>
-            <div class="px-0.5 min-w-0">
-              <div class="room-card-title group-hover:text-amber-300 transition-colors">${escHtml(pl)}</div>
-              <div class="room-card-sub">${formatTrackCount(count)}</div>
-            </div>
+            ${getRoomTopArtistsHtml(pl, 3)}
           </div>
         `;
       }).join('');
@@ -4181,17 +4254,17 @@
         const cover = getPlaylistCover(pl);
         const count = catalog.playlists[pl] || 0;
         return `
-          <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" class="vault-room-card group">
+          <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" aria-label="${escHtml(pl)} (${count} tracks)" class="vault-room-card group">
             <div class="room-art-wrap">
               <img loading="lazy" decoding="async" src="${cover}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
+              <div class="cover-top-bar" style="justify-content:flex-end;">
+                <span class="cover-count-pill">${count} tracks</span>
+              </div>
               <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" class="card-hover-play">
-                <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5" aria-hidden="true"></i>
+                <i data-lucide="play" class="w-3.5 h-3.5 fill-current ml-0.5" aria-hidden="true"></i>
               </button>
             </div>
-            <div class="px-0.5 min-w-0">
-              <div class="room-card-title group-hover:text-amber-300 transition-colors">${escHtml(pl)}</div>
-              <div class="room-card-sub">${formatTrackCount(count)}</div>
-            </div>
+            ${getRoomTopArtistsHtml(pl, 2)}
           </div>
         `;
       }).join('');
