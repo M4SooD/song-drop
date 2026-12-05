@@ -4346,7 +4346,59 @@
       renderHomeCinema();
     }
 
-    async function renderHomeCinema() {
+    function handleCinemaThumbLoad(img) {
+      if (!img || img.dataset.thumbStage === 'mq' || img.dataset.thumbStage === 'fallback') return;
+      if (img.naturalWidth <= 120) {
+        img.dataset.thumbStage = 'mq';
+        img.src = `https://i.ytimg.com/vi/${encodeURIComponent(img.dataset.vid || '')}/mqdefault.jpg`;
+      }
+    }
+    function handleCinemaThumbError(img) {
+      if (!img) return;
+      if (img.dataset.thumbStage !== 'mq' && img.dataset.thumbStage !== 'fallback' && img.dataset.vid) {
+        img.dataset.thumbStage = 'mq';
+        img.src = `https://i.ytimg.com/vi/${encodeURIComponent(img.dataset.vid)}/mqdefault.jpg`;
+        return;
+      }
+      if (img.dataset.thumbStage !== 'fallback') {
+        img.dataset.thumbStage = 'fallback';
+        img.src = '/assets/logo.png?v=5';
+      }
+    }
+
+    const _homeCinemaSessionBatch = {};
+    function pickFreshCinemaBatch(pool, tabKey, forceNew = false) {
+      if (!forceNew && _homeCinemaSessionBatch[tabKey] && _homeCinemaSessionBatch[tabKey].length) {
+        return _homeCinemaSessionBatch[tabKey];
+      }
+      const storeKey = `poabm_seen_cinema_${tabKey}`;
+      let seen = [];
+      try {
+        const raw = localStorage.getItem(storeKey);
+        if (raw) seen = JSON.parse(raw);
+        if (!Array.isArray(seen)) seen = [];
+      } catch (e) { seen = []; }
+      const seenSet = new Set(seen);
+      let unseen = pool.filter(v => v && v.id && !seenSet.has(v.id));
+      if (unseen.length < 3) {
+        // User cycled through all ~250 screenings — reset history cleanly
+        seen = [];
+        unseen = [...pool];
+      }
+      // True Fisher-Yates shuffle so every app open shows completely fresh screenings
+      for (let i = unseen.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = unseen[i]; unseen[i] = unseen[j]; unseen[j] = tmp;
+      }
+      const picked = unseen.slice(0, 12);
+      const shownIds = picked.slice(0, 3).map(v => v.id);
+      const nextSeen = [...seen, ...shownIds].slice(-300);
+      try { localStorage.setItem(storeKey, JSON.stringify(nextSeen)); } catch (e) {}
+      _homeCinemaSessionBatch[tabKey] = picked;
+      return picked;
+    }
+
+    async function renderHomeCinema(forceNew = false) {
       const rail = document.getElementById('home-cinema-rail');
       const sec = document.getElementById('home-cinema-section');
       if (!rail) return;
@@ -4355,16 +4407,14 @@
       if (!pool.length) { if (sec) sec.classList.add('hidden'); return; }
       if (sec) sec.classList.remove('hidden');
 
-      const off = cinemaRotationOffset[activeCinemaTab] || 0;
-      const shuffled = seededShuffle(pool, `${getVisitSeed()}-cinema-${activeCinemaTab}-${off}`);
-      currentCinemaList = shuffled.slice(0, 12);
+      currentCinemaList = pickFreshCinemaBatch(pool, activeCinemaTab, forceNew);
       const shown = currentCinemaList.slice(0, 3);
       const badgeLabel = activeCinemaTab === 'videos' ? 'FILM' : 'LIVE';
 
       rail.innerHTML = shown.map((v, i) => `
         <div onclick="openCinemaModal(${i})" class="cinema-card group">
           <div class="cinema-thumb-wrap">
-            <img loading="lazy" decoding="async" width="480" height="270" src="https://i.ytimg.com/vi/${escHtml(v.id)}/maxresdefault.jpg" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${escHtml(v.id)}/mqdefault.jpg'" alt="${escHtml(v.t)}">
+            <img loading="lazy" decoding="async" width="480" height="270" data-vid="${escHtml(v.id)}" src="https://i.ytimg.com/vi/${escHtml(v.id)}/maxresdefault.jpg" onload="handleCinemaThumbLoad(this)" onerror="handleCinemaThumbError(this)" alt="${escHtml(v.t)}">
             <div class="cinema-vignette"></div>
             <div class="cover-top-bar">
               <span class="cover-count-pill" style="letter-spacing:0.12em;">${badgeLabel}</span>
@@ -4858,7 +4908,7 @@
       grid.innerHTML = shown.map((v, i) => `
         <div onclick="playVaultVisualQueue(${i})" class="cinema-card group" style="flex:initial;width:100%;">
           <div class="cinema-thumb-wrap">
-            <img loading="lazy" decoding="async" width="480" height="270" src="https://i.ytimg.com/vi/${escHtml(v.id)}/maxresdefault.jpg" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${escHtml(v.id)}/mqdefault.jpg'" alt="${escHtml(v.t)}">
+            <img loading="lazy" decoding="async" width="480" height="270" data-vid="${escHtml(v.id)}" src="https://i.ytimg.com/vi/${escHtml(v.id)}/maxresdefault.jpg" onload="handleCinemaThumbLoad(this)" onerror="handleCinemaThumbError(this)" alt="${escHtml(v.t)}">
             <div class="cinema-vignette"></div>
             <div class="cover-top-bar">
               <span class="cover-count-pill" style="letter-spacing:0.12em;">${v.k === 'video' ? 'FILM' : 'LIVE'}</span>
