@@ -90,8 +90,8 @@
       padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0.75rem));
     }
     .fs-art-box {
-      width: min(68vw, 35dvh, 290px);
-      height: min(68vw, 35dvh, 290px);
+      width: min(78vw, 40dvh, 330px);
+      height: min(78vw, 40dvh, 330px);
       transition: all 0.3s ease;
     }
     .fs-panel-box {
@@ -102,16 +102,26 @@
       transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     }
     @media (min-width: 640px) {
-      .fs-art-box { width: 20rem; height: 20rem; }
+      .fs-art-box { width: 21rem; height: 21rem; }
       .fs-panel-box { height: 25rem; max-width: 520px; max-height: calc(100dvh - 365px); }
     }
     @media (min-width: 1024px) {
-      .fs-art-box { width: min(22rem, 42dvh); height: min(22rem, 42dvh); }
+      .fs-art-box { width: min(23rem, 44dvh); height: min(23rem, 44dvh); }
       .fs-panel-box {
         height: 100% !important;
         max-height: none !important;
         max-width: none !important;
       }
+    }
+    .fs-cinema-backdrop {
+      background:
+        radial-gradient(ellipse 90% 80% at 28% 24%, rgba(var(--ambient-r, 246), var(--ambient-g, 184), var(--ambient-b, 86), 0.24), transparent 68%),
+        radial-gradient(ellipse 75% 70% at 78% 82%, rgba(var(--ambient-r, 246), var(--ambient-g, 184), var(--ambient-b, 86), 0.12), transparent 64%),
+        #07080c !important;
+    }
+    .glass-mini-player {
+      background:
+        linear-gradient(125deg, rgba(var(--ambient-r, 246), var(--ambient-g, 184), var(--ambient-b, 86), 0.14) 0%, rgba(12, 14, 21, 0.90) 58%) !important;
     }
     @keyframes marquee-bounce {
       0%, 20% { transform: translateX(0); }
@@ -144,35 +154,36 @@
     }
     .lyric-line {
       display: block;
-      font-size: 1.05rem;
-      line-height: 1.6;
-      font-weight: 600;
-      color: rgba(203, 213, 225, 0.58);
-      transform: scale(0.95);
-      transform-origin: center center;
-      transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1),
-                  color 0.35s ease,
-                  opacity 0.35s ease,
-                  text-shadow 0.35s ease;
+      text-align: left;
+      font-size: 1.2rem;
+      line-height: 1.5;
+      font-weight: 700;
+      color: rgba(241, 245, 249, 0.36);
+      transform: scale(0.97);
+      transform-origin: left center;
+      transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1),
+                  color 0.3s ease,
+                  opacity 0.3s ease,
+                  text-shadow 0.3s ease;
       cursor: pointer;
       user-select: none;
-      padding: 0.4rem 0.75rem;
-      border-radius: 1rem;
+      padding: 0.45rem 0.65rem;
+      border-radius: 0.9rem;
       will-change: transform, color, opacity;
     }
     .lyric-line:hover {
-      color: rgba(226, 232, 240, 0.85);
+      color: rgba(248, 250, 252, 0.78);
     }
     .lyric-line.active {
       font-weight: 800;
       color: #ffffff;
-      transform: scale(1.08);
+      transform: scale(1.06);
       opacity: 1;
-      text-shadow: 0 0 16px rgba(255, 255, 255, 0.5);
+      text-shadow: 0 0 22px rgba(246, 184, 86, 0.36);
     }
     @media (max-width: 640px) {
-      .lyric-line { font-size: 0.95rem; padding: 0.25rem 0.5rem; line-height: 1.5; }
-      .lyric-line.active { transform: scale(1.06); }
+      .lyric-line { font-size: 1.08rem; padding: 0.32rem 0.5rem; line-height: 1.45; }
+      .lyric-line.active { transform: scale(1.04); }
     }
     .fs-dock-btn {
       transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
@@ -2188,12 +2199,12 @@
   </main>
   </div><!-- /#app-root -->
 
-  <!-- FLOATING MINI PLAYER (Single-Surface, Clean) -->
+  <!-- FLOATING MINI PLAYER (Single-Surface, Integrated Progress & Ambient Tint) -->
   <div class="fixed safe-mini-player left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:max-w-3xl z-40">
-    <div id="mini-player-bar" class="glass-mini-player rounded-2xl p-2.5 sm:px-3.5 flex items-center justify-between gap-3 cursor-pointer select-none touch-pan-y transition-transform duration-100 ease-out">
+    <div id="mini-player-bar" class="glass-mini-player relative overflow-hidden rounded-2xl p-2.5 sm:px-3.5 flex items-center justify-between gap-3 cursor-pointer select-none touch-pan-y transition-transform duration-100 ease-out">
       <div class="flex items-center gap-3 min-w-0 flex-1">
         <div class="relative w-11 h-11 flex-shrink-0">
-          <img id="mini-cover" src="/assets/logo.png" alt="Now playing cover" class="w-full h-full rounded-xl object-cover bg-brand-700 border border-white/10">
+          <img id="mini-cover" src="/assets/logo.png?v=5" alt="Now playing cover" class="w-full h-full rounded-xl object-cover bg-brand-700 border border-white/10">
           <div id="mini-loading-spinner" class="hidden absolute inset-0 bg-black/60 rounded-xl flex items-center justify-center">
             <div class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
           </div>
@@ -2225,9 +2236,9 @@
           <i data-lucide="skip-forward" class="w-4 h-4"></i>
         </button>
       </div>
-    </div>
-    <div class="mx-4 h-[2px] bg-white/10 rounded-full overflow-hidden -mt-[2px] relative z-10 pointer-events-none">
-      <div id="mini-progress-bar" class="h-full bg-white transition-all duration-300" style="width: 0%;"></div>
+      <div class="absolute bottom-0 left-0 right-0 h-[2.5px] bg-white/10 pointer-events-none">
+        <div id="mini-progress-bar" class="h-full" style="width: 0%; background: linear-gradient(90deg, #f6b856 0%, #efece1 100%);"></div>
+      </div>
     </div>
   </div>
 
@@ -2253,8 +2264,8 @@
     </nav>
   </div>
 
-  <!-- FULL-SCREEN PLAYER (Mobile Single Column + Desktop 2-Column Listening Studio) -->
-  <div id="fullscreen-player" onclick="handleFsBackdropClick(event)" style="background: rgba(7, 8, 12, 0.98);" class="fixed inset-0 z-50 w-full bg-[#07080c] backdrop-blur-3xl flex flex-col justify-between px-3.5 sm:px-8 safe-fs-player transition-transform duration-500 translate-y-full overflow-y-auto lg:overflow-hidden overflow-x-hidden">
+  <!-- FULL-SCREEN PLAYER (Stage 6 — Warm Obsidian Cinema Sanctuary) -->
+  <div id="fullscreen-player" onclick="handleFsBackdropClick(event)" class="fs-cinema-backdrop fixed inset-0 z-50 w-full backdrop-blur-3xl flex flex-col justify-between px-3.5 sm:px-8 safe-fs-player transition-transform duration-500 translate-y-full overflow-y-auto lg:overflow-hidden overflow-x-hidden">
     <div id="fs-swipe-handle-bar" class="lg:hidden w-full flex justify-center pt-1.5 pb-0.5 cursor-grab active:cursor-grabbing touch-none select-none flex-shrink-0">
       <div id="fs-swipe-handle" class="w-12 h-1.5 rounded-full bg-white/20 hover:bg-white/40 active:bg-white/60 transition-colors shadow-sm"></div>
     </div>
@@ -2285,8 +2296,8 @@
       <!-- Child A: Pure Floating Gallery Artwork Stage (Vinyl-free, clean unobstructed art + breathing aura) -->
       <div id="fs-stage-wrap" class="lg:col-start-1 lg:col-span-5 lg:row-start-1 flex items-center justify-center my-auto py-2 min-w-0">
         <div id="fs-art-container" class="lg:!flex relative flex items-center justify-center">
-          <!-- Ambient dynamic blur aura -->
-          <div id="fs-art-glow" class="absolute -inset-6 sm:-inset-8 rounded-full blur-[56px] opacity-40 pointer-events-none scale-105" style="background-color: #38bdf8; transition: background-color 0.7s ease; will-change: transform, opacity;"></div>
+          <!-- Ambient dynamic blur aura (Warm Adaptive Cinema Glow) -->
+          <div id="fs-art-glow" class="absolute -inset-6 sm:-inset-8 rounded-full blur-[56px] opacity-40 pointer-events-none scale-105" style="background-color: rgb(var(--ambient-r, 246), var(--ambient-g, 184), var(--ambient-b, 86)); transition: background-color 0.7s ease; will-change: transform, opacity;"></div>
 
           <!-- Clean Framed Album Artwork (Swipe left/right to skip track) -->
           <div id="fs-sleeve-box" class="relative z-10 fs-art-box rounded-[28px] overflow-hidden shadow-[0_28px_75px_-16px_rgba(0,0,0,0.88)] ring-1 ring-white/15 bg-brand-800 flex-shrink-0 transition-all duration-500 ease-out transform scale-[0.95]">
@@ -2397,12 +2408,12 @@
       <div id="fs-controls-block" class="lg:col-start-1 lg:col-span-5 lg:row-start-2 max-w-xl mx-auto w-full pb-1 min-w-0">
         <div id="fs-meta-row" class="flex items-start justify-between gap-3 mb-2.5 min-w-0">
           <div class="min-w-0 flex-1">
-            <div id="fs-tags-row" class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar mb-2 min-w-0"></div>
             <div class="overflow-hidden relative max-w-full min-w-0" id="fs-title-container">
-              <h2 class="text-[19px] sm:text-2xl font-extrabold text-white truncate tracking-tight transition-all duration-300" id="fs-title">Song Title</h2>
+              <h2 class="text-[20px] sm:text-2xl font-extrabold text-white truncate tracking-tight transition-all duration-300" id="fs-title">Song Title</h2>
             </div>
             <div id="fs-artist" class="text-sm font-semibold text-slate-300 truncate block max-w-full text-left mt-0.5 transition-colors"></div>
             <p id="fs-album" class="text-[11px] text-brand-muted truncate mt-0.5"></p>
+            <div id="fs-tags-row" class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar mt-2 min-w-0"></div>
           </div>
           <button type="button" onclick="toggleFavoriteCurrent(event)" aria-label="Like Track" class="touch-target w-11 h-11 rounded-full bg-white/[0.06] hover:bg-rose-500/15 border border-white/10 text-slate-400 hover:text-rose-400 transition-all flex-shrink-0 flex items-center justify-center active:scale-90">
             <i data-lucide="heart" class="w-5 h-5" id="fs-heart-icon" aria-hidden="true"></i>
@@ -2412,7 +2423,7 @@
         <div id="fs-progress-wrap" class="space-y-1.5 mb-3.5 sm:mb-4">
           <div class="py-2.5 cursor-pointer group touch-none relative select-none" onpointerdown="startScrubbing(event)" onpointermove="updateScrubbing(event)" onpointerup="stopScrubbing(event)" onpointercancel="stopScrubbing(event)">
             <div class="relative w-full h-1.5 group-hover:h-2 bg-white/10 rounded-full transition-all">
-              <div class="h-full bg-gradient-to-r from-sky-400 via-indigo-300 to-white rounded-full relative transition-all duration-75 shadow-[0_0_10px_rgba(56,189,248,0.5)]" style="width: 0%;" id="fs-progress-bar">
+              <div class="h-full rounded-full relative" style="width: 0%; background: linear-gradient(90deg, #e07a38 0%, #f6b856 58%, #efece1 100%); box-shadow: 0 0 12px rgba(246, 184, 86, 0.5);" id="fs-progress-bar">
                 <span id="fs-progress-thumb" class="absolute -right-1.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.85)] scale-100 group-hover:scale-125 transition-transform pointer-events-none"></span>
               </div>
             </div>
@@ -2426,12 +2437,12 @@
         <div id="fs-transport-row" class="flex items-center justify-between max-w-sm mx-auto mb-3">
           <button type="button" onclick="toggleShuffle()" id="btn-fs-shuffle" aria-label="Toggle Shuffle" class="relative p-2.5 rounded-full text-slate-400 hover:text-white hover:bg-white/[0.06] border border-transparent transition-all active:scale-90">
             <i data-lucide="shuffle" class="w-5 h-5" aria-hidden="true"></i>
-            <span id="dot-shuffle" class="hidden absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-sky-400"></span>
+            <span id="dot-shuffle" class="hidden absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-amber-400"></span>
           </button>
           <button type="button" onclick="prevTrack()" aria-label="Previous Track" class="p-2.5 rounded-full text-slate-200 hover:text-white hover:bg-white/[0.06] active:scale-90 transition-all">
             <i data-lucide="skip-back" class="w-7 h-7" aria-hidden="true"></i>
           </button>
-          <button type="button" id="fs-play-btn" onclick="togglePlay()" aria-label="Play or Pause" class="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-full bg-gradient-to-tr from-white via-slate-100 to-white text-black flex items-center justify-center hover:scale-105 active:scale-95 transition-all shadow-[0_0_32px_rgba(255,255,255,0.28)] ring-4 ring-white/10">
+          <button type="button" id="fs-play-btn" onclick="togglePlay()" aria-label="Play or Pause" class="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-full bg-gradient-to-tr from-[#f6e8d2] via-white to-white text-black flex items-center justify-center hover:scale-105 active:scale-95 transition-all shadow-[0_0_32px_rgba(246,184,86,0.28)] ring-4 ring-white/10">
             <i data-lucide="play" class="w-7 h-7 fill-current ml-1" id="fs-play-icon" aria-hidden="true"></i>
             <div id="fs-loading-spinner" class="hidden w-6 h-6 border-2 border-black/25 border-t-black rounded-full animate-spin"></div>
           </button>
@@ -2440,21 +2451,21 @@
           </button>
           <button type="button" onclick="toggleRepeat()" id="btn-fs-repeat" aria-label="Toggle Repeat" class="relative p-2.5 rounded-full text-slate-400 hover:text-white hover:bg-white/[0.06] border border-transparent transition-all active:scale-90">
             <i data-lucide="repeat" class="w-5 h-5" id="icon-fs-repeat" aria-hidden="true"></i>
-            <span id="dot-repeat" class="hidden absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-sky-400"></span>
-            <span id="badge-repeat-one" class="hidden absolute top-1 right-1 text-[8px] font-black leading-none px-1 py-0.5 rounded-full bg-sky-400 text-black">1</span>
+            <span id="dot-repeat" class="hidden absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-amber-400"></span>
+            <span id="badge-repeat-one" class="hidden absolute top-1 right-1 text-[8px] font-black leading-none px-1 py-0.5 rounded-full bg-amber-400 text-black">1</span>
           </button>
         </div>
 
-        <!-- Dedicated Smooth Volume Bar -->
+        <!-- Dedicated Smooth Volume Bar (Correct low-left -> high-right icons!) -->
         <div id="fs-volume-wrap" class="hidden sm:flex items-center justify-between gap-3 px-3 py-1 mb-2 max-w-sm mx-auto w-full">
           <button type="button" onclick="toggleMute()" id="btn-mute" aria-label="Mute Volume" class="p-1.5 rounded-lg text-slate-400 hover:text-white transition-colors flex-shrink-0" title="Volume / Mute">
-            <i data-lucide="volume-2" class="w-4 h-4" id="icon-volume" aria-hidden="true"></i>
+            <i data-lucide="volume-1" class="w-4 h-4" id="icon-volume" aria-hidden="true"></i>
           </button>
           <div class="flex-1 relative flex items-center">
             <input type="range" id="fs-volume-slider" min="0" max="100" value="100" oninput="setVolume(this.value)" class="vol-slider w-full cursor-pointer" aria-label="Volume">
           </div>
           <button type="button" onclick="setVolume(100)" aria-label="Max Volume" class="p-1.5 rounded-lg text-slate-500 hover:text-white transition-colors flex-shrink-0" title="Max Volume">
-            <i data-lucide="volume-1" class="w-4 h-4" aria-hidden="true"></i>
+            <i data-lucide="volume-2" class="w-4 h-4" aria-hidden="true"></i>
           </button>
         </div>
 
@@ -7624,8 +7635,13 @@
             album: track.album || 'The Master Vault',
             artwork: [{ src: getTrackCover(track), sizes: '512x512', type: 'image/jpeg' }]
           });
-          navigator.mediaSession.setActionHandler('play', () => togglePlay());
-          navigator.mediaSession.setActionHandler('pause', () => togglePlay());
+          navigator.mediaSession.setActionHandler('play', () => {
+            if (!isPlaying) togglePlay();
+          });
+          navigator.mediaSession.setActionHandler('pause', () => {
+            if (isPlaying) togglePlay();
+          });
+          navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
           navigator.mediaSession.setActionHandler('previoustrack', () => prevTrack());
           navigator.mediaSession.setActionHandler('nexttrack', () => nextTrack());
           navigator.mediaSession.setActionHandler('seekto', (details) => {
@@ -7877,11 +7893,24 @@
 
     audioEl.addEventListener('playing', () => {
       setLoadingSpinner(false);
+      if (!isPlaying) {
+        isPlaying = true;
+        updatePlayIcons();
+        refreshCurrentView();
+      }
+      if ('mediaSession' in navigator) { try { navigator.mediaSession.playbackState = 'playing'; } catch (e) {} }
       prewarmUpcoming();
       updateDocumentTitle(playingQueue[currentIndex], true);
       updateMediaSessionPosition(true);
+      startHaloLoop();
     });
     audioEl.addEventListener('pause', () => {
+      if (isPlaying && !audioEl.ended) {
+        isPlaying = false;
+        updatePlayIcons();
+        refreshCurrentView();
+      }
+      if ('mediaSession' in navigator) { try { navigator.mediaSession.playbackState = 'paused'; } catch (e) {} }
       updateDocumentTitle(playingQueue[currentIndex], false);
       updateMediaSessionPosition(true);
     });
@@ -7897,18 +7926,12 @@
       document.getElementById('fs-progress-bar').style.width = pct + '%';
       document.getElementById('fs-curr-time').textContent = formatSeconds(cur);
       if (audioEl.duration && isFinite(audioEl.duration)) {
-        document.getElementById('fs-total-time').textContent = formatSeconds(audioEl.duration);
+        const rem = Math.max(0, audioEl.duration - cur);
+        document.getElementById('fs-total-time').textContent = showRemainingTime ? `-${formatSeconds(rem)}` : formatSeconds(audioEl.duration);
       }
       updateMediaSessionPosition(false);
-      if (fsPanelMode === 'lyrics') syncActiveLyricLine(cur);
-      if ((dur - cur <= 25 || pct >= 75) && playingQueue.length > 1 && preloadAudioEl && window.location.protocol !== 'file:') {
-        const nextIdx = (currentIndex + 1) % playingQueue.length;
-        const nextTr = playingQueue[nextIdx];
-        if (nextTr && nextTr.message_id && preloadAudioEl.dataset.msgId !== String(nextTr.message_id)) {
-          preloadAudioEl.dataset.msgId = String(nextTr.message_id);
-          preloadAudioEl.src = `/api/stream?msg_id=${nextTr.message_id}&f=audio.mp3`;
-        }
-      }
+      const lyricsVisible = fsPanelMode === 'lyrics' || (window.innerWidth >= 1024 && desktopStudioTab === 'lyrics');
+      if (lyricsVisible) syncActiveLyricLine(cur);
     });
     audioEl.addEventListener('ended', () => {
       if (sleepMode === 'end') {
@@ -8064,48 +8087,23 @@
       if (isPlaying) startHaloLoop();
     }
 
-    let haloCtx = null;
-    let haloAnalyser = null;
-    let haloData = null;
+    // P0 iOS Safety: NEVER route <audio> through AudioContext/createMediaElementSource (causes silent lock-screen/AirPods on iOS Safari!).
+    // Drive the reactive breathing aura purely on the GPU using organic sine modulation, gated strictly to visible #fullscreen-player.
     let haloRaf = null;
-    function ensureAudioHalo() {
-      if (haloAnalyser || window.location.protocol === 'file:') return;
-      try {
-        if (!audioEl.src || (!audioEl.src.startsWith(window.location.origin) && !audioEl.src.startsWith('/'))) return;
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        haloCtx = new AC();
-        const src = haloCtx.createMediaElementSource(audioEl);
-        haloAnalyser = haloCtx.createAnalyser();
-        haloAnalyser.fftSize = 64;
-        haloData = new Uint8Array(haloAnalyser.frequencyBinCount);
-        src.connect(haloAnalyser);
-        haloAnalyser.connect(haloCtx.destination);
-      } catch (e) {
-        haloAnalyser = null;
-      }
-    }
     function startHaloLoop() {
-      const fsEl = document.getElementById('fs-player');
-      if (haloRaf || !fsEl || fsEl.classList.contains('hidden') || document.hidden) return;
-      ensureAudioHalo();
-      if (haloCtx && haloCtx.state === 'suspended') haloCtx.resume().catch(() => {});
+      const fsEl = document.getElementById('fullscreen-player');
+      if (haloRaf || !fsEl || fsEl.classList.contains('translate-y-full') || document.hidden || !isPlaying) return;
       const glow = document.getElementById('fs-art-glow');
       const tick = (ts) => {
-        if (!isPlaying || !fsEl || fsEl.classList.contains('hidden') || document.hidden) {
+        if (!isPlaying || !fsEl || fsEl.classList.contains('translate-y-full') || document.hidden) {
           haloRaf = null;
           if (glow) { glow.style.transform = ''; glow.style.opacity = ''; }
           return;
         }
         if (glow) {
-          let energy = 0.25 + 0.18 * Math.sin(ts / 550);
-          if (haloAnalyser && haloData && usingRealAudio) {
-            haloAnalyser.getByteFrequencyData(haloData);
-            const bass = (haloData[0] + haloData[1] + haloData[2] + haloData[3]) / (4 * 255);
-            if (bass > 0.01) energy = Math.min(1, Math.pow(bass, 1.2) * 1.25);
-          }
-          const sc = (0.98 + energy * 0.36).toFixed(3);
-          const op = (0.22 + energy * 0.58).toFixed(2);
+          const energy = 0.28 + 0.22 * Math.sin(ts / 680) + 0.08 * Math.cos(ts / 1120);
+          const sc = (0.98 + energy * 0.28).toFixed(3);
+          const op = (0.26 + energy * 0.44).toFixed(2);
           glow.style.transform = `scale(${sc})`;
           glow.style.opacity = op;
         }
@@ -8224,6 +8222,7 @@
       // Now apply seek ONCE on release - completely silent and stutter-free!
       if (usingRealAudio && audioEl.readyState >= 1) {
         audioEl.currentTime = scrubTargetTime;
+        updateMediaSessionPosition(true);
       } else {
         currentSeconds = Math.floor(scrubTargetTime);
       }
@@ -9097,9 +9096,13 @@
       lastActiveLyricIdx = idx;
       if (idx >= 0) {
         const el = document.getElementById(`lyr-line-${idx}`);
+        const body = document.getElementById('fs-lyrics-body');
         if (el) {
           el.classList.add('active');
-          el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          if (body) {
+            const targetTop = Math.max(0, el.offsetTop - body.clientHeight * 0.36);
+            body.scrollTo({ top: targetTop, behavior: 'smooth' });
+          }
         }
       }
     }
@@ -9888,6 +9891,7 @@
       if (window.innerWidth >= 1024) setFsPanelMode(desktopStudioTab || 'resonance');
       else setFsPanelMode('art');
       document.getElementById('fullscreen-player').classList.remove('translate-y-full');
+      if (isPlaying) startHaloLoop();
       document.body.style.overflow = 'hidden';
       const root = document.getElementById('app-root');
       if (root) root.classList.add('scale-[0.96]', 'opacity-60', 'blur-[1px]');
