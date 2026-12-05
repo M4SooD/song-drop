@@ -20,7 +20,8 @@
   <meta name="theme-color" content="#07080c">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="SongDrop">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Song Drop">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=5">
   <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png?v=5">
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=5">
@@ -29,7 +30,7 @@
   <link rel="stylesheet" href="/assets/app.css?v=1">
   <link rel="stylesheet" href="/assets/fonts/fonts.css">
   <script defer src="/assets/telegram-web-app.js"></script>
-  <script defer src="/assets/lucide.min.js"></script>
+  <script defer src="/assets/icons.min.js?v=1"></script>
 
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -3575,21 +3576,13 @@
           }
         };
 
-        const fastNewRes = await Promise.race([
-          newPromise,
-          new Promise(resolve => setTimeout(() => resolve('__TIMEOUT__'), 350))
-        ]);
-
-        if (fastNewRes && fastNewRes !== '__TIMEOUT__' && fastNewRes.ok) {
-          applyNewTracksData(await fastNewRes.json());
-        } else if (fastNewRes === '__TIMEOUT__') {
-          newPromise.then(async (lateRes) => {
-            if (lateRes && lateRes.ok) {
-              applyNewTracksData(await lateRes.json());
-              updateLiveCatalogCounts();
-            }
-          }).catch(() => {});
-        }
+        // Never block initial paint on /api/new-tracks — apply asynchronously in background
+        newPromise.then(async (lateRes) => {
+          if (lateRes && lateRes.ok) {
+            applyNewTracksData(await lateRes.json());
+            updateLiveCatalogCounts();
+          }
+        }).catch(() => {});
 
         updateLiveCatalogCounts();
         const loadScn = document.getElementById('loading-screen');
@@ -6507,12 +6500,12 @@
       plStickyObserver.observe(heroCta);
     }
 
-    function syncPlaylistRowStates() {
-      const listEl = document.getElementById('pl-tracks-list');
-      if (!listEl) return;
+    function syncTrackRowsInContainer(container) {
+      if (!container) return;
       const activeTrack = playingQueue[currentIndex];
       const activeId = activeTrack ? String(activeTrack.id) : '';
-      const rows = listEl.querySelectorAll('[data-track-id]');
+      const rows = container.querySelectorAll('[data-track-id]');
+      if (!rows.length) return;
       rows.forEach(row => {
         const tid = row.getAttribute('data-track-id');
         const isAct = tid === activeId;
@@ -6544,8 +6537,12 @@
           heartBtn.innerHTML = `<i data-lucide="heart" class="w-3.5 h-3.5 ${isFav ? 'fill-current' : ''}"></i>`;
         }
       });
-      updatePlaylistNowPlayingJump();
       scheduleLucideIcons();
+    }
+
+    function syncPlaylistRowStates() {
+      syncTrackRowsInContainer(document.getElementById('pl-tracks-list'));
+      updatePlaylistNowPlayingJump();
     }
 
     function updatePlaylistNowPlayingJump() {
@@ -7001,8 +6998,26 @@
       scheduleLucideIcons();
     }
 
+    let genreRenderLimit = 60;
+    function renderGenreTracksSlice() {
+      const box = document.getElementById('genre-tracks-list');
+      if (!box) return;
+      const tracks = viewTracks || [];
+      if (!tracks.length) {
+        box.innerHTML = `<div class="py-12 text-center text-sm text-brand-muted">No tracks found in this genre.</div>`;
+        return;
+      }
+      const slice = tracks.slice(0, genreRenderLimit);
+      const moreBtn = tracks.length > genreRenderLimit
+        ? `<div class="pt-3 flex justify-center"><button type="button" onclick="genreRenderLimit += 80; renderGenreTracksSlice();" class="px-5 py-2 rounded-full bg-white/10 hover:bg-white/15 text-xs font-semibold text-white border border-white/10 transition-colors">Show More (${tracks.length - genreRenderLimit} remaining)</button></div>`
+        : '';
+      box.innerHTML = slice.map(t => renderTrackRow(t)).join('') + moreBtn;
+      scheduleLucideIcons();
+    }
+
     function renderGenreDetail(genreName) {
       currentGenreTarget = genreName;
+      genreRenderLimit = 60;
       const info = catalog.genres[genreName] || { desc: '', gradient: 'from-slate-800 to-brand-900' };
       const tracks = allTracks.filter(t => isTrackVisible(t) && t.genres.includes(genreName));
       viewTracks = tracks;
@@ -7021,12 +7036,9 @@
         </div>
       `).join('');
 
-      document.getElementById('genre-tracks-list').innerHTML = tracks.length
-        ? tracks.map(t => renderTrackRow(t)).join('')
-        : `<div class="py-12 text-center text-sm text-brand-muted">No tracks found in this genre.</div>`;
+      renderGenreTracksSlice();
       if (tracks[0]) warmTrack(tracks[0].message_id);
       if (tracks[1]) setTimeout(() => warmTrack(tracks[1].message_id), 400);
-      scheduleLucideIcons();
     }
 
     function renderListView(param, keepLimit = false) {
@@ -8048,10 +8060,10 @@
 
     function prewarmUpcoming() {
       if (playingQueue.length <= 1) return;
-      const n1 = playingQueue[(currentIndex + 1) % playingQueue.length];
       const n2 = playingQueue[(currentIndex + 2) % playingQueue.length];
-      if (n1) setTimeout(() => warmTrack(n1.message_id), 200);
-      if (n2) setTimeout(() => warmTrack(n2.message_id), 800);
+      if (n2 && n2.message_id && !warmedMsgIds.has(n2.message_id)) {
+        setTimeout(() => prewarmTrack(n2), 800);
+      }
     }
 
     audioEl.addEventListener('playing', () => {
@@ -8715,13 +8727,13 @@
     }
 
     function refreshCurrentView() {
-      if (currentView === 'home') renderHome();
-      else if (currentView === 'explore' && exSearchInput.value.trim()) exSearchInput.dispatchEvent(new Event('input'));
-      else if (currentView === 'playlist') syncPlaylistRowStates();
-      else if (currentView === 'artist') renderArtistDetail(currentArtistTarget);
-      else if (currentView === 'genre') renderGenreDetail(currentGenreTarget);
-      else if (currentView === 'list') renderListView(currentListTarget, true);
-      else if (currentView === 'library' && currentLibTab === 'favorites') switchLibrarySubtab('favorites');
+      // Zero-thrash targeted active-row sync (never tears down Home/Screening Room or search inputs on Play/Pause!)
+      if (currentView === 'playlist') syncPlaylistRowStates();
+      else if (currentView === 'artist') syncTrackRowsInContainer(document.getElementById('artist-tracks-list'));
+      else if (currentView === 'genre') syncTrackRowsInContainer(document.getElementById('genre-tracks-list'));
+      else if (currentView === 'list') syncTrackRowsInContainer(document.getElementById('list-tracks-container'));
+      else if (currentView === 'explore') syncTrackRowsInContainer(document.getElementById('explore-results-tracks'));
+      else if (currentView === 'library') syncTrackRowsInContainer(document.getElementById(`lib-content-${currentLibTab}`));
     }
 
 
