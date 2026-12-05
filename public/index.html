@@ -1304,61 +1304,99 @@
     }
     .pl-command-bar {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px 14px;
+      gap: 10px;
       min-width: 0;
     }
     .pl-subfilters-row {
-      flex: 1 1 280px;
+      flex: 1 1 auto;
       min-width: 0;
     }
-    .pl-toolbar-right {
-      display: flex;
+    .pl-inline-search {
+      position: relative;
+      display: inline-flex;
       align-items: center;
-      gap: 7px;
       flex-shrink: 0;
-      margin-left: auto;
+      width: 36px;
+      height: 36px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
     }
-    .pl-search-toggle-btn {
+    .pl-inline-search.is-open {
+      width: 215px;
+      background: rgba(255, 255, 255, 0.08);
+      border-color: color-mix(in srgb, var(--room-accent, #e4c08a) 55%, rgba(255, 255, 255, 0.22));
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--room-accent, #e4c08a) 15%, transparent);
+    }
+    .pl-inline-search-btn {
       width: 34px;
       height: 34px;
-      border-radius: 9999px;
+      flex-shrink: 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      background: rgba(255, 255, 255, 0.055);
-      border: 1px solid rgba(255, 255, 255, 0.11);
       color: #cbd5e1;
+      background: transparent;
+      border: 0;
       cursor: pointer;
-      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
-      flex-shrink: 0;
     }
-    .pl-search-toggle-btn:hover,
-    .pl-search-toggle-btn.active {
-      background: color-mix(in srgb, var(--room-accent, #e4c08a) 16%, rgba(255, 255, 255, 0.08));
-      border-color: color-mix(in srgb, var(--room-accent, #e4c08a) 45%, rgba(255, 255, 255, 0.2));
-      color: #ffffff;
+    .pl-inline-search-btn:hover { color: #ffffff; }
+    .pl-inline-search-input {
+      width: 0;
+      opacity: 0;
+      padding: 0;
+      background: transparent;
+      border: 0;
+      outline: none;
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 500;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
     }
-    .pl-search-drawer {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: -6px;
+    .pl-inline-search.is-open .pl-inline-search-input {
+      flex: 1;
+      width: auto;
+      opacity: 1;
+      padding: 0 28px 0 2px;
+      pointer-events: auto;
     }
-    .pl-search-drawer.is-hidden { display: none !important; }
-    .pl-sort-select {
-      background: rgba(255, 255, 255, 0.055);
-      color: #e2e8f0;
-      font-size: 11.5px;
-      font-weight: 600;
-      padding: 7px 12px;
+    .pl-inline-search-input::placeholder { color: rgba(148, 163, 184, 0.72); }
+    .pl-inline-search-close {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 24px;
+      height: 24px;
       border-radius: 9999px;
-      border: 1px solid rgba(255, 255, 255, 0.11);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      color: #94a3b8;
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+    }
+    .pl-inline-search.is-open .pl-inline-search-close { display: inline-flex; }
+    .pl-inline-search-close:hover { color: #ffffff; background: rgba(255, 255, 255, 0.12); }
+    .cinema-quality-select {
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 8px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
       outline: none;
       cursor: pointer;
+      flex-shrink: 0;
     }
+    .cinema-quality-select option { background: #0b0d14; color: #f8fafc; }
     .pl-sort-select option { background: #0d1018; color: #f8fafc; }
     .track-row-active {
       background: color-mix(in srgb, var(--room-accent, #e4c08a) 13%, rgba(20, 24, 36, 0.92)) !important;
@@ -1992,36 +2030,17 @@
         </div>
       </div>
 
-      <!-- CLEAN ROOM TOOLBAR: Full-Width Sub-Filters + Non-Colliding Sort & Collapsible Search Icon -->
+      <!-- SINGLE-ROW UNIFIED TOOLBAR: Sub-Filters + Single Inline Morphing Search Pill -->
       <div class="pl-command-bar">
         <div id="pl-subfilters-wrapper" class="pl-subfilters-row">
           <div class="flex items-center gap-2 overflow-x-auto hide-scrollbar py-1" id="pl-subfilters-bar"></div>
         </div>
-        <div class="pl-toolbar-right">
-          <button type="button" id="pl-now-playing-jump" onclick="jumpToPlayingInPlaylist()" class="hidden px-2.5 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1 border transition-colors" style="color:var(--room-accent,#e4c08a); background:color-mix(in srgb, var(--room-accent,#e4c08a) 12%, transparent); border-color:color-mix(in srgb, var(--room-accent,#e4c08a) 35%, transparent);" title="Jump to Now Playing">
-            <i data-lucide="volume-2" class="w-3.5 h-3.5" aria-hidden="true"></i>
-            <span class="hidden sm:inline">Now Playing</span>
-          </button>
-          <select id="pl-sort-select" onchange="onPlaylistSortChange(this.value)" aria-label="Sort tracks in room" class="pl-sort-select">
-            <option value="curated">Curated</option>
-            <option value="artist">Artist A–Z</option>
-            <option value="newest">Newest</option>
-            <option value="oldest">Oldest</option>
-            <option value="shortest">Shortest</option>
-            <option value="longest">Longest</option>
-          </select>
-          <button type="button" id="pl-search-toggle" onclick="togglePlaylistSearchDrawer()" aria-label="Search in this room" class="pl-search-toggle-btn" title="Search in this room">
+        <div id="pl-inline-search" class="pl-inline-search">
+          <button type="button" onclick="togglePlaylistSearchDrawer(true)" aria-label="Search in this room" class="pl-inline-search-btn" title="Search in this room">
             <i data-lucide="search" class="w-3.5 h-3.5" aria-hidden="true"></i>
           </button>
-        </div>
-      </div>
-
-      <!-- SINGLE-BLOCK COMPACT SEARCH INPUT (Hidden until 🔍 is clicked) -->
-      <div id="pl-search-drawer" class="pl-search-drawer is-hidden">
-        <div class="pl-search-wrap" style="max-width:300px;">
-          <i data-lucide="search" class="pl-search-icon" aria-hidden="true"></i>
-          <input type="text" id="pl-search-input" oninput="onPlaylistSearchInput(this.value)" placeholder="Filter this room..." class="pl-search-input">
-          <button type="button" id="pl-search-clear" onclick="clearPlaylistSearch(true)" aria-label="Close room search" class="pl-search-clear-btn">
+          <input type="text" id="pl-search-input" oninput="onPlaylistSearchInput(this.value)" placeholder="Search room..." class="pl-inline-search-input">
+          <button type="button" onclick="clearPlaylistSearch(true)" aria-label="Close room search" class="pl-inline-search-close">
             <i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i>
           </button>
         </div>
@@ -4572,7 +4591,13 @@
         const j = Math.floor(Math.random() * (i + 1));
         const tmp = unseen[i]; unseen[i] = unseen[j]; unseen[j] = tmp;
       }
-      const picked = unseen.slice(0, 12);
+      // Put ALL unseen + remaining shuffled videos in the queue so Next plays through all ~250+ screenings!
+      const rest = pool.filter(v => v && v.id && seenSet.has(v.id));
+      for (let i = rest.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = rest[i]; rest[i] = rest[j]; rest[j] = tmp;
+      }
+      const picked = [...unseen, ...rest];
       const shownIds = picked.slice(0, 3).map(v => v.id);
       const nextSeen = [...seen, ...shownIds].slice(-300);
       try { localStorage.setItem(storeKey, JSON.stringify(nextSeen)); } catch (e) {}
@@ -4805,6 +4830,24 @@
       }
       modal.classList.toggle('is-minimized', shouldMin);
       scheduleLucideIcons();
+    }
+
+    function setCinemaQuality(q) {
+      if (!cinemaPlayer) return;
+      try {
+        if (typeof cinemaPlayer.setPlaybackQualityRange === 'function') {
+          cinemaPlayer.setPlaybackQualityRange(q, q);
+        }
+        if (typeof cinemaPlayer.setPlaybackQuality === 'function') {
+          cinemaPlayer.setPlaybackQuality(q);
+        }
+        const cur = typeof cinemaPlayer.getCurrentTime === 'function' ? cinemaPlayer.getCurrentTime() : 0;
+        const v = currentCinemaList[currentCinemaIdx];
+        if (v && q !== 'default' && typeof cinemaPlayer.loadVideoById === 'function') {
+          cinemaPlayer.loadVideoById({ videoId: v.id, startSeconds: Math.floor(cur || 0), suggestedQuality: q });
+        }
+        showToast(`Quality: ${q === 'default' ? 'Auto' : q.replace('hd', '') + (q.startsWith('hd') ? 'p' : '')}`);
+      } catch (e) {}
     }
 
     function toggleCinemaFullscreen() {
@@ -6338,15 +6381,13 @@
     }
 
     function togglePlaylistSearchDrawer(forceState = null) {
-      const drawer = document.getElementById('pl-search-drawer');
-      const btn = document.getElementById('pl-search-toggle');
+      const box = document.getElementById('pl-inline-search');
       const inp = document.getElementById('pl-search-input');
-      if (!drawer) return;
-      const shouldOpen = forceState !== null ? forceState : drawer.classList.contains('is-hidden');
-      drawer.classList.toggle('is-hidden', !shouldOpen);
-      if (btn) btn.classList.toggle('active', shouldOpen);
+      if (!box) return;
+      const shouldOpen = forceState !== null ? forceState : !box.classList.contains('is-open');
+      box.classList.toggle('is-open', shouldOpen);
       if (shouldOpen && inp) {
-        setTimeout(() => inp.focus(), 40);
+        setTimeout(() => inp.focus(), 60);
       } else if (!shouldOpen && currentPlaylistSearch) {
         if (inp) inp.value = '';
         onPlaylistSearchInput('');
@@ -11333,6 +11374,13 @@
         </button>
         <input id="cinema-seek" type="range" min="0" max="1000" value="0" oninput="seekCinemaVideo(this.value)" aria-label="Video timeline" class="cinema-seek-range">
         <span id="cinema-timecode" class="cinema-timecode">0:00 / 0:00</span>
+        <select id="cinema-quality" onchange="setCinemaQuality(this.value)" aria-label="Video quality" class="cinema-quality-select" title="Video Quality">
+          <option value="default">Auto</option>
+          <option value="hd1080">1080p</option>
+          <option value="hd720">720p</option>
+          <option value="large">480p</option>
+          <option value="medium">360p</option>
+        </select>
         <button id="cinema-btn-mute" type="button" onclick="toggleCinemaMute()" aria-label="Mute or unmute video" class="cinema-ctrl-btn">
           <i data-lucide="volume-2" class="w-4 h-4" aria-hidden="true"></i>
         </button>
