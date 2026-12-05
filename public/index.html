@@ -1053,6 +1053,142 @@
         -webkit-backdrop-filter: blur(11px) !important;
       }
     }
+    /* === STAGE 5: CINEMATIC ARTISTIC PLAYLIST DETAIL PAGE === */
+    .pl-cinema-hero {
+      position: relative;
+      overflow: hidden;
+      border-radius: 26px;
+      padding: 22px 20px;
+      background:
+        radial-gradient(ellipse 85% 95% at 14% 20%, color-mix(in srgb, var(--room-accent, #e4c08a) 22%, transparent), transparent 68%),
+        linear-gradient(155deg, rgba(16, 18, 26, 0.94) 0%, rgba(9, 10, 15, 0.98) 100%);
+      border: 1px solid color-mix(in srgb, var(--room-accent, #e4c08a) 24%, rgba(255, 255, 255, 0.08));
+      box-shadow: 0 28px 70px -18px rgba(0, 0, 0, 0.82);
+    }
+    @media (min-width: 640px) {
+      .pl-cinema-hero { padding: 30px 32px; }
+    }
+    .pl-cinema-bg-blur {
+      position: absolute;
+      inset: -24px;
+      background-size: cover;
+      background-position: center;
+      filter: blur(52px) saturate(1.25);
+      opacity: 0.16;
+      pointer-events: none;
+      transform: scale(1.08);
+    }
+    .pl-cover-stage {
+      position: relative;
+      flex-shrink: 0;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid rgba(248, 244, 236, 0.18);
+      box-shadow:
+        0 24px 48px -10px rgba(0, 0, 0, 0.82),
+        0 0 42px -8px color-mix(in srgb, var(--room-accent, #e4c08a) 42%, transparent);
+    }
+    .pl-accent-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 9999px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--room-accent, #e4c08a);
+      background: color-mix(in srgb, var(--room-accent, #e4c08a) 13%, rgba(9, 10, 14, 0.6));
+      border: 1px solid color-mix(in srgb, var(--room-accent, #e4c08a) 32%, transparent);
+    }
+    .pl-play-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 24px;
+      border-radius: 9999px;
+      background: var(--room-accent, #e4c08a);
+      color: #090a0e;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      box-shadow: 0 10px 26px -4px color-mix(in srgb, var(--room-accent, #e4c08a) 55%, transparent);
+      transition: transform 0.18s ease, filter 0.18s ease;
+    }
+    .pl-play-cta:hover { transform: translateY(-1px) scale(1.03); filter: brightness(1.07); }
+    .pl-shuffle-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 18px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.07);
+      color: #f1f5f9;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(10px);
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+    }
+    .pl-shuffle-cta:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: color-mix(in srgb, var(--room-accent, #e4c08a) 45%, rgba(255,255,255,0.2));
+      transform: translateY(-1px);
+    }
+    .pl-curator-quote {
+      font-size: 12px;
+      font-style: italic;
+      color: rgba(241, 236, 226, 0.86);
+      border-left: 2px solid color-mix(in srgb, var(--room-accent, #e4c08a) 68%, transparent);
+      padding: 2px 0 2px 12px;
+      text-align: left;
+      max-width: 36rem;
+    }
+    .pl-sticky-bar {
+      position: sticky;
+      top: 64px;
+      z-index: 35;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 14px;
+      border-radius: 16px;
+      background: rgba(10, 12, 18, 0.90);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid color-mix(in srgb, var(--room-accent, #e4c08a) 26%, rgba(255,255,255,0.1));
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .pl-sticky-bar.is-hidden {
+      display: none !important;
+    }
+    .pl-command-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .pl-sort-select {
+      background: rgba(255, 255, 255, 0.05);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      outline: none;
+      cursor: pointer;
+    }
+    .pl-sort-select option { background: #0d1018; color: #f8fafc; }
+    .track-row-active {
+      background: color-mix(in srgb, var(--room-accent, #e4c08a) 13%, rgba(20, 24, 36, 0.92)) !important;
+      border-color: color-mix(in srgb, var(--room-accent, #e4c08a) 38%, rgba(255, 255, 255, 0.18)) !important;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -1616,44 +1752,97 @@
       </div>
     </section>
 
-    <!-- DETAIL VIEW: PLAYLIST -->
-    <section id="view-playlist" class="hidden space-y-6">
-      <div class="flex flex-col sm:flex-row items-center sm:items-end gap-5 p-6 rounded-3xl bg-brand-800/80 border border-white/5 soft-shadow">
-        <div onclick="openCoverLightbox(document.getElementById('pl-hero-img').src, document.getElementById('pl-hero-title').textContent)" class="w-40 h-40 sm:w-48 sm:h-48 rounded-2xl overflow-hidden bg-brand-700 flex-shrink-0 soft-shadow border border-white/10 cursor-pointer group relative" title="Click to enlarge cover">
-          <img id="pl-hero-img" src="/assets/logo.png" alt="Playlist cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-          <div class="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
-            <i data-lucide="maximize-2" class="w-5 h-5 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow"></i>
+    <!-- DETAIL VIEW: PLAYLIST (Stage 5 — Cinematic Photo-Adaptive Listening Room) -->
+    <section id="view-playlist" class="hidden space-y-5" style="--room-accent:#e4c08a;">
+      <!-- Sticky Mini-Header revealed when scrolling past Hero -->
+      <div id="pl-sticky-bar" class="pl-sticky-bar is-hidden">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img id="pl-sticky-img" src="/assets/logo.png?v=5" alt="" class="w-8 h-8 rounded-lg object-cover flex-shrink-0 border border-white/15">
+          <div class="min-w-0">
+            <div id="pl-sticky-title" class="text-xs sm:text-sm font-extrabold text-white truncate"></div>
+            <div id="pl-sticky-stats" class="text-[10px] text-slate-400 truncate"></div>
           </div>
         </div>
-        <div class="flex-1 text-center sm:text-left space-y-2">
-          <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest bg-amber-400/10 text-amber-300 border border-amber-400/20" id="pl-hero-col">Curated Playlist</span>
-          <h1 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight" id="pl-hero-title"></h1>
-          <p class="text-xs sm:text-sm text-slate-300 max-w-xl font-normal leading-relaxed" id="pl-hero-desc"></p>
-          <div class="hidden flex-wrap items-center justify-center sm:justify-start gap-2 pt-0.5" id="pl-hero-artists"></div>
-          <p class="hidden text-xs italic text-amber-200/90 border-l-2 border-amber-400/50 pl-3 py-0.5 max-w-xl" id="pl-hero-note"></p>
-          <div class="hidden flex-wrap items-center justify-center sm:justify-start gap-1.5 pt-0.5" id="pl-hero-moods"></div>
-          <p class="text-xs text-brand-muted" id="pl-hero-stats"></p>
-          <div class="pt-2 flex flex-wrap items-center justify-center sm:justify-start gap-3">
-            <button onclick="playViewQueue(false)" class="px-6 py-2.5 rounded-full bg-white text-black font-bold text-xs sm:text-sm hover:scale-105 transition-transform flex items-center gap-2 shadow-lg">
-              <i data-lucide="play" class="w-4 h-4 fill-current"></i>
-              <span>Play</span>
-            </button>
-            <button onclick="playViewQueue(true)" aria-label="Shuffle play" class="p-2.5 rounded-full bg-brand-700 hover:bg-brand-600 text-slate-200 transition-colors" title="Shuffle">
-              <i data-lucide="shuffle" class="w-4 h-4"></i>
-            </button>
-            <button id="pl-download-all-btn" onclick="downloadCurrentPlaylistOffline()" aria-label="Download playlist offline" class="p-2.5 rounded-full bg-brand-700 hover:bg-emerald-500/20 text-slate-200 hover:text-emerald-300 border border-white/10 hover:border-emerald-400/30 transition-colors" title="Download Playlist Offline">
-              <i data-lucide="arrow-down-circle" class="w-4 h-4"></i>
-            </button>
-            <button id="pl-save-lib-btn" onclick="toggleSavePlaylistToLibrary()" aria-label="Save playlist to library" class="p-2.5 rounded-full bg-brand-700 hover:bg-white/15 text-slate-200 border border-white/10 transition-colors" title="Save Playlist to Library">
-              <i id="pl-save-lib-icon" data-lucide="bookmark" class="w-4 h-4"></i>
-            </button>
+        <div class="flex items-center gap-2 flex-shrink-0">
+          <button type="button" onclick="playViewQueue(false)" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold text-black flex items-center gap-1.5 transition-transform hover:scale-105" style="background:var(--room-accent,#e4c08a);">
+            <i data-lucide="play" class="w-3.5 h-3.5 fill-current" aria-hidden="true"></i>
+            <span>Play</span>
+          </button>
+          <button type="button" onclick="playViewQueue(true)" aria-label="Shuffle room" class="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">
+            <i data-lucide="shuffle" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Photo-Adaptive Cinematic Room Hero -->
+      <div id="pl-hero-card" class="pl-cinema-hero">
+        <div id="pl-hero-bg-blur" class="pl-cinema-bg-blur"></div>
+        <div class="relative z-10 flex flex-col sm:flex-row items-center sm:items-end gap-5 sm:gap-7">
+          <div onclick="openCoverLightbox(document.getElementById('pl-hero-img').src, getPlaylistLightboxCaption())" class="pl-cover-stage w-44 h-44 sm:w-56 sm:h-56 bg-brand-700 cursor-pointer group" title="Click to enlarge cover">
+            <img id="pl-hero-img" src="/assets/logo.png?v=5" alt="Playlist cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+            <div class="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
+              <i data-lucide="maximize-2" class="w-5 h-5 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow" aria-hidden="true"></i>
+            </div>
+          </div>
+          <div class="flex-1 text-center sm:text-left space-y-2.5 min-w-0 w-full">
+            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+              <span class="pl-accent-pill" id="pl-hero-col">Curated Room</span>
+              <button type="button" id="pl-hero-cover-artist" class="hidden text-[11px] font-semibold text-slate-300 hover:text-white transition-colors"></button>
+            </div>
+            <h1 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight" id="pl-hero-title"></h1>
+            <p class="text-xs sm:text-sm text-slate-300/95 max-w-xl font-normal leading-relaxed mx-auto sm:mx-0" id="pl-hero-desc"></p>
+            <p class="hidden pl-curator-quote mx-auto sm:mx-0" id="pl-hero-note"></p>
+            <div class="hidden flex-wrap items-center justify-center sm:justify-start gap-1.5 pt-0.5" id="pl-hero-artists"></div>
+            <div class="hidden flex-wrap items-center justify-center sm:justify-start gap-1.5" id="pl-hero-moods"></div>
+            <p class="text-xs text-slate-400 font-medium" id="pl-hero-stats"></p>
+            <div id="pl-hero-cta-row" class="pt-1.5 flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+              <button type="button" onclick="playViewQueue(false)" class="pl-play-cta">
+                <i data-lucide="play" class="w-4 h-4 fill-current" aria-hidden="true"></i>
+                <span>Play</span>
+              </button>
+              <button type="button" onclick="playViewQueue(true)" class="pl-shuffle-cta">
+                <i data-lucide="shuffle" class="w-4 h-4" aria-hidden="true"></i>
+                <span>Shuffle</span>
+              </button>
+              <button type="button" id="pl-download-all-btn" onclick="downloadCurrentPlaylistOffline()" aria-label="Download playlist offline" class="p-2.5 rounded-full bg-white/[0.06] hover:bg-emerald-500/20 text-slate-200 hover:text-emerald-300 border border-white/10 hover:border-emerald-400/30 transition-colors" title="Download Offline">
+                <i data-lucide="arrow-down-circle" class="w-4 h-4" aria-hidden="true"></i>
+              </button>
+              <button type="button" id="pl-save-lib-btn" onclick="toggleSavePlaylistToLibrary()" aria-label="Save playlist to library" class="p-2.5 rounded-full bg-white/[0.06] hover:bg-white/15 text-slate-200 border border-white/10 transition-colors" title="Save to Library">
+                <i id="pl-save-lib-icon" data-lucide="bookmark" class="w-4 h-4" aria-hidden="true"></i>
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- SUB-FILTERS HORIZONTAL CHIP BAR (WITH SMOOTH RIGHT FADE MASK) -->
+      <!-- IN-ROOM COMMAND BAR: Instant Search + Sort + Now Playing Jump -->
+      <div class="pl-command-bar">
+        <div class="relative flex-1 min-w-[200px] max-w-sm">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+          <input type="text" id="pl-search-input" oninput="onPlaylistSearchInput(this.value)" placeholder="Search in this room..." class="w-full bg-white/[0.05] text-xs rounded-xl pl-9 pr-8 py-2.5 text-white placeholder-slate-500 border border-white/10 focus:outline-none focus:border-white/25">
+          <button type="button" id="pl-search-clear" onclick="clearPlaylistSearch()" aria-label="Clear room search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-0.5">
+            <i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" id="pl-now-playing-jump" onclick="jumpToPlayingInPlaylist()" class="hidden px-3 py-2 rounded-xl text-[11px] font-bold flex items-center gap-1.5 border transition-colors" style="color:var(--room-accent,#e4c08a); background:color-mix(in srgb, var(--room-accent,#e4c08a) 12%, transparent); border-color:color-mix(in srgb, var(--room-accent,#e4c08a) 35%, transparent);">
+            <i data-lucide="volume-2" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span>Now Playing</span>
+          </button>
+          <select id="pl-sort-select" onchange="onPlaylistSortChange(this.value)" aria-label="Sort tracks in room" class="pl-sort-select">
+            <option value="curated">Curated Order</option>
+            <option value="artist">Artist (A–Z)</option>
+            <option value="newest">Year (Newest)</option>
+            <option value="oldest">Year (Oldest)</option>
+            <option value="shortest">Shortest First</option>
+            <option value="longest">Longest First</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- SUB-FILTERS HORIZONTAL CHIP BAR -->
       <div id="pl-subfilters-wrapper" class="hidden pb-1 border-0">
-        <div class="flex items-center gap-2 overflow-x-auto hide-scrollbar py-1 pr-4" id="pl-subfilters-bar" style="mask-image: linear-gradient(to right, black 85%, transparent 100%); -webkit-mask-image: linear-gradient(to right, black 85%, transparent 100%);"></div>
+        <div class="flex items-center gap-2 overflow-x-auto hide-scrollbar py-1 pr-4" id="pl-subfilters-bar" style="mask-image: linear-gradient(to right, black 88%, transparent 100%); -webkit-mask-image: linear-gradient(to right, black 88%, transparent 100%);"></div>
       </div>
 
       <!-- TRACKS LIST CONTAINER -->
@@ -1661,7 +1850,7 @@
 
       <!-- INFINITE SCROLL / PROGRESSIVE CHUNK SENTINEL -->
       <div id="pl-sentinel" class="py-6 flex items-center justify-center gap-2 text-xs text-slate-400 hidden">
-        <div class="w-4 h-4 rounded-full border-2 border-amber-400/80 border-t-transparent animate-spin"></div>
+        <div class="w-4 h-4 rounded-full border-2 border-t-transparent animate-spin" style="border-color:var(--room-accent,#e4c08a); border-top-color:transparent;"></div>
         <span class="font-medium tracking-wide text-slate-300">Loading more tracks...</span>
       </div>
     </section>
@@ -5716,26 +5905,30 @@
     }
     document.getElementById('artist-filter-input').addEventListener('input', e => renderLibraryArtists(e.target.value.trim()));
 
-    function renderTrackRow(t) {
+    function renderTrackRow(t, rowIndex = -1) {
       const activeTrack = playingQueue[currentIndex];
-      const isCurrent = isPlaying && activeTrack && activeTrack.id === t.id;
+      const isActive = !!(activeTrack && activeTrack.id === t.id);
+      const isCurrent = isPlaying && isActive;
       const isFav = favorites.includes(t.id);
       const plBadge = (currentView === 'playlist') ? '' : ((t.playlists && t.playlists[0]) || '');
       const rowSf = (currentView === 'playlist' && currentPlaylistTarget && t.playlist_subfilters && t.playlist_subfilters[currentPlaylistTarget])
         ? t.playlist_subfilters[currentPlaylistTarget]
         : (t.sub_filter || '');
+      const idxStr = rowIndex >= 0 ? String(rowIndex + 1).padStart(2, '0') : '';
+      const yrStr = t.year ? String(t.year).slice(0, 4) : '';
       return `
-        <div onpointerdown="warmTrackById('${t.id}')" onclick="playTrackFromView('${t.id}')" class="cv-auto-row group flex items-center justify-between gap-3 p-2 sm:p-2.5 rounded-xl transition-all cursor-pointer border ${isCurrent ? 'bg-brand-700/90 border-white/20 text-white shadow-sm' : 'glass-panel border-transparent hover:border-white/10 text-slate-300 hover:bg-white/[0.04]'}">
-          <div class="flex items-center gap-3 min-w-0 flex-1">
+        <div data-track-id="${t.id}" onpointerdown="warmTrackById('${t.id}')" onclick="playTrackFromView('${t.id}')" class="cv-auto-row group flex items-center justify-between gap-2.5 sm:gap-3 p-2 sm:p-2.5 rounded-xl transition-all cursor-pointer border ${isActive ? 'track-row-active text-white shadow-sm' : 'glass-panel border-transparent hover:border-white/10 text-slate-300 hover:bg-white/[0.04]'}">
+          <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+            ${idxStr ? `<span class="hidden md:inline-block w-6 text-right text-[11px] font-mono text-slate-500 flex-shrink-0 tabular-nums">${idxStr}</span>` : ''}
             <div class="relative w-11 h-11 rounded-xl overflow-hidden bg-brand-700 border border-white/10 flex-shrink-0 shadow-sm">
               <img decoding="async" src="${getTrackCover(t)}" loading="lazy" onerror="this.onerror=null; this.src=getTrackCoverFallback('${safeEnc((t.playlists || []).join(';'))}');" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-              <div class="absolute inset-0 bg-black/40 flex items-center justify-center ${isCurrent ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} transition-opacity">
-                ${isCurrent ? '<i data-lucide="volume-2" class="w-4 h-4 text-amber-400 animate-pulse"></i>' : '<i data-lucide="play" class="w-4 h-4 fill-current text-white"></i>'}
+              <div data-row-play-ov class="absolute inset-0 bg-black/45 flex items-center justify-center ${isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} transition-opacity">
+                ${isCurrent ? '<i data-lucide="volume-2" class="w-4 h-4 text-amber-400 animate-pulse"></i>' : (isActive ? '<i data-lucide="pause" class="w-4 h-4 text-amber-300"></i>' : '<i data-lucide="play" class="w-4 h-4 fill-current text-white"></i>')}
               </div>
             </div>
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2">
-                <h4 class="text-xs sm:text-sm font-semibold truncate ${isCurrent ? 'text-amber-300 font-bold' : 'text-slate-100 group-hover:text-white'}">${escHtml(t.title)}</h4>
+                <h4 data-row-title class="text-xs sm:text-sm font-semibold truncate ${isActive ? 'text-amber-300 font-bold' : 'text-slate-100 group-hover:text-white'}">${escHtml(t.title)}</h4>
                 ${plBadge ? `<span class="hidden md:inline-block px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-white/5 text-slate-400 border border-white/5 truncate max-w-[175px]">${escHtml(plBadge)}</span>` : ''}
                 ${rowSf ? `<span class="hidden lg:inline-block px-1.5 py-0.5 rounded text-[9px] font-medium bg-amber-400/10 text-amber-300/90 border border-amber-400/20 truncate max-w-[130px]">${escHtml(rowSf)}</span>` : ''}
               </div>
@@ -5745,15 +5938,16 @@
               </div>
             </div>
           </div>
-          <div class="flex items-center gap-1 sm:gap-1.5 text-xs text-brand-muted flex-shrink-0">
-            <span class="hidden sm:inline text-[11px] font-mono text-slate-400 mr-1">${t.duration_formatted}</span>
+          <div class="flex items-center gap-0.5 sm:gap-1.5 text-xs text-brand-muted flex-shrink-0">
+            ${yrStr ? `<span class="hidden lg:inline text-[11px] font-mono text-slate-500 mr-1.5 tabular-nums">${yrStr}</span>` : ''}
+            <span class="hidden sm:inline text-[11px] font-mono text-slate-400 mr-1 tabular-nums">${t.duration_formatted}</span>
             <button onclick="addTrackToUserPlaylistPrompt('${t.id}', event)" class="icon-hit-expand p-2 rounded-lg opacity-80 hover:opacity-100 hover:bg-white/10 text-slate-400 hover:text-amber-300 transition-all" title="Add to Personal Playlist">
               <i data-lucide="folder-plus" class="w-4 h-4"></i>
             </button>
             <button onclick="addTrackToQueue(event, '${t.id}')" class="icon-hit-expand p-2 rounded-lg opacity-80 hover:opacity-100 hover:bg-white/10 text-slate-400 hover:text-sky-300 transition-all" title="Add to Up Next Queue">
               <i data-lucide="list-plus" class="w-4 h-4"></i>
             </button>
-            <button onclick="toggleFavorite(event, '${t.id}')" class="icon-hit-expand p-2 rounded-lg hover:bg-white/10 transition-colors ${isFav ? 'text-rose-400' : 'text-slate-500 hover:text-white'}" title="${isFav ? 'Liked' : 'Like'}">
+            <button data-row-heart onclick="toggleFavorite(event, '${t.id}')" class="icon-hit-expand p-2 rounded-lg hover:bg-white/10 transition-colors ${isFav ? 'text-rose-400' : 'text-slate-500 hover:text-white'}" title="${isFav ? 'Liked' : 'Like'}">
               <i data-lucide="heart" class="w-3.5 h-3.5 ${isFav ? 'fill-current' : ''}"></i>
             </button>
           </div>
@@ -5763,9 +5957,109 @@
 
     let currentPlaylistAllTracks = [];
     let currentPlaylistActiveFilter = 'ALL';
+    let currentPlaylistSearch = '';
+    let currentPlaylistSort = 'curated';
     let plRenderedCount = 0;
     const PL_CHUNK_SIZE = 35;
     let plObserver = null;
+    let plStickyObserver = null;
+
+    function getPlaylistLightboxCaption() {
+      const title = document.getElementById('pl-hero-title')?.textContent || currentPlaylistTarget || '';
+      const meta = PLAYLIST_COVER_META[currentPlaylistTarget];
+      return meta && meta.artist ? `${title} · Cover Portrait: ${meta.artist}` : title;
+    }
+
+    function initPlaylistStickyObserver() {
+      const heroCta = document.getElementById('pl-hero-cta-row');
+      const stickyBar = document.getElementById('pl-sticky-bar');
+      if (!heroCta || !stickyBar) return;
+      if (plStickyObserver) { plStickyObserver.disconnect(); plStickyObserver = null; }
+      plStickyObserver = new IntersectionObserver((entries) => {
+        const isVisible = entries[0] && entries[0].isIntersecting;
+        stickyBar.classList.toggle('is-hidden', isVisible);
+      }, { rootMargin: '-72px 0px 0px 0px', threshold: 0 });
+      plStickyObserver.observe(heroCta);
+    }
+
+    function syncPlaylistRowStates() {
+      const listEl = document.getElementById('pl-tracks-list');
+      if (!listEl) return;
+      const activeTrack = playingQueue[currentIndex];
+      const activeId = activeTrack ? String(activeTrack.id) : '';
+      const rows = listEl.querySelectorAll('[data-track-id]');
+      rows.forEach(row => {
+        const tid = row.getAttribute('data-track-id');
+        const isAct = tid === activeId;
+        const isCur = isAct && isPlaying;
+        const isFav = favorites.includes(tid);
+        row.classList.toggle('track-row-active', isAct);
+        row.classList.toggle('text-white', isAct);
+        row.classList.toggle('shadow-sm', isAct);
+        row.classList.toggle('glass-panel', !isAct);
+        row.classList.toggle('border-transparent', !isAct);
+        const titleEl = row.querySelector('[data-row-title]');
+        if (titleEl) {
+          titleEl.classList.toggle('text-amber-300', isAct);
+          titleEl.classList.toggle('font-bold', isAct);
+          titleEl.classList.toggle('text-slate-100', !isAct);
+        }
+        const ovEl = row.querySelector('[data-row-play-ov]');
+        if (ovEl) {
+          ovEl.classList.toggle('opacity-100', isAct);
+          ovEl.classList.toggle('opacity-0', !isAct);
+          ovEl.innerHTML = isCur
+            ? '<i data-lucide="volume-2" class="w-4 h-4 text-amber-400 animate-pulse"></i>'
+            : (isAct ? '<i data-lucide="pause" class="w-4 h-4 text-amber-300"></i>' : '<i data-lucide="play" class="w-4 h-4 fill-current text-white"></i>');
+        }
+        const heartBtn = row.querySelector('[data-row-heart]');
+        if (heartBtn) {
+          heartBtn.classList.toggle('text-rose-400', isFav);
+          heartBtn.classList.toggle('text-slate-500', !isFav);
+          heartBtn.innerHTML = `<i data-lucide="heart" class="w-3.5 h-3.5 ${isFav ? 'fill-current' : ''}"></i>`;
+        }
+      });
+      updatePlaylistNowPlayingJump();
+      scheduleLucideIcons();
+    }
+
+    function updatePlaylistNowPlayingJump() {
+      const btn = document.getElementById('pl-now-playing-jump');
+      if (!btn) return;
+      const activeTrack = playingQueue[currentIndex];
+      const inRoom = !!(activeTrack && viewTracks && viewTracks.some(t => t.id === activeTrack.id));
+      btn.classList.toggle('hidden', !inRoom);
+    }
+
+    function jumpToPlayingInPlaylist() {
+      const activeTrack = playingQueue[currentIndex];
+      if (!activeTrack || !viewTracks) return;
+      const idx = viewTracks.findIndex(t => t.id === activeTrack.id);
+      if (idx === -1) return;
+      while (plRenderedCount <= idx) {
+        renderNextPlaylistChunk();
+      }
+      const row = document.querySelector(`#pl-tracks-list [data-track-id="${activeTrack.id}"]`);
+      if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function onPlaylistSearchInput(val) {
+      currentPlaylistSearch = (val || '').trim();
+      const clr = document.getElementById('pl-search-clear');
+      if (clr) clr.classList.toggle('hidden', !currentPlaylistSearch);
+      applyPlaylistFilter(currentPlaylistActiveFilter || 'ALL');
+    }
+
+    function clearPlaylistSearch() {
+      const inp = document.getElementById('pl-search-input');
+      if (inp) { inp.value = ''; inp.focus(); }
+      onPlaylistSearchInput('');
+    }
+
+    function onPlaylistSortChange(val) {
+      currentPlaylistSort = val || 'curated';
+      applyPlaylistFilter(currentPlaylistActiveFilter || 'ALL');
+    }
 
     function initPlaylistObserver() {
       if (plObserver) return;
@@ -5800,7 +6094,7 @@
       }
 
       const temp = document.createElement('div');
-      temp.innerHTML = nextBatch.map(t => renderTrackRow(t)).join('');
+      temp.innerHTML = nextBatch.map((t, i) => renderTrackRow(t, plRenderedCount + i)).join('');
       while (temp.firstChild) {
         listEl.appendChild(temp.firstChild);
       }
@@ -5820,10 +6114,45 @@
       recordRecentPlaylist(plName);
       currentPlaylistTarget = plName;
       const conf = plConfig[plName] || {};
+      const roomAccent = getPlaylistAccent(plName);
+      const coverUrl = getPlaylistCover(plName);
       currentPlaylistAllTracks = allTracks.filter(t => !t.hidden && t.playlists && t.playlists.includes(plName));
-      if (!preserveFilter) currentPlaylistActiveFilter = 'ALL';
+      if (!preserveFilter) {
+        currentPlaylistActiveFilter = 'ALL';
+        currentPlaylistSearch = '';
+        currentPlaylistSort = 'curated';
+        const sInp = document.getElementById('pl-search-input');
+        const sClr = document.getElementById('pl-search-clear');
+        const sSort = document.getElementById('pl-sort-select');
+        if (sInp) sInp.value = '';
+        if (sClr) sClr.classList.add('hidden');
+        if (sSort) sSort.value = 'curated';
+      }
 
-      document.getElementById('pl-hero-img').src = getPlaylistCover(plName);
+      const plSec = document.getElementById('view-playlist');
+      if (plSec) plSec.style.setProperty('--room-accent', roomAccent);
+      const bgBlur = document.getElementById('pl-hero-bg-blur');
+      if (bgBlur) bgBlur.style.backgroundImage = `url('${coverUrl}')`;
+
+      document.getElementById('pl-hero-img').src = coverUrl;
+      const stImg = document.getElementById('pl-sticky-img');
+      const stTitle = document.getElementById('pl-sticky-title');
+      if (stImg) stImg.src = getPlaylistCoverThumb(plName);
+      if (stTitle) stTitle.textContent = plName;
+
+      const coverArtBtn = document.getElementById('pl-hero-cover-artist');
+      const coverMeta = PLAYLIST_COVER_META[plName];
+      if (coverArtBtn) {
+        if (coverMeta && coverMeta.artist) {
+          const target = resolveCatalogArtistTarget(coverMeta.artist);
+          coverArtBtn.textContent = `Cover · ${coverMeta.artist}`;
+          coverArtBtn.onclick = () => navigateTo('artist', target);
+          coverArtBtn.classList.remove('hidden');
+        } else {
+          coverArtBtn.classList.add('hidden');
+        }
+      }
+
       updatePlaylistSaveUI();
       document.getElementById('pl-hero-title').textContent = plName;
       const colEl = document.getElementById('pl-hero-col');
@@ -5933,7 +6262,7 @@
           moodsEl.classList.remove('flex');
         }
       }
-      updateAmbientGlow(conf.color || '#334155');
+      updateAmbientGlow(getPlaylistAccent(plName) || conf.color || '#334155');
 
       const getTrackSubFilter = (t, pl) => ((t.playlist_subfilters && t.playlist_subfilters[pl]) || t.sub_filter || '').trim();
       const subFilterCounts = {};
@@ -5990,6 +6319,7 @@
       if (viewTracks[1]) setTimeout(() => warmTrack(viewTracks[1].message_id), 400);
 
       initPlaylistObserver();
+      initPlaylistStickyObserver();
     }
 
     function selectPlaylistSubFilter(rawSf) {
@@ -6014,21 +6344,58 @@
     }
 
     function applyPlaylistFilter(sf) {
-      if (sf === 'ALL') {
-        viewTracks = currentPlaylistAllTracks;
-      } else {
-        viewTracks = currentPlaylistAllTracks.filter(t => (((t.playlist_subfilters && t.playlist_subfilters[currentPlaylistTarget]) || t.sub_filter || '').trim()) === sf);
+      let base = (sf === 'ALL')
+        ? [...currentPlaylistAllTracks]
+        : currentPlaylistAllTracks.filter(t => (((t.playlist_subfilters && t.playlist_subfilters[currentPlaylistTarget]) || t.sub_filter || '').trim()) === sf);
+
+      if (currentPlaylistSearch) {
+        const q = currentPlaylistSearch.toLowerCase();
+        base = base.filter(t =>
+          (t.title || '').toLowerCase().includes(q) ||
+          (t.artist || '').toLowerCase().includes(q) ||
+          (t.album || '').toLowerCase().includes(q)
+        );
       }
 
+      if (currentPlaylistSort === 'artist') {
+        base.sort((a, b) => (a.artist || '').localeCompare(b.artist || '') || (a.title || '').localeCompare(b.title || ''));
+      } else if (currentPlaylistSort === 'newest') {
+        base.sort((a, b) => (parseInt(b.year, 10) || 0) - (parseInt(a.year, 10) || 0));
+      } else if (currentPlaylistSort === 'oldest') {
+        base.sort((a, b) => (parseInt(a.year, 10) || 9999) - (parseInt(b.year, 10) || 9999));
+      } else if (currentPlaylistSort === 'shortest') {
+        base.sort((a, b) => (a.duration || 99999) - (b.duration || 99999));
+      } else if (currentPlaylistSort === 'longest') {
+        base.sort((a, b) => (b.duration || 0) - (a.duration || 0));
+      }
+
+      viewTracks = base;
+
       const totalMin = Math.floor(viewTracks.reduce((a, t) => a + (t.duration || 0), 0) / 60);
-      const filterLabel = sf === 'ALL' ? '' : ` • Filter: ${sf}`;
-      document.getElementById('pl-hero-stats').textContent = `${viewTracks.length} tracks • ${totalMin} min${filterLabel}`;
+      const filterLabel = sf === 'ALL' ? '' : ` · ${sf}`;
+      const statsStr = `${viewTracks.length.toLocaleString()} tracks · ${totalMin.toLocaleString()} min${filterLabel}`;
+      const statsEl = document.getElementById('pl-hero-stats');
+      const stStatsEl = document.getElementById('pl-sticky-stats');
+      if (statsEl) statsEl.textContent = statsStr;
+      if (stStatsEl) stStatsEl.textContent = statsStr;
 
       const listEl = document.getElementById('pl-tracks-list');
       if (listEl) listEl.innerHTML = '';
       plRenderedCount = 0;
 
-      renderNextPlaylistChunk();
+      if (!viewTracks.length && listEl) {
+        listEl.innerHTML = `
+          <div class="py-14 text-center space-y-2.5">
+            <p class="text-sm text-slate-400">No tracks match your filter in this room.</p>
+            <button type="button" onclick="clearPlaylistSearch()" class="px-4 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition-colors">Clear Search</button>
+          </div>
+        `;
+        const sentinel = document.getElementById('pl-sentinel');
+        if (sentinel) sentinel.classList.add('hidden');
+      } else {
+        renderNextPlaylistChunk();
+      }
+      updatePlaylistNowPlayingJump();
     }
 
     const PROTECTED_COMMA_ARTISTS = [
@@ -7729,10 +8096,19 @@
         showToast('Stopping playlist download...');
         return;
       }
-      const list = (currentPlaylistAllTracks || []).filter(t => t && t.message_id && !offlineTrackIds.has(String(t.id)));
+      const list = (viewTracks && viewTracks.length ? viewTracks : (currentPlaylistAllTracks || [])).filter(t => t && t.message_id && !offlineTrackIds.has(String(t.id)));
       if (list.length === 0) {
-        showToast('All tracks in this playlist are already offline!');
+        showToast('All tracks in this view are already offline!');
         return;
+      }
+      if (list.length > 20 && typeof openInAppDialog === 'function') {
+        const ok = await openInAppDialog({
+          title: 'Download Room Offline?',
+          message: `This will cache ${list.length} audio tracks (~${Math.round(list.length * 4.5)} MB) for offline listening.`,
+          confirmText: `Download ${list.length} Tracks`,
+          cancelText: 'Cancel'
+        });
+        if (!ok) return;
       }
       isBulkDownloading = true;
       const btn = document.getElementById('pl-download-all-btn');
@@ -7786,7 +8162,7 @@
     function refreshCurrentView() {
       if (currentView === 'home') renderHome();
       else if (currentView === 'explore' && exSearchInput.value.trim()) exSearchInput.dispatchEvent(new Event('input'));
-      else if (currentView === 'playlist') renderPlaylistDetail(currentPlaylistTarget, true);
+      else if (currentView === 'playlist') syncPlaylistRowStates();
       else if (currentView === 'artist') renderArtistDetail(currentArtistTarget);
       else if (currentView === 'genre') renderGenreDetail(currentGenreTarget);
       else if (currentView === 'list') renderListView(currentListTarget, true);
