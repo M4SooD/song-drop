@@ -1,4 +1,4 @@
-const CACHE_NAME = "the-song-drop-v47";
+const CACHE_NAME = "the-song-drop-v48";
 const MEDIA_CACHE = "the-song-drop-media-v1";
 const MAX_MEDIA_ENTRIES = 400;
 const PRECACHE = [

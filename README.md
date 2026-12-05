@@ -24,7 +24,7 @@
 - **Compact Catalog v3 & Search 2.5:**
   Columnar catalog schema (`public/data/catalog.json`, `-54.4%` smaller raw payload / ~500 KB gzipped) hydrated client-side with IndexedDB caching; weighted Search 2.5 supporting diacritic/Persian folding, Pinglish aliases, Levenshtein fuzzy `"Did you mean"` suggestions, and 509 curated Screening Room visuals.
 - **True Offline-First PWA (`public/sw.js` + IndexedDB):**
-  Full-track offline downloads stored as `Blob` objects in IndexedDB (`songdrop_audio_db`) with `ReadableStream` progress tracking, bounded Edge/SW caching for covers & synced lyrics, Offline Sanctuary status bar, and a Stale-While-Revalidate Service Worker (`the-song-drop-v47`).
+  Full-track offline downloads stored as `Blob` objects in IndexedDB (`songdrop_audio_db`) with `ReadableStream` progress tracking, bounded Edge/SW caching for covers & synced lyrics, Offline Sanctuary status bar, and a Stale-While-Revalidate Service Worker (`the-song-drop-v48`).
 - **Dynamic OpenGraph Drop Links (`functions/d/t/[id].js`):**
   Edge-rendered `/d/t/<track_id>` share links resolve real track title, artist, album, and cover art from both Compact Catalog v3 and `POABM_KV` for rich Telegram/WhatsApp/X previews before deep-linking directly into playback.
 - **Collector Profile, Listening Passport & Playlist Studio:**
