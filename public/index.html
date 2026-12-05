@@ -4654,10 +4654,11 @@
     }
 
     function rotateHomeCinema() {
+      haptic('light');
       cinemaRotationOffset[activeCinemaTab] = (cinemaRotationOffset[activeCinemaTab] || 0) + 1;
       const btn = document.getElementById('btn-rotate-cinema');
       if (btn) { btn.style.transform = 'rotate(180deg)'; setTimeout(() => { btn.style.transform = ''; }, 240); }
-      renderHomeCinema();
+      renderHomeCinema(true);
     }
 
     function handleCinemaThumbLoad(img) {
