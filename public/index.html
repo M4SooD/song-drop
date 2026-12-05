@@ -442,7 +442,7 @@
       background: transparent;
       border: 0;
       padding: 0;
-      color: #9ba5b7;
+      color: #8f99ab;
       font-size: 11.5px;
       font-weight: 500;
       cursor: pointer;
@@ -450,10 +450,14 @@
       overflow: hidden;
       text-overflow: ellipsis;
       transition: color 0.16s ease;
-      max-width: 118px;
+      max-width: 122px;
+    }
+    .room-artist-link.is-cover-artist {
+      color: #e9e3d8;
+      font-weight: 600;
     }
     .room-artist-link:hover {
-      color: #f8f4ec;
+      color: #ffffff;
       text-decoration: underline;
       text-underline-offset: 2px;
     }
@@ -702,36 +706,116 @@
       position: fixed;
       inset: 0;
       z-index: 120;
-      background: rgba(4, 5, 8, 0.92);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
+      background: rgba(4, 5, 8, 0.94);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 14px;
     }
     .cinema-modal-backdrop.is-hidden { display: none !important; }
     .cinema-modal-box {
+      position: relative;
       width: 100%;
-      max-width: 920px;
-      background: #0b0d13;
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      max-width: 960px;
+      background: linear-gradient(180deg, #0d1017 0%, #07080d 100%);
+      border: 1px solid rgba(248, 244, 236, 0.14);
       border-radius: 24px;
       overflow: hidden;
-      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.85);
+      box-shadow: 0 36px 100px rgba(0, 0, 0, 0.9);
     }
     .cinema-iframe-wrap {
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 9;
-      background: #000000;
+      background: #040508;
+      overflow: hidden;
     }
-    .cinema-iframe-wrap iframe {
+    .cinema-iframe-wrap iframe,
+    .cinema-iframe-wrap #cinema-yt-player {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       border: 0;
+    }
+    .cinema-click-shield {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      cursor: pointer;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cinema-center-flash {
+      width: 64px;
+      height: 64px;
+      border-radius: 9999px;
+      background: rgba(9, 10, 14, 0.72);
+      border: 1px solid rgba(248, 244, 236, 0.28);
+      backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #f8f4ec;
+      opacity: 0;
+      transform: scale(0.86);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
+    }
+    .cinema-center-flash.show {
+      opacity: 1;
+      transform: scale(1);
+    }
+    .cinema-controls-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: rgba(8, 9, 14, 0.95);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .cinema-ctrl-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.07);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, transform 0.14s ease;
+      flex-shrink: 0;
+    }
+    .cinema-ctrl-btn:hover { background: rgba(255, 255, 255, 0.16); color: #ffffff; transform: scale(1.05); }
+    .cinema-ctrl-btn.primary {
+      width: 38px;
+      height: 38px;
+      background: #e4c08a;
+      color: #090a0e;
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+    .cinema-ctrl-btn.primary:hover { background: #f3d4a4; color: #090a0e; }
+    .cinema-seek-range {
+      flex: 1;
+      height: 5px;
+      accent-color: #e4c08a;
+      cursor: pointer;
+      border-radius: 9999px;
+    }
+    .cinema-timecode {
+      font-size: 11px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: #94a3b8;
+      white-space: nowrap;
+      min-width: 78px;
+      text-align: center;
     }
 
     .unmarked-card {
@@ -863,29 +947,40 @@
       gap: 8px;
     }
 
-    /* Stage 3.6 Polish: Minimalist Collector Hover Play anchored cleanly at bottom-right of full-bleed cover */
+    /* Stage 3.7 Polish: Bespoke Photo-Adaptive Collector Play Medallion */
     .card-hover-play {
       display: none;
       position: absolute;
       bottom: 14px;
       right: 14px;
-      width: 34px;
-      height: 34px;
+      width: 38px;
+      height: 38px;
       border-radius: 9999px;
-      background: rgba(248, 244, 236, 0.96);
+      background: var(--card-accent, #e4c08a);
       color: #090a0e;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      box-shadow:
+        0 10px 24px -4px rgba(0, 0, 0, 0.72),
+        0 0 18px -2px color-mix(in srgb, var(--card-accent, #e4c08a) 55%, transparent),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45);
       opacity: 0;
-      transform: translateY(5px);
-      transition: opacity 0.2s ease, transform 0.22s ease, background 0.18s ease;
+      transform: translateY(6px) scale(0.92);
+      transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, filter 0.18s ease;
       z-index: 7;
     }
     @media (min-width: 640px) {
       .card-hover-play { display: flex; }
-      .group:hover .card-hover-play { opacity: 1; transform: translateX(0); }
-      .card-hover-play:hover { background: #ffffff; transform: scale(1.08); }
+      .group:hover .card-hover-play { opacity: 1; transform: translateY(0) scale(1); }
+      .card-hover-play:hover {
+        transform: scale(1.1);
+        filter: brightness(1.08);
+        box-shadow:
+          0 12px 28px -3px rgba(0, 0, 0, 0.8),
+          0 0 26px 0px color-mix(in srgb, var(--card-accent, #e4c08a) 72%, transparent),
+          inset 0 1px 0 rgba(255, 255, 255, 0.65);
+      }
     }
     .blind-play-btn {
       display: inline-flex;
@@ -2998,8 +3093,24 @@
       return base.includes('?') ? base : `${base}?${COVER_VERSION}`;
     }
 
+    const PLAYLIST_COVER_META = {"Trip The Light Fantastic": {"artist": "Romy", "accent": "#e4c08a"}, "Parisian Touch": {"artist": "Daft Punk", "accent": "#e4c08a"}, "Indie Euphoria": {"artist": "The 1975", "accent": "#e1bb9c"}, "Velvet Dancefloor": {"artist": "Jessie Ware", "accent": "#e19ca4"}, "Afterhours 2AM": {"artist": "Jamie xx", "accent": "#c2e19c"}, "Midnight Chrome": {"artist": "Kavinsky", "accent": "#9cbce1"}, "Warehouse 90s": {"artist": "The Chemical Brothers", "accent": "#e1b89c"}, "Neon & New Wave": {"artist": "Depeche Mode", "accent": "#e4c08a"}, "Kinetic Indie": {"artist": "Fontaines D.C.", "accent": "#e4c08a"}, "Albion & Britrock": {"artist": "Pulp", "accent": "#9cb6e1"}, "Astral & Psychedelic": {"artist": "Tame Impala", "accent": "#9cc7e1"}, "The Prog Odyssey": {"artist": "Opeth", "accent": "#e1c39c"}, "Desert Fuzz": {"artist": "Queens of the Stone Age", "accent": "#9ce1e0"}, "Shadowplay": {"artist": "Interpol", "accent": "#e4c08a"}, "Obsidian Mass": {"artist": "Rammstein", "accent": "#e4c08a"}, "Classic Rock & Roots": {"artist": "David Bowie", "accent": "#e4c08a"}, "Haze & Shoegaze": {"artist": "Slowdive", "accent": "#e1a89c"}, "Punk & 90s Alt": {"artist": "Nirvana", "accent": "#e1bd9c"}, "Tears of Solitude": {"artist": "Nick Cave", "accent": "#e4c08a"}, "Melancholic Muses": {"artist": "Mitski", "accent": "#e4c08a"}, "Heartstrings": {"artist": "Foo Fighters", "accent": "#e4c08a"}, "Rain & Cigarettes": {"artist": "Lou Reed", "accent": "#e4c08a"}, "Dark Americana": {"artist": "Father John Misty", "accent": "#e19f9c"}, "Bedroom Reverie": {"artist": "Clairo", "accent": "#e1b69c"}, "Subterranean 3AM": {"artist": "Thom Yorke", "accent": "#e4c08a"}, "Organic Electronica": {"artist": "Bonobo", "accent": "#e1c59c"}, "Feel Peace": {"artist": "Ólafur Arnalds", "accent": "#9cc6e1"}, "Jupiter Jazz": {"artist": "Sade", "accent": "#e4c08a"}, "Velvet Soul & R&B": {"artist": "The Weeknd", "accent": "#e4c08a"}, "Concrete & Cadence": {"artist": "Kendrick Lamar", "accent": "#e19ca4"}, "Poetic & Nocturnal Rap": {"artist": "Little Simz", "accent": "#e1ae9c"}, "Avant-Garde & Oddities": {"artist": "FKA twigs", "accent": "#e1b69c"}, "Sunlit Sirens": {"artist": "Lana Del Rey", "accent": "#e4c08a"}, "Sonic Epics (7 Min+)": {"artist": "Pink Floyd", "accent": "#e4c08a"}, "City Pop": {"artist": "Anri", "accent": "#e1a59c"}, "Avant-Latino": {"artist": "ROSALÍA", "accent": "#e1c49c"}, "Chansons": {"artist": "Stromae", "accent": "#e4c08a"}, "Cover Versions": {"artist": "James Blake", "accent": "#e19ca1"}, "Soundtracks": {"artist": "Michael Kiwanuka", "accent": "#9cc1e1"}, "Persian Classics": {"artist": "Tara Tiba", "accent": "#e1a79c"}, "Persian Indie & Alt": {"artist": "Shahin Najafi", "accent": "#e4c08a"}, "Persian Rap": {"artist": "Hichkas", "accent": "#e4c08a"}, "Duets & Broken Hearts": {"artist": "Hope Sandoval", "accent": "#a89ce1"}, "3AM Piano & Rain": {"artist": "Nils Frahm", "accent": "#e1b99c"}, "One-Take & Studio Sessions": {"artist": "Phoebe Bridgers", "accent": "#9cbbe1"}, "2026": {"artist": "Charli xcx", "accent": "#e4c08a"}, "2025": {"artist": "Ethel Cain", "accent": "#cde19c"}, "2024": {"artist": "St. Vincent", "accent": "#e1bb9c"}, "2023": {"artist": "Caroline Polachek", "accent": "#e1b59c"}, "2022": {"artist": "Cat Power", "accent": "#e4c08a"}, "2021": {"artist": "Damon Albarn", "accent": "#9cc4e1"}, "2020": {"artist": "The Strokes", "accent": "#e1c99c"}, "2019": {"artist": "Weyes Blood", "accent": "#9cc5e1"}, "2018": {"artist": "Florence + The Machine", "accent": "#e1a69c"}, "2017": {"artist": "Liam Gallagher", "accent": "#e1aa9c"}, "2016": {"artist": "Childish Gambino", "accent": "#e1b59c"}, "2015": {"artist": "Sufjan Stevens", "accent": "#e19ca6"}, "2014": {"artist": "Damien Rice", "accent": "#e1b89c"}, "2013": {"artist": "Arctic Monkeys", "accent": "#e1d79c"}, "2012": {"artist": "Mac DeMarco", "accent": "#e1c29c"}, "2011": {"artist": "Björk", "accent": "#e1c79c"}, "2010": {"artist": "Beach House", "accent": "#e4c08a"}, "2000s": {"artist": "Muse", "accent": "#9cade1"}, "90s": {"artist": "Fiona Apple", "accent": "#e4c08a"}, "Classics": {"artist": "The Smiths", "accent": "#e19cb8"}};
+
+    function getPlaylistAccent(plName) {
+      return (PLAYLIST_COVER_META[plName] && PLAYLIST_COVER_META[plName].accent) || '#e4c08a';
+    }
+
+    function resolveCatalogArtistTarget(displayName) {
+      if (!displayName || !Array.isArray(allArtists) || !allArtists.length) return displayName;
+      const low = displayName.toLowerCase();
+      const exact = allArtists.find(a => (a.name || '').toLowerCase() === low);
+      if (exact) return exact.name;
+      const partial = allArtists.find(a => (a.name || '').toLowerCase().includes(low));
+      return partial ? partial.name : displayName;
+    }
+
     const _roomTopArtistsCache = {};
     function getRoomCaptionHtml(plName, count, maxArtists = 3) {
+      const coverArtist = PLAYLIST_COVER_META[plName] ? PLAYLIST_COVER_META[plName].artist : '';
       if (!_roomTopArtistsCache[plName]) {
         const counts = new Map();
         for (let i = 0; i < allTracks.length; i++) {
@@ -3011,12 +3122,23 @@
         }
         _roomTopArtistsCache[plName] = [...counts.entries()]
           .sort((a, b) => b[1] - a[1])
-          .slice(0, 3)
+          .slice(0, 6)
           .map(x => x[0]);
       }
-      const list = (_roomTopArtistsCache[plName] || []).slice(0, maxArtists);
+      const list = [];
+      if (coverArtist) list.push({ label: coverArtist, isCover: true });
+      const coverLow = coverArtist.toLowerCase();
+      for (const a of (_roomTopArtistsCache[plName] || [])) {
+        if (list.length >= maxArtists) break;
+        const al = a.toLowerCase();
+        if (coverLow && (al === coverLow || al.includes(coverLow) || coverLow.includes(al))) continue;
+        list.push({ label: a, isCover: false });
+      }
       if (!list.length) return '';
-      return `<div class="room-caption-line">${list.map(a => `<button type="button" onclick="event.stopPropagation(); navigateTo('artist', '${safeEnc(a)}')" class="room-artist-link" title="${escHtml(a)}">${escHtml(a)}</button>`).join('<span class="cap-dot">·</span>')}</div>`;
+      return `<div class="room-caption-line">${list.map(item => {
+        const target = resolveCatalogArtistTarget(item.label);
+        return `<button type="button" onclick="event.stopPropagation(); navigateTo('artist', '${safeEnc(target)}')" class="room-artist-link${item.isCover ? ' is-cover-artist' : ''}" title="${escHtml(item.label)}">${escHtml(item.label)}</button>`;
+      }).join('<span class="cap-dot">·</span>')}</div>`;
     }
 
     function handleCoverFallback(img, rawPlName) {
@@ -3797,8 +3919,8 @@
               <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" aria-label="${escHtml(pl)} (${count} tracks)" class="stage-room-card group">
                 <div class="room-art-wrap">
                   <img loading="lazy" decoding="async" src="${cover}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
-                  <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" class="card-hover-play">
-                    <i data-lucide="play" class="w-3.5 h-3.5 fill-current ml-0.5" aria-hidden="true"></i>
+                  <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" style="--card-accent:${getPlaylistAccent(pl)}" class="card-hover-play">
+                    <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5" aria-hidden="true"></i>
                   </button>
                 </div>
                 ${getRoomCaptionHtml(pl, count, 3)}
@@ -3960,25 +4082,178 @@
       scheduleLucideIcons();
     }
 
+    // === NATIVE IN-APP SCREENING ROOM CINEMA ENGINE (YouTube IFrame API with Custom Controls) ===
+    let cinemaPlayer = null;
+    let cinemaApiReady = false;
+    let cinemaPendingId = null;
+    let cinemaTickTimer = null;
+    let cinemaFlashTimer = null;
+
+    function ensureYouTubeApiLoaded() {
+      if (window.YT && window.YT.Player) { cinemaApiReady = true; return; }
+      if (document.getElementById('yt-iframe-api-script')) return;
+      const tag = document.createElement('script');
+      tag.id = 'yt-iframe-api-script';
+      tag.src = 'https://www.youtube.com/iframe_api';
+      document.head.appendChild(tag);
+    }
+
+    window.onYouTubeIframeAPIReady = function() {
+      cinemaApiReady = true;
+      if (cinemaPendingId) {
+        const vid = cinemaPendingId;
+        cinemaPendingId = null;
+        mountCinemaPlayer(vid);
+      }
+    };
+
+    function fmtCinemaSec(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${r < 10 ? '0' : ''}${r}`;
+    }
+
+    function updateCinemaPlayUi(isPlaying) {
+      const btn = document.getElementById('cinema-btn-play');
+      if (btn) {
+        btn.innerHTML = isPlaying
+          ? '<i data-lucide="pause" class="w-4 h-4 fill-current" aria-hidden="true"></i>'
+          : '<i data-lucide="play" class="w-4 h-4 fill-current ml-0.5" aria-hidden="true"></i>';
+        scheduleLucideIcons();
+      }
+    }
+
+    function flashCinemaCenterIcon(isPlaying) {
+      const el = document.getElementById('cinema-center-flash');
+      if (!el) return;
+      el.innerHTML = isPlaying
+        ? '<i data-lucide="play" class="w-7 h-7 fill-current ml-0.5" aria-hidden="true"></i>'
+        : '<i data-lucide="pause" class="w-7 h-7 fill-current" aria-hidden="true"></i>';
+      scheduleLucideIcons();
+      el.classList.add('show');
+      if (cinemaFlashTimer) clearTimeout(cinemaFlashTimer);
+      cinemaFlashTimer = setTimeout(() => el.classList.remove('show'), 520);
+    }
+
+    function startCinemaTicker() {
+      if (cinemaTickTimer) clearInterval(cinemaTickTimer);
+      cinemaTickTimer = setInterval(() => {
+        if (!cinemaPlayer || typeof cinemaPlayer.getCurrentTime !== 'function') return;
+        const cur = cinemaPlayer.getCurrentTime() || 0;
+        const dur = cinemaPlayer.getDuration() || 0;
+        const rng = document.getElementById('cinema-seek');
+        const tc = document.getElementById('cinema-timecode');
+        if (rng && dur > 0) rng.value = String(Math.round((cur / dur) * 1000));
+        if (tc) tc.textContent = `${fmtCinemaSec(cur)} / ${fmtCinemaSec(dur)}`;
+      }, 450);
+    }
+
+    function mountCinemaPlayer(videoId) {
+      const host = document.getElementById('cinema-yt-player');
+      if (!host) return;
+      if (cinemaPlayer && typeof cinemaPlayer.loadVideoById === 'function') {
+        try { cinemaPlayer.loadVideoById(videoId); startCinemaTicker(); return; } catch (e) {}
+      }
+      host.innerHTML = '';
+      cinemaPlayer = new window.YT.Player('cinema-yt-player', {
+        videoId: videoId,
+        playerVars: {
+          autoplay: 1,
+          controls: 0,
+          modestbranding: 1,
+          rel: 0,
+          iv_load_policy: 3,
+          fs: 0,
+          disablekb: 1,
+          playsinline: 1,
+          origin: window.location.origin
+        },
+        events: {
+          onReady: (e) => {
+            try { e.target.playVideo(); } catch (err) {}
+            updateCinemaPlayUi(true);
+            startCinemaTicker();
+          },
+          onStateChange: (e) => {
+            const st = e.data;
+            if (st === 1) updateCinemaPlayUi(true);
+            else if (st === 2) updateCinemaPlayUi(false);
+            else if (st === 0) stepCinemaVideo(1);
+          }
+        }
+      });
+    }
+
+    function toggleCinemaPlay() {
+      if (!cinemaPlayer || typeof cinemaPlayer.getPlayerState !== 'function') return;
+      const st = cinemaPlayer.getPlayerState();
+      if (st === 1) {
+        cinemaPlayer.pauseVideo();
+        updateCinemaPlayUi(false);
+        flashCinemaCenterIcon(false);
+      } else {
+        cinemaPlayer.playVideo();
+        updateCinemaPlayUi(true);
+        flashCinemaCenterIcon(true);
+      }
+    }
+
+    function toggleCinemaMute() {
+      if (!cinemaPlayer || typeof cinemaPlayer.isMuted !== 'function') return;
+      const btn = document.getElementById('cinema-btn-mute');
+      if (cinemaPlayer.isMuted()) {
+        cinemaPlayer.unMute();
+        if (btn) btn.innerHTML = '<i data-lucide="volume-2" class="w-4 h-4" aria-hidden="true"></i>';
+      } else {
+        cinemaPlayer.mute();
+        if (btn) btn.innerHTML = '<i data-lucide="volume-x" class="w-4 h-4" aria-hidden="true"></i>';
+      }
+      scheduleLucideIcons();
+    }
+
+    function seekCinemaVideo(val) {
+      if (!cinemaPlayer || typeof cinemaPlayer.getDuration !== 'function') return;
+      const dur = cinemaPlayer.getDuration() || 0;
+      if (dur > 0) cinemaPlayer.seekTo((Number(val) / 1000) * dur, true);
+    }
+
+    function toggleCinemaFullscreen() {
+      const box = document.getElementById('cinema-modal-box');
+      if (!box) return;
+      if (!document.fullscreenElement) {
+        if (box.requestFullscreen) box.requestFullscreen().catch(() => {});
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      }
+    }
+
     function openCinemaModal(idx) {
       if (!currentCinemaList.length) return;
       currentCinemaIdx = ((idx % currentCinemaList.length) + currentCinemaList.length) % currentCinemaList.length;
       const v = currentCinemaList[currentCinemaIdx];
       if (!v) return;
-      // Pause audio engine smoothly when opening video
       try { if (audioEl && !audioEl.paused) audioEl.pause(); } catch (e) {}
       const modal = document.getElementById('cinema-modal');
-      const iframe = document.getElementById('cinema-iframe');
       const kicker = document.getElementById('cinema-modal-kicker');
       const title = document.getElementById('cinema-modal-title');
       const ch = document.getElementById('cinema-modal-channel');
       const yt = document.getElementById('cinema-yt-link');
-      if (kicker) kicker.textContent = v.k === 'video' ? 'MUSIC VIDEO' : 'LIVE PERFORMANCE';
+      const rng = document.getElementById('cinema-seek');
+      const tc = document.getElementById('cinema-timecode');
+      if (kicker) kicker.textContent = v.k === 'video' ? 'THE SONG DROP · MUSIC VIDEO' : 'THE SONG DROP · LIVE PERFORMANCE';
       if (title) title.textContent = v.t;
-      if (ch) ch.textContent = v.c || 'YouTube Archive';
+      if (ch) ch.textContent = v.c || 'Screening Room Archive';
       if (yt) yt.href = `https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}`;
-      if (iframe) iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(v.id)}?autoplay=1&rel=0&playsinline=1&origin=${encodeURIComponent(window.location.origin)}`;
+      if (rng) rng.value = '0';
+      if (tc) tc.textContent = '0:00 / 0:00';
       if (modal) modal.classList.remove('is-hidden');
+      ensureYouTubeApiLoaded();
+      if (cinemaApiReady && window.YT && window.YT.Player) {
+        mountCinemaPlayer(v.id);
+      } else {
+        cinemaPendingId = v.id;
+      }
       scheduleLucideIcons();
     }
 
@@ -3989,8 +4264,9 @@
 
     function closeCinemaModal() {
       const modal = document.getElementById('cinema-modal');
-      const iframe = document.getElementById('cinema-iframe');
-      if (iframe) iframe.src = '';
+      if (cinemaTickTimer) { clearInterval(cinemaTickTimer); cinemaTickTimer = null; }
+      try { if (cinemaPlayer && typeof cinemaPlayer.stopVideo === 'function') cinemaPlayer.stopVideo(); } catch (e) {}
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
       if (modal) modal.classList.add('is-hidden');
     }
 
@@ -4221,8 +4497,8 @@
           <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" aria-label="${escHtml(pl)} (${count} tracks)" class="vault-room-card group">
             <div class="room-art-wrap">
               <img loading="lazy" decoding="async" src="${cover}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
-              <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" class="card-hover-play">
-                <i data-lucide="play" class="w-3.5 h-3.5 fill-current ml-0.5" aria-hidden="true"></i>
+              <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" style="--card-accent:${getPlaylistAccent(pl)}" class="card-hover-play">
+                <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5" aria-hidden="true"></i>
               </button>
             </div>
             ${getRoomCaptionHtml(pl, count, 2)}
@@ -4245,8 +4521,8 @@
           <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" aria-label="${escHtml(pl)} (${count} tracks)" class="vault-room-card group">
             <div class="room-art-wrap">
               <img loading="lazy" decoding="async" src="${cover}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
-              <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" class="card-hover-play">
-                <i data-lucide="play" class="w-3.5 h-3.5 fill-current ml-0.5" aria-hidden="true"></i>
+              <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" style="--card-accent:${getPlaylistAccent(pl)}" class="card-hover-play">
+                <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5" aria-hidden="true"></i>
               </button>
             </div>
             ${getRoomCaptionHtml(pl, count, 1)}
@@ -4337,8 +4613,8 @@
                 <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" aria-label="${escHtml(pl)} (${count} tracks)" class="era-strip-card group">
                   <div class="room-art-wrap">
                     <img loading="lazy" decoding="async" src="${cover}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
-                    <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" class="card-hover-play">
-                      <i data-lucide="play" class="w-3.5 h-3.5 fill-current ml-0.5" aria-hidden="true"></i>
+                    <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" style="--card-accent:${getPlaylistAccent(pl)}" class="card-hover-play">
+                      <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5" aria-hidden="true"></i>
                     </button>
                   </div>
                   ${getRoomCaptionHtml(pl, count, 1)}
@@ -10103,33 +10379,49 @@
   </script>
 
 
-  <!-- OBSIDIAN CINEMA LIGHTBOX MODAL (Live Performances & Music Videos) -->
+  <!-- OBSIDIAN IN-APP CINEMA SCREENING ROOM MODAL -->
   <div id="cinema-modal" class="cinema-modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-label="Screening Room Video Player" onclick="if(event.target===this) closeCinemaModal()">
-    <div class="cinema-modal-box">
+    <div id="cinema-modal-box" class="cinema-modal-box">
       <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10">
         <div class="min-w-0">
-          <div id="cinema-modal-kicker" class="text-[10px] font-bold uppercase tracking-widest text-amber-300">LIVE PERFORMANCE</div>
+          <div id="cinema-modal-kicker" class="text-[10px] font-bold uppercase tracking-widest text-amber-300">THE SONG DROP · LIVE PERFORMANCE</div>
           <h3 id="cinema-modal-title" class="text-sm sm:text-base font-extrabold text-white truncate"></h3>
         </div>
-        <div class="flex items-center gap-1.5 flex-shrink-0">
-          <button type="button" onclick="stepCinemaVideo(-1)" aria-label="Previous video" class="p-2 rounded-full bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition-colors">
-            <i data-lucide="chevron-left" class="w-4 h-4" aria-hidden="true"></i>
-          </button>
-          <button type="button" onclick="stepCinemaVideo(1)" aria-label="Next video" class="p-2 rounded-full bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition-colors">
-            <i data-lucide="chevron-right" class="w-4 h-4" aria-hidden="true"></i>
-          </button>
-          <button type="button" onclick="closeCinemaModal()" aria-label="Close video player" class="p-2 rounded-full bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition-colors">
-            <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
-          </button>
-        </div>
+        <button type="button" onclick="closeCinemaModal()" aria-label="Close video player" class="p-2 rounded-full bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition-colors flex-shrink-0">
+          <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+        </button>
       </div>
       <div class="cinema-iframe-wrap">
-        <iframe id="cinema-iframe" src="" title="Screening Room Video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        <div id="cinema-yt-player"></div>
+        <div class="cinema-click-shield" onclick="toggleCinemaPlay()" title="Play / Pause">
+          <div id="cinema-center-flash" class="cinema-center-flash">
+            <i data-lucide="play" class="w-7 h-7 fill-current ml-0.5" aria-hidden="true"></i>
+          </div>
+        </div>
       </div>
-      <div class="flex items-center justify-between gap-3 px-4 py-2.5 bg-black/40 border-t border-white/5">
+      <div class="cinema-controls-bar">
+        <button type="button" onclick="stepCinemaVideo(-1)" aria-label="Previous screening" class="cinema-ctrl-btn">
+          <i data-lucide="skip-back" class="w-4 h-4" aria-hidden="true"></i>
+        </button>
+        <button id="cinema-btn-play" type="button" onclick="toggleCinemaPlay()" aria-label="Play or pause video" class="cinema-ctrl-btn primary">
+          <i data-lucide="pause" class="w-4 h-4 fill-current" aria-hidden="true"></i>
+        </button>
+        <button type="button" onclick="stepCinemaVideo(1)" aria-label="Next screening" class="cinema-ctrl-btn">
+          <i data-lucide="skip-forward" class="w-4 h-4" aria-hidden="true"></i>
+        </button>
+        <input id="cinema-seek" type="range" min="0" max="1000" value="0" oninput="seekCinemaVideo(this.value)" aria-label="Video timeline" class="cinema-seek-range">
+        <span id="cinema-timecode" class="cinema-timecode">0:00 / 0:00</span>
+        <button id="cinema-btn-mute" type="button" onclick="toggleCinemaMute()" aria-label="Mute or unmute video" class="cinema-ctrl-btn">
+          <i data-lucide="volume-2" class="w-4 h-4" aria-hidden="true"></i>
+        </button>
+        <button type="button" onclick="toggleCinemaFullscreen()" aria-label="Toggle fullscreen" class="cinema-ctrl-btn">
+          <i data-lucide="maximize-2" class="w-4 h-4" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="flex items-center justify-between gap-3 px-4 py-2 bg-black/50 border-t border-white/5">
         <p id="cinema-modal-channel" class="text-xs text-slate-400 truncate"></p>
-        <a id="cinema-yt-link" href="#" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-amber-300 hover:text-amber-200 whitespace-nowrap flex items-center gap-1">
-          <span>Open on YouTube</span>
+        <a id="cinema-yt-link" href="#" target="_blank" rel="noopener noreferrer" class="text-[11px] font-medium text-slate-400 hover:text-amber-300 whitespace-nowrap flex items-center gap-1 transition-colors">
+          <span>External</span>
           <i data-lucide="external-link" class="w-3 h-3" aria-hidden="true"></i>
         </a>
       </div>
