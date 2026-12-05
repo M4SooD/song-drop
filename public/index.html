@@ -1081,12 +1081,35 @@
     .pl-cover-stage {
       position: relative;
       flex-shrink: 0;
+      width: 176px;
+      height: 176px;
+      aspect-ratio: 1 / 1;
       border-radius: 20px;
       overflow: hidden;
       border: 1px solid rgba(248, 244, 236, 0.18);
       box-shadow:
         0 24px 48px -10px rgba(0, 0, 0, 0.82),
         0 0 42px -8px color-mix(in srgb, var(--room-accent, #e4c08a) 42%, transparent);
+    }
+    @media (min-width: 640px) {
+      .pl-cover-stage {
+        width: 216px;
+        height: 216px;
+      }
+    }
+    .pl-hero-desc {
+      font-size: 13px;
+      line-height: 1.55;
+      color: rgba(214, 220, 232, 0.92);
+      max-width: 36rem;
+      margin: 0 auto;
+    }
+    @media (min-width: 640px) {
+      .pl-hero-desc {
+        font-size: 14px;
+        margin: 0;
+        text-align: left;
+      }
     }
     .pl-accent-pill {
       display: inline-flex;
@@ -1139,12 +1162,60 @@
     .pl-curator-quote {
       font-size: 12px;
       font-style: italic;
-      color: rgba(241, 236, 226, 0.86);
+      color: rgba(241, 236, 226, 0.84);
       border-left: 2px solid color-mix(in srgb, var(--room-accent, #e4c08a) 68%, transparent);
       padding: 2px 0 2px 12px;
       text-align: left;
       max-width: 36rem;
+      margin: 0 auto;
     }
+    @media (min-width: 640px) {
+      .pl-curator-quote { margin: 0; }
+    }
+    .pl-search-wrap {
+      position: relative;
+      flex: 1 1 220px;
+      max-width: 360px;
+    }
+    .pl-search-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 15px;
+      height: 15px;
+      color: rgba(168, 178, 196, 0.78);
+      pointer-events: none;
+    }
+    .pl-search-input {
+      width: 100%;
+      padding: 9px 36px 9px 40px;
+      border-radius: 9999px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      outline: none;
+      transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .pl-search-input::placeholder { color: rgba(148, 163, 184, 0.7); }
+    .pl-search-input:focus {
+      background: rgba(255, 255, 255, 0.085);
+      border-color: color-mix(in srgb, var(--room-accent, #e4c08a) 55%, rgba(255, 255, 255, 0.25));
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--room-accent, #e4c08a) 16%, transparent);
+    }
+    .pl-search-clear-btn {
+      position: absolute;
+      right: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #94a3b8;
+      padding: 4px;
+      border-radius: 9999px;
+      transition: color 0.16s ease, background 0.16s ease;
+    }
+    .pl-search-clear-btn:hover { color: #ffffff; background: rgba(255,255,255,0.1); }
     .pl-sticky-bar {
       position: sticky;
       top: 64px;
@@ -1778,7 +1849,7 @@
       <div id="pl-hero-card" class="pl-cinema-hero">
         <div id="pl-hero-bg-blur" class="pl-cinema-bg-blur"></div>
         <div class="relative z-10 flex flex-col sm:flex-row items-center sm:items-end gap-5 sm:gap-7">
-          <div onclick="openCoverLightbox(document.getElementById('pl-hero-img').src, getPlaylistLightboxCaption())" class="pl-cover-stage w-44 h-44 sm:w-56 sm:h-56 bg-brand-700 cursor-pointer group" title="Click to enlarge cover">
+          <div onclick="openCoverLightbox(document.getElementById('pl-hero-img').src, getPlaylistLightboxCaption())" class="pl-cover-stage bg-brand-700 cursor-pointer group" title="Click to enlarge cover">
             <img id="pl-hero-img" src="/assets/logo.png?v=5" alt="Playlist cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
             <div class="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
               <i data-lucide="maximize-2" class="w-5 h-5 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow" aria-hidden="true"></i>
@@ -1790,8 +1861,8 @@
               <button type="button" id="pl-hero-cover-artist" class="hidden text-[11px] font-semibold text-slate-300 hover:text-white transition-colors"></button>
             </div>
             <h1 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight" id="pl-hero-title"></h1>
-            <p class="text-xs sm:text-sm text-slate-300/95 max-w-xl font-normal leading-relaxed mx-auto sm:mx-0" id="pl-hero-desc"></p>
-            <p class="hidden pl-curator-quote mx-auto sm:mx-0" id="pl-hero-note"></p>
+            <p class="pl-hero-desc" id="pl-hero-desc"></p>
+            <p class="hidden pl-curator-quote" id="pl-hero-note"></p>
             <div class="hidden flex-wrap items-center justify-center sm:justify-start gap-1.5 pt-0.5" id="pl-hero-artists"></div>
             <div class="hidden flex-wrap items-center justify-center sm:justify-start gap-1.5" id="pl-hero-moods"></div>
             <p class="text-xs text-slate-400 font-medium" id="pl-hero-stats"></p>
@@ -1817,10 +1888,10 @@
 
       <!-- IN-ROOM COMMAND BAR: Instant Search + Sort + Now Playing Jump -->
       <div class="pl-command-bar">
-        <div class="relative flex-1 min-w-[200px] max-w-sm">
-          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
-          <input type="text" id="pl-search-input" oninput="onPlaylistSearchInput(this.value)" placeholder="Search in this room..." class="w-full bg-white/[0.05] text-xs rounded-xl pl-9 pr-8 py-2.5 text-white placeholder-slate-500 border border-white/10 focus:outline-none focus:border-white/25">
-          <button type="button" id="pl-search-clear" onclick="clearPlaylistSearch()" aria-label="Clear room search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-0.5">
+        <div class="pl-search-wrap">
+          <i data-lucide="search" class="pl-search-icon" aria-hidden="true"></i>
+          <input type="text" id="pl-search-input" oninput="onPlaylistSearchInput(this.value)" placeholder="Search tracks, artists, albums..." class="pl-search-input">
+          <button type="button" id="pl-search-clear" onclick="clearPlaylistSearch()" aria-label="Clear room search" class="hidden pl-search-clear-btn">
             <i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i>
           </button>
         </div>
@@ -4323,7 +4394,7 @@
     async function ensureVisualsLoaded() {
       if (visualsCatalog) return visualsCatalog;
       try {
-        const res = await fetch('/data/visuals.json');
+        const res = await fetch('/data/visuals.json?v=2');
         if (res.ok) visualsCatalog = await res.json();
       } catch (e) {}
       if (!visualsCatalog) visualsCatalog = { live: [], videos: [] };
@@ -6314,18 +6385,27 @@
       }
       updateAmbientGlow(getPlaylistAccent(plName) || conf.color || '#334155');
 
-      const getTrackSubFilter = (t, pl) => ((t.playlist_subfilters && t.playlist_subfilters[pl]) || t.sub_filter || '').trim();
+      const getTrackSubFilter = (t, pl) => {
+        if (t.playlist_subfilters && t.playlist_subfilters[pl]) return String(t.playlist_subfilters[pl]).trim();
+        // Only fall back to generic t.sub_filter when track has no per-playlist map
+        if (!t.playlist_subfilters || Object.keys(t.playlist_subfilters).length === 0) return String(t.sub_filter || '').trim();
+        return '';
+      };
       const subFilterCounts = {};
       currentPlaylistAllTracks.forEach(t => {
         const sf = getTrackSubFilter(t, plName);
         if (sf) subFilterCounts[sf] = (subFilterCounts[sf] || 0) + 1;
       });
 
-      const subFilters = Object.keys(subFilterCounts);
+      // Only show meaningful sub-filters (>= 8 tracks AND at least 2 distinct sub-filters so we never show useless 1-track or redundant 1-chip bars!)
+      const minSubCount = Math.max(8, Math.floor(currentPlaylistAllTracks.length * 0.06));
+      const subFilters = Object.keys(subFilterCounts)
+        .filter(sf => subFilterCounts[sf] >= minSubCount)
+        .sort((a, b) => subFilterCounts[b] - subFilterCounts[a]);
       const sfWrap = document.getElementById('pl-subfilters-wrapper');
       const sfBar = document.getElementById('pl-subfilters-bar');
 
-      if (subFilters.length > 0 && !IRANIAN_PLAYLISTS.has(plName) && sfWrap && sfBar) {
+      if (subFilters.length >= 2 && !IRANIAN_PLAYLISTS.has(plName) && sfWrap && sfBar) {
         sfWrap.classList.remove('hidden');
         let pillsHtml = `
           <button onclick="selectPlaylistSubFilter('ALL')" id="sf-pill-ALL" class="sf-pill flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all bg-white text-black shadow-md flex items-center gap-1.5">
@@ -6333,7 +6413,7 @@
             <span class="px-1.5 py-0.5 rounded-full text-[10px] bg-black/10 text-black font-semibold">${currentPlaylistAllTracks.length}</span>
           </button>
         `;
-        subFilters.sort().forEach(sf => {
+        subFilters.forEach(sf => {
           const count = subFilterCounts[sf];
           const safeSf = safeEnc(sf);
           pillsHtml += `
