@@ -725,6 +725,46 @@
       overflow: hidden;
       box-shadow: 0 36px 100px rgba(0, 0, 0, 0.9);
     }
+    .cinema-modal-backdrop.is-minimized {
+      background: transparent !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      pointer-events: none !important;
+      padding: 0 !important;
+      display: block !important;
+    }
+    .cinema-modal-backdrop.is-minimized .cinema-modal-box {
+      position: fixed !important;
+      bottom: 92px;
+      right: 16px;
+      width: 310px;
+      max-width: calc(100vw - 32px);
+      border-radius: 16px;
+      pointer-events: auto !important;
+      border: 1px solid rgba(248, 244, 236, 0.22);
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.88);
+    }
+    .cinema-modal-backdrop.is-minimized #cinema-modal-header,
+    .cinema-modal-backdrop.is-minimized #cinema-modal-footer,
+    .cinema-modal-backdrop.is-minimized .cinema-controls-bar {
+      display: none !important;
+    }
+    .cinema-mini-bar {
+      display: none;
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 15;
+      padding: 6px 8px;
+      background: linear-gradient(180deg, rgba(6, 7, 11, 0.88) 0%, transparent 100%);
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .cinema-modal-backdrop.is-minimized .cinema-mini-bar {
+      display: flex !important;
+    }
     .cinema-modal-box:fullscreen,
     .cinema-modal-box:-webkit-full-screen,
     .cinema-modal-box.is-theater-fs {
@@ -741,12 +781,38 @@
       background: #000000 !important;
       z-index: 200 !important;
     }
+    .cinema-modal-box:fullscreen #cinema-modal-header,
+    .cinema-modal-box:-webkit-full-screen #cinema-modal-header,
+    .cinema-modal-box.is-theater-fs #cinema-modal-header,
+    .cinema-modal-box:fullscreen #cinema-modal-footer,
+    .cinema-modal-box:-webkit-full-screen #cinema-modal-footer,
+    .cinema-modal-box.is-theater-fs #cinema-modal-footer {
+      display: none !important;
+    }
     .cinema-modal-box:fullscreen .cinema-iframe-wrap,
     .cinema-modal-box:-webkit-full-screen .cinema-iframe-wrap,
     .cinema-modal-box.is-theater-fs .cinema-iframe-wrap {
       flex: 1 1 auto !important;
       aspect-ratio: auto !important;
+      width: 100% !important;
       height: 100% !important;
+    }
+    .cinema-modal-box:fullscreen .cinema-controls-bar,
+    .cinema-modal-box:-webkit-full-screen .cinema-controls-bar,
+    .cinema-modal-box.is-theater-fs .cinema-controls-bar {
+      position: absolute !important;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 25;
+      background: linear-gradient(180deg, transparent 0%, rgba(4, 5, 8, 0.88) 45%, rgba(4, 5, 8, 0.96) 100%) !important;
+      border-top: 0 !important;
+      padding-top: 22px;
+      transition: opacity 0.28s ease;
+    }
+    .cinema-modal-box.fs-idle .cinema-controls-bar {
+      opacity: 0 !important;
+      pointer-events: none !important;
     }
     .cinema-iframe-wrap {
       position: relative;
@@ -1238,9 +1304,14 @@
     }
     .pl-command-bar {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 10px 14px;
+      min-width: 0;
+    }
+    .pl-subfilters-row {
+      flex: 1 1 280px;
       min-width: 0;
     }
     .pl-toolbar-right {
@@ -1248,6 +1319,7 @@
       align-items: center;
       gap: 7px;
       flex-shrink: 0;
+      margin-left: auto;
     }
     .pl-search-toggle-btn {
       width: 34px;
@@ -1809,8 +1881,8 @@
         <div class="vault-rooms-grid" id="vault-eras-grid"></div>
       </div>
 
-      <!-- Subtab 4: Screening Room Visuals (Live Performances & Music Video Playlists) -->
-      <div id="vault-panel-visuals" class="hidden space-y-4">
+      <!-- Subtab 4: Screening Room Visuals (Live Performances & Music Video Playlists + Broad Genres) -->
+      <div id="vault-panel-visuals" class="hidden space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Visual Playlists">
             <button type="button" id="vault-vis-tab-all" onclick="setVaultVisualFilter('all')" class="stage-pill active">All Visuals</button>
@@ -1818,9 +1890,9 @@
             <button type="button" id="vault-vis-tab-videos" onclick="setVaultVisualFilter('videos')" class="stage-pill">Music Videos</button>
           </div>
           <div class="flex items-center gap-2 w-full sm:w-auto">
-            <div class="relative flex-1 sm:w-64">
-              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
-              <input type="text" id="vault-visual-search" oninput="renderVaultVisuals(true)" placeholder="Search live or music videos..." class="w-full bg-brand-800 text-xs rounded-xl pl-9 pr-3 py-2 text-white placeholder-slate-500 border border-white/10 focus:outline-none focus:border-white/25">
+            <div class="pl-search-wrap" style="max-width:260px;">
+              <i data-lucide="search" class="pl-search-icon" aria-hidden="true"></i>
+              <input type="text" id="vault-visual-search" oninput="renderVaultVisuals(true)" placeholder="Search artist or song..." class="pl-search-input">
             </div>
             <button type="button" onclick="playVaultVisualQueue()" class="px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs flex items-center gap-1.5 flex-shrink-0 transition-colors">
               <i data-lucide="play" class="w-3.5 h-3.5 fill-current" aria-hidden="true"></i>
@@ -1828,6 +1900,7 @@
             </button>
           </div>
         </div>
+        <div class="stage-switcher fade-edges-x pr-4" id="vault-visual-genres" role="group" aria-label="Filter Visuals by Genre"></div>
         <p id="vault-visuals-meta" class="text-[11px] text-brand-muted"></p>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="vault-visuals-grid"></div>
         <div id="vault-visuals-more-wrap" class="hidden flex justify-center pt-2">
@@ -1919,10 +1992,10 @@
         </div>
       </div>
 
-      <!-- SINGLE-ROW UNIFIED ROOM TOOLBAR: Sub-Filters on Left + Compact Sort & Collapsible Search Icon on Right -->
+      <!-- CLEAN ROOM TOOLBAR: Full-Width Sub-Filters + Non-Colliding Sort & Collapsible Search Icon -->
       <div class="pl-command-bar">
-        <div id="pl-subfilters-wrapper" class="flex-1 min-w-0">
-          <div class="flex items-center gap-2 overflow-x-auto hide-scrollbar py-1 pr-3" id="pl-subfilters-bar" style="mask-image: linear-gradient(to right, black 90%, transparent 100%); -webkit-mask-image: linear-gradient(to right, black 90%, transparent 100%);"></div>
+        <div id="pl-subfilters-wrapper" class="pl-subfilters-row">
+          <div class="flex items-center gap-2 overflow-x-auto hide-scrollbar py-1" id="pl-subfilters-bar"></div>
         </div>
         <div class="pl-toolbar-right">
           <button type="button" id="pl-now-playing-jump" onclick="jumpToPlayingInPlaylist()" class="hidden px-2.5 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1 border transition-colors" style="color:var(--room-accent,#e4c08a); background:color-mix(in srgb, var(--room-accent,#e4c08a) 12%, transparent); border-color:color-mix(in srgb, var(--room-accent,#e4c08a) 35%, transparent);" title="Jump to Now Playing">
@@ -1943,11 +2016,11 @@
         </div>
       </div>
 
-      <!-- COLLAPSIBLE COMPACT SEARCH DRAWER (Hidden until 🔍 is clicked) -->
+      <!-- SINGLE-BLOCK COMPACT SEARCH INPUT (Hidden until 🔍 is clicked) -->
       <div id="pl-search-drawer" class="pl-search-drawer is-hidden">
-        <div class="pl-search-wrap" style="max-width:340px;">
+        <div class="pl-search-wrap" style="max-width:300px;">
           <i data-lucide="search" class="pl-search-icon" aria-hidden="true"></i>
-          <input type="text" id="pl-search-input" oninput="onPlaylistSearchInput(this.value)" placeholder="Filter tracks, artists, albums..." class="pl-search-input">
+          <input type="text" id="pl-search-input" oninput="onPlaylistSearchInput(this.value)" placeholder="Filter this room..." class="pl-search-input">
           <button type="button" id="pl-search-clear" onclick="clearPlaylistSearch(true)" aria-label="Close room search" class="pl-search-clear-btn">
             <i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i>
           </button>
@@ -4432,7 +4505,7 @@
     async function ensureVisualsLoaded() {
       if (visualsCatalog) return visualsCatalog;
       try {
-        const res = await fetch('/data/visuals.json?v=2');
+        const res = await fetch('/data/visuals.json?v=3');
         if (res.ok) visualsCatalog = await res.json();
       } catch (e) {}
       if (!visualsCatalog) visualsCatalog = { live: [], videos: [] };
@@ -4640,6 +4713,7 @@
           modestbranding: 1,
           rel: 0,
           iv_load_policy: 3,
+          cc_load_policy: 0,
           fs: 0,
           disablekb: 1,
           playsinline: 1,
@@ -4647,13 +4721,15 @@
         },
         events: {
           onReady: (e) => {
+            try { e.target.unloadModule('captions'); e.target.unloadModule('cc'); } catch (_) {}
             try { e.target.playVideo(); } catch (err) {}
             startCinemaTicker();
           },
           onStateChange: (e) => {
             const st = e.data;
-            if (st === 1) updateCinemaPlayUi(true);
-            else if (st === 2 || st === -1) updateCinemaPlayUi(false);
+            try { e.target.unloadModule('captions'); e.target.unloadModule('cc'); } catch (_) {}
+            if (st === 1) { updateCinemaPlayUi(true); resetCinemaFsIdle(); }
+            else if (st === 2 || st === -1) { updateCinemaPlayUi(false); clearCinemaFsIdle(); }
             else if (st === 0) stepCinemaVideo(1);
           },
           onError: (e) => {
@@ -4697,20 +4773,57 @@
       if (dur > 0) cinemaPlayer.seekTo((Number(val) / 1000) * dur, true);
     }
 
-    function toggleCinemaFullscreen() {
+    let cinemaFsIdleTimer = null;
+    function clearCinemaFsIdle() {
+      const box = document.getElementById('cinema-modal-box');
+      if (box) box.classList.remove('fs-idle');
+      if (cinemaFsIdleTimer) { clearTimeout(cinemaFsIdleTimer); cinemaFsIdleTimer = null; }
+    }
+    function resetCinemaFsIdle() {
       const box = document.getElementById('cinema-modal-box');
       if (!box) return;
+      box.classList.remove('fs-idle');
+      if (cinemaFsIdleTimer) clearTimeout(cinemaFsIdleTimer);
+      const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement || box.classList.contains('is-theater-fs'));
+      if (isFs) {
+        cinemaFsIdleTimer = setTimeout(() => {
+          if (cinemaPlayer && typeof cinemaPlayer.getPlayerState === 'function' && cinemaPlayer.getPlayerState() === 1) {
+            box.classList.add('fs-idle');
+          }
+        }, 2500);
+      }
+    }
+
+    function toggleCinemaMinimize(forceMin = null) {
+      const modal = document.getElementById('cinema-modal');
+      const box = document.getElementById('cinema-modal-box');
+      if (!modal) return;
+      const shouldMin = forceMin !== null ? forceMin : !modal.classList.contains('is-minimized');
+      if (shouldMin) {
+        if (box) box.classList.remove('is-theater-fs', 'fs-idle');
+        if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      }
+      modal.classList.toggle('is-minimized', shouldMin);
+      scheduleLucideIcons();
+    }
+
+    function toggleCinemaFullscreen() {
+      const modal = document.getElementById('cinema-modal');
+      const box = document.getElementById('cinema-modal-box');
+      if (!box) return;
+      if (modal) modal.classList.remove('is-minimized');
       const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
       if (!fsEl && !box.classList.contains('is-theater-fs')) {
         if (box.requestFullscreen) {
-          box.requestFullscreen().catch(() => box.classList.add('is-theater-fs'));
+          box.requestFullscreen().then(() => resetCinemaFsIdle()).catch(() => { box.classList.add('is-theater-fs'); resetCinemaFsIdle(); });
         } else if (box.webkitRequestFullscreen) {
-          try { box.webkitRequestFullscreen(); } catch (e) { box.classList.add('is-theater-fs'); }
+          try { box.webkitRequestFullscreen(); resetCinemaFsIdle(); } catch (e) { box.classList.add('is-theater-fs'); resetCinemaFsIdle(); }
         } else {
-          // iOS Safari pseudo-fullscreen edge-to-edge fallback
           box.classList.add('is-theater-fs');
+          resetCinemaFsIdle();
         }
       } else {
+        clearCinemaFsIdle();
         box.classList.remove('is-theater-fs');
         if (document.exitFullscreen && document.fullscreenElement) document.exitFullscreen().catch(() => {});
         else if (document.webkitExitFullscreen && document.webkitFullscreenElement) {
@@ -4734,6 +4847,9 @@
       const tc = document.getElementById('cinema-timecode');
       if (kicker) kicker.textContent = v.k === 'video' ? 'THE SONG DROP · MUSIC VIDEO' : 'THE SONG DROP · LIVE PERFORMANCE';
       if (title) title.textContent = v.t;
+      const miniTitle = document.getElementById('cinema-mini-title');
+      if (miniTitle) miniTitle.textContent = v.t;
+      if (modal) modal.classList.remove('is-minimized');
       if (ch) ch.textContent = v.c || 'Screening Room Archive';
       if (yt) yt.href = `https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}`;
       if (rng) rng.value = '0';
@@ -4758,7 +4874,9 @@
       const box = document.getElementById('cinema-modal-box');
       if (cinemaTickTimer) { clearInterval(cinemaTickTimer); cinemaTickTimer = null; }
       try { if (cinemaPlayer && typeof cinemaPlayer.stopVideo === 'function') cinemaPlayer.stopVideo(); } catch (e) {}
-      if (box) box.classList.remove('is-theater-fs');
+      if (box) box.classList.remove('is-theater-fs', 'fs-idle');
+      if (modal) modal.classList.remove('is-minimized');
+      clearCinemaFsIdle();
       if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
       else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
         try { document.webkitExitFullscreen(); } catch (e) {}
@@ -4961,6 +5079,7 @@
     }
 
     let vaultVisualFilter = 'all';
+    let vaultVisualGenre = 'all';
     let vaultVisualPageLimit = 24;
     let vaultVisualFiltered = [];
 
@@ -4970,6 +5089,11 @@
         const b = document.getElementById(`vault-vis-tab-${k}`);
         if (b) b.classList.toggle('active', vaultVisualFilter === k);
       });
+      renderVaultVisuals(true);
+    }
+
+    function setVaultVisualGenre(g) {
+      vaultVisualGenre = g ? decodeURIComponent(g) : 'all';
       renderVaultVisuals(true);
     }
 
@@ -4988,6 +5112,7 @@
       const grid = document.getElementById('vault-visuals-grid');
       const meta = document.getElementById('vault-visuals-meta');
       const moreWrap = document.getElementById('vault-visuals-more-wrap');
+      const genreBar = document.getElementById('vault-visual-genres');
       if (!grid) return;
       if (resetLimit) vaultVisualPageLimit = 24;
       const data = await ensureVisualsLoaded();
@@ -5000,7 +5125,17 @@
       if (bLive) bLive.textContent = `Live Performances (${liveArr.length})`;
       if (bVid) bVid.textContent = `Music Videos (${vidArr.length})`;
 
-      let pool = vaultVisualFilter === 'live' ? liveArr : vaultVisualFilter === 'videos' ? vidArr : [...liveArr, ...vidArr];
+      let basePool = vaultVisualFilter === 'live' ? liveArr : vaultVisualFilter === 'videos' ? vidArr : [...liveArr, ...vidArr];
+
+      if (genreBar) {
+        const gCounts = {};
+        basePool.forEach(v => { const g = v.g || 'Indie & Alt'; gCounts[g] = (gCounts[g] || 0) + 1; });
+        const ordered = ['Indie & Alt', 'Hip-Hop & R&B', 'Pop & Electronic', 'Rock & Metal', 'Jazz, Soul & Folk'].filter(g => gCounts[g] > 0);
+        const pills = [{ k: 'all', label: 'All Genres' }, ...ordered.map(g => ({ k: g, label: `${g} (${gCounts[g]})` }))];
+        genreBar.innerHTML = pills.map(p => `<button type="button" onclick="setVaultVisualGenre('${safeEnc(p.k)}')" class="stage-pill ${vaultVisualGenre === p.k ? 'active' : ''}">${escHtml(p.label)}</button>`).join('');
+      }
+
+      let pool = vaultVisualGenre === 'all' ? basePool : basePool.filter(v => (v.g || 'Indie & Alt') === vaultVisualGenre);
       const q = (document.getElementById('vault-visual-search')?.value || '').trim().toLowerCase();
       if (q) {
         pool = pool.filter(v => (v.t || '').toLowerCase().includes(q) || (v.c || '').toLowerCase().includes(q));
@@ -11152,20 +11287,34 @@
   </script>
 
 
-  <!-- OBSIDIAN IN-APP CINEMA SCREENING ROOM MODAL -->
-  <div id="cinema-modal" class="cinema-modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-label="Screening Room Video Player" onclick="if(event.target===this) closeCinemaModal()">
-    <div id="cinema-modal-box" class="cinema-modal-box">
-      <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10">
+  <!-- OBSIDIAN IN-APP CINEMA SCREENING ROOM MODAL (True Fullscreen + Floating Mini-Player) -->
+  <div id="cinema-modal" class="cinema-modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-label="Screening Room Video Player" onclick="if(event.target===this && !this.classList.contains('is-minimized')) closeCinemaModal()">
+    <div id="cinema-modal-box" class="cinema-modal-box" onmousemove="resetCinemaFsIdle()" ontouchstart="resetCinemaFsIdle()">
+      <div id="cinema-modal-header" class="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10">
         <div class="min-w-0">
           <div id="cinema-modal-kicker" class="text-[10px] font-bold uppercase tracking-widest text-amber-300">THE SONG DROP · LIVE PERFORMANCE</div>
           <h3 id="cinema-modal-title" class="text-sm sm:text-base font-extrabold text-white truncate"></h3>
         </div>
-        <button type="button" onclick="closeCinemaModal()" aria-label="Close video player" class="p-2 rounded-full bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition-colors flex-shrink-0">
-          <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
-        </button>
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+          <button type="button" onclick="toggleCinemaMinimize(true)" aria-label="Minimize video to corner" title="Minimize to mini-player" class="p-2 rounded-full bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition-colors">
+            <i data-lucide="minimize-2" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+          <button type="button" onclick="closeCinemaModal()" aria-label="Close video player" class="p-2 rounded-full bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition-colors">
+            <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+        </div>
       </div>
       <div class="cinema-iframe-wrap">
         <div id="cinema-yt-player"></div>
+        <div class="cinema-mini-bar">
+          <span id="cinema-mini-title" class="text-[11px] font-bold text-white truncate flex-1"></span>
+          <button type="button" onclick="event.stopPropagation(); toggleCinemaMinimize(false)" aria-label="Expand video" title="Expand" class="p-1.5 rounded-full bg-black/60 hover:bg-white/20 text-white">
+            <i data-lucide="maximize-2" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          </button>
+          <button type="button" onclick="event.stopPropagation(); closeCinemaModal()" aria-label="Close mini video" title="Close" class="p-1.5 rounded-full bg-black/60 hover:bg-white/20 text-white">
+            <i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          </button>
+        </div>
         <div id="cinema-click-shield" class="cinema-click-shield" onclick="toggleCinemaPlay()" aria-label="Toggle video playback">
           <div id="cinema-center-flash" class="cinema-center-flash">
             <i data-lucide="play" class="w-7 h-7 fill-current ml-0.5" aria-hidden="true"></i>
@@ -11191,7 +11340,7 @@
           <i data-lucide="maximize-2" class="w-4 h-4" aria-hidden="true"></i>
         </button>
       </div>
-      <div class="flex items-center justify-between gap-3 px-4 py-2 bg-black/50 border-t border-white/5">
+      <div id="cinema-modal-footer" class="flex items-center justify-between gap-3 px-4 py-2 bg-black/50 border-t border-white/5">
         <p id="cinema-modal-channel" class="text-xs text-slate-400 truncate"></p>
         <a id="cinema-yt-link" href="#" target="_blank" rel="noopener noreferrer" class="text-[11px] font-medium text-slate-400 hover:text-amber-300 whitespace-nowrap flex items-center gap-1 transition-colors">
           <span>External</span>
