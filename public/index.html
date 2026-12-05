@@ -838,24 +838,53 @@
       border: 0;
       pointer-events: none;
     }
+    .cinema-controls-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 8px 14px 12px;
+      background: rgba(8, 9, 14, 0.96);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .cinema-controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: nowrap;
+      gap: 8px;
+      width: 100%;
+    }
+    .cinema-controls-left,
+    .cinema-controls-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 6px;
+    }
     @media (max-width: 639px) {
       .cinema-iframe-wrap iframe,
       .cinema-iframe-wrap #cinema-yt-player {
-        top: -7%;
-        height: 114%;
+        top: -10%;
+        height: 120%;
       }
       .cinema-controls-bar {
-        flex-wrap: wrap;
-        gap: 10px 8px;
-        padding: 10px 12px;
+        padding: 6px 10px 10px;
       }
-      .cinema-seek-range {
-        order: -1;
-        flex: 1 0 100%;
-        width: 100%;
+      .cinema-ctrl-btn {
+        width: 30px;
+        height: 30px;
+      }
+      .cinema-ctrl-btn.primary {
+        width: 34px;
+        height: 34px;
       }
       .cinema-timecode {
-        margin-left: auto;
+        font-size: 10px;
+        min-width: auto;
+      }
+      .cinema-quality-select {
+        font-size: 10px;
+        padding: 4px 6px;
       }
     }
     .cinema-click-shield {
@@ -870,9 +899,9 @@
       transition: background 0.24s ease;
     }
     .cinema-click-shield.is-paused {
-      background: radial-gradient(circle at center, rgba(6, 7, 11, 0.36) 0%, rgba(6, 7, 11, 0.72) 100%);
-      backdrop-filter: blur(2px);
-      -webkit-backdrop-filter: blur(2px);
+      background: radial-gradient(circle at center, rgba(8, 9, 14, 0.78) 0%, rgba(5, 6, 10, 0.94) 100%);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
     }
     .cinema-center-flash {
       width: 66px;
@@ -11358,30 +11387,36 @@
         </div>
       </div>
       <div class="cinema-controls-bar">
-        <button type="button" onclick="stepCinemaVideo(-1)" aria-label="Previous screening" class="cinema-ctrl-btn">
-          <i data-lucide="skip-back" class="w-4 h-4" aria-hidden="true"></i>
-        </button>
-        <button id="cinema-btn-play" type="button" onclick="toggleCinemaPlay()" aria-label="Play or pause video" class="cinema-ctrl-btn primary">
-          <i data-lucide="pause" class="w-4 h-4 fill-current" aria-hidden="true"></i>
-        </button>
-        <button type="button" onclick="stepCinemaVideo(1)" aria-label="Next screening" class="cinema-ctrl-btn">
-          <i data-lucide="skip-forward" class="w-4 h-4" aria-hidden="true"></i>
-        </button>
-        <input id="cinema-seek" type="range" min="0" max="1000" value="0" oninput="seekCinemaVideo(this.value)" aria-label="Video timeline" class="cinema-seek-range">
-        <span id="cinema-timecode" class="cinema-timecode">0:00 / 0:00</span>
-        <select id="cinema-quality" onchange="setCinemaQuality(this.value)" aria-label="Video quality" class="cinema-quality-select" title="Video Quality">
-          <option value="default">Auto</option>
-          <option value="hd1080">1080p</option>
-          <option value="hd720">720p</option>
-          <option value="large">480p</option>
-          <option value="medium">360p</option>
-        </select>
-        <button id="cinema-btn-mute" type="button" onclick="toggleCinemaMute()" aria-label="Mute or unmute video" class="cinema-ctrl-btn">
-          <i data-lucide="volume-2" class="w-4 h-4" aria-hidden="true"></i>
-        </button>
-        <button type="button" onclick="toggleCinemaFullscreen()" aria-label="Toggle fullscreen" class="cinema-ctrl-btn">
-          <i data-lucide="maximize-2" class="w-4 h-4" aria-hidden="true"></i>
-        </button>
+        <input id="cinema-seek" type="range" min="0" max="1000" value="0" oninput="seekCinemaVideo(this.value)" aria-label="Video timeline" class="cinema-seek-range" style="width:100%;">
+        <div class="cinema-controls-row">
+          <div class="cinema-controls-left">
+            <button type="button" onclick="stepCinemaVideo(-1)" aria-label="Previous screening" class="cinema-ctrl-btn">
+              <i data-lucide="skip-back" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            </button>
+            <button id="cinema-btn-play" type="button" onclick="toggleCinemaPlay()" aria-label="Play or pause video" class="cinema-ctrl-btn primary">
+              <i data-lucide="pause" class="w-4 h-4 fill-current" aria-hidden="true"></i>
+            </button>
+            <button type="button" onclick="stepCinemaVideo(1)" aria-label="Next screening" class="cinema-ctrl-btn">
+              <i data-lucide="skip-forward" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            </button>
+            <span id="cinema-timecode" class="cinema-timecode">0:00 / 0:00</span>
+          </div>
+          <div class="cinema-controls-right">
+            <select id="cinema-quality" onchange="setCinemaQuality(this.value)" aria-label="Video quality" class="cinema-quality-select" title="Video Quality">
+              <option value="default">Auto</option>
+              <option value="hd1080">1080p</option>
+              <option value="hd720">720p</option>
+              <option value="large">480p</option>
+              <option value="medium">360p</option>
+            </select>
+            <button id="cinema-btn-mute" type="button" onclick="toggleCinemaMute()" aria-label="Mute or unmute video" class="cinema-ctrl-btn">
+              <i data-lucide="volume-2" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            </button>
+            <button type="button" onclick="toggleCinemaFullscreen()" aria-label="Toggle fullscreen" class="cinema-ctrl-btn">
+              <i data-lucide="maximize-2" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
       </div>
       <div id="cinema-modal-footer" class="flex items-center justify-between gap-3 px-4 py-2 bg-black/50 border-t border-white/5">
         <p id="cinema-modal-channel" class="text-xs text-slate-400 truncate"></p>
