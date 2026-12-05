@@ -1,4 +1,4 @@
-const CACHE_NAME = "the-song-drop-v35";
+const CACHE_NAME = "the-song-drop-v36";
 const PRECACHE = [
   "/",
   "/manifest.json",
