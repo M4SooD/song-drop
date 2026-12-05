@@ -1548,6 +1548,7 @@
           <button type="button" role="tab" aria-selected="true" onclick="switchVaultSubtab('collections')" id="vault-tab-collections" class="vault-tab-btn active">Collections</button>
           <button type="button" role="tab" aria-selected="false" onclick="switchVaultSubtab('rooms')" id="vault-tab-rooms" class="vault-tab-btn">All Rooms</button>
           <button type="button" role="tab" aria-selected="false" onclick="switchVaultSubtab('eras')" id="vault-tab-eras" class="vault-tab-btn">By Era</button>
+          <button type="button" role="tab" aria-selected="false" onclick="switchVaultSubtab('visuals')" id="vault-tab-visuals" class="vault-tab-btn">Visuals</button>
           <button type="button" role="tab" aria-selected="false" onclick="switchVaultSubtab('artists')" id="vault-tab-artists" class="vault-tab-btn">Artists</button>
         </div>
       </div>
@@ -1566,6 +1567,32 @@
       <!-- Subtab 3: All 20 Sonic Eras -->
       <div id="vault-panel-eras" class="hidden space-y-4">
         <div class="vault-rooms-grid" id="vault-eras-grid"></div>
+      </div>
+
+      <!-- Subtab 4: Screening Room Visuals (Live Performances & Music Video Playlists) -->
+      <div id="vault-panel-visuals" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Visual Playlists">
+            <button type="button" id="vault-vis-tab-all" onclick="setVaultVisualFilter('all')" class="stage-pill active">All Visuals</button>
+            <button type="button" id="vault-vis-tab-live" onclick="setVaultVisualFilter('live')" class="stage-pill">Live Performances</button>
+            <button type="button" id="vault-vis-tab-videos" onclick="setVaultVisualFilter('videos')" class="stage-pill">Music Videos</button>
+          </div>
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <div class="relative flex-1 sm:w-64">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+              <input type="text" id="vault-visual-search" oninput="renderVaultVisuals(true)" placeholder="Search live or music videos..." class="w-full bg-brand-800 text-xs rounded-xl pl-9 pr-3 py-2 text-white placeholder-slate-500 border border-white/10 focus:outline-none focus:border-white/25">
+            </div>
+            <button type="button" onclick="playVaultVisualQueue()" class="px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs flex items-center gap-1.5 flex-shrink-0 transition-colors">
+              <i data-lucide="play" class="w-3.5 h-3.5 fill-current" aria-hidden="true"></i>
+              <span>Play All</span>
+            </button>
+          </div>
+        </div>
+        <p id="vault-visuals-meta" class="text-[11px] text-brand-muted"></p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="vault-visuals-grid"></div>
+        <div id="vault-visuals-more-wrap" class="hidden flex justify-center pt-2">
+          <button type="button" onclick="loadMoreVaultVisuals()" class="px-5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition-colors">Load More Screenings</button>
+        </div>
       </div>
 
       <!-- Subtab 4: Artists Directory -->
@@ -4570,7 +4597,7 @@
         // === VAULT SEGMENTED ATLAS ===
     function switchVaultSubtab(tab) {
       currentVaultSubtab = tab || 'collections';
-      ['collections', 'rooms', 'eras', 'artists'].forEach(t => {
+      ['collections', 'rooms', 'eras', 'visuals', 'artists'].forEach(t => {
         const btn = document.getElementById(`vault-tab-${t}`);
         const panel = document.getElementById(`vault-panel-${t}`);
         const isAct = t === currentVaultSubtab;
@@ -4580,7 +4607,84 @@
       if (currentVaultSubtab === 'collections') renderCollectionsGrid();
       else if (currentVaultSubtab === 'rooms') renderVaultRooms(activeVaultRoomFilter);
       else if (currentVaultSubtab === 'eras') renderVaultEras();
+      else if (currentVaultSubtab === 'visuals') renderVaultVisuals(false);
       else if (currentVaultSubtab === 'artists') renderVaultArtists(document.getElementById('vault-artist-filter')?.value || '');
+      scheduleLucideIcons();
+    }
+
+    let vaultVisualFilter = 'all';
+    let vaultVisualPageLimit = 24;
+    let vaultVisualFiltered = [];
+
+    function setVaultVisualFilter(mode) {
+      vaultVisualFilter = mode || 'all';
+      ['all', 'live', 'videos'].forEach(k => {
+        const b = document.getElementById(`vault-vis-tab-${k}`);
+        if (b) b.classList.toggle('active', vaultVisualFilter === k);
+      });
+      renderVaultVisuals(true);
+    }
+
+    function loadMoreVaultVisuals() {
+      vaultVisualPageLimit += 24;
+      renderVaultVisuals(false);
+    }
+
+    function playVaultVisualQueue(startIdx = 0) {
+      if (!vaultVisualFiltered.length) return;
+      currentCinemaList = vaultVisualFiltered;
+      openCinemaModal(startIdx);
+    }
+
+    async function renderVaultVisuals(resetLimit = false) {
+      const grid = document.getElementById('vault-visuals-grid');
+      const meta = document.getElementById('vault-visuals-meta');
+      const moreWrap = document.getElementById('vault-visuals-more-wrap');
+      if (!grid) return;
+      if (resetLimit) vaultVisualPageLimit = 24;
+      const data = await ensureVisualsLoaded();
+      const liveArr = data.live || [];
+      const vidArr = data.videos || [];
+      const bAll = document.getElementById('vault-vis-tab-all');
+      const bLive = document.getElementById('vault-vis-tab-live');
+      const bVid = document.getElementById('vault-vis-tab-videos');
+      if (bAll) bAll.textContent = `All (${liveArr.length + vidArr.length})`;
+      if (bLive) bLive.textContent = `Live Performances (${liveArr.length})`;
+      if (bVid) bVid.textContent = `Music Videos (${vidArr.length})`;
+
+      let pool = vaultVisualFilter === 'live' ? liveArr : vaultVisualFilter === 'videos' ? vidArr : [...liveArr, ...vidArr];
+      const q = (document.getElementById('vault-visual-search')?.value || '').trim().toLowerCase();
+      if (q) {
+        pool = pool.filter(v => (v.t || '').toLowerCase().includes(q) || (v.c || '').toLowerCase().includes(q));
+      }
+      vaultVisualFiltered = pool;
+      const shown = pool.slice(0, vaultVisualPageLimit);
+      if (meta) meta.textContent = `Showing ${shown.length} of ${pool.length.toLocaleString()} curated screenings`;
+      if (moreWrap) moreWrap.classList.toggle('hidden', shown.length >= pool.length);
+
+      if (!shown.length) {
+        grid.innerHTML = '<div class="col-span-full py-12 text-center text-sm text-slate-400">No screenings match your search.</div>';
+        return;
+      }
+      grid.innerHTML = shown.map((v, i) => `
+        <div onclick="playVaultVisualQueue(${i})" class="cinema-card group" style="flex:initial;width:100%;">
+          <div class="cinema-thumb-wrap">
+            <img loading="lazy" decoding="async" width="480" height="270" src="https://i.ytimg.com/vi/${escHtml(v.id)}/maxresdefault.jpg" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${escHtml(v.id)}/mqdefault.jpg'" alt="${escHtml(v.t)}">
+            <div class="cinema-vignette"></div>
+            <div class="cover-top-bar">
+              <span class="cover-count-pill" style="letter-spacing:0.12em;">${v.k === 'video' ? 'FILM' : 'LIVE'}</span>
+              ${v.d ? `<span class="cover-count-pill">${escHtml(v.d)}</span>` : ''}
+            </div>
+            <div class="cinema-play-circle" aria-hidden="true">
+              <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5"></i>
+            </div>
+          </div>
+          <div class="px-0.5 min-w-0">
+            <div class="room-card-title group-hover:text-amber-300 transition-colors">${escHtml(v.t)}</div>
+            <div class="room-card-sub">${escHtml(v.c || (v.k === 'video' ? 'Music Video' : 'Live Performance'))}</div>
+          </div>
+        </div>
+      `).join('');
       scheduleLucideIcons();
     }
 
@@ -4612,14 +4716,15 @@
       }
 
       gridEl.innerHTML = filtered.map(pl => {
-        const cover = getPlaylistCover(pl);
+        const cover = getPlaylistCoverThumb(pl);
+        const fullCover = getPlaylistCover(pl);
         const count = catalog.playlists[pl] || 0;
         return `
           <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" aria-label="${escHtml(pl)} (${count} tracks)" class="vault-room-card group">
             <div class="room-art-wrap">
-              <img loading="lazy" decoding="async" src="${cover}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
+              <img loading="lazy" decoding="async" width="400" height="400" src="${cover}" onerror="if(!this.dataset.triedJpg){this.dataset.triedJpg='1';this.src='${fullCover}';return;}handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
               <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" style="--card-accent:${getPlaylistAccent(pl)}" class="card-hover-play">
-                <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5" aria-hidden="true"></i>
+                <i data-lucide="play" class="w-5 h-5 fill-current ml-0.5" aria-hidden="true"></i>
               </button>
             </div>
             ${getRoomCaptionHtml(pl, count, 2)}
@@ -4636,14 +4741,15 @@
         .filter(p => isHighlightPl(p) && (catalog.playlists[p] || 0) > 0)
         .sort((a, b) => highlightSortKey(b) - highlightSortKey(a));
       gridEl.innerHTML = eras.map(pl => {
-        const cover = getPlaylistCover(pl);
+        const cover = getPlaylistCoverThumb(pl);
+        const fullCover = getPlaylistCover(pl);
         const count = catalog.playlists[pl] || 0;
         return `
           <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" aria-label="${escHtml(pl)} (${count} tracks)" class="vault-room-card group">
             <div class="room-art-wrap">
-              <img loading="lazy" decoding="async" src="${cover}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
+              <img loading="lazy" decoding="async" width="400" height="400" src="${cover}" onerror="if(!this.dataset.triedJpg){this.dataset.triedJpg='1';this.src='${fullCover}';return;}handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
               <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" style="--card-accent:${getPlaylistAccent(pl)}" class="card-hover-play">
-                <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5" aria-hidden="true"></i>
+                <i data-lucide="play" class="w-5 h-5 fill-current ml-0.5" aria-hidden="true"></i>
               </button>
             </div>
             ${getRoomCaptionHtml(pl, count, 1)}
