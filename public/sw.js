@@ -1,13 +1,13 @@
-const CACHE_NAME = "the-song-drop-v17";
+const CACHE_NAME = "the-song-drop-v18";
 const PRECACHE = [
   "/",
   "/manifest.json",
   "/assets/app.css?v=1",
-  "/assets/logo.png?v=4",
+  "/assets/logo.png?v=5",
   "/assets/logo.svg",
-  "/assets/icon-192.png?v=4",
-  "/assets/icon-512.png?v=4",
-  "/assets/apple-touch-icon.png?v=4",
+  "/assets/icon-192.png?v=5",
+  "/assets/icon-512.png?v=5",
+  "/assets/apple-touch-icon.png?v=5",
   "/assets/telegram-web-app.js",
   "/assets/lucide.min.js"
 ];

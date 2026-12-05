@@ -426,41 +426,24 @@
     .era-strip-card:hover .room-art-wrap img {
       transform: scale(1.03);
     }
-    .room-artists-line {
-      display: flex;
-      align-items: center;
-      flex-wrap: nowrap;
-      overflow: hidden;
-      gap: 4px;
-      padding: 2px 2px 0;
-      font-size: 11px;
-      line-height: 1.35;
-      color: #8b94a5;
-      min-width: 0;
-    }
-    .room-artist-link {
-      background: transparent;
-      border: 0;
-      padding: 0;
-      color: #9aa3b2;
-      font-size: 11px;
+    .room-caption-line {
+      padding: 4px 2px 0;
+      font-size: 11.5px;
       font-weight: 500;
-      cursor: pointer;
+      line-height: 1.35;
+      color: #8f99ab;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      transition: color 0.16s ease;
-      max-width: 110px;
+      letter-spacing: 0.005em;
     }
-    .room-artist-link:hover {
-      color: #f8f4ec;
-      text-decoration: underline;
-      text-underline-offset: 2px;
-    }
-    .room-artist-sep {
+    .room-caption-line .cap-dot {
       color: rgba(148, 163, 184, 0.45);
-      flex-shrink: 0;
-      user-select: none;
+      margin: 0 4px;
+    }
+    .room-caption-line .cap-count {
+      color: #6b7688;
+      font-variant-numeric: tabular-nums;
     }
     .room-card-title {
       font-size: 13px;
@@ -863,11 +846,11 @@
       gap: 8px;
     }
 
-    /* Stage 3 Polish: Minimalist Collector Hover Play aligned cleanly inside matte sleeve band */
+    /* Stage 3.5 Polish: Minimalist Collector Hover Play aligned cleanly inside 28% matte sleeve band */
     .card-hover-play {
       display: none;
       position: absolute;
-      bottom: 5.5%;
+      bottom: 7.5%;
       right: 10px;
       width: 32px;
       height: 32px;
@@ -2982,7 +2965,7 @@
     function escHtml(str) {
       return (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
-    const COVER_VERSION = 'v=6';
+    const COVER_VERSION = 'v=7';
     function getPlaylistCover(plName) {
       if (!plName) return '/assets/logo.png?v=5';
       let base = '';
@@ -2999,7 +2982,7 @@
     }
 
     const _roomTopArtistsCache = {};
-    function getRoomTopArtistsHtml(plName, maxCount = 3) {
+    function getRoomCaptionHtml(plName, count, maxArtists = 2) {
       if (!_roomTopArtistsCache[plName]) {
         const counts = new Map();
         for (let i = 0; i < allTracks.length; i++) {
@@ -3011,12 +2994,14 @@
         }
         _roomTopArtistsCache[plName] = [...counts.entries()]
           .sort((a, b) => b[1] - a[1])
-          .slice(0, maxCount)
+          .slice(0, 3)
           .map(x => x[0]);
       }
-      const list = _roomTopArtistsCache[plName] || [];
-      if (!list.length) return '';
-      return `<div class="room-artists-line">${list.map(a => `<button type="button" onclick="event.stopPropagation(); navigateTo('artist', '${safeEnc(a)}')" class="room-artist-link" title="${escHtml(a)}">${escHtml(a)}</button>`).join('<span class="room-artist-sep">·</span>')}</div>`;
+      const list = (_roomTopArtistsCache[plName] || []).slice(0, maxArtists);
+      const artistsTxt = list.length ? escHtml(list.join(', ')) : '';
+      const countTxt = formatTrackCount(count);
+      if (!artistsTxt) return `<div class="room-caption-line"><span class="cap-count">${countTxt}</span></div>`;
+      return `<div class="room-caption-line" title="${artistsTxt} · ${countTxt}">${artistsTxt}<span class="cap-dot">·</span><span class="cap-count">${countTxt}</span></div>`;
     }
 
     function handleCoverFallback(img, rawPlName) {
@@ -3793,21 +3778,15 @@
           roomsGrid.innerHTML = rooms.map(pl => {
             const cover = getPlaylistCover(pl);
             const count = catalog.playlists[pl] || 0;
-            const tags = (ROOM_GENRE_TAGS[pl] || []).slice(0, 2);
-            const tagsHtml = tags.map(tg => `<button type="button" onclick="event.stopPropagation(); openGenreTagSearch('${safeEnc(tg)}')" class="cover-tag-pill" title="Explore ${escHtml(tg)}">${escHtml(tg)}</button>`).join('');
             return `
               <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" aria-label="${escHtml(pl)} (${count} tracks)" class="stage-room-card group">
                 <div class="room-art-wrap">
                   <img loading="lazy" decoding="async" src="${cover}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
-                  <div class="cover-top-bar">
-                    <div class="cover-tags-wrap">${tagsHtml}</div>
-                    <span class="cover-count-pill">${count}</span>
-                  </div>
                   <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" class="card-hover-play">
                     <i data-lucide="play" class="w-3.5 h-3.5 fill-current ml-0.5" aria-hidden="true"></i>
                   </button>
                 </div>
-                ${getRoomTopArtistsHtml(pl, 3)}
+                ${getRoomCaptionHtml(pl, count, 2)}
               </div>
             `;
           }).join('');
@@ -4223,21 +4202,15 @@
       gridEl.innerHTML = filtered.map(pl => {
         const cover = getPlaylistCover(pl);
         const count = catalog.playlists[pl] || 0;
-        const tags = (ROOM_GENRE_TAGS[pl] || []).slice(0, 2);
-        const tagsHtml = tags.map(tg => `<button type="button" onclick="event.stopPropagation(); openGenreTagSearch('${safeEnc(tg)}')" class="cover-tag-pill" title="Explore ${escHtml(tg)}">${escHtml(tg)}</button>`).join('');
         return `
           <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" aria-label="${escHtml(pl)} (${count} tracks)" class="vault-room-card group">
             <div class="room-art-wrap">
               <img loading="lazy" decoding="async" src="${cover}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
-              <div class="cover-top-bar">
-                <div class="cover-tags-wrap">${tagsHtml}</div>
-                <span class="cover-count-pill">${count}</span>
-              </div>
               <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" class="card-hover-play">
                 <i data-lucide="play" class="w-3.5 h-3.5 fill-current ml-0.5" aria-hidden="true"></i>
               </button>
             </div>
-            ${getRoomTopArtistsHtml(pl, 3)}
+            ${getRoomCaptionHtml(pl, count, 2)}
           </div>
         `;
       }).join('');
@@ -4257,14 +4230,11 @@
           <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" aria-label="${escHtml(pl)} (${count} tracks)" class="vault-room-card group">
             <div class="room-art-wrap">
               <img loading="lazy" decoding="async" src="${cover}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
-              <div class="cover-top-bar" style="justify-content:flex-end;">
-                <span class="cover-count-pill">${count} tracks</span>
-              </div>
               <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" class="card-hover-play">
                 <i data-lucide="play" class="w-3.5 h-3.5 fill-current ml-0.5" aria-hidden="true"></i>
               </button>
             </div>
-            ${getRoomTopArtistsHtml(pl, 2)}
+            ${getRoomCaptionHtml(pl, count, 1)}
           </div>
         `;
       }).join('');
@@ -4352,13 +4322,11 @@
                 <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" aria-label="${escHtml(pl)} (${count} tracks)" class="era-strip-card group">
                   <div class="room-art-wrap">
                     <img loading="lazy" decoding="async" src="${cover}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
-                    <div class="cover-top-bar" style="justify-content:flex-end;">
-                      <span class="cover-count-pill">${count} tracks</span>
-                    </div>
                     <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" class="card-hover-play">
-                      <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5" aria-hidden="true"></i>
+                      <i data-lucide="play" class="w-3.5 h-3.5 fill-current ml-0.5" aria-hidden="true"></i>
                     </button>
                   </div>
+                  ${getRoomCaptionHtml(pl, count, 1)}
                 </div>
               `;
             }).join('');
