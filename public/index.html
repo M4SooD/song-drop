@@ -28,7 +28,7 @@
   
   <link rel="stylesheet" href="/assets/app.css?v=1">
   <link rel="stylesheet" href="/assets/fonts/fonts.css">
-  <script src="/assets/telegram-web-app.js"></script>
+  <script defer src="/assets/telegram-web-app.js"></script>
   <script defer src="/assets/lucide.min.js"></script>
 
   <style>
@@ -725,6 +725,29 @@
       overflow: hidden;
       box-shadow: 0 36px 100px rgba(0, 0, 0, 0.9);
     }
+    .cinema-modal-box:fullscreen,
+    .cinema-modal-box:-webkit-full-screen,
+    .cinema-modal-box.is-theater-fs {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      height: 100dvh !important;
+      max-width: none !important;
+      border-radius: 0 !important;
+      border: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      background: #000000 !important;
+      z-index: 200 !important;
+    }
+    .cinema-modal-box:fullscreen .cinema-iframe-wrap,
+    .cinema-modal-box:-webkit-full-screen .cinema-iframe-wrap,
+    .cinema-modal-box.is-theater-fs .cinema-iframe-wrap {
+      flex: 1 1 auto !important;
+      aspect-ratio: auto !important;
+      height: 100% !important;
+    }
     .cinema-iframe-wrap {
       position: relative;
       width: 100%;
@@ -732,16 +755,36 @@
       background: #040508;
       overflow: hidden;
     }
-    /* Anamorphic cinema overscan cleanly frames out YouTube's top title & bottom More Videos / logo bars */
+    /* Proportional cinema overscan hides YouTube top/bottom bars without chopping mobile 16:9 framing */
     .cinema-iframe-wrap iframe,
     .cinema-iframe-wrap #cinema-yt-player {
       position: absolute;
       left: 0;
       width: 100%;
-      top: -72px;
-      height: calc(100% + 144px);
+      top: -13%;
+      height: 126%;
       border: 0;
       pointer-events: none;
+    }
+    @media (max-width: 639px) {
+      .cinema-iframe-wrap iframe,
+      .cinema-iframe-wrap #cinema-yt-player {
+        top: -7%;
+        height: 114%;
+      }
+      .cinema-controls-bar {
+        flex-wrap: wrap;
+        gap: 10px 8px;
+        padding: 10px 12px;
+      }
+      .cinema-seek-range {
+        order: -1;
+        flex: 1 0 100%;
+        width: 100%;
+      }
+      .cinema-timecode {
+        margin-left: auto;
+      }
     }
     .cinema-click-shield {
       position: absolute;
@@ -958,39 +1001,63 @@
       gap: 8px;
     }
 
-    /* Stage 3.7 Polish: Bespoke Photo-Adaptive Collector Play Medallion */
+    /* Stage 4 Polish: Centered Photo-Adaptive Collector Play Medallion + Keyboard Focus + Mobile GPU */
     .card-hover-play {
       display: none;
       position: absolute;
-      bottom: 14px;
-      right: 14px;
-      width: 38px;
-      height: 38px;
+      top: 50%;
+      left: 50%;
+      width: 48px;
+      height: 48px;
       border-radius: 9999px;
-      background: var(--card-accent, #e4c08a);
+      background: color-mix(in srgb, var(--card-accent, #e4c08a) 94%, #ffffff 6%);
       color: #090a0e;
       align-items: center;
       justify-content: center;
-      border: 1px solid rgba(255, 255, 255, 0.32);
+      border: 1.5px solid rgba(255, 255, 255, 0.42);
       box-shadow:
-        0 10px 24px -4px rgba(0, 0, 0, 0.72),
-        0 0 18px -2px color-mix(in srgb, var(--card-accent, #e4c08a) 55%, transparent),
-        inset 0 1px 0 rgba(255, 255, 255, 0.45);
+        0 14px 32px -4px rgba(0, 0, 0, 0.78),
+        0 0 26px -2px color-mix(in srgb, var(--card-accent, #e4c08a) 62%, transparent),
+        inset 0 1px 0 rgba(255, 255, 255, 0.55);
       opacity: 0;
-      transform: translateY(6px) scale(0.92);
+      transform: translate(-50%, -50%) scale(0.84);
       transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, filter 0.18s ease;
       z-index: 7;
     }
     @media (min-width: 640px) {
       .card-hover-play { display: flex; }
-      .group:hover .card-hover-play { opacity: 1; transform: translateY(0) scale(1); }
+      .group:hover .card-hover-play,
+      .card-hover-play:focus-visible {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+      }
       .card-hover-play:hover {
-        transform: scale(1.1);
+        transform: translate(-50%, -50%) scale(1.09);
         filter: brightness(1.08);
         box-shadow:
-          0 12px 28px -3px rgba(0, 0, 0, 0.8),
-          0 0 26px 0px color-mix(in srgb, var(--card-accent, #e4c08a) 72%, transparent),
-          inset 0 1px 0 rgba(255, 255, 255, 0.65);
+          0 16px 36px -3px rgba(0, 0, 0, 0.85),
+          0 0 34px 0px color-mix(in srgb, var(--card-accent, #e4c08a) 78%, transparent),
+          inset 0 1px 0 rgba(255, 255, 255, 0.72);
+      }
+    }
+    @media (min-width: 768px) {
+      #home-stage-switcher.fade-edges-x {
+        mask-image: none !important;
+        -webkit-mask-image: none !important;
+        padding-right: 0 !important;
+      }
+    }
+    @media (max-width: 767px) {
+      .glass-nav, .glass-mini-player, .glass-bottom-bar {
+        backdrop-filter: blur(11px) !important;
+        -webkit-backdrop-filter: blur(11px) !important;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
       }
     }
     .blind-play-btn {
@@ -1193,7 +1260,7 @@
     </div>
 
     <!-- TAB 1: HOME (10/10 Editorial Architecture) -->
-    <section id="view-home" class="hidden space-y-6">
+    <section id="view-home" class="hidden space-y-6 sm:space-y-8">
 
       <!-- 1. Jump Back In (returning listeners only) -->
       <div id="home-jump-back-section" class="hidden">
@@ -2948,14 +3015,14 @@
         if (loadScn) loadScn.classList.add('hidden');
         document.getElementById('view-home').classList.remove('hidden');
 
-        // Smooth cinematic splash fade-out after logo introduction
-        setTimeout(() => {
+        // Instant splash fade-out once Home is painted (zero artificial 550ms LCP lock!)
+        requestAnimationFrame(() => {
           const splash = document.getElementById('app-splash-screen');
           if (splash) {
             splash.classList.add('opacity-0', 'pointer-events-none', 'scale-105');
-            setTimeout(() => splash.remove(), 750);
+            setTimeout(() => splash.remove(), 420);
           }
-        }, 550);
+        });
 
         viewTracks = allTracks.slice(0, 100);
         const trackById = new Map(allTracks.map(t => [t.id, t]));
@@ -3102,6 +3169,12 @@
         }
       }
       return base.includes('?') ? base : `${base}?${COVER_VERSION}`;
+    }
+
+    function getPlaylistCoverThumb(plName) {
+      const full = getPlaylistCover(plName);
+      if (!full.includes('/assets/covers/') || !full.includes('.jpg')) return full;
+      return full.replace('/assets/covers/', '/assets/covers/thumb/').replace('.jpg', '.webp');
     }
 
     const PLAYLIST_COVER_META = {"Trip The Light Fantastic": {"artist": "Romy", "accent": "#e4c08a"}, "Parisian Touch": {"artist": "Daft Punk", "accent": "#e4c08a"}, "Indie Euphoria": {"artist": "The 1975", "accent": "#e1bb9c"}, "Velvet Dancefloor": {"artist": "Jessie Ware", "accent": "#e19ca4"}, "Afterhours 2AM": {"artist": "Jamie xx", "accent": "#c2e19c"}, "Midnight Chrome": {"artist": "Kavinsky", "accent": "#9cbce1"}, "Warehouse 90s": {"artist": "The Chemical Brothers", "accent": "#e1b89c"}, "Neon & New Wave": {"artist": "Depeche Mode", "accent": "#e4c08a"}, "Kinetic Indie": {"artist": "Fontaines D.C.", "accent": "#e4c08a"}, "Albion & Britrock": {"artist": "Pulp", "accent": "#9cb6e1"}, "Astral & Psychedelic": {"artist": "Tame Impala", "accent": "#9cc7e1"}, "The Prog Odyssey": {"artist": "Opeth", "accent": "#e1c39c"}, "Desert Fuzz": {"artist": "Queens of the Stone Age", "accent": "#9ce1e0"}, "Shadowplay": {"artist": "Interpol", "accent": "#e4c08a"}, "Obsidian Mass": {"artist": "Rammstein", "accent": "#e4c08a"}, "Classic Rock & Roots": {"artist": "David Bowie", "accent": "#e4c08a"}, "Haze & Shoegaze": {"artist": "Slowdive", "accent": "#e1a89c"}, "Punk & 90s Alt": {"artist": "Nirvana", "accent": "#e1bd9c"}, "Tears of Solitude": {"artist": "Nick Cave", "accent": "#e4c08a"}, "Melancholic Muses": {"artist": "Mitski", "accent": "#e4c08a"}, "Heartstrings": {"artist": "Foo Fighters", "accent": "#e4c08a"}, "Rain & Cigarettes": {"artist": "Lou Reed", "accent": "#e4c08a"}, "Dark Americana": {"artist": "Father John Misty", "accent": "#e19f9c"}, "Bedroom Reverie": {"artist": "Clairo", "accent": "#e1b69c"}, "Subterranean 3AM": {"artist": "Thom Yorke", "accent": "#e4c08a"}, "Organic Electronica": {"artist": "Bonobo", "accent": "#e1c59c"}, "Feel Peace": {"artist": "Ólafur Arnalds", "accent": "#9cc6e1"}, "Jupiter Jazz": {"artist": "Sade", "accent": "#e4c08a"}, "Velvet Soul & R&B": {"artist": "The Weeknd", "accent": "#e4c08a"}, "Concrete & Cadence": {"artist": "Kendrick Lamar", "accent": "#e19ca4"}, "Poetic & Nocturnal Rap": {"artist": "Little Simz", "accent": "#e1ae9c"}, "Avant-Garde & Oddities": {"artist": "FKA twigs", "accent": "#e1b69c"}, "Sunlit Sirens": {"artist": "Lana Del Rey", "accent": "#e4c08a"}, "Sonic Epics (7 Min+)": {"artist": "Pink Floyd", "accent": "#e4c08a"}, "City Pop": {"artist": "Anri", "accent": "#e1a59c"}, "Avant-Latino": {"artist": "ROSALÍA", "accent": "#e1c49c"}, "Chansons": {"artist": "Stromae", "accent": "#e4c08a"}, "Cover Versions": {"artist": "James Blake", "accent": "#e19ca1"}, "Soundtracks": {"artist": "Michael Kiwanuka", "accent": "#9cc1e1"}, "Persian Classics": {"artist": "Tara Tiba", "accent": "#e1a79c"}, "Persian Indie & Alt": {"artist": "Shahin Najafi", "accent": "#e4c08a"}, "Persian Rap": {"artist": "Hichkas", "accent": "#e4c08a"}, "Duets & Broken Hearts": {"artist": "Hope Sandoval", "accent": "#a89ce1"}, "3AM Piano & Rain": {"artist": "Nils Frahm", "accent": "#e1b99c"}, "One-Take & Studio Sessions": {"artist": "Phoebe Bridgers", "accent": "#9cbbe1"}, "2026": {"artist": "Charli xcx", "accent": "#e4c08a"}, "2025": {"artist": "Ethel Cain", "accent": "#cde19c"}, "2024": {"artist": "St. Vincent", "accent": "#e1bb9c"}, "2023": {"artist": "Caroline Polachek", "accent": "#e1b59c"}, "2022": {"artist": "Cat Power", "accent": "#e4c08a"}, "2021": {"artist": "Damon Albarn", "accent": "#9cc4e1"}, "2020": {"artist": "The Strokes", "accent": "#e1c99c"}, "2019": {"artist": "Weyes Blood", "accent": "#9cc5e1"}, "2018": {"artist": "Florence + The Machine", "accent": "#e1a69c"}, "2017": {"artist": "Liam Gallagher", "accent": "#e1aa9c"}, "2016": {"artist": "Childish Gambino", "accent": "#e1b59c"}, "2015": {"artist": "Sufjan Stevens", "accent": "#e19ca6"}, "2014": {"artist": "Damien Rice", "accent": "#e1b89c"}, "2013": {"artist": "Arctic Monkeys", "accent": "#e1d79c"}, "2012": {"artist": "Mac DeMarco", "accent": "#e1c29c"}, "2011": {"artist": "Björk", "accent": "#e1c79c"}, "2010": {"artist": "Beach House", "accent": "#e4c08a"}, "2000s": {"artist": "Muse", "accent": "#9cade1"}, "90s": {"artist": "Fiona Apple", "accent": "#e4c08a"}, "Classics": {"artist": "The Smiths", "accent": "#e19cb8"}};
@@ -3924,14 +3997,15 @@
         const rooms = pickRotatedRooms(spec.rooms, ctxKey);
         if (roomsGrid) {
           roomsGrid.innerHTML = rooms.map(pl => {
-            const cover = getPlaylistCover(pl);
+            const cover = getPlaylistCoverThumb(pl);
+            const fullCover = getPlaylistCover(pl);
             const count = catalog.playlists[pl] || 0;
             return `
               <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" aria-label="${escHtml(pl)} (${count} tracks)" class="stage-room-card group">
                 <div class="room-art-wrap">
-                  <img loading="lazy" decoding="async" src="${cover}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
+                  <img fetchpriority="high" decoding="async" width="400" height="400" src="${cover}" onerror="if(!this.dataset.triedJpg){this.dataset.triedJpg='1';this.src='${fullCover}';return;}handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
                   <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" style="--card-accent:${getPlaylistAccent(pl)}" class="card-hover-play">
-                    <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5" aria-hidden="true"></i>
+                    <i data-lucide="play" class="w-5 h-5 fill-current ml-0.5" aria-hidden="true"></i>
                   </button>
                 </div>
                 ${getRoomCaptionHtml(pl, count, 3)}
@@ -4074,7 +4148,7 @@
       rail.innerHTML = shown.map((v, i) => `
         <div onclick="openCinemaModal(${i})" class="cinema-card group">
           <div class="cinema-thumb-wrap">
-            <img loading="lazy" decoding="async" src="https://i.ytimg.com/vi/${escHtml(v.id)}/hqdefault.jpg" alt="${escHtml(v.t)}">
+            <img loading="lazy" decoding="async" width="480" height="270" src="https://i.ytimg.com/vi/${escHtml(v.id)}/maxresdefault.jpg" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${escHtml(v.id)}/mqdefault.jpg'" alt="${escHtml(v.t)}">
             <div class="cinema-vignette"></div>
             <div class="cover-top-bar">
               <span class="cover-count-pill" style="letter-spacing:0.12em;">${badgeLabel}</span>
@@ -4093,12 +4167,13 @@
       scheduleLucideIcons();
     }
 
-    // === NATIVE IN-APP SCREENING ROOM CINEMA ENGINE (YouTube IFrame API with Custom Controls) ===
+    // === NATIVE IN-APP SCREENING ROOM CINEMA ENGINE (YouTube IFrame API with Custom Controls & True Fullscreen) ===
     let cinemaPlayer = null;
     let cinemaApiReady = false;
     let cinemaPendingId = null;
     let cinemaTickTimer = null;
     let cinemaFlashTimer = null;
+    let cinemaLoadGuardTimer = null;
 
     function ensureYouTubeApiLoaded() {
       if (window.YT && window.YT.Player) { cinemaApiReady = true; return; }
@@ -4106,7 +4181,16 @@
       const tag = document.createElement('script');
       tag.id = 'yt-iframe-api-script';
       tag.src = 'https://www.youtube.com/iframe_api';
+      tag.onerror = () => {
+        showToast('Video player blocked on this network — tap External ↗');
+      };
       document.head.appendChild(tag);
+      if (cinemaLoadGuardTimer) clearTimeout(cinemaLoadGuardTimer);
+      cinemaLoadGuardTimer = setTimeout(() => {
+        if (!cinemaApiReady) {
+          showToast('YouTube player taking long — tap External ↗ if needed');
+        }
+      }, 6000);
     }
 
     window.onYouTubeIframeAPIReady = function() {
@@ -4189,14 +4273,17 @@
         events: {
           onReady: (e) => {
             try { e.target.playVideo(); } catch (err) {}
-            updateCinemaPlayUi(true);
             startCinemaTicker();
           },
           onStateChange: (e) => {
             const st = e.data;
             if (st === 1) updateCinemaPlayUi(true);
-            else if (st === 2) updateCinemaPlayUi(false);
+            else if (st === 2 || st === -1) updateCinemaPlayUi(false);
             else if (st === 0) stepCinemaVideo(1);
+          },
+          onError: (e) => {
+            updateCinemaPlayUi(false);
+            showToast('Video unavailable in embed — tap External ↗ or Next');
           }
         }
       });
@@ -4238,10 +4325,22 @@
     function toggleCinemaFullscreen() {
       const box = document.getElementById('cinema-modal-box');
       if (!box) return;
-      if (!document.fullscreenElement) {
-        if (box.requestFullscreen) box.requestFullscreen().catch(() => {});
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      if (!fsEl && !box.classList.contains('is-theater-fs')) {
+        if (box.requestFullscreen) {
+          box.requestFullscreen().catch(() => box.classList.add('is-theater-fs'));
+        } else if (box.webkitRequestFullscreen) {
+          try { box.webkitRequestFullscreen(); } catch (e) { box.classList.add('is-theater-fs'); }
+        } else {
+          // iOS Safari pseudo-fullscreen edge-to-edge fallback
+          box.classList.add('is-theater-fs');
+        }
       } else {
-        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        box.classList.remove('is-theater-fs');
+        if (document.exitFullscreen && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        else if (document.webkitExitFullscreen && document.webkitFullscreenElement) {
+          try { document.webkitExitFullscreen(); } catch (e) {}
+        }
       }
     }
 
@@ -4281,9 +4380,14 @@
 
     function closeCinemaModal() {
       const modal = document.getElementById('cinema-modal');
+      const box = document.getElementById('cinema-modal-box');
       if (cinemaTickTimer) { clearInterval(cinemaTickTimer); cinemaTickTimer = null; }
       try { if (cinemaPlayer && typeof cinemaPlayer.stopVideo === 'function') cinemaPlayer.stopVideo(); } catch (e) {}
+      if (box) box.classList.remove('is-theater-fs');
       if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+        try { document.webkitExitFullscreen(); } catch (e) {}
+      }
       if (modal) modal.classList.add('is-hidden');
     }
 
@@ -4624,14 +4728,15 @@
           const strip = document.getElementById('home-highlights-strip');
           if (strip) {
             strip.innerHTML = highlightPls.map(pl => {
-              const cover = getPlaylistCover(pl);
+              const cover = getPlaylistCoverThumb(pl);
+              const fullCover = getPlaylistCover(pl);
               const count = catalog.playlists[pl] || 0;
               return `
                 <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" aria-label="${escHtml(pl)} (${count} tracks)" class="era-strip-card group">
                   <div class="room-art-wrap">
-                    <img loading="lazy" decoding="async" src="${cover}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
+                    <img loading="lazy" decoding="async" width="400" height="400" src="${cover}" onerror="if(!this.dataset.triedJpg){this.dataset.triedJpg='1';this.src='${fullCover}';return;}handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
                     <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" style="--card-accent:${getPlaylistAccent(pl)}" class="card-hover-play">
-                      <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5" aria-hidden="true"></i>
+                      <i data-lucide="play" class="w-5 h-5 fill-current ml-0.5" aria-hidden="true"></i>
                     </button>
                   </div>
                   ${getRoomCaptionHtml(pl, count, 1)}
@@ -4643,20 +4748,6 @@
           hlSec.classList.add('hidden');
         }
       }
-      scheduleLucideIcons();
-      return;
-      if (false) document.getElementById('home-artists-strip').innerHTML = allArtists.slice(0, 15).map(art => {
-        const img = art.img || getArtistImage(art.name);
-        return `
-          <div onclick="navigateTo('artist', '${safeEnc(art.name)}')" class="group flex-shrink-0 w-24 flex flex-col items-center text-center cursor-pointer gap-2">
-            <div class="w-20 h-20 rounded-full overflow-hidden bg-brand-700 border border-white/10 soft-shadow group-hover:scale-105 transition-transform">
-              <img decoding="async" src="${img}" loading="lazy" onerror="this.onerror=null; this.src=getArtistAvatarFallback('${safeEnc(art.name)}');" class="w-full h-full object-cover">
-            </div>
-            <span class="text-xs font-semibold text-slate-200 group-hover:text-white line-clamp-1">${escHtml(art.name)}</span>
-          </div>
-        `;
-      }).join('');
-
       scheduleLucideIcons();
     }
 
@@ -7140,12 +7231,13 @@
       }
     }
     function startHaloLoop() {
-      if (haloRaf) return;
+      const fsEl = document.getElementById('fs-player');
+      if (haloRaf || !fsEl || fsEl.classList.contains('hidden') || document.hidden) return;
       ensureAudioHalo();
       if (haloCtx && haloCtx.state === 'suspended') haloCtx.resume().catch(() => {});
       const glow = document.getElementById('fs-art-glow');
       const tick = (ts) => {
-        if (!isPlaying) {
+        if (!isPlaying || !fsEl || fsEl.classList.contains('hidden') || document.hidden) {
           haloRaf = null;
           if (glow) { glow.style.transform = ''; glow.style.opacity = ''; }
           return;

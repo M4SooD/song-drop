@@ -1,4 +1,4 @@
-const CACHE_NAME = "the-song-drop-v21";
+const CACHE_NAME = "the-song-drop-v22";
 const PRECACHE = [
   "/",
   "/manifest.json",
@@ -65,12 +65,14 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
   if (req.headers.get("range")) return;
 
-  // Stale-While-Revalidate for catalog.json, static assets, and root icons
+  // Stale-While-Revalidate for catalog.json, visuals.json, static assets, and root icons
   if (
     url.pathname === "/data/catalog.json" ||
+    url.pathname === "/data/visuals.json" ||
     url.pathname.startsWith("/assets/") ||
     url.pathname.endsWith(".png") ||
-    url.pathname.endsWith(".svg")
+    url.pathname.endsWith(".svg") ||
+    url.pathname.endsWith(".webp")
   ) {
     staleWhileRevalidate(event, req);
     return;
