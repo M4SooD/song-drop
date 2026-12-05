@@ -1277,8 +1277,8 @@
     .vault-tabs-bar {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 4px;
+      gap: 2px;
+      padding: 3px;
       border-radius: 9999px;
       background: rgba(255, 255, 255, 0.04);
       border: 1px solid rgba(255, 255, 255, 0.09);
@@ -1288,9 +1288,9 @@
     }
     .vault-tabs-bar::-webkit-scrollbar { display: none; }
     .vault-tab-btn {
-      padding: 6px 10px;
+      padding: 6px 8.5px;
       border-radius: 9999px;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 600;
       color: #94a3b8;
       white-space: nowrap;
@@ -1298,6 +1298,7 @@
       cursor: pointer;
     }
     @media (min-width: 640px) {
+      .vault-tabs-bar { gap: 4px; padding: 4px; }
       .vault-tab-btn {
         padding: 7px 14px;
         font-size: 12px;
@@ -2184,7 +2185,7 @@
           <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">The Vault</h1>
           <p id="vault-sub" class="text-xs sm:text-sm text-slate-400">7 curated collections, 45 listening rooms, and 20 sonic eras</p>
         </div>
-        <div class="vault-tabs-bar fade-edges-x" role="tablist" aria-label="Vault Sections">
+        <div class="vault-tabs-bar" role="tablist" aria-label="Vault Sections">
           <button type="button" role="tab" aria-selected="true" onclick="switchVaultSubtab('collections')" id="vault-tab-collections" class="vault-tab-btn active">Collections</button>
           <button type="button" role="tab" aria-selected="false" onclick="switchVaultSubtab('rooms')" id="vault-tab-rooms" class="vault-tab-btn">All Rooms</button>
           <button type="button" role="tab" aria-selected="false" onclick="switchVaultSubtab('eras')" id="vault-tab-eras" class="vault-tab-btn">By Era</button>
@@ -2212,9 +2213,9 @@
       <!-- Subtab 4: Screening Room Visuals (Live Performances & Music Video Playlists + Broad Genres) -->
       <div id="vault-panel-visuals" class="hidden space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Visual Playlists">
-            <button type="button" id="vault-vis-tab-all" onclick="setVaultVisualFilter('all')" class="stage-pill active">All Visuals</button>
-            <button type="button" id="vault-vis-tab-live" onclick="setVaultVisualFilter('live')" class="stage-pill">Live Performances</button>
+          <div class="flex flex-nowrap items-center gap-1.5 overflow-x-auto hide-scrollbar max-w-full" role="group" aria-label="Visual Playlists">
+            <button type="button" id="vault-vis-tab-all" onclick="setVaultVisualFilter('all')" class="stage-pill active">All</button>
+            <button type="button" id="vault-vis-tab-live" onclick="setVaultVisualFilter('live')" class="stage-pill">Live</button>
             <button type="button" id="vault-vis-tab-videos" onclick="setVaultVisualFilter('videos')" class="stage-pill">Music Videos</button>
           </div>
           <div class="flex items-center gap-2 w-full sm:w-auto">
@@ -3803,10 +3804,11 @@
       if (headerEl) headerEl.textContent = `${activeCount} Curated Drops`;
       const streamEl = document.getElementById('home-stream-sub');
       if (streamEl) streamEl.textContent = `${activeCount} hand-picked tracks — press play and let the vault take over.`;
+      const colCount = Object.keys(COLLECTIONS).length;
       const colSub = document.getElementById('home-collections-sub');
-      if (colSub) colSub.textContent = `6 curated worlds across ${roomCount} rooms & ${eraCount} eras`;
+      if (colSub) colSub.textContent = `${colCount} curated worlds across ${roomCount} rooms & ${eraCount} eras`;
       const vaultSub = document.getElementById('vault-sub');
-      if (vaultSub) vaultSub.textContent = `6 collections, ${roomCount} listening rooms, and ${eraCount} eras`;
+      if (vaultSub) vaultSub.textContent = `${colCount} collections, ${roomCount} listening rooms, and ${eraCount} eras`;
       const searchSub = document.getElementById('search-genre-sub');
       if (searchSub) searchSub.textContent = `${activeCount} tracks across ${roomCount} rooms & ${eraCount} eras`;
       const searchMoodSub = document.getElementById('search-mood-sub');
@@ -5433,7 +5435,7 @@
       const bLive = document.getElementById('vault-vis-tab-live');
       const bVid = document.getElementById('vault-vis-tab-videos');
       if (bAll) bAll.textContent = `All (${liveArr.length + vidArr.length})`;
-      if (bLive) bLive.textContent = `Live Performances (${liveArr.length})`;
+      if (bLive) bLive.textContent = `Live (${liveArr.length})`;
       if (bVid) bVid.textContent = `Music Videos (${vidArr.length})`;
 
       let basePool = vaultVisualFilter === 'live' ? liveArr : vaultVisualFilter === 'videos' ? vidArr : [...liveArr, ...vidArr];
@@ -5741,8 +5743,6 @@
     let searchIndexBuiltFor = 0;
     let searchDebounceTimer = null;
 
-    function ensureSearchIndex() {
-      if (searchIndexBuiltFor === allTracks.length && allTracks[0] && allTracks[0]._s !== undefined) return;
     function foldSearchText(s) {
       if (!s) return '';
       return String(s)
@@ -5780,6 +5780,8 @@
       scheduleLucideIcons();
     }
 
+    function ensureSearchIndex() {
+      if (searchIndexBuiltFor === allTracks.length && allTracks[0] && allTracks[0]._s !== undefined) return;
       for (let i = 0; i < allTracks.length; i++) {
         const t = allTracks[i];
         t._ft = foldSearchText(t.title);
