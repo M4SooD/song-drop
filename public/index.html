@@ -732,13 +732,16 @@
       background: #040508;
       overflow: hidden;
     }
+    /* Anamorphic cinema overscan cleanly frames out YouTube's top title & bottom More Videos / logo bars */
     .cinema-iframe-wrap iframe,
     .cinema-iframe-wrap #cinema-yt-player {
       position: absolute;
-      inset: 0;
+      left: 0;
       width: 100%;
-      height: 100%;
+      top: -72px;
+      height: calc(100% + 144px);
       border: 0;
+      pointer-events: none;
     }
     .cinema-click-shield {
       position: absolute;
@@ -749,14 +752,20 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      transition: background 0.24s ease;
+    }
+    .cinema-click-shield.is-paused {
+      background: radial-gradient(circle at center, rgba(6, 7, 11, 0.36) 0%, rgba(6, 7, 11, 0.72) 100%);
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
     }
     .cinema-center-flash {
-      width: 64px;
-      height: 64px;
+      width: 66px;
+      height: 66px;
       border-radius: 9999px;
-      background: rgba(9, 10, 14, 0.72);
-      border: 1px solid rgba(248, 244, 236, 0.28);
-      backdrop-filter: blur(12px);
+      background: rgba(9, 10, 14, 0.76);
+      border: 1px solid rgba(248, 244, 236, 0.32);
+      backdrop-filter: blur(14px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -765,8 +774,10 @@
       transform: scale(0.86);
       transition: opacity 0.2s ease, transform 0.2s ease;
       pointer-events: none;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
     }
-    .cinema-center-flash.show {
+    .cinema-center-flash.show,
+    .cinema-click-shield.is-paused .cinema-center-flash {
       opacity: 1;
       transform: scale(1);
     }
@@ -4116,12 +4127,18 @@
 
     function updateCinemaPlayUi(isPlaying) {
       const btn = document.getElementById('cinema-btn-play');
+      const shield = document.getElementById('cinema-click-shield');
+      const center = document.getElementById('cinema-center-flash');
+      if (shield) shield.classList.toggle('is-paused', !isPlaying);
+      if (!isPlaying && center) {
+        center.innerHTML = '<i data-lucide="play" class="w-7 h-7 fill-current ml-0.5" aria-hidden="true"></i>';
+      }
       if (btn) {
         btn.innerHTML = isPlaying
           ? '<i data-lucide="pause" class="w-4 h-4 fill-current" aria-hidden="true"></i>'
           : '<i data-lucide="play" class="w-4 h-4 fill-current ml-0.5" aria-hidden="true"></i>';
-        scheduleLucideIcons();
       }
+      scheduleLucideIcons();
     }
 
     function flashCinemaCenterIcon(isPlaying) {
@@ -10393,7 +10410,7 @@
       </div>
       <div class="cinema-iframe-wrap">
         <div id="cinema-yt-player"></div>
-        <div class="cinema-click-shield" onclick="toggleCinemaPlay()" title="Play / Pause">
+        <div id="cinema-click-shield" class="cinema-click-shield" onclick="toggleCinemaPlay()" aria-label="Toggle video playback">
           <div id="cinema-center-flash" class="cinema-center-flash">
             <i data-lucide="play" class="w-7 h-7 fill-current ml-0.5" aria-hidden="true"></i>
           </div>
