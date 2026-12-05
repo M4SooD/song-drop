@@ -230,6 +230,73 @@
       .vault-artists-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     }
     .cinema-footer-bar { background: rgba(0, 0, 0, 0.52); }
+    .w-64 { width: 16rem; }
+    .h-64 { height: 16rem; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .mr-1\.5 { margin-right: 0.375rem; }
+    .text-right { text-align: right; }
+    @media (min-width: 640px) {
+      .sm\:text-\[13px\] { font-size: 13px; }
+    }
+    .offline-pill-bar {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 9999px;
+      background: rgba(6, 78, 59, 0.92);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: #d1fae5;
+      font-size: 11px;
+      font-weight: 700;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+    }
+    body.is-offline [data-track-id]:not([data-offline-ready="1"]) {
+      opacity: 0.42;
+    }
+    .profile-sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 115;
+      background: rgba(4, 5, 8, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .profile-sheet-backdrop.hidden { display: none !important; }
+    .profile-sheet-panel {
+      width: 100%;
+      max-height: 90dvh;
+      overflow-y: auto;
+      border-radius: 28px 28px 0 0;
+      padding: 20px 20px max(24px, env(safe-area-inset-bottom, 24px));
+      background: linear-gradient(165deg, rgba(16, 18, 26, 0.98) 0%, rgba(8, 9, 14, 0.99) 100%);
+      border-top: 1px solid rgba(248, 244, 236, 0.14);
+      box-shadow: 0 -24px 80px rgba(0, 0, 0, 0.85);
+    }
+    @media (min-width: 768px) {
+      .profile-sheet-backdrop {
+        align-items: stretch;
+        justify-content: flex-end;
+      }
+      .profile-sheet-panel {
+        width: 420px;
+        max-height: 100dvh;
+        height: 100dvh;
+        border-radius: 24px 0 0 24px;
+        border-top: 0;
+        border-left: 1px solid rgba(248, 244, 236, 0.14);
+        padding: 24px;
+      }
+    }
     /* === WAVE D: SMART MUTUAL-EXCLUSION MINI-VIDEO PIP === */
     body.cinema-pip-active .mini-player-shell {
       transform: translate(-50%, 140px) !important;
@@ -1707,6 +1774,108 @@
     <div id="ambient-glow" class="absolute -top-32 left-1/2 -translate-x-1/2 w-[750px] h-[450px] rounded-full blur-[160px] opacity-25 transition-all duration-1000" style="background-color: #334155;"></div>
   </div>
 
+  <div id="offline-status-banner" class="hidden offline-pill-bar" role="status" aria-live="polite">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="offline-status-text">Offline · 0 tracks ready</span>
+  </div>
+
+  <!-- COLLECTOR USER PROFILE SHEET (Bottom Sheet on Mobile / Right Drawer on Desktop) -->
+  <div id="user-profile-sheet" class="hidden profile-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="profile-sheet-name" onclick="if(event.target===this) closeUserProfileSheet()">
+    <div class="profile-sheet-panel space-y-5 hide-scrollbar">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="profile-sheet-avatar" class="w-14 h-14 rounded-full flex items-center justify-center text-lg font-extrabold text-white border border-white/15 overflow-hidden flex-shrink-0" style="background: linear-gradient(135deg, #27221b 0%, #141620 100%);"></div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h3 id="profile-sheet-name" class="text-base font-extrabold text-white truncate">Night Listener</h3>
+              <button type="button" id="btn-edit-profile-alias" onclick="toggleProfileAliasEdit()" aria-label="Edit collector alias" class="p-1 rounded-lg bg-white/5 hover:bg-white/15 text-slate-400 hover:text-white transition-colors">
+                <i data-lucide="edit-3" class="w-3 h-3" aria-hidden="true"></i>
+              </button>
+            </div>
+            <p id="profile-sheet-handle" class="text-[11px] text-brand-muted truncate">Local Collector</p>
+            <span id="profile-sheet-tier" class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-[10px] font-bold text-amber-300">First Pressing</span>
+          </div>
+        </div>
+        <button type="button" onclick="closeUserProfileSheet()" aria-label="Close Profile" class="w-9 h-9 rounded-full bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white inline-flex items-center justify-center flex-shrink-0 transition-colors">
+          <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div id="profile-alias-editor" class="hidden p-3 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5">
+        <div class="flex items-center gap-2">
+          <input type="text" id="profile-alias-input" maxlength="28" placeholder="Your collector alias..." class="flex-1 bg-brand-950 text-xs rounded-xl px-3 py-2 text-white border border-white/10 focus:outline-none focus:border-amber-400/50" onkeydown="if(event.key==='Enter') saveProfileAlias()">
+          <button type="button" onclick="saveProfileAlias()" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-black text-xs font-bold">Save</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-[10px] text-brand-muted">Accent:</span>
+          <button type="button" onclick="setProfileAccent('amber')" class="w-5 h-5 rounded-full bg-amber-400 border border-white/30" aria-label="Amber accent"></button>
+          <button type="button" onclick="setProfileAccent('emerald')" class="w-5 h-5 rounded-full bg-emerald-400 border border-white/30" aria-label="Emerald accent"></button>
+          <button type="button" onclick="setProfileAccent('rose')" class="w-5 h-5 rounded-full bg-rose-400 border border-white/30" aria-label="Rose accent"></button>
+          <button type="button" onclick="setProfileAccent('ivory')" class="w-5 h-5 rounded-full bg-slate-200 border border-white/30" aria-label="Ivory accent"></button>
+        </div>
+      </div>
+
+      <!-- Listening Passport -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold uppercase tracking-widest text-amber-300">Listening Passport</span>
+          <button type="button" onclick="shareListeningPassport()" class="px-2.5 py-1 rounded-full bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/30 text-[10px] font-bold inline-flex items-center gap-1 transition-colors">
+            <i data-lucide="share-2" class="w-3 h-3" aria-hidden="true"></i>
+            <span>Share Card</span>
+          </button>
+        </div>
+        <div class="grid grid-cols-2 gap-2" id="profile-passport-stats"></div>
+        <div id="profile-top-rooms" class="space-y-1.5"></div>
+        <div id="profile-top-artists" class="space-y-1.5"></div>
+      </div>
+
+      <!-- Sanctuary Controls & Preferences -->
+      <div class="space-y-2">
+        <span class="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Sanctuary &amp; Data</span>
+        <div class="rounded-2xl bg-white/[0.03] border border-white/10 divide-y divide-white/[0.06] overflow-hidden">
+          <label class="flex items-center justify-between px-4 py-3 cursor-pointer">
+            <div>
+              <div class="text-xs font-semibold text-white">Default Shuffle</div>
+              <div class="text-[10px] text-brand-muted">Start rooms &amp; collections shuffled</div>
+            </div>
+            <input type="checkbox" id="pref-default-shuffle" onchange="toggleDefaultShufflePref(this.checked)" class="w-4 h-4 accent-amber-400">
+          </label>
+          <div class="px-4 py-3 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-white">Offline Vault Storage</div>
+              <div id="profile-storage-label" class="text-[10px] text-brand-muted">0 offline tracks</div>
+            </div>
+            <button type="button" onclick="clearAllOfflineTracks()" class="px-2.5 py-1 rounded-full bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[10px] font-bold border border-rose-500/25 flex-shrink-0">Clear</button>
+          </div>
+          <div class="px-4 py-3 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-semibold text-white">Library Backup</div>
+              <div class="text-[10px] text-brand-muted">Export or restore likes, playlists &amp; taste</div>
+            </div>
+            <div class="flex items-center gap-1.5 flex-shrink-0">
+              <button type="button" onclick="exportLibraryBackup()" class="px-2.5 py-1.5 rounded-full bg-white/10 hover:bg-white/15 text-white text-[10px] font-bold inline-flex items-center gap-1">
+                <i data-lucide="download" class="w-3 h-3 text-amber-300" aria-hidden="true"></i>
+                <span>Export</span>
+              </button>
+              <button type="button" onclick="triggerLibraryRestore()" class="px-2.5 py-1.5 rounded-full bg-white/10 hover:bg-white/15 text-white text-[10px] font-bold inline-flex items-center gap-1">
+                <i data-lucide="upload" class="w-3 h-3 text-slate-300" aria-hidden="true"></i>
+                <span>Restore</span>
+              </button>
+              <input type="file" id="lib-restore-input" accept="application/json,.json" class="hidden" onchange="handleLibraryRestoreFile(this)">
+            </div>
+          </div>
+          <div id="profile-pwa-install-row" class="hidden px-4 py-3 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-semibold text-amber-300">Install The Song Drop</div>
+              <div id="profile-pwa-install-sub" class="text-[10px] text-brand-muted">Add to Home Screen for instant app launch</div>
+            </div>
+            <button type="button" id="btn-pwa-install" onclick="triggerPwaInstall()" class="px-3 py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 text-black text-[10px] font-bold flex-shrink-0">Install</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- IN-APP MODAL DIALOG (Replaces browser prompt/confirm) -->
   <div id="inapp-dialog-modal" role="dialog" aria-modal="true" aria-labelledby="inapp-dialog-title" class="hidden fixed inset-0 z-[130] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
     <div onclick="closeInAppDialog()" class="absolute inset-0"></div>
@@ -1801,7 +1970,7 @@
       </nav>
 
       <div class="flex items-center gap-2 flex-shrink-0">
-        <button id="btn-user-profile" onclick="switchTab('library')" class="profile-avatar-btn" title="Profile &amp; Library" aria-label="User Profile">
+        <button id="btn-user-profile" onclick="openUserProfileSheet()" class="profile-avatar-btn overflow-hidden" title="Collector Profile &amp; Settings" aria-label="Collector Profile">
           <i data-lucide="user" class="w-4 h-4"></i>
         </button>
       </div>
@@ -2076,27 +2245,17 @@
 
     <!-- TAB 3: LIBRARY -->
     <section id="view-library" class="hidden space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-brand-border pb-3">
-        <div class="flex items-center gap-2 overflow-x-auto hide-scrollbar">
-          <button onclick="switchLibrarySubtab('playlists')" id="lib-tab-playlists" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-white text-black flex-shrink-0">Playlists</button>
-          <button onclick="switchLibrarySubtab('downloads')" id="lib-tab-downloads" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-700 text-slate-300 hover:text-white flex-shrink-0 flex items-center gap-1.5">
-            <i data-lucide="arrow-down-circle" class="w-3.5 h-3.5 text-emerald-400"></i>
-            <span>Downloads</span>
-          </button>
-          <button onclick="switchLibrarySubtab('favorites')" id="lib-tab-favorites" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-700 text-slate-300 hover:text-white flex-shrink-0">Liked Songs</button>
-          <button onclick="switchLibrarySubtab('recent')" id="lib-tab-recent" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-700 text-slate-300 hover:text-white flex-shrink-0">Recent</button>
-          <button onclick="switchLibrarySubtab('artists')" id="lib-tab-artists" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-700 text-slate-300 hover:text-white flex-shrink-0">Artists</button>
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div class="space-y-0.5">
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Library</h1>
+          <p class="text-xs text-slate-400">Your personal playlists, offline sanctuary, and liked cuts</p>
         </div>
-        <div class="flex items-center gap-1.5 flex-shrink-0">
-          <button type="button" onclick="exportLibraryBackup()" class="px-2.5 py-1.5 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white text-[11px] font-semibold border border-white/10 inline-flex items-center gap-1 transition-colors" title="Export Library Backup (JSON)">
-            <i data-lucide="download" class="w-3 h-3 text-amber-300" aria-hidden="true"></i>
-            <span>Backup</span>
-          </button>
-          <button type="button" onclick="triggerLibraryRestore()" class="px-2.5 py-1.5 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white text-[11px] font-semibold border border-white/10 inline-flex items-center gap-1 transition-colors" title="Restore Library from JSON">
-            <i data-lucide="upload" class="w-3 h-3 text-slate-300" aria-hidden="true"></i>
-            <span>Restore</span>
-          </button>
-          <input type="file" id="lib-restore-input" accept="application/json,.json" class="hidden" onchange="handleLibraryRestoreFile(this)">
+        <div class="vault-tabs-bar" role="tablist" aria-label="Library Sections">
+          <button type="button" role="tab" onclick="switchLibrarySubtab('playlists')" id="lib-tab-playlists" class="vault-tab-btn active">Playlists</button>
+          <button type="button" role="tab" onclick="switchLibrarySubtab('downloads')" id="lib-tab-downloads" class="vault-tab-btn">Offline</button>
+          <button type="button" role="tab" onclick="switchLibrarySubtab('favorites')" id="lib-tab-favorites" class="vault-tab-btn">Liked</button>
+          <button type="button" role="tab" onclick="switchLibrarySubtab('recent')" id="lib-tab-recent" class="vault-tab-btn">Recent</button>
+          <button type="button" role="tab" onclick="switchLibrarySubtab('artists')" id="lib-tab-artists" class="vault-tab-btn">Artists</button>
         </div>
       </div>
 
@@ -3404,7 +3563,10 @@
 
     function haptic(type = 'light') {
       if (tg && tg.HapticFeedback) {
-        try { tg.HapticFeedback.impactOccurred(type); } catch(e) {}
+        try { tg.HapticFeedback.impactOccurred(type); return; } catch(e) {}
+      }
+      if (navigator && typeof navigator.vibrate === 'function') {
+        try { navigator.vibrate(type === 'medium' ? 14 : 7); } catch(e) {}
       }
     }
 
@@ -5137,7 +5299,13 @@
       const modal = document.getElementById('cinema-modal');
       const box = document.getElementById('cinema-modal-box');
       if (cinemaTickTimer) { clearInterval(cinemaTickTimer); cinemaTickTimer = null; }
-      try { if (cinemaPlayer && typeof cinemaPlayer.stopVideo === 'function') cinemaPlayer.stopVideo(); } catch (e) {}
+      try {
+        if (cinemaPlayer) {
+          if (typeof cinemaPlayer.stopVideo === 'function') cinemaPlayer.stopVideo();
+          if (typeof cinemaPlayer.destroy === 'function') cinemaPlayer.destroy();
+          cinemaPlayer = null;
+        }
+      } catch (e) { cinemaPlayer = null; }
       if (box) box.classList.remove('is-theater-fs', 'fs-idle');
       if (modal) modal.classList.remove('is-minimized');
       document.body.classList.remove('cinema-pip-active');
@@ -5286,6 +5454,7 @@
       const progWrap = document.getElementById('unmarked-progress-wrap');
       const room = (unmarkedTrack.playlists || []).find(p => !isHighlightPl(p) && isGlobalRoom(p)) || '';
       if (titleEl) titleEl.textContent = unmarkedTrack.title;
+      if (tasteProfile) { tasteProfile.blindReveals = (tasteProfile.blindReveals || 0) + 1; saveTasteProfile(); }
       if (subEl) {
         subEl.textContent = room ? `${unmarkedTrack.artist} · Enter ${room} →` : unmarkedTrack.artist;
         if (room) {
@@ -5903,13 +6072,16 @@
       haptic('light');
       const payload = {
         app: 'The Song Drop',
-        version: 1,
+        version: 2,
         exportedAt: new Date().toISOString(),
         favorites,
         userPlaylists,
         savedCuratedPlaylists,
         followedArtists,
-        recentTrackIds
+        recentTrackIds,
+        tasteProfile,
+        userProfile,
+        userPrefs
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -5920,7 +6092,7 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast('Library backup exported (.json)');
+      showToast('Library & Passport backup exported (.json)');
     }
 
     function triggerLibraryRestore() {
@@ -5952,8 +6124,26 @@
             followedArtists = [...new Set([...followedArtists, ...data.followedArtists])];
             localStorage.setItem('songdrop_followed_artists', JSON.stringify(followedArtists));
           }
+          if (Array.isArray(data.recentTrackIds)) {
+            recentTrackIds = [...new Set([...data.recentTrackIds, ...recentTrackIds])].slice(0, 100);
+            localStorage.setItem('songdrop_recent_tracks', JSON.stringify(recentTrackIds));
+          }
+          if (data.tasteProfile && typeof data.tasteProfile === 'object') {
+            tasteProfile = { ...tasteProfile, ...data.tasteProfile };
+            saveTasteProfile();
+          }
+          if (data.userProfile && typeof data.userProfile === 'object') {
+            userProfile = { ...userProfile, ...data.userProfile };
+            localStorage.setItem('songdrop_profile_v1', JSON.stringify(userProfile));
+            renderHeaderProfileAvatar();
+          }
+          if (data.userPrefs && typeof data.userPrefs === 'object') {
+            userPrefs = { ...userPrefs, ...data.userPrefs };
+            localStorage.setItem('songdrop_prefs_v1', JSON.stringify(userPrefs));
+          }
           switchLibrarySubtab(currentLibTab);
-          showToast('Library backup restored & merged');
+          renderUserProfileSheet();
+          showToast('Library & Passport restored');
         } catch (e) {
           showToast('Invalid backup file');
         }
@@ -6459,12 +6649,15 @@
 
       if (dlTracks.length === 0) {
         box.innerHTML = `
-          <div class="py-20 text-center space-y-3">
-            <div class="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
-              <i data-lucide="arrow-down-circle" class="w-6 h-6"></i>
+          <div class="py-14 px-6 text-center rounded-3xl bg-brand-800/40 border border-white/5 space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
+              <i data-lucide="arrow-down-circle" class="w-5 h-5"></i>
             </div>
             <h3 class="text-sm font-bold text-white">No Offline Downloads Yet</h3>
-            <p class="text-xs text-brand-muted max-w-xs mx-auto">Tap the download icon in the player or on any playlist to listen offline with zero internet.</p>
+            <p class="text-xs text-brand-muted max-w-xs mx-auto leading-relaxed">Tap the download icon in the player or on any room to listen offline with zero internet.</p>
+            <div class="pt-1">
+              <button type="button" onclick="switchTab('vault')" class="px-4 py-2 rounded-full bg-white text-black text-xs font-bold hover:bg-slate-200 transition-colors">Explore Vault</button>
+            </div>
           </div>`;
         scheduleLucideIcons();
         return;
@@ -6503,8 +6696,8 @@
       scheduleLucideIcons();
     }
 
-    // === WAVE D: LOCAL TASTE ENGINE (songdrop_taste_v1) & NIGHT DRIVE COCKPIT ===
-    let tasteProfile = { plays: {}, skips: {}, rooms: {}, artists: {}, totalPlays: 0 };
+    // === BUCKET 1: COLLECTOR PROFILE, TASTE PASSPORT, OFFLINE SANCTUARY & PWA INSTALL ===
+    let tasteProfile = { plays: {}, skips: {}, rooms: {}, artists: {}, eras: {}, totalPlays: 0, blindReveals: 0 };
     try {
       const rawTaste = localStorage.getItem('songdrop_taste_v1');
       if (rawTaste) {
@@ -6512,6 +6705,321 @@
         if (parsed && typeof parsed === 'object') tasteProfile = { ...tasteProfile, ...parsed };
       }
     } catch (e) {}
+    let userProfile = { alias: '', accent: 'amber', joinedAt: new Date().toISOString().slice(0, 7) };
+    try {
+      const rawProf = localStorage.getItem('songdrop_profile_v1');
+      if (rawProf) userProfile = { ...userProfile, ...JSON.parse(rawProf) };
+      else localStorage.setItem('songdrop_profile_v1', JSON.stringify(userProfile));
+    } catch (e) {}
+    let userPrefs = { defaultShuffle: localStorage.getItem('poabm_shuffle') === 'true' };
+    try {
+      const rawPrefs = localStorage.getItem('songdrop_prefs_v1');
+      if (rawPrefs) userPrefs = { ...userPrefs, ...JSON.parse(rawPrefs) };
+    } catch (e) {}
+
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      syncPwaInstallRow();
+    });
+
+    function syncPwaInstallRow() {
+      const row = document.getElementById('profile-pwa-install-row');
+      const sub = document.getElementById('profile-pwa-install-sub');
+      const btn = document.getElementById('btn-pwa-install');
+      if (!row) return;
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+      if (isStandalone || tg) { row.classList.add('hidden'); return; }
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+      if (deferredInstallPrompt) {
+        row.classList.remove('hidden');
+        if (sub) sub.textContent = 'Install for instant offline-ready launch';
+        if (btn) btn.classList.remove('hidden');
+      } else if (isIOS) {
+        row.classList.remove('hidden');
+        if (sub) sub.textContent = 'Tap Share → Add to Home Screen in Safari';
+        if (btn) btn.classList.add('hidden');
+      } else {
+        row.classList.add('hidden');
+      }
+    }
+
+    async function triggerPwaInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      try { await deferredInstallPrompt.userChoice; } catch (e) {}
+      deferredInstallPrompt = null;
+      syncPwaInstallRow();
+    }
+
+    function syncOfflineSanctuaryUI() {
+      const isOff = navigator.onLine === false;
+      document.body.classList.toggle('is-offline', isOff);
+      const banner = document.getElementById('offline-status-banner');
+      const txt = document.getElementById('offline-status-text');
+      if (banner) banner.classList.toggle('hidden', !isOff);
+      if (txt) txt.textContent = `Offline · ${offlineTrackIds.size} track${offlineTrackIds.size === 1 ? '' : 's'} ready`;
+      document.querySelectorAll('[data-track-id]').forEach(row => {
+        const tid = row.getAttribute('data-track-id');
+        row.setAttribute('data-offline-ready', offlineTrackIds.has(String(tid)) ? '1' : '0');
+      });
+    }
+    window.addEventListener('offline', syncOfflineSanctuaryUI);
+    window.addEventListener('online', syncOfflineSanctuaryUI);
+
+    function getCollectorIdentity() {
+      const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : null;
+      if (tgUser) {
+        const fullName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ').trim() || 'Collector';
+        return {
+          isTelegram: true,
+          name: fullName,
+          handle: tgUser.username ? `@${tgUser.username} · Telegram` : 'Telegram Collector',
+          photoUrl: tgUser.photo_url || '',
+          initials: fullName.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'SD'
+        };
+      }
+      const name = (userProfile.alias || '').trim() || 'Night Listener';
+      return {
+        isTelegram: false,
+        name,
+        handle: `Vault Member · Since ${userProfile.joinedAt || '2026'}`,
+        photoUrl: '',
+        initials: name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'NL'
+      };
+    }
+
+    function getCollectorTier(plays) {
+      if (plays >= 200) return 'Master Archivist';
+      if (plays >= 50) return 'Vault Resident';
+      if (plays >= 10) return 'Crate Digger';
+      return 'First Pressing';
+    }
+
+    function getProfileAccentGradient() {
+      const map = {
+        amber: 'linear-gradient(135deg, #f6b856 0%, #c86a2b 100%)',
+        emerald: 'linear-gradient(135deg, #34d399 0%, #059669 100%)',
+        rose: 'linear-gradient(135deg, #fb7185 0%, #be123c 100%)',
+        ivory: 'linear-gradient(135deg, #f8f4ec 0%, #94a3b8 100%)'
+      };
+      return map[userProfile.accent] || map.amber;
+    }
+
+    function renderHeaderProfileAvatar() {
+      const btn = document.getElementById('btn-user-profile');
+      if (!btn) return;
+      const id = getCollectorIdentity();
+      if (id.photoUrl) {
+        btn.innerHTML = `<img src="${escHtml(id.photoUrl)}" alt="${escHtml(id.name)}" class="w-full h-full object-cover">`;
+      } else if (id.isTelegram || (userProfile.alias && userProfile.alias.trim())) {
+        btn.innerHTML = `<span class="text-[11px] font-black text-black w-full h-full flex items-center justify-center" style="background:${getProfileAccentGradient()}">${escHtml(id.initials)}</span>`;
+      } else {
+        btn.innerHTML = `<i data-lucide="user" class="w-4 h-4"></i>`;
+        scheduleLucideIcons();
+      }
+    }
+
+    function getMergedRoomPlays() {
+      const merged = {};
+      Object.entries(tasteProfile.rooms || {}).forEach(([k, v]) => {
+        const nk = resolveRoomName(k);
+        merged[nk] = (merged[nk] || 0) + (Number(v) || 0);
+      });
+      return Object.entries(merged).sort((a, b) => b[1] - a[1]);
+    }
+
+    function openUserProfileSheet() {
+      haptic('light');
+      renderUserProfileSheet();
+      const sheet = document.getElementById('user-profile-sheet');
+      if (sheet) sheet.classList.remove('hidden');
+    }
+
+    function closeUserProfileSheet() {
+      const sheet = document.getElementById('user-profile-sheet');
+      if (sheet) sheet.classList.add('hidden');
+      const ed = document.getElementById('profile-alias-editor');
+      if (ed) ed.classList.add('hidden');
+    }
+
+    function toggleProfileAliasEdit() {
+      const ed = document.getElementById('profile-alias-editor');
+      const inp = document.getElementById('profile-alias-input');
+      if (!ed) return;
+      ed.classList.toggle('hidden');
+      if (!ed.classList.contains('hidden') && inp) {
+        inp.value = userProfile.alias || '';
+        inp.focus();
+      }
+    }
+
+    function saveProfileAlias() {
+      const inp = document.getElementById('profile-alias-input');
+      if (!inp) return;
+      userProfile.alias = inp.value.trim().slice(0, 28);
+      try { localStorage.setItem('songdrop_profile_v1', JSON.stringify(userProfile)); } catch (e) {}
+      document.getElementById('profile-alias-editor')?.classList.add('hidden');
+      renderHeaderProfileAvatar();
+      renderUserProfileSheet();
+      showToast('Collector profile updated');
+    }
+
+    function setProfileAccent(accent) {
+      userProfile.accent = accent;
+      try { localStorage.setItem('songdrop_profile_v1', JSON.stringify(userProfile)); } catch (e) {}
+      renderHeaderProfileAvatar();
+      renderUserProfileSheet();
+    }
+
+    function toggleDefaultShufflePref(enabled) {
+      userPrefs.defaultShuffle = Boolean(enabled);
+      try { localStorage.setItem('songdrop_prefs_v1', JSON.stringify(userPrefs)); } catch (e) {}
+      isShuffle = userPrefs.defaultShuffle;
+      localStorage.setItem('poabm_shuffle', String(isShuffle));
+      updateShuffleRepeatUI();
+      showToast(enabled ? 'Default Shuffle ON' : 'Default Shuffle OFF');
+    }
+
+    async function renderUserProfileSheet() {
+      const id = getCollectorIdentity();
+      const av = document.getElementById('profile-sheet-avatar');
+      const nameEl = document.getElementById('profile-sheet-name');
+      const handleEl = document.getElementById('profile-sheet-handle');
+      const tierEl = document.getElementById('profile-sheet-tier');
+      const editBtn = document.getElementById('btn-edit-profile-alias');
+      if (av) {
+        av.innerHTML = id.photoUrl
+          ? `<img src="${escHtml(id.photoUrl)}" alt="${escHtml(id.name)}" class="w-full h-full object-cover">`
+          : `<span class="w-full h-full flex items-center justify-center text-black font-black" style="background:${getProfileAccentGradient()}">${escHtml(id.initials)}</span>`;
+      }
+      if (nameEl) nameEl.textContent = id.name;
+      if (handleEl) handleEl.textContent = id.handle;
+      if (tierEl) tierEl.textContent = getCollectorTier(tasteProfile.totalPlays || 0);
+      if (editBtn) editBtn.classList.toggle('hidden', id.isTelegram);
+
+      const topEraEntry = Object.entries(tasteProfile.eras || {}).sort((a, b) => b[1] - a[1])[0];
+      const favEra = topEraEntry ? topEraEntry[0] : '—';
+      const statsEl = document.getElementById('profile-passport-stats');
+      if (statsEl) {
+        statsEl.innerHTML = [
+          ['Total Plays', (tasteProfile.totalPlays || 0).toLocaleString()],
+          ['Liked Cuts', favorites.length.toLocaleString()],
+          ['Favorite Era', favEra],
+          ['Blind Spins', (tasteProfile.blindReveals || 0).toLocaleString()]
+        ].map(([lbl, val]) => `
+          <div class="p-3 rounded-2xl bg-white/[0.03] border border-white/10">
+            <div class="text-[10px] text-brand-muted uppercase tracking-wider font-semibold">${lbl}</div>
+            <div class="text-base font-extrabold text-white mt-0.5 tabular-nums">${escHtml(val)}</div>
+          </div>
+        `).join('');
+      }
+
+      const topRooms = getMergedRoomPlays().slice(0, 3);
+      const roomsEl = document.getElementById('profile-top-rooms');
+      if (roomsEl) {
+        if (topRooms.length) {
+          const maxR = topRooms[0][1] || 1;
+          roomsEl.innerHTML = `<div class="text-[10px] font-bold uppercase tracking-wider text-brand-muted pt-1">Top Listening Rooms</div>` + topRooms.map(([r, cnt]) => `
+            <button type="button" onclick="closeUserProfileSheet(); navigateTo('playlist', '${safeEnc(r)}')" class="w-full text-left p-2.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/5 transition-colors">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-white truncate">${escHtml(r)}</span>
+                <span class="text-[10px] text-amber-300 font-mono">${cnt} plays</span>
+              </div>
+              <div class="h-1 rounded-full bg-white/10 mt-1.5 overflow-hidden">
+                <div class="h-full rounded-full" style="width:${Math.max(12, Math.round((cnt / maxR) * 100))}%; background: linear-gradient(90deg, #e07a38, #f6b856);"></div>
+              </div>
+            </button>
+          `).join('');
+        } else {
+          roomsEl.innerHTML = '';
+        }
+      }
+
+      const topArts = Object.entries(tasteProfile.artists || {}).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      const artsEl = document.getElementById('profile-top-artists');
+      if (artsEl) {
+        if (topArts.length) {
+          artsEl.innerHTML = `<div class="text-[10px] font-bold uppercase tracking-wider text-brand-muted pt-1">Most Played Artists</div><div class="flex flex-wrap gap-1.5">` + topArts.map(([aLow, cnt]) => {
+            const match = allArtists.find(a => a.name.toLowerCase() === aLow);
+            const disp = match ? match.name : aLow;
+            return `<button type="button" onclick="closeUserProfileSheet(); navigateTo('artist', '${safeEnc(disp)}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.05] hover:bg-white/10 border border-white/10 text-xs text-white font-semibold"><img src="${getArtistImage(disp)}" class="w-4 h-4 rounded-full object-cover" alt=""><span>${escHtml(disp)}</span><span class="text-[10px] text-brand-muted">${cnt}</span></button>`;
+          }).join('') + `</div>`;
+        } else {
+          artsEl.innerHTML = '';
+        }
+      }
+
+      const shPref = document.getElementById('pref-default-shuffle');
+      if (shPref) shPref.checked = Boolean(userPrefs.defaultShuffle);
+      const storEl = document.getElementById('profile-storage-label');
+      if (storEl) {
+        let mbTxt = '';
+        if (navigator.storage && navigator.storage.estimate) {
+          try {
+            const est = await navigator.storage.estimate();
+            mbTxt = ` · ${((est.usage || 0) / (1024 * 1024)).toFixed(1)} MB used`;
+          } catch (e) {}
+        }
+        storEl.textContent = `${offlineTrackIds.size} offline track${offlineTrackIds.size === 1 ? '' : 's'}${mbTxt}`;
+      }
+      syncPwaInstallRow();
+      scheduleLucideIcons();
+    }
+
+    function shareListeningPassport() {
+      haptic('medium');
+      const id = getCollectorIdentity();
+      const topRooms = getMergedRoomPlays().slice(0, 3);
+      const topArts = Object.entries(tasteProfile.artists || {}).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      const topEraEntry = Object.entries(tasteProfile.eras || {}).sort((a, b) => b[1] - a[1])[0];
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080; canvas.height = 1920;
+      const ctx = canvas.getContext('2d');
+      const bg = ctx.createLinearGradient(0, 0, 1080, 1920);
+      bg.addColorStop(0, '#131520'); bg.addColorStop(0.55, '#090a0f'); bg.addColorStop(1, '#140f0a');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, 1080, 1920);
+      ctx.strokeStyle = 'rgba(246,184,86,0.28)'; ctx.lineWidth = 3;
+      ctx.strokeRect(56, 56, 968, 1808);
+      ctx.fillStyle = '#f6b856'; ctx.font = 'bold 28px sans-serif';
+      ctx.fillText('THE SONG DROP · LISTENING PASSPORT', 110, 170);
+      ctx.fillStyle = '#f8f4ec'; ctx.font = 'bold 74px sans-serif';
+      ctx.fillText(id.name.slice(0, 22), 110, 275);
+      ctx.fillStyle = '#94a3b8'; ctx.font = '600 32px sans-serif';
+      ctx.fillText(`${getCollectorTier(tasteProfile.totalPlays || 0)}  ·  ${tasteProfile.totalPlays || 0} Plays  ·  ${favorites.length} Liked`, 110, 340);
+      ctx.fillStyle = '#f6b856'; ctx.font = 'bold 26px sans-serif';
+      ctx.fillText('TOP LISTENING ROOMS', 110, 520);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 48px sans-serif';
+      (topRooms.length ? topRooms : [['The Master Vault', 0]]).forEach(([r, c], idx) => {
+        ctx.fillText(`${idx + 1}. ${r}`, 110, 600 + idx * 92);
+      });
+      ctx.fillStyle = '#f6b856'; ctx.font = 'bold 26px sans-serif';
+      ctx.fillText('MOST PLAYED ARTISTS', 110, 960);
+      ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 44px sans-serif';
+      (topArts.length ? topArts : [['Exploring the Vault', 0]]).forEach(([aLow], idx) => {
+        const match = allArtists.find(a => a.name.toLowerCase() === aLow);
+        ctx.fillText(`${idx + 1}. ${match ? match.name : aLow}`, 110, 1040 + idx * 84);
+      });
+      if (topEraEntry) {
+        ctx.fillStyle = '#f6b856'; ctx.font = 'bold 26px sans-serif';
+        ctx.fillText('FAVORITE ERA', 110, 1380);
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 64px sans-serif';
+        ctx.fillText(topEraEntry[0], 110, 1465);
+      }
+      ctx.fillStyle = '#64748b'; ctx.font = '600 26px sans-serif';
+      ctx.fillText('poabm-music.pages.dev', 110, 1790);
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'the-song-drop-passport.png';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Listening Passport saved (.png)');
+      }, 'image/png');
+    }
+
     let tasteCreditedTrackId = null;
 
     function saveTasteProfile() {
@@ -6526,8 +7034,18 @@
       const art = (splitArtists(track.artist || '')[0] || '').toLowerCase();
       if (art) tasteProfile.artists[art] = (tasteProfile.artists[art] || 0) + 1;
       const room = (track.playlists || []).find(p => !isHighlightPl(p));
-      if (room) tasteProfile.rooms[room] = (tasteProfile.rooms[room] || 0) + 1;
+      if (room) {
+        const canonical = resolveRoomName(room);
+        tasteProfile.rooms[canonical] = (tasteProfile.rooms[canonical] || 0) + 1;
+      }
+      const yr = parseInt(track.year || '0', 10);
+      if (yr >= 1950 && yr <= 2030) {
+        const dec = `${Math.floor(yr / 10) * 10}s`;
+        if (!tasteProfile.eras) tasteProfile.eras = {};
+        tasteProfile.eras[dec] = (tasteProfile.eras[dec] || 0) + 1;
+      }
       saveTasteProfile();
+      renderLibraryTasteDNA();
     }
 
     function recordTasteSkip(track) {
@@ -6539,23 +7057,26 @@
     function renderLibraryTasteDNA() {
       const el = document.getElementById('lib-taste-dna');
       if (!el) return;
-      if (!tasteProfile.totalPlays) { el.classList.add('hidden'); return; }
-      const topRoom = Object.entries(tasteProfile.rooms || {}).sort((a, b) => b[1] - a[1])[0];
-      const topRoomName = topRoom ? resolveRoomName(topRoom[0]) : '';
+      if (!tasteProfile.totalPlays && !favorites.length && !offlineTrackIds.size) { el.classList.add('hidden'); return; }
+      const topRoom = getMergedRoomPlays()[0];
+      const topRoomName = topRoom ? topRoom[0] : '';
       el.innerHTML = `
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-8 h-8 rounded-xl bg-amber-400/15 border border-amber-400/25 flex items-center justify-center text-amber-300 flex-shrink-0">
-            <i data-lucide="sparkles" class="w-4 h-4" aria-hidden="true"></i>
+        <button type="button" onclick="openUserProfileSheet()" class="w-full flex flex-wrap items-center justify-between gap-3 text-left group">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-xl bg-amber-400/15 border border-amber-400/25 flex items-center justify-center text-amber-300 flex-shrink-0">
+              <i data-lucide="sparkles" class="w-4 h-4" aria-hidden="true"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="text-[10px] font-bold uppercase tracking-widest text-amber-300">Listening Passport</div>
+              <p class="text-xs text-slate-300 truncate">${(tasteProfile.totalPlays || 0).toLocaleString()} plays${topRoomName ? ` · Top: <strong class="text-white">${escHtml(topRoomName)}</strong>` : ''}</p>
+            </div>
           </div>
-          <div class="min-w-0">
-            <div class="text-[10px] font-bold uppercase tracking-widest text-amber-300">Listening DNA</div>
-            <p class="text-xs text-slate-300 truncate">${tasteProfile.totalPlays.toLocaleString()} plays${topRoomName ? ` · Top Room: <strong class="text-white">${escHtml(topRoomName)}</strong>` : ''}</p>
+          <div class="flex items-center gap-3 text-[11px] text-brand-muted flex-shrink-0">
+            <span><strong class="text-white">${favorites.length}</strong> liked</span>
+            <span><strong class="text-white">${offlineTrackIds.size}</strong> offline</span>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400 group-hover:text-amber-300 transition-colors" aria-hidden="true"></i>
           </div>
-        </div>
-        <div class="flex items-center gap-3 text-[11px] text-brand-muted flex-shrink-0">
-          <span><strong class="text-white">${favorites.length}</strong> liked</span>
-          <span><strong class="text-white">${offlineTrackIds.size}</strong> offline</span>
-        </div>
+        </button>
       `;
       el.classList.remove('hidden');
       scheduleLucideIcons();
@@ -6568,11 +7089,8 @@
         const btn = document.getElementById(`lib-tab-${t}`);
         if (!btn) return;
         const isActive = t === tab;
-        btn.classList.toggle('bg-white', isActive);
-        btn.classList.toggle('text-black', isActive);
-        btn.classList.toggle('bg-brand-700', !isActive);
-        btn.classList.toggle('text-slate-300', !isActive);
-        btn.classList.toggle('hover:text-white', !isActive);
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
         const content = document.getElementById(`lib-content-${t}`);
         if (content) content.classList.toggle('hidden', !isActive);
       });
@@ -8534,6 +9052,7 @@
         return;
       }
       if (repeatMode === 'one') {
+        tasteCreditedTrackId = null;
         audioEl.currentTime = 0;
         audioEl.play().catch(() => {});
       } else if (repeatMode === 'off' && currentIndex >= playingQueue.length - 1) {
@@ -9857,8 +10376,12 @@
       img.src = imgSrc;
     }
 
+    let sleepEndAt = 0;
+    let sleepCountdownInterval = null;
     function setSleepMode(mode) {
       if (sleepTimerId) { clearTimeout(sleepTimerId); sleepTimerId = null; }
+      if (sleepCountdownInterval) { clearInterval(sleepCountdownInterval); sleepCountdownInterval = null; }
+      sleepEndAt = 0;
       sleepMode = mode;
       const badge = document.getElementById('sleep-badge');
       const label = document.getElementById('sleep-label');
@@ -9894,6 +10417,19 @@
           btn.classList.remove('bg-white/5', 'text-slate-300', 'border-white/5');
         }
         if (mode !== 'end') {
+          const totalMs = Number(mode) * 60 * 1000;
+          sleepEndAt = Date.now() + totalMs;
+          sleepCountdownInterval = setInterval(() => {
+            const remSec = Math.max(0, Math.ceil((sleepEndAt - Date.now()) / 1000));
+            const mm = Math.floor(remSec / 60);
+            const ss = String(remSec % 60).padStart(2, '0');
+            const fmt = `${mm}:${ss}`;
+            if (badge) badge.textContent = fmt;
+            if (dLabel) dLabel.textContent = `Sleep (${fmt})`;
+            const statusEl = document.getElementById('sleep-modal-status');
+            if (statusEl) statusEl.textContent = `Pausing playback in ${fmt}`;
+            if (remSec <= 0 && sleepCountdownInterval) { clearInterval(sleepCountdownInterval); sleepCountdownInterval = null; }
+          }, 1000);
           sleepTimerId = setTimeout(() => {
             setSleepMode('off');
             if (usingRealAudio) audioEl.pause();
@@ -9901,7 +10437,7 @@
             isPlaying = false;
             updatePlayIcons();
             showToast('Sleep timer paused playback.');
-          }, Number(mode) * 60 * 1000);
+          }, totalMs);
         }
       }
       syncSleepModalUI();
@@ -11900,6 +12436,7 @@
         const order = [
           ['inapp-dialog-modal', closeInAppDialog],
           ['cover-lightbox-modal', closeCoverLightbox],
+          ['user-profile-sheet', closeUserProfileSheet],
           ['track-playlists-sheet', () => { const s = document.getElementById('track-playlists-sheet'); if (s) s.classList.add('hidden'); }],
           ['adm-bulk-pl-modal', closeBulkPlaylistModal],
           ['adm-bulk-sf-modal', closeBulkSubFilterModal],
@@ -11967,6 +12504,8 @@
       }, { passive: true });
     }
 
+    renderHeaderProfileAvatar();
+    syncOfflineSanctuaryUI();
     initFsArtworkSwipe();
     initFsSwipeToDismiss();
     initApp();

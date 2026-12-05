@@ -1,4 +1,4 @@
-const CACHE_NAME = "the-song-drop-v43";
+const CACHE_NAME = "the-song-drop-v44";
 const MEDIA_CACHE = "the-song-drop-media-v1";
 const MAX_MEDIA_ENTRIES = 400;
 const PRECACHE = [
@@ -6,10 +6,18 @@ const PRECACHE = [
   "/manifest.json",
   "/assets/app.css?v=1",
   "/assets/fonts/fonts.css",
+  "/assets/fonts/pjs-1.woff2",
+  "/assets/fonts/pjs-2.woff2",
+  "/assets/fonts/pjs-3.woff2",
+  "/assets/fonts/pjs-4.woff2",
+  "/assets/fonts/vazir-1.woff2",
+  "/assets/fonts/vazir-2.woff2",
+  "/assets/fonts/vazir-3.woff2",
   "/assets/logo.png?v=5",
   "/assets/logo.svg",
   "/assets/icon-192.png?v=5",
   "/assets/icon-512.png?v=5",
+  "/assets/icon-512-maskable.png?v=6",
   "/assets/apple-touch-icon.png?v=5",
   "/assets/telegram-web-app.js",
   "/assets/icons.min.js?v=1"

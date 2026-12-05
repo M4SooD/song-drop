@@ -43,10 +43,18 @@ export async function onRequestPost(context) {
         }
 
         if (text.startsWith("/start")) {
+          const payload = text.slice(6).trim();
+          let launchUrl = appUrl;
+          if (payload) {
+            const cleanTrack = payload.replace(/^track_/i, "").trim();
+            if (cleanTrack && /^[a-zA-Z0-9_-]{2,64}$/.test(cleanTrack)) {
+              launchUrl = `${appUrl}/?track=${encodeURIComponent(cleanTrack)}`;
+            }
+          }
           const welcome =
             `🎧 <b>The Song Drop</b>\n\n` +
             `Welcome to the Master Vault.\n` +
-            `Browse 7,143+ curated tracks, listening rooms, and artist discographies directly inside Telegram.`;
+            `Browse 7,700+ curated tracks, 45 listening rooms, and 500+ live performances directly inside Telegram.`;
 
           await fetch(`${tgApiBase}/sendMessage`, {
             method: "POST",
@@ -59,8 +67,8 @@ export async function onRequestPost(context) {
                 inline_keyboard: [
                   [
                     {
-                      text: "🎵 Open Music Player",
-                      web_app: { url: appUrl }
+                      text: payload ? "▶️ Play Shared Track" : "🎵 Open Music Player",
+                      web_app: { url: launchUrl }
                     }
                   ],
                   [

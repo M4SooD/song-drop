@@ -161,7 +161,7 @@ export async function onRequest(context) {
     }
 
     const audioMime = getAudioMime(filePath);
-    const tgFileUrl = `${tgServer}/file/bot${env.BOT_TOKEN}/${filePath}`;
+    let tgFileUrl = `${tgServer}/file/bot${env.BOT_TOKEN}/${filePath}`;
 
     if (isWarm) {
       return jsonResp({ ok: true, warmed: true });
@@ -195,9 +195,28 @@ export async function onRequest(context) {
         const INTERNAL_CHUNK = 1048576; // 1 MB
         const CHROME_CAP = start === 0 ? 262144 : 524288; // 256 KB on initial start for 2x faster first-byte playback, 512 KB on seeks
 
+        const fetchWithSelfHeal = async (fetchOpts) => {
+          let res = await fetch(tgFileUrl, fetchOpts);
+          if (res.status === 404 && fileId) {
+            try {
+              const gfRes = await fetch(`${tgApiBase}/getFile?file_id=${encodeURIComponent(fileId)}`);
+              const gfData = await gfRes.json();
+              if (gfData && gfData.ok && gfData.result && gfData.result.file_path) {
+                filePath = gfData.result.file_path.replace(/^\/+/, "");
+                tgFileUrl = `${tgServer}/file/bot${env.BOT_TOKEN}/${filePath}`;
+                if (env.POABM_KV) {
+                  await env.POABM_KV.put(`meta_${msgId}`, JSON.stringify({ fileId, filePath, expiresAt: Date.now() + 2700000 })).catch(() => {});
+                }
+                res = await fetch(tgFileUrl, fetchOpts);
+              }
+            } catch (_) {}
+          }
+          return res;
+        };
+
         if (reqEnd === null) {
           const cappedEnd = start + CHROME_CAP - 1;
-          const upstream = await fetch(tgFileUrl, {
+          const upstream = await fetchWithSelfHeal({
             method: request.method === "HEAD" ? "HEAD" : "GET",
             headers: { "Range": `bytes=${start}-${cappedEnd}` }
           });
@@ -220,7 +239,7 @@ export async function onRequest(context) {
 
         // Case B: Bounded Range <= 1MB (e.g. iOS probe bytes=0-1 or small range)
         if ((reqEnd - start + 1) <= INTERNAL_CHUNK) {
-          const upstream = await fetch(tgFileUrl, {
+          const upstream = await fetchWithSelfHeal({
             method: request.method === "HEAD" ? "HEAD" : "GET",
             headers: { "Range": `bytes=${start}-${reqEnd}` }
           });
@@ -244,7 +263,7 @@ export async function onRequest(context) {
         // Case C: Large Bounded Range (e.g. iOS AVPlayer asking for bytes=0-8230912)
         // Return exact requested range headers, but stream internally in fast 1MB chunks!
         const firstEnd = start + INTERNAL_CHUNK - 1;
-        const firstRes = await fetch(tgFileUrl, {
+        const firstRes = await fetchWithSelfHeal({
           method: request.method === "HEAD" ? "HEAD" : "GET",
           headers: { "Range": `bytes=${start}-${firstEnd}` }
         });

@@ -24,9 +24,10 @@ export async function onRequestOptions(context) {
 
 export async function onRequestGet(context) {
   const { request, env } = context;
+  const respond = (obj, status = 200) => jsonResp(obj, status, request);
   const auth = await checkAuth(request, env);
   if (!auth.ok) {
-    return jsonResp({ ok: false, error: auth.error }, 401);
+    return respond({ ok: false, error: auth.error }, 401);
   }
 
   let overrides = { track_overrides: {}, hidden_playlists: [], custom_playlists: {} };
@@ -52,7 +53,7 @@ export async function onRequestGet(context) {
     } catch (e) {}
   }
 
-  return jsonResp({
+  return respond({
     ok: true,
     authenticated: true,
     admin: auth.admin,
@@ -66,20 +67,21 @@ export async function onRequestGet(context) {
 
 export async function onRequestPost(context) {
   const { request, env } = context;
+  const respond = (obj, status = 200) => jsonResp(obj, status, request);
   const auth = await checkAuth(request, env);
   if (!auth.ok) {
-    return jsonResp({ ok: false, error: auth.error }, 401);
+    return respond({ ok: false, error: auth.error }, 401);
   }
 
   if (!env.POABM_KV) {
-    return jsonResp({ ok: false, error: "Workers KV (POABM_KV) is not bound" }, 500);
+    return respond({ ok: false, error: "Workers KV (POABM_KV) is not bound" }, 500);
   }
 
   let body;
   try {
     body = await request.json();
   } catch (e) {
-    return jsonResp({ ok: false, error: "Invalid JSON body" }, 400);
+    return respond({ ok: false, error: "Invalid JSON body" }, 400);
   }
 
   const action = body.action;
@@ -96,7 +98,7 @@ export async function onRequestPost(context) {
 
   if (action === "save_track_override") {
     const { track_id, playlists, genres, sub_filter, hidden, notes, cover_url, artist, title, album, year } = body;
-    if (!track_id) return jsonResp({ ok: false, error: "track_id required" }, 400);
+    if (!track_id) return respond({ ok: false, error: "track_id required" }, 400);
 
     const prev = overrides.track_overrides[String(track_id)] || {};
     overrides.track_overrides[String(track_id)] = {
@@ -115,13 +117,13 @@ export async function onRequestPost(context) {
     };
 
     await env.POABM_KV.put("catalog_overrides", JSON.stringify(overrides));
-    return jsonResp({ ok: true, track_id, override: overrides.track_overrides[String(track_id)] });
+    return respond({ ok: true, track_id, override: overrides.track_overrides[String(track_id)] });
   }
 
   if (action === "save_batch_overrides") {
     const { track_ids, add_playlists, remove_playlists, sub_filter, set_sub_filter, hidden, add_genre, remove_genre } = body;
     if (!Array.isArray(track_ids) || track_ids.length === 0) {
-      return jsonResp({ ok: false, error: "track_ids array required" }, 400);
+      return respond({ ok: false, error: "track_ids array required" }, 400);
     }
     let updatedCount = 0;
     for (const tid of track_ids) {
@@ -162,23 +164,23 @@ export async function onRequestPost(context) {
     }
 
     await env.POABM_KV.put("catalog_overrides", JSON.stringify(overrides));
-    return jsonResp({ ok: true, count: updatedCount, overrides: overrides.track_overrides });
+    return respond({ ok: true, count: updatedCount, overrides: overrides.track_overrides });
   }
 
   if (action === "reset_track_override") {
     const { track_id } = body;
-    if (!track_id) return jsonResp({ ok: false, error: "track_id required" }, 400);
+    if (!track_id) return respond({ ok: false, error: "track_id required" }, 400);
 
     if (overrides.track_overrides && overrides.track_overrides[String(track_id)]) {
       delete overrides.track_overrides[String(track_id)];
       await env.POABM_KV.put("catalog_overrides", JSON.stringify(overrides));
     }
-    return jsonResp({ ok: true, track_id });
+    return respond({ ok: true, track_id });
   }
 
   if (action === "toggle_playlist_visibility") {
     const { playlist, hidden } = body;
-    if (!playlist) return jsonResp({ ok: false, error: "playlist name required" }, 400);
+    if (!playlist) return respond({ ok: false, error: "playlist name required" }, 400);
 
     const set = new Set(overrides.hidden_playlists || ["Made in Iran"]);
     if (hidden) {
@@ -188,12 +190,12 @@ export async function onRequestPost(context) {
     }
     overrides.hidden_playlists = Array.from(set);
     await env.POABM_KV.put("catalog_overrides", JSON.stringify(overrides));
-    return jsonResp({ ok: true, hidden_playlists: overrides.hidden_playlists });
+    return respond({ ok: true, hidden_playlists: overrides.hidden_playlists });
   }
 
   if (action === "save_custom_playlist") {
     const { name, desc, color, cover } = body;
-    if (!name || typeof name !== "string") return jsonResp({ ok: false, error: "Playlist name required" }, 400);
+    if (!name || typeof name !== "string") return respond({ ok: false, error: "Playlist name required" }, 400);
 
     overrides.custom_playlists[name.trim()] = {
       name: name.trim(),
@@ -203,7 +205,7 @@ export async function onRequestPost(context) {
       updated_at: Date.now()
     };
     await env.POABM_KV.put("catalog_overrides", JSON.stringify(overrides));
-    return jsonResp({ ok: true, custom_playlists: overrides.custom_playlists });
+    return respond({ ok: true, custom_playlists: overrides.custom_playlists });
   }
 
   if (action === "delete_custom_playlist") {
@@ -212,12 +214,12 @@ export async function onRequestPost(context) {
       delete overrides.custom_playlists[name];
       await env.POABM_KV.put("catalog_overrides", JSON.stringify(overrides));
     }
-    return jsonResp({ ok: true });
+    return respond({ ok: true });
   }
 
   if (action === "delete_kv_track") {
     const { track_id } = body;
-    if (!track_id) return jsonResp({ ok: false, error: "track_id required" }, 400);
+    if (!track_id) return respond({ ok: false, error: "track_id required" }, 400);
 
     const raw = await env.POABM_KV.get("new_tracks_list");
     let list = raw ? JSON.parse(raw) : [];
@@ -231,10 +233,10 @@ export async function onRequestPost(context) {
         await env.POABM_KV.delete(`meta_${String(track_id).slice(2)}`).catch(() => {});
       }
     }
-    return jsonResp({ ok: true, removed: origLen - list.length });
+    return respond({ ok: true, removed: origLen - list.length });
   }
 
-  return jsonResp({ ok: false, error: `Unknown action: ${action}` }, 400);
+  return respond({ ok: false, error: `Unknown action: ${action}` }, 400);
 }
 
 async function checkAuth(request, env) {
