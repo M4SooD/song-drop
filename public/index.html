@@ -1238,18 +1238,51 @@
     }
     .pl-command-bar {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      min-width: 0;
     }
+    .pl-toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+    .pl-search-toggle-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      color: #cbd5e1;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+      flex-shrink: 0;
+    }
+    .pl-search-toggle-btn:hover,
+    .pl-search-toggle-btn.active {
+      background: color-mix(in srgb, var(--room-accent, #e4c08a) 16%, rgba(255, 255, 255, 0.08));
+      border-color: color-mix(in srgb, var(--room-accent, #e4c08a) 45%, rgba(255, 255, 255, 0.2));
+      color: #ffffff;
+    }
+    .pl-search-drawer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: -6px;
+    }
+    .pl-search-drawer.is-hidden { display: none !important; }
     .pl-sort-select {
-      background: rgba(255, 255, 255, 0.05);
+      background: rgba(255, 255, 255, 0.055);
       color: #e2e8f0;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
-      padding: 8px 12px;
-      border-radius: 12px;
+      padding: 7px 12px;
+      border-radius: 9999px;
       border: 1px solid rgba(255, 255, 255, 0.11);
       outline: none;
       cursor: pointer;
@@ -1886,34 +1919,39 @@
         </div>
       </div>
 
-      <!-- IN-ROOM COMMAND BAR: Instant Search + Sort + Now Playing Jump -->
+      <!-- SINGLE-ROW UNIFIED ROOM TOOLBAR: Sub-Filters on Left + Compact Sort & Collapsible Search Icon on Right -->
       <div class="pl-command-bar">
-        <div class="pl-search-wrap">
-          <i data-lucide="search" class="pl-search-icon" aria-hidden="true"></i>
-          <input type="text" id="pl-search-input" oninput="onPlaylistSearchInput(this.value)" placeholder="Search tracks, artists, albums..." class="pl-search-input">
-          <button type="button" id="pl-search-clear" onclick="clearPlaylistSearch()" aria-label="Clear room search" class="hidden pl-search-clear-btn">
-            <i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i>
-          </button>
+        <div id="pl-subfilters-wrapper" class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 overflow-x-auto hide-scrollbar py-1 pr-3" id="pl-subfilters-bar" style="mask-image: linear-gradient(to right, black 90%, transparent 100%); -webkit-mask-image: linear-gradient(to right, black 90%, transparent 100%);"></div>
         </div>
-        <div class="flex items-center gap-2 flex-wrap">
-          <button type="button" id="pl-now-playing-jump" onclick="jumpToPlayingInPlaylist()" class="hidden px-3 py-2 rounded-xl text-[11px] font-bold flex items-center gap-1.5 border transition-colors" style="color:var(--room-accent,#e4c08a); background:color-mix(in srgb, var(--room-accent,#e4c08a) 12%, transparent); border-color:color-mix(in srgb, var(--room-accent,#e4c08a) 35%, transparent);">
+        <div class="pl-toolbar-right">
+          <button type="button" id="pl-now-playing-jump" onclick="jumpToPlayingInPlaylist()" class="hidden px-2.5 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1 border transition-colors" style="color:var(--room-accent,#e4c08a); background:color-mix(in srgb, var(--room-accent,#e4c08a) 12%, transparent); border-color:color-mix(in srgb, var(--room-accent,#e4c08a) 35%, transparent);" title="Jump to Now Playing">
             <i data-lucide="volume-2" class="w-3.5 h-3.5" aria-hidden="true"></i>
-            <span>Now Playing</span>
+            <span class="hidden sm:inline">Now Playing</span>
           </button>
           <select id="pl-sort-select" onchange="onPlaylistSortChange(this.value)" aria-label="Sort tracks in room" class="pl-sort-select">
-            <option value="curated">Curated Order</option>
-            <option value="artist">Artist (A–Z)</option>
-            <option value="newest">Year (Newest)</option>
-            <option value="oldest">Year (Oldest)</option>
-            <option value="shortest">Shortest First</option>
-            <option value="longest">Longest First</option>
+            <option value="curated">Curated</option>
+            <option value="artist">Artist A–Z</option>
+            <option value="newest">Newest</option>
+            <option value="oldest">Oldest</option>
+            <option value="shortest">Shortest</option>
+            <option value="longest">Longest</option>
           </select>
+          <button type="button" id="pl-search-toggle" onclick="togglePlaylistSearchDrawer()" aria-label="Search in this room" class="pl-search-toggle-btn" title="Search in this room">
+            <i data-lucide="search" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          </button>
         </div>
       </div>
 
-      <!-- SUB-FILTERS HORIZONTAL CHIP BAR -->
-      <div id="pl-subfilters-wrapper" class="hidden pb-1 border-0">
-        <div class="flex items-center gap-2 overflow-x-auto hide-scrollbar py-1 pr-4" id="pl-subfilters-bar" style="mask-image: linear-gradient(to right, black 88%, transparent 100%); -webkit-mask-image: linear-gradient(to right, black 88%, transparent 100%);"></div>
+      <!-- COLLAPSIBLE COMPACT SEARCH DRAWER (Hidden until 🔍 is clicked) -->
+      <div id="pl-search-drawer" class="pl-search-drawer is-hidden">
+        <div class="pl-search-wrap" style="max-width:340px;">
+          <i data-lucide="search" class="pl-search-icon" aria-hidden="true"></i>
+          <input type="text" id="pl-search-input" oninput="onPlaylistSearchInput(this.value)" placeholder="Filter tracks, artists, albums..." class="pl-search-input">
+          <button type="button" id="pl-search-clear" onclick="clearPlaylistSearch(true)" aria-label="Close room search" class="pl-search-clear-btn">
+            <i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          </button>
+        </div>
       </div>
 
       <!-- TRACKS LIST CONTAINER -->
@@ -6164,17 +6202,32 @@
       if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
+    function togglePlaylistSearchDrawer(forceState = null) {
+      const drawer = document.getElementById('pl-search-drawer');
+      const btn = document.getElementById('pl-search-toggle');
+      const inp = document.getElementById('pl-search-input');
+      if (!drawer) return;
+      const shouldOpen = forceState !== null ? forceState : drawer.classList.contains('is-hidden');
+      drawer.classList.toggle('is-hidden', !shouldOpen);
+      if (btn) btn.classList.toggle('active', shouldOpen);
+      if (shouldOpen && inp) {
+        setTimeout(() => inp.focus(), 40);
+      } else if (!shouldOpen && currentPlaylistSearch) {
+        if (inp) inp.value = '';
+        onPlaylistSearchInput('');
+      }
+    }
+
     function onPlaylistSearchInput(val) {
       currentPlaylistSearch = (val || '').trim();
-      const clr = document.getElementById('pl-search-clear');
-      if (clr) clr.classList.toggle('hidden', !currentPlaylistSearch);
       applyPlaylistFilter(currentPlaylistActiveFilter || 'ALL');
     }
 
-    function clearPlaylistSearch() {
+    function clearPlaylistSearch(closeDrawer = false) {
       const inp = document.getElementById('pl-search-input');
-      if (inp) { inp.value = ''; inp.focus(); }
+      if (inp) inp.value = '';
       onPlaylistSearchInput('');
+      if (closeDrawer) togglePlaylistSearchDrawer(false);
     }
 
     function onPlaylistSortChange(val) {
@@ -6243,11 +6296,10 @@
         currentPlaylistSearch = '';
         currentPlaylistSort = 'curated';
         const sInp = document.getElementById('pl-search-input');
-        const sClr = document.getElementById('pl-search-clear');
         const sSort = document.getElementById('pl-sort-select');
         if (sInp) sInp.value = '';
-        if (sClr) sClr.classList.add('hidden');
         if (sSort) sSort.value = 'curated';
+        togglePlaylistSearchDrawer(false);
       }
 
       const plSec = document.getElementById('view-playlist');
@@ -6405,8 +6457,8 @@
       const sfWrap = document.getElementById('pl-subfilters-wrapper');
       const sfBar = document.getElementById('pl-subfilters-bar');
 
-      if (subFilters.length >= 2 && !IRANIAN_PLAYLISTS.has(plName) && sfWrap && sfBar) {
-        sfWrap.classList.remove('hidden');
+      if (subFilters.length >= 2 && sfWrap && sfBar) {
+        sfWrap.classList.remove('invisible');
         let pillsHtml = `
           <button onclick="selectPlaylistSubFilter('ALL')" id="sf-pill-ALL" class="sf-pill flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all bg-white text-black shadow-md flex items-center gap-1.5">
             <span>All</span>
@@ -6425,7 +6477,7 @@
         });
         sfBar.innerHTML = pillsHtml;
       } else if (sfWrap) {
-        sfWrap.classList.add('hidden');
+        sfWrap.classList.add('invisible');
         if (sfBar) sfBar.innerHTML = '';
       }
 
