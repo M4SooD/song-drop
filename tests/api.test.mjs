@@ -7,6 +7,7 @@ import { onRequest as streamHandler } from "../functions/api/stream.js";
 import { onRequestGet as coverGet, onRequestOptions as coverOptions } from "../functions/api/cover.js";
 import { onRequestGet as adminGet, onRequestPost as adminPost } from "../functions/api/admin.js";
 import { onRequestPost as sendTrackPost } from "../functions/api/send-track.js";
+import { onRequestGet as dropTrackGet } from "../functions/d/t/[id].js";
 
 function createMemoryKv(initial = {}) {
   const store = new Map(Object.entries(initial));
@@ -179,4 +180,46 @@ test("public PWA manifest & SPA shell sanity checks", () => {
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   assert.ok(manifest.name);
   assert.equal(fs.existsSync(indexPath), true);
+  assert.equal(fs.existsSync(path.resolve("public/assets/icons.min.js")), true);
+  assert.equal(fs.existsSync(path.resolve("public/assets/icon-512-maskable.png")), true);
+});
+
+test("admin.js restricts CORS origin to trusted origins", async () => {
+  const env = { ADMIN_SECRET: "supersecret" };
+  const localRes = await adminGet({
+    request: new Request("http://localhost:8788/api/admin", {
+      headers: { Origin: "http://localhost:8788", "x-admin-secret": "supersecret" }
+    }),
+    env
+  });
+  assert.equal(localRes.headers.get("Access-Control-Allow-Origin"), "http://localhost:8788");
+
+  const evilRes = await adminGet({
+    request: new Request("https://poabm-music.pages.dev/api/admin", {
+      headers: { Origin: "https://evil.example", "x-admin-secret": "supersecret" }
+    }),
+    env
+  });
+  assert.equal(evilRes.headers.get("Access-Control-Allow-Origin"), "https://poabm-music.pages.dev");
+});
+
+test("d/t/[id].js renders dynamic OpenGraph tags from compact v3 catalog", async () => {
+  const mockCat = {
+    v: 3,
+    t_rows: [["", "v_999", "Paranoid Android", "Radiohead", "OK Computer", "1997", 383, "dz:abc123/500x500.jpg", [], [], 0, "", 0]]
+  };
+  const res = await dropTrackGet({
+    request: new Request("https://poabm-music.pages.dev/d/t/track_v_999"),
+    params: { id: "track_v_999" },
+    env: {
+      ASSETS: {
+        fetch: async () => new Response(JSON.stringify(mockCat), { status: 200, headers: { "Content-Type": "application/json" } })
+      }
+    }
+  });
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.match(html, /Paranoid Android — Radiohead/);
+  assert.match(html, /https:\/\/cdn-images\.dzcdn\.net\/images\/cover\/abc123\/500x500\.jpg/);
+  assert.match(html, /\?track=track_v_999/);
 });

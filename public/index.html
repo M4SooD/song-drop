@@ -3628,13 +3628,56 @@
       });
     }
 
+    function hydrateCompactCatalog(raw) {
+      if (!raw || raw.v !== 3 || !Array.isArray(raw.t_rows)) return raw;
+      const DZ1 = 'https://cdn-images.dzcdn.net/images/cover/';
+      const DZ2 = 'https://e-cdns-images.dzcdn.net/images/cover/';
+      const unpackUrl = (u) => !u ? '' : (u.startsWith('dz:') ? DZ1 + u.slice(3) : (u.startsWith('ez:') ? DZ2 + u.slice(3) : u));
+      const pNames = raw.pl_names || [];
+      const gNames = raw.g_names || [];
+      const fmtDur = (s) => {
+        const n = Math.max(0, Number(s) || 0);
+        return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
+      };
+      raw.tracks = raw.t_rows.map(r => {
+        const mid = r[1];
+        const dur = r[6] || 0;
+        let ps = undefined;
+        if (r[10] && typeof r[10] === 'object') {
+          ps = {};
+          for (const k in r[10]) {
+            const pName = pNames[Number(k)];
+            if (pName) ps[pName] = r[10][k];
+          }
+        }
+        return {
+          id: r[0] || `track_${mid}`,
+          message_id: mid,
+          title: r[2] || '',
+          artist: r[3] || '',
+          album: r[4] || '',
+          year: r[5] || '',
+          duration: dur,
+          duration_formatted: fmtDur(dur),
+          cover_url: unpackUrl(r[7]),
+          playlists: (r[8] || []).map(i => pNames[i]).filter(Boolean),
+          genres: (r[9] || []).map(i => gNames[i]).filter(Boolean),
+          playlist_subfilters: ps,
+          sub_filter: r[11] || '',
+          hidden: Boolean(r[12])
+        };
+      });
+      raw.all_artists = (raw.a_rows || []).map(a => ({ name: a[0], count: a[1], img: unpackUrl(a[2]) }));
+      return raw;
+    }
+
     async function idbGetCatalog() {
       try {
         const db = await openCatalogIDB();
         if (!db) return null;
         return await new Promise((resolve) => {
           const tx = db.transaction('kv', 'readonly');
-          const r = tx.objectStore('kv').get('catalog_v2');
+          const r = tx.objectStore('kv').get('catalog_v3');
           r.onsuccess = () => resolve(r.result || null);
           r.onerror = () => resolve(null);
         });
@@ -3646,30 +3689,31 @@
         const db = await openCatalogIDB();
         if (!db || !data) return;
         const tx = db.transaction('kv', 'readwrite');
-        tx.objectStore('kv').put(data, 'catalog_v2');
+        tx.objectStore('kv').put(data, 'catalog_v3');
       } catch(e) {}
     }
 
     async function initApp() {
       try {
         initOfflineIndex().catch(() => {});
-        const catPromise = fetch('/data/catalog.json?v=2');
+        const catPromise = fetch('/data/catalog.json?v=3');
         const newPromise = fetch(`/api/new-tracks?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
         const cachedCat = await idbGetCatalog();
 
-        if (cachedCat && Array.isArray(cachedCat.tracks) && cachedCat.tracks.length > 0) {
-          catalog = cachedCat;
+        if (cachedCat && (Array.isArray(cachedCat.t_rows) || Array.isArray(cachedCat.tracks))) {
+          catalog = hydrateCompactCatalog(cachedCat);
           catPromise.then(async (res) => {
             if (!res || !res.ok) return;
             const fresh = await res.json();
-            if (fresh && Array.isArray(fresh.tracks) && fresh.tracks.length > 0) {
+            if (fresh && (Array.isArray(fresh.t_rows) || Array.isArray(fresh.tracks))) {
               idbSetCatalog(fresh);
             }
           }).catch(() => {});
         } else {
           const catRes = await catPromise;
-          catalog = await catRes.json();
-          setTimeout(() => idbSetCatalog(catalog), 800);
+          const rawCat = await catRes.json();
+          catalog = hydrateCompactCatalog(rawCat);
+          setTimeout(() => idbSetCatalog(rawCat), 800);
         }
         plConfig = catalog.playlist_config || {};
         allArtists = catalog.all_artists || [];
@@ -10686,7 +10730,7 @@
       haptic('light');
       const track = playingQueue[currentIndex];
       if (!track) return;
-      const url = `${window.location.origin}/?track=${encodeURIComponent(track.id)}`;
+      const url = `${window.location.origin}/d/t/${encodeURIComponent(track.id)}`;
       const text = `${track.artist} — ${track.title} (The Song Drop • The Master Vault)`;
       if (navigator.share) {
         try { await navigator.share({ title: track.title, text, url }); return; } catch(e) {}

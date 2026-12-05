@@ -1,0 +1,105 @@
+// Dynamic OpenGraph Drop Link for shared tracks: /d/t/<track_id>
+// Serves rich OG tags (real track title, artist, album cover) for Telegram/WhatsApp/X previews
+// and redirects human visitors directly into /?track=<track_id>.
+
+const DZ1 = "https://cdn-images.dzcdn.net/images/cover/";
+const DZ2 = "https://e-cdns-images.dzcdn.net/images/cover/";
+
+function esc(s) {
+  return String(s || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function unpackUrl(u) {
+  if (!u) return "";
+  if (u.startsWith("dz:")) return DZ1 + u.slice(3);
+  if (u.startsWith("ez:")) return DZ2 + u.slice(3);
+  return u;
+}
+
+export async function onRequestGet(context) {
+  const { request, params, env } = context;
+  const rawId = decodeURIComponent((params && params.id) || "").trim();
+  const origin = new URL(request.url).origin;
+  const fallbackImg = `${origin}/assets/icon-512.png?v=5`;
+
+  if (!rawId || !/^[a-zA-Z0-9_-]{2,64}$/.test(rawId)) {
+    return Response.redirect(origin, 302);
+  }
+
+  let title = "The Song Drop";
+  let artist = "The Master Vault";
+  let album = "";
+  let cover = fallbackImg;
+
+  try {
+    const assetRes = env && env.ASSETS
+      ? await env.ASSETS.fetch(new Request(`${origin}/data/catalog.json`))
+      : null;
+    if (assetRes && assetRes.ok) {
+      const cat = await assetRes.json();
+      if (Array.isArray(cat.t_rows)) {
+        for (const r of cat.t_rows) {
+          const tid = r[0] || `track_${r[1]}`;
+          if (tid === rawId) {
+            title = r[2] || title;
+            artist = r[3] || artist;
+            album = r[4] || "";
+            const cov = unpackUrl(r[7] || "");
+            if (cov && cov.startsWith("https://")) cover = cov;
+            break;
+          }
+        }
+      } else if (Array.isArray(cat.tracks)) {
+        const hit = cat.tracks.find((t) => t && t.id === rawId);
+        if (hit) {
+          title = hit.title || title;
+          artist = hit.artist || artist;
+          album = hit.album || "";
+          if (hit.cover_url && hit.cover_url.startsWith("https://")) cover = hit.cover_url;
+        }
+      }
+    }
+  } catch (_) {}
+
+  const targetUrl = `${origin}/?track=${encodeURIComponent(rawId)}`;
+  const ogTitle = `${title} — ${artist}`;
+  const ogDesc = album
+    ? `Listen to "${title}" by ${artist} (${album}) on The Song Drop — The Master Vault.`
+    : `Listen to "${title}" by ${artist} on The Song Drop — The Master Vault.`;
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>${esc(ogTitle)} · The Song Drop</title>
+  <meta name="description" content="${esc(ogDesc)}">
+  <meta property="og:type" content="music.song">
+  <meta property="og:site_name" content="The Song Drop">
+  <meta property="og:title" content="${esc(ogTitle)}">
+  <meta property="og:description" content="${esc(ogDesc)}">
+  <meta property="og:image" content="${esc(cover)}">
+  <meta property="og:url" content="${esc(request.url)}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${esc(ogTitle)}">
+  <meta name="twitter:description" content="${esc(ogDesc)}">
+  <meta name="twitter:image" content="${esc(cover)}">
+  <meta http-equiv="refresh" content="0;url=${esc(targetUrl)}">
+</head>
+<body style="background:#07080c;color:#f8f4ec;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;">
+  <p>Opening <a href="${esc(targetUrl)}" style="color:#f6b856;">${esc(ogTitle)}</a>…</p>
+  <script>location.replace(${JSON.stringify(targetUrl)});</script>
+</body>
+</html>`;
+
+  return new Response(html, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "public, max-age=3600"
+    }
+  });
+}
