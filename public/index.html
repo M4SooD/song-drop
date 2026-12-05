@@ -34,6 +34,7 @@
 
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    .hidden { display: none !important; }
     .cv-auto-row { content-visibility: auto; contain-intrinsic-size: auto 68px; }
     body {
       font-family: 'Plus Jakarta Sans', 'Vazirmatn', system-ui, sans-serif;
@@ -1088,11 +1089,13 @@
       aspect-ratio: 16 / 9;
       background: #040508;
       overflow: hidden;
+      clip-path: inset(0);
+      -webkit-clip-path: inset(0);
       contain: paint;
       isolation: isolate;
       z-index: 1;
     }
-    /* Exact 16:9 containment prevents cross-origin iframe overflow over header & controls */
+    /* Symmetric GPU-clipped scale crops YouTube top/bottom bars without overflowing stage bounds */
     .cinema-iframe-wrap iframe,
     .cinema-iframe-wrap #cinema-yt-player {
       position: absolute;
@@ -1102,6 +1105,8 @@
       border: 0;
       pointer-events: none;
       z-index: 1;
+      transform: scale(1.16);
+      transform-origin: center center;
     }
     #cinema-modal-header,
     .cinema-controls-bar,
@@ -1813,6 +1818,21 @@
           <button type="button" onclick="setProfileAccent('rose')" class="w-5 h-5 rounded-full bg-rose-400 border border-white/30" aria-label="Rose accent"></button>
           <button type="button" onclick="setProfileAccent('ivory')" class="w-5 h-5 rounded-full bg-slate-200 border border-white/30" aria-label="Ivory accent"></button>
         </div>
+      </div>
+
+      <!-- Telegram Account Link (Web & PWA) -->
+      <div id="profile-tg-auth-card" class="hidden p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-bold text-white">Sign in with Telegram</div>
+            <div class="text-[10px] text-brand-muted">Use your Telegram profile &amp; photo on Web &amp; PWA</div>
+          </div>
+        </div>
+        <div id="profile-tg-widget-slot" class="min-h-[36px] flex items-center"></div>
+      </div>
+      <div id="profile-tg-signout-row" class="hidden flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-400/20">
+        <span class="text-[11px] font-semibold text-emerald-300">Connected via Telegram</span>
+        <button type="button" onclick="signOutTelegramWeb()" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/15 text-[10px] font-bold text-white">Sign Out</button>
       </div>
 
       <!-- Listening Passport -->
@@ -4030,7 +4050,7 @@
       const headerEl = document.getElementById('header-sub');
       if (headerEl) headerEl.textContent = `${activeCount} Curated Drops`;
       const streamEl = document.getElementById('home-stream-sub');
-      if (streamEl) streamEl.textContent = `${activeCount} hand-picked tracks — press play and let the vault take over.`;
+      if (streamEl) streamEl.textContent = `Hand-picked from the vault — press play and let the sequence take over.`;
       const colCount = Object.keys(COLLECTIONS).length;
       const colSub = document.getElementById('home-collections-sub');
       if (colSub) colSub.textContent = `${colCount} curated worlds across ${roomCount} rooms & ${eraCount} eras`;
@@ -4048,7 +4068,7 @@
     function escHtml(str) {
       return (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
-    const COVER_VERSION = 'v=8';
+    const COVER_VERSION = 'v=9';
     function getPlaylistCover(plName) {
       if (!plName) return '/assets/logo.png?v=5';
       let base = '';
@@ -6981,12 +7001,115 @@
     window.addEventListener('offline', syncOfflineSanctuaryUI);
     window.addEventListener('online', syncOfflineSanctuaryUI);
 
+    function getLiveTelegramUser() {
+      const liveTg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : tg;
+      if (liveTg && liveTg.initDataUnsafe && liveTg.initDataUnsafe.user && liveTg.initDataUnsafe.user.id) {
+        return liveTg.initDataUnsafe.user;
+      }
+      // Fallback 1: parse raw initData string
+      const rawInit = (liveTg && liveTg.initData) ? liveTg.initData : '';
+      if (rawInit) {
+        try {
+          const uStr = new URLSearchParams(rawInit).get('user');
+          if (uStr) {
+            const parsed = JSON.parse(uStr);
+            if (parsed && parsed.id) return parsed;
+          }
+        } catch (e) {}
+      }
+      // Fallback 2: parse #tgWebAppData from URL hash if SDK hasn't hydrated yet
+      try {
+        const hash = (window.location.hash || '').replace(/^#/, '');
+        if (hash.includes('tgWebAppData=')) {
+          const tgData = new URLSearchParams(hash).get('tgWebAppData');
+          if (tgData) {
+            const uStr = new URLSearchParams(tgData).get('user');
+            if (uStr) {
+              const parsed = JSON.parse(uStr);
+              if (parsed && parsed.id) return parsed;
+            }
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function getStoredTelegramWebUser() {
+      try {
+        const raw = localStorage.getItem('songdrop_tg_auth_v1');
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return (parsed && parsed.id) ? parsed : null;
+      } catch (e) { return null; }
+    }
+
+    let tgWidgetMounted = false;
+    async function mountTelegramLoginWidget() {
+      const slot = document.getElementById('profile-tg-widget-slot');
+      if (!slot || tgWidgetMounted) return;
+      tgWidgetMounted = true;
+      try {
+        const res = await fetch('/api/auth/telegram');
+        const data = await res.json();
+        if (!data || !data.ok || !data.bot_username) {
+          slot.innerHTML = '<span class="text-[10px] text-slate-400">Telegram Web Login unavailable</span>';
+          tgWidgetMounted = false;
+          return;
+        }
+        slot.innerHTML = '';
+        const sc = document.createElement('script');
+        sc.async = true;
+        sc.src = 'https://telegram.org/js/telegram-widget.js?22';
+        sc.setAttribute('data-telegram-login', data.bot_username);
+        sc.setAttribute('data-size', 'medium');
+        sc.setAttribute('data-radius', '12');
+        sc.setAttribute('data-onauth', 'onTelegramWebAuth(user)');
+        sc.setAttribute('data-request-access', 'write');
+        slot.appendChild(sc);
+      } catch (e) {
+        tgWidgetMounted = false;
+      }
+    }
+
+    window.onTelegramWebAuth = async function(tgUser) {
+      try {
+        const res = await fetch('/api/auth/telegram', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(tgUser)
+        });
+        const data = await res.json();
+        if (!res.ok || !data || !data.ok || !data.user) {
+          showToast('Telegram sign-in verification failed');
+          return;
+        }
+        localStorage.setItem('songdrop_tg_auth_v1', JSON.stringify(data.user));
+        renderHeaderProfileAvatar();
+        renderUserProfileSheet();
+        showToast(`Signed in as ${data.user.first_name || 'Telegram Collector'}`);
+      } catch (e) {
+        showToast('Could not complete Telegram sign-in');
+      }
+    };
+
+    function signOutTelegramWeb() {
+      try { localStorage.removeItem('songdrop_tg_auth_v1'); } catch (e) {}
+      tgWidgetMounted = false;
+      renderHeaderProfileAvatar();
+      renderUserProfileSheet();
+      showToast('Signed out of Telegram');
+    }
+
     function getCollectorIdentity() {
-      const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : null;
+      const miniAppUser = getLiveTelegramUser();
+      const webTgUser = miniAppUser ? null : getStoredTelegramWebUser();
+      const tgUser = miniAppUser || webTgUser;
       if (tgUser) {
-        const fullName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ').trim() || 'Collector';
+        const fullName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ').trim() || (tgUser.username ? `@${tgUser.username}` : 'Collector');
         return {
           isTelegram: true,
+          isMiniApp: Boolean(miniAppUser),
+          isWebTelegram: Boolean(webTgUser),
           name: fullName,
           handle: tgUser.username ? `@${tgUser.username} · Telegram` : 'Telegram Collector',
           photoUrl: tgUser.photo_url || '',
@@ -6996,6 +7119,8 @@
       const name = (userProfile.alias || '').trim() || 'Night Listener';
       return {
         isTelegram: false,
+        isMiniApp: false,
+        isWebTelegram: false,
         name,
         handle: `Vault Member · Since ${userProfile.joinedAt || '2026'}`,
         photoUrl: '',
@@ -7020,14 +7145,37 @@
       return map[userProfile.accent] || map.amber;
     }
 
+    function renderProfileAvatarNode(el, id, textClass) {
+      if (!el) return;
+      el.innerHTML = '';
+      const makeFallback = () => {
+        const sp = document.createElement('span');
+        sp.className = `${textClass} font-black text-black w-full h-full flex items-center justify-center`;
+        sp.style.background = getProfileAccentGradient();
+        sp.textContent = id.initials;
+        return sp;
+      };
+      if (id.photoUrl) {
+        const img = document.createElement('img');
+        img.src = id.photoUrl;
+        img.alt = id.name;
+        img.className = 'w-full h-full object-cover';
+        img.onerror = () => {
+          el.innerHTML = '';
+          el.appendChild(makeFallback());
+        };
+        el.appendChild(img);
+      } else {
+        el.appendChild(makeFallback());
+      }
+    }
+
     function renderHeaderProfileAvatar() {
       const btn = document.getElementById('btn-user-profile');
       if (!btn) return;
       const id = getCollectorIdentity();
-      if (id.photoUrl) {
-        btn.innerHTML = `<img src="${escHtml(id.photoUrl)}" alt="${escHtml(id.name)}" class="w-full h-full object-cover">`;
-      } else if (id.isTelegram || (userProfile.alias && userProfile.alias.trim())) {
-        btn.innerHTML = `<span class="text-[11px] font-black text-black w-full h-full flex items-center justify-center" style="background:${getProfileAccentGradient()}">${escHtml(id.initials)}</span>`;
+      if (id.photoUrl || id.isTelegram || (userProfile.alias && userProfile.alias.trim())) {
+        renderProfileAvatarNode(btn, id, 'text-[11px]');
       } else {
         btn.innerHTML = `<i data-lucide="user" class="w-4 h-4"></i>`;
         scheduleLucideIcons();
@@ -7102,15 +7250,16 @@
       const handleEl = document.getElementById('profile-sheet-handle');
       const tierEl = document.getElementById('profile-sheet-tier');
       const editBtn = document.getElementById('btn-edit-profile-alias');
-      if (av) {
-        av.innerHTML = id.photoUrl
-          ? `<img src="${escHtml(id.photoUrl)}" alt="${escHtml(id.name)}" class="w-full h-full object-cover">`
-          : `<span class="w-full h-full flex items-center justify-center text-black font-black" style="background:${getProfileAccentGradient()}">${escHtml(id.initials)}</span>`;
-      }
+      if (av) renderProfileAvatarNode(av, id, 'text-lg');
       if (nameEl) nameEl.textContent = id.name;
       if (handleEl) handleEl.textContent = id.handle;
       if (tierEl) tierEl.textContent = getCollectorTier(tasteProfile.totalPlays || 0);
       if (editBtn) editBtn.classList.toggle('hidden', id.isTelegram);
+      const authCard = document.getElementById('profile-tg-auth-card');
+      const signOutRow = document.getElementById('profile-tg-signout-row');
+      if (authCard) authCard.classList.toggle('hidden', id.isTelegram);
+      if (signOutRow) signOutRow.classList.toggle('hidden', !id.isWebTelegram);
+      if (!id.isTelegram) mountTelegramLoginWidget();
 
       const topEraEntry = Object.entries(tasteProfile.eras || {}).sort((a, b) => b[1] - a[1])[0];
       const favEra = topEraEntry ? topEraEntry[0] : '—';

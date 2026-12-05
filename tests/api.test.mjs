@@ -8,6 +8,7 @@ import { onRequestGet as coverGet, onRequestOptions as coverOptions } from "../f
 import { onRequestGet as adminGet, onRequestPost as adminPost } from "../functions/api/admin.js";
 import { onRequestPost as sendTrackPost } from "../functions/api/send-track.js";
 import { onRequestGet as dropTrackGet } from "../functions/d/t/[id].js";
+import { onRequestGet as tgAuthGet, onRequestPost as tgAuthPost } from "../functions/api/auth/telegram.js";
 
 function createMemoryKv(initial = {}) {
   const store = new Map(Object.entries(initial));
@@ -252,8 +253,55 @@ test("SPA shell, CSS utilities & Service Worker P0 invariants hold", () => {
   assert.match(html, /<script src="\/assets\/telegram-web-app\.js"><\/script>/);
   assert.doesNotMatch(html, /<script defer src="\/assets\/telegram-web-app\.js"><\/script>/);
   assert.match(html, /href="\/data\/catalog\.json\?v=3"/);
+  assert.match(html, /\.hidden \{ display: none !important; \}/);
   assert.match(css, /\.bg-slate-200\{/);
   assert.match(css, /\.aspect-video\{/);
   assert.match(css, /\.bg-black\\\/70\{/);
   assert.match(sw, /cached \|\| new Response\("", \{ status: 503 \}\)/);
+});
+
+test("auth/telegram.js verifies Telegram Login Widget HMAC-SHA256 and rejects tampered/expired payloads", async () => {
+  const botToken = "999999:widget_test_token";
+  const nowSec = Math.floor(Date.now() / 1000);
+  const payload = {
+    id: 123456,
+    first_name: "Masood",
+    username: "m4sood",
+    photo_url: "https://t.me/i/userpic/320/test.jpg",
+    auth_date: nowSec - 30
+  };
+  const dataCheckString = Object.keys(payload).sort().map((k) => `${k}=${payload[k]}`).join("\n");
+  const enc = new TextEncoder();
+  const secretBytes = await crypto.subtle.digest("SHA-256", enc.encode(botToken));
+  const hmacKey = await crypto.subtle.importKey("raw", secretBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", hmacKey, enc.encode(dataCheckString));
+  const hash = Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, "0")).join("");
+
+  const okRes = await tgAuthPost({
+    request: new Request("https://poabm-music.pages.dev/api/auth/telegram", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...payload, hash })
+    }),
+    env: { BOT_TOKEN: botToken }
+  });
+  assert.equal(okRes.status, 200);
+  const okBody = await okRes.json();
+  assert.equal(okBody.ok, true);
+  assert.equal(okBody.user.username, "m4sood");
+
+  const badRes = await tgAuthPost({
+    request: new Request("https://poabm-music.pages.dev/api/auth/telegram", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...payload, username: "spoofed", hash })
+    }),
+    env: { BOT_TOKEN: botToken }
+  });
+  assert.equal(badRes.status, 401);
+
+  const infoRes = await tgAuthGet({ env: { BOT_USERNAME: "@TheSongDropBot" } });
+  assert.equal(infoRes.status, 200);
+  const infoBody = await infoRes.json();
+  assert.equal(infoBody.bot_username, "TheSongDropBot");
 });

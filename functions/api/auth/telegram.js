@@ -1,0 +1,113 @@
+// Official Telegram Login Widget verification endpoint for Web & PWA clients.
+// GET  /api/auth/telegram -> returns { ok: true, bot_username } (auto-resolved via getMe & cached)
+// POST /api/auth/telegram -> verifies Telegram Login Widget HMAC-SHA256 payload & returns sanitized user
+
+function jsonResp(data, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store",
+      ...extraHeaders
+    }
+  });
+}
+
+async function resolveBotUsername(env) {
+  if (env.BOT_USERNAME) return String(env.BOT_USERNAME).replace(/^@/, "").trim();
+  if (env.POABM_KV) {
+    try {
+      const cached = await env.POABM_KV.get("bot_username_cache");
+      if (cached) return cached;
+    } catch (_) {}
+  }
+  if (!env.BOT_TOKEN) return "";
+  try {
+    const tgServer = (env.TG_BOT_API_URL || "https://api.telegram.org").replace(/\/+$/, "");
+    const res = await fetch(`${tgServer}/bot${env.BOT_TOKEN}/getMe`, { signal: AbortSignal.timeout(5000) });
+    const data = await res.json();
+    const uname = data && data.ok && data.result && data.result.username ? String(data.result.username) : "";
+    if (uname && env.POABM_KV) {
+      await env.POABM_KV.put("bot_username_cache", uname, { expirationTtl: 86400 }).catch(() => {});
+    }
+    return uname;
+  } catch (_) {
+    return "";
+  }
+}
+
+export async function verifyTelegramWidgetAuth(payload, botToken) {
+  if (!payload || typeof payload !== "object" || !botToken) return null;
+  const hash = String(payload.hash || "").toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(hash)) return null;
+
+  const authDate = Number(payload.auth_date || 0);
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (!authDate || Math.abs(nowSec - authDate) > 86400) return null;
+
+  const allowedKeys = ["auth_date", "first_name", "id", "last_name", "photo_url", "username"];
+  const checkLines = allowedKeys
+    .filter((k) => payload[k] !== undefined && payload[k] !== null && payload[k] !== "")
+    .sort()
+    .map((k) => `${k}=${payload[k]}`);
+  const dataCheckString = checkLines.join("\n");
+
+  const enc = new TextEncoder();
+  const secretKeyBytes = await crypto.subtle.digest("SHA-256", enc.encode(botToken));
+  const hmacKey = await crypto.subtle.importKey(
+    "raw",
+    secretKeyBytes,
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sig = await crypto.subtle.sign("HMAC", hmacKey, enc.encode(dataCheckString));
+  const computed = Array.from(new Uint8Array(sig))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+
+  // Constant-time comparison
+  if (computed.length !== hash.length) return null;
+  let diff = 0;
+  for (let i = 0; i < computed.length; i++) {
+    diff |= computed.charCodeAt(i) ^ hash.charCodeAt(i);
+  }
+  if (diff !== 0) return null;
+
+  return {
+    id: Number(payload.id),
+    first_name: String(payload.first_name || "").slice(0, 64),
+    last_name: String(payload.last_name || "").slice(0, 64),
+    username: String(payload.username || "").slice(0, 64),
+    photo_url: typeof payload.photo_url === "string" && payload.photo_url.startsWith("https://")
+      ? payload.photo_url
+      : "",
+    auth_date: authDate
+  };
+}
+
+export async function onRequestGet({ env }) {
+  const botUsername = await resolveBotUsername(env || {});
+  if (!botUsername) {
+    return jsonResp({ ok: false, error: "Telegram bot username unavailable" }, 503);
+  }
+  return jsonResp({ ok: true, bot_username: botUsername }, 200, {
+    "Cache-Control": "public, max-age=3600"
+  });
+}
+
+export async function onRequestPost({ request, env }) {
+  if (!env || !env.BOT_TOKEN) {
+    return jsonResp({ ok: false, error: "Server auth not configured" }, 500);
+  }
+  try {
+    const body = await request.json();
+    const user = await verifyTelegramWidgetAuth(body, env.BOT_TOKEN);
+    if (!user) {
+      return jsonResp({ ok: false, error: "Invalid or expired Telegram authentication" }, 401);
+    }
+    return jsonResp({ ok: true, user }, 200);
+  } catch (_) {
+    return jsonResp({ ok: false, error: "Malformed auth payload" }, 400);
+  }
+}
