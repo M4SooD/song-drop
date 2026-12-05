@@ -2195,9 +2195,10 @@
       <div class="sticky top-[61px] z-20 pt-1 pb-2 bg-brand-900/95 backdrop-blur-md">
         <div class="relative">
           <i data-lucide="search" class="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
-          <input type="text" id="explore-search-input" placeholder="Search tracks, artists, moods, or year..." class="w-full bg-brand-700 text-sm rounded-2xl pr-10 pl-11 py-3 text-white placeholder-slate-400 border border-white/10 focus:border-white/30 focus:outline-none transition-all">
+          <input type="text" id="explore-search-input" placeholder="Search tracks, artists, moods, Persian, or year..." class="w-full bg-brand-700 text-sm rounded-2xl pr-10 pl-11 py-3 text-white placeholder-slate-400 border border-white/10 focus:border-white/30 focus:outline-none transition-all">
           <button id="explore-clear-btn" aria-label="Clear search" class="hidden absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
+        <div id="explore-recent-searches" class="hidden flex items-center gap-1.5 overflow-x-auto hide-scrollbar pt-2"></div>
       </div>
 
       <div id="explore-results-container" class="hidden space-y-4">
@@ -5877,6 +5878,18 @@
     let searchIndexBuiltFor = 0;
     let searchDebounceTimer = null;
 
+    const PERSIAN_SEARCH_ALIASES = {
+      'سیاوش قمیشی': 'siavash ghomayshi', 'قمیشی': 'ghomayshi', 'ghomeishi': 'ghomayshi',
+      'شجریان': 'shajarian', 'شاهین نجفی': 'shahin najafi', 'شاهین': 'shahin najafi',
+      'هیچکس': 'hichkas', 'فدایی': 'fadaei', 'بهرام': 'bahram', 'سورنا': 'sorena',
+      'توماج': 'toomaj', 'گوگوش': 'googoosh', 'ابی': 'ebi', 'داریوش': 'dariush',
+      'فرهاد': 'farhad', 'فریدون فروغی': 'foroughi', 'یاس': 'yas', 'شایع': 'shayea',
+      'پیشرو': 'pishro', 'محسن نامجو': 'mohsen namjoo', 'نامجو': 'namjoo',
+      'چارتار': 'chaartaar', 'دال': 'daal', 'کینگ رام': 'king raam',
+      'رادیو تهران': 'radio tehran', 'رپ فارسی': 'persian rap',
+      'کلاسیک فارسی': 'persian classics', 'ایندی فارسی': 'persian indie'
+    };
+
     function foldSearchText(s) {
       if (!s) return '';
       return String(s)
@@ -5890,6 +5903,98 @@
         .replace(/['’`]/g, '')
         .toLowerCase()
         .trim();
+    }
+
+    function expandSearchQuery(qFolded) {
+      if (!qFolded) return qFolded;
+      if (PERSIAN_SEARCH_ALIASES[qFolded]) return PERSIAN_SEARCH_ALIASES[qFolded];
+      for (const [k, v] of Object.entries(PERSIAN_SEARCH_ALIASES)) {
+        if (qFolded.includes(k)) return qFolded.replace(k, v);
+      }
+      return qFolded;
+    }
+
+    function levenshteinDist(a, b) {
+      if (!a || !b) return 99;
+      if (Math.abs(a.length - b.length) > 2) return 3;
+      const m = a.length, n = b.length;
+      let prev = Array.from({ length: n + 1 }, (_, j) => j);
+      for (let i = 1; i <= m; i++) {
+        const cur = [i];
+        let rowMin = i;
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          const val = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+          cur.push(val);
+          if (val < rowMin) rowMin = val;
+        }
+        if (rowMin > 2) return 3;
+        prev = cur;
+      }
+      return prev[n];
+    }
+
+    function findFuzzySuggestions(qFolded) {
+      if (!qFolded || qFolded.length < 3) return [];
+      const scored = [];
+      const seen = new Set();
+      for (const a of allArtists) {
+        const fa = foldSearchText(a.name);
+        const d = levenshteinDist(qFolded, fa);
+        if (d <= 2 && !seen.has(a.name)) {
+          seen.add(a.name);
+          scored.push({ label: a.name, d, weight: a.count || 1 });
+        }
+      }
+      for (const pl of visiblePlaylists(Object.keys(plConfig))) {
+        const fp = foldSearchText(pl);
+        const d = levenshteinDist(qFolded, fp);
+        if (d <= 2 && !seen.has(pl)) {
+          seen.add(pl);
+          scored.push({ label: pl, d, weight: 50 });
+        }
+      }
+      scored.sort((a, b) => a.d - b.d || b.weight - a.weight);
+      return scored.slice(0, 4).map(x => x.label);
+    }
+
+    let recentSearches = [];
+    try {
+      const rawRs = JSON.parse(localStorage.getItem('songdrop_recent_searches') || '[]');
+      if (Array.isArray(rawRs)) recentSearches = rawRs.slice(0, 6);
+    } catch (e) {}
+
+    function recordRecentSearch(raw) {
+      const clean = (raw || '').trim();
+      if (clean.length < 2) return;
+      recentSearches = [clean, ...recentSearches.filter(x => x.toLowerCase() !== clean.toLowerCase())].slice(0, 6);
+      try { localStorage.setItem('songdrop_recent_searches', JSON.stringify(recentSearches)); } catch (e) {}
+      renderRecentSearchesBar();
+    }
+
+    function removeRecentSearch(val) {
+      recentSearches = recentSearches.filter(x => x !== val);
+      try { localStorage.setItem('songdrop_recent_searches', JSON.stringify(recentSearches)); } catch (e) {}
+      renderRecentSearchesBar();
+    }
+
+    function renderRecentSearchesBar() {
+      const bar = document.getElementById('explore-recent-searches');
+      if (!bar) return;
+      const hasQuery = Boolean(exSearchInput && exSearchInput.value.trim());
+      if (hasQuery || !recentSearches.length) {
+        bar.classList.add('hidden');
+        return;
+      }
+      bar.innerHTML = `<span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex-shrink-0 mr-1">Recent</span>` +
+        recentSearches.map(rs => `
+          <span class="inline-flex items-center gap-1 pl-2.5 pr-1.5 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[11px] text-slate-200 flex-shrink-0">
+            <button type="button" onclick="setSearchQuery('${safeEnc(rs)}')" class="hover:text-amber-300 transition-colors">${escHtml(rs)}</button>
+            <button type="button" onclick="removeRecentSearch('${safeEnc(rs)}')" aria-label="Remove" class="text-slate-500 hover:text-white"><i data-lucide="x" class="w-3 h-3"></i></button>
+          </span>
+        `).join('');
+      bar.classList.remove('hidden');
+      scheduleLucideIcons();
     }
 
     let searchRenderLimit = 80;
@@ -5934,10 +6039,17 @@
       searchIndexBuiltFor = allTracks.length;
     }
 
+    exSearchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && exSearchInput.value.trim().length >= 2) {
+        recordRecentSearch(exSearchInput.value.trim());
+      }
+    });
+
     exSearchInput.addEventListener('input', (e) => {
       const rawQ = e.target.value.trim();
-      const q = foldSearchText(rawQ);
+      const q = expandSearchQuery(foldSearchText(rawQ));
       exClearBtn.classList.toggle('hidden', !q);
+      renderRecentSearchesBar();
       document.getElementById('explore-genres-container').classList.toggle('hidden', Boolean(q));
       document.getElementById('explore-results-container').classList.toggle('hidden', !q);
       clearTimeout(searchDebounceTimer);
@@ -6038,12 +6150,17 @@
         const listEl = document.getElementById('explore-results-list');
         countEl.textContent = `${matched.length} track matches`;
         if (matched.length === 0) {
+          const fuzzy = findFuzzySuggestions(q);
+          const fuzzyHtml = fuzzy.length
+            ? `<div class="flex flex-wrap items-center justify-center gap-1.5 pt-1"><span class="text-[11px] text-amber-300 font-semibold">Did you mean:</span>${fuzzy.map(lbl => `<button onclick="setSearchQuery('${safeEnc(lbl)}')" class="px-3 py-1 rounded-full bg-amber-400/15 hover:bg-amber-400/25 text-amber-200 text-xs font-bold border border-amber-400/30 transition-colors">${escHtml(lbl)}</button>`).join('')}</div>`
+            : '';
           listEl.innerHTML = `
             <div class="py-14 text-center space-y-3">
               <div class="w-12 h-12 rounded-full bg-white/5 border border-white/10 text-slate-400 flex items-center justify-center mx-auto">
                 <i data-lucide="search" class="w-5 h-5"></i>
               </div>
               <p class="text-xs text-brand-muted">No sonic matches found for "<span class="text-white font-medium">${escHtml(rawQ)}</span>"</p>
+              ${fuzzyHtml}
               <div class="flex flex-wrap items-center justify-center gap-1.5 pt-2">
                 <span class="text-[11px] text-slate-500">Try searching:</span>
                 <button onclick="setSearchQuery('Björk')" class="px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 text-[11px] border border-white/5 transition-colors">Björk</button>
@@ -7082,6 +7199,32 @@
       scheduleLucideIcons();
     }
 
+    function getOnRepeatTracks() {
+      const entries = Object.entries(tasteProfile.plays || {}).sort((a, b) => b[1] - a[1]).slice(0, 25);
+      return entries.map(([id]) => allTracks.find(t => t.id === id && isTrackVisible(t))).filter(Boolean);
+    }
+
+    function getForgottenGemsTracks() {
+      const recentSet = new Set((recentTrackIds || []).slice(0, 15));
+      return favorites
+        .filter(id => !recentSet.has(id))
+        .map(id => allTracks.find(t => t.id === id && isTrackVisible(t)))
+        .filter(Boolean);
+    }
+
+    function playPersonalAutoMix(kind) {
+      haptic('medium');
+      const tracks = kind === 'repeat' ? getOnRepeatTracks() : getForgottenGemsTracks();
+      if (!tracks.length) { showToast('Not enough listening history yet'); return; }
+      playingSourcePlaylist = null;
+      playingSourceLabel = kind === 'repeat' ? 'On Repeat' : 'Forgotten Gems';
+      originalQueue = kind === 'repeat' ? [...tracks] : shuffleArray([...tracks]);
+      playingQueue = [...originalQueue];
+      currentIndex = 0;
+      loadTrack(playingQueue[0]);
+      showToast(`Playing ${playingSourceLabel} (${tracks.length} tracks)`);
+    }
+
     function switchLibrarySubtab(tab) {
       renderLibraryTasteDNA();
       currentLibTab = tab;
@@ -7094,9 +7237,38 @@
         const content = document.getElementById(`lib-content-${t}`);
         if (content) content.classList.toggle('hidden', !isActive);
       });
-
       if (tab === 'playlists') {
-        const userHtml = userPlaylists.length > 0 ? `
+        const repeatList = getOnRepeatTracks();
+        const gemsList = getForgottenGemsTracks();
+        const autoMixCards = [];
+        if (repeatList.length >= 3) {
+          autoMixCards.push(`
+            <div onclick="playPersonalAutoMix('repeat')" class="group cursor-pointer rounded-2xl p-4 bg-gradient-to-br from-amber-950/65 via-brand-900 to-brand-950 border border-amber-400/20 hover:border-amber-400/45 transition-all flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-[10px] font-bold uppercase tracking-widest text-amber-300">Auto-Mix</div>
+                <h4 class="text-sm font-extrabold text-white truncate mt-0.5">On Repeat</h4>
+                <p class="text-[11px] text-slate-400 truncate">${repeatList.length} most replayed cuts</p>
+              </div>
+              <div class="w-10 h-10 rounded-full bg-amber-400 text-black flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5"></i>
+              </div>
+            </div>`);
+        }
+        if (gemsList.length >= 3) {
+          autoMixCards.push(`
+            <div onclick="playPersonalAutoMix('gems')" class="group cursor-pointer rounded-2xl p-4 bg-gradient-to-br from-emerald-950/60 via-brand-900 to-brand-950 border border-emerald-400/20 hover:border-emerald-400/45 transition-all flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-[10px] font-bold uppercase tracking-widest text-emerald-300">Auto-Mix</div>
+                <h4 class="text-sm font-extrabold text-white truncate mt-0.5">Forgotten Gems</h4>
+                <p class="text-[11px] text-slate-400 truncate">${gemsList.length} liked tracks you haven't spun lately</p>
+              </div>
+              <div class="w-10 h-10 rounded-full bg-emerald-400 text-black flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+              </div>
+            </div>`);
+        }
+        const autoMixHtml = autoMixCards.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${autoMixCards.join('')}</div>` : '';
+        const userHtml = autoMixHtml + (userPlaylists.length > 0 ? `
           <div class="space-y-2.5">
             <h3 class="text-xs font-bold uppercase tracking-wider text-brand-muted">Your Playlists</h3>
             <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
@@ -7117,7 +7289,7 @@
                   </div>`;
               }).join('')}
             </div>
-          </div>` : '';
+          </div>` : '');
 
         const validSaved = savedCuratedPlaylists.filter(pl => (catalog.playlists[pl] || 0) > 0);
         const savedHtml = validSaved.length > 0 ? `
@@ -9032,6 +9204,7 @@
       const pct = Math.min(100, (cur / dur) * 100);
       document.getElementById('mini-progress-bar').style.width = pct + '%';
       document.getElementById('fs-progress-bar').style.width = pct + '%';
+      if (cur >= 12) consecutiveQuickSkips = 0;
       if (cur >= 20 && playingQueue[currentIndex]) recordTastePlay(playingQueue[currentIndex]);
       document.getElementById('fs-curr-time').textContent = formatSeconds(cur);
       if (audioEl.duration && isFinite(audioEl.duration)) {
@@ -9233,11 +9406,36 @@
       haloRaf = requestAnimationFrame(tick);
     }
 
+    let consecutiveQuickSkips = 0;
     function nextTrack() {
       haptic('light');
       if (playingQueue.length === 0) return;
+      const prevCur = playingQueue[currentIndex];
       if (usingRealAudio && isPlaying && audioEl.currentTime > 0.5 && audioEl.currentTime < 8) {
-        recordTasteSkip(playingQueue[currentIndex]);
+        recordTasteSkip(prevCur);
+        consecutiveQuickSkips++;
+      } else {
+        consecutiveQuickSkips = 0;
+      }
+      // Smart Radio 2-Skip Pivot: jump to a fresh genre/room when user skips 2 tracks quickly
+      if (consecutiveQuickSkips >= 2 && isShuffle && playingQueue.length > 5 && prevCur) {
+        const avoidGenre = (prevCur.genres && prevCur.genres[0]) || '';
+        const avoidRoom = (prevCur.playlists || []).find(p => !isHighlightPl(p)) || '';
+        let pivotIdx = -1;
+        for (let off = 1; off < Math.min(35, playingQueue.length); off++) {
+          const idx = (currentIndex + off) % playingQueue.length;
+          const cand = playingQueue[idx];
+          const g = (cand.genres && cand.genres[0]) || '';
+          const r = (cand.playlists || []).find(p => !isHighlightPl(p)) || '';
+          if (g !== avoidGenre && r !== avoidRoom) { pivotIdx = idx; break; }
+        }
+        if (pivotIdx !== -1) {
+          consecutiveQuickSkips = 0;
+          currentIndex = pivotIdx;
+          showToast('Shifting vibe…');
+          loadTrack(playingQueue[currentIndex]);
+          return;
+        }
       }
       if (currentIndex < playingQueue.length - 1) {
         currentIndex++;
@@ -12505,6 +12703,7 @@
     }
 
     renderHeaderProfileAvatar();
+    renderRecentSearchesBar();
     syncOfflineSanctuaryUI();
     initFsArtworkSwipe();
     initFsSwipeToDismiss();
