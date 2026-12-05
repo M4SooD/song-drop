@@ -120,8 +120,46 @@
         #07080c !important;
     }
     .glass-mini-player {
+      width: 100%;
       background:
-        linear-gradient(125deg, rgba(var(--ambient-r, 246), var(--ambient-g, 184), var(--ambient-b, 86), 0.14) 0%, rgba(12, 14, 21, 0.90) 58%) !important;
+        linear-gradient(125deg, rgba(var(--ambient-r, 246), var(--ambient-g, 184), var(--ambient-b, 86), 0.16) 0%, rgba(11, 13, 20, 0.94) 55%) !important;
+      border: 1px solid rgba(248, 244, 236, 0.12) !important;
+      box-shadow: 0 18px 42px -10px rgba(0, 0, 0, 0.85) !important;
+    }
+    .mini-progress-track {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.08);
+      pointer-events: none;
+    }
+    .mini-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #e07a38 0%, #f6b856 58%, #efece1 100%);
+      transition: width 0.15s linear;
+    }
+    .fs-play-hero-btn {
+      width: 64px;
+      height: 64px;
+      border-radius: 9999px;
+      background: linear-gradient(145deg, #ffffff 0%, #f5ead6 100%);
+      color: #090a0e;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 32px -4px rgba(246, 184, 86, 0.36), 0 0 0 4px rgba(255, 255, 255, 0.09);
+      transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.18s ease;
+    }
+    .fs-play-hero-btn:hover {
+      transform: scale(1.06);
+      filter: brightness(1.04);
+      box-shadow: 0 14px 36px -2px rgba(246, 184, 86, 0.48), 0 0 0 5px rgba(255, 255, 255, 0.13);
+    }
+    .fs-play-hero-btn:active { transform: scale(0.95); }
+    @media (min-width: 640px) {
+      .fs-play-hero-btn { width: 70px; height: 70px; }
     }
     @keyframes marquee-bounce {
       0%, 20% { transform: translateX(0); }
@@ -2236,8 +2274,8 @@
           <i data-lucide="skip-forward" class="w-4 h-4"></i>
         </button>
       </div>
-      <div class="absolute bottom-0 left-0 right-0 h-[2.5px] bg-white/10 pointer-events-none">
-        <div id="mini-progress-bar" class="h-full" style="width: 0%; background: linear-gradient(90deg, #f6b856 0%, #efece1 100%);"></div>
+      <div class="mini-progress-track">
+        <div id="mini-progress-bar" class="mini-progress-fill" style="width: 0%;"></div>
       </div>
     </div>
   </div>
@@ -2442,7 +2480,7 @@
           <button type="button" onclick="prevTrack()" aria-label="Previous Track" class="p-2.5 rounded-full text-slate-200 hover:text-white hover:bg-white/[0.06] active:scale-90 transition-all">
             <i data-lucide="skip-back" class="w-7 h-7" aria-hidden="true"></i>
           </button>
-          <button type="button" id="fs-play-btn" onclick="togglePlay()" aria-label="Play or Pause" class="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-full bg-gradient-to-tr from-[#f6e8d2] via-white to-white text-black flex items-center justify-center hover:scale-105 active:scale-95 transition-all shadow-[0_0_32px_rgba(246,184,86,0.28)] ring-4 ring-white/10">
+          <button type="button" id="fs-play-btn" onclick="togglePlay()" aria-label="Play or Pause" class="fs-play-hero-btn">
             <i data-lucide="play" class="w-7 h-7 fill-current ml-1" id="fs-play-icon" aria-hidden="true"></i>
             <div id="fs-loading-spinner" class="hidden w-6 h-6 border-2 border-black/25 border-t-black rounded-full animate-spin"></div>
           </button>
