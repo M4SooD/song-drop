@@ -9,7 +9,7 @@
   <meta property="og:type" content="website">
   <meta property="og:title" content="The Song Drop">
   <meta property="og:description" content="A private curated music vault — hand-picked listening rooms, eras, and synced lyrics.">
-  <meta property="og:image" content="/assets/icon-512.png?v=5">
+  <meta property="og:image" content="https://poabm-music.pages.dev/assets/icon-512.png?v=5">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="The Song Drop">
   <meta name="twitter:description" content="A private curated music vault — hand-picked listening rooms, eras, and synced lyrics.">
@@ -201,6 +201,34 @@
       color: #ffffff;
     }
     .mini-ctrl-btn:active { transform: scale(0.9); }
+    .mini-ctrl-prev { display: none; }
+    @media (min-width: 640px) {
+      .mini-ctrl-prev { display: inline-flex; }
+    }
+    .splash-logo-wrap {
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.75), 0 0 40px rgba(52, 211, 153, 0.14);
+    }
+    .brand-live-dot {
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.9);
+    }
+    .splash-eq-bar-mid { background: rgba(226, 232, 240, 0.85); }
+    .splash-eq-bar-dim { background: rgba(203, 213, 225, 0.7); }
+    .hero-vinyl-svg { width: 16rem; height: 16rem; }
+    .cover-lightbox-backdrop { background: rgba(0, 0, 0, 0.88); }
+    .vault-artist-search-icon { left: 14px; }
+    .vault-artist-search-input { padding-right: 36px; }
+    .vault-artists-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (min-width: 640px) {
+      .vault-artists-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (min-width: 768px) {
+      .vault-artists-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    }
+    .cinema-footer-bar { background: rgba(0, 0, 0, 0.52); }
     .mini-play-btn {
       width: 36px;
       height: 36px;
@@ -877,14 +905,21 @@
     }
     .cinema-modal-backdrop.is-minimized .cinema-modal-box {
       position: fixed !important;
-      bottom: 92px;
-      right: 16px;
-      width: 310px;
-      max-width: calc(100vw - 32px);
+      bottom: calc(138px + env(safe-area-inset-bottom, 0px));
+      right: 12px;
+      width: 280px;
+      max-width: calc(100vw - 24px);
       border-radius: 16px;
       pointer-events: auto !important;
       border: 1px solid rgba(248, 244, 236, 0.22);
       box-shadow: 0 22px 54px rgba(0, 0, 0, 0.88);
+    }
+    @media (min-width: 768px) {
+      .cinema-modal-backdrop.is-minimized .cinema-modal-box {
+        bottom: 92px;
+        right: 16px;
+        width: 310px;
+      }
     }
     .cinema-modal-backdrop.is-minimized #cinema-modal-header,
     .cinema-modal-backdrop.is-minimized #cinema-modal-footer,
@@ -962,15 +997,16 @@
       aspect-ratio: 16 / 9;
       background: #040508;
       overflow: hidden;
+      isolation: isolate;
     }
-    /* Proportional cinema overscan hides YouTube top/bottom bars without chopping mobile 16:9 framing */
+    /* Proportional cinema overscan hides YouTube top/bottom bars cleanly inside overflow:hidden */
     .cinema-iframe-wrap iframe,
     .cinema-iframe-wrap #cinema-yt-player {
       position: absolute;
       left: 0;
       width: 100%;
-      top: -13%;
-      height: 126%;
+      top: -12%;
+      height: 124%;
       border: 0;
       pointer-events: none;
     }
@@ -978,7 +1014,7 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      padding: 8px 14px 12px;
+      padding: 10px 14px 12px;
       background: rgba(8, 9, 14, 0.96);
       border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
@@ -987,8 +1023,9 @@
       align-items: center;
       justify-content: space-between;
       flex-wrap: nowrap;
-      gap: 8px;
+      gap: 6px;
       width: 100%;
+      min-width: 0;
     }
     .cinema-controls-left,
     .cinema-controls-right {
@@ -996,32 +1033,7 @@
       align-items: center;
       flex-wrap: nowrap;
       gap: 6px;
-    }
-    @media (max-width: 639px) {
-      .cinema-iframe-wrap iframe,
-      .cinema-iframe-wrap #cinema-yt-player {
-        top: -10%;
-        height: 120%;
-      }
-      .cinema-controls-bar {
-        padding: 6px 10px 10px;
-      }
-      .cinema-ctrl-btn {
-        width: 30px;
-        height: 30px;
-      }
-      .cinema-ctrl-btn.primary {
-        width: 34px;
-        height: 34px;
-      }
-      .cinema-timecode {
-        font-size: 10px;
-        min-width: auto;
-      }
-      .cinema-quality-select {
-        font-size: 10px;
-        padding: 4px 6px;
-      }
+      min-width: 0;
     }
     .cinema-click-shield {
       position: absolute;
@@ -1035,17 +1047,17 @@
       transition: background 0.24s ease;
     }
     .cinema-click-shield.is-paused {
-      background: radial-gradient(circle at center, rgba(8, 9, 14, 0.78) 0%, rgba(5, 6, 10, 0.94) 100%);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      background: radial-gradient(circle at center, rgba(8, 9, 14, 0.68) 0%, rgba(5, 6, 10, 0.88) 100%);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
     }
     .cinema-center-flash {
-      width: 66px;
-      height: 66px;
+      width: 64px;
+      height: 64px;
       border-radius: 9999px;
-      background: rgba(9, 10, 14, 0.76);
+      background: rgba(9, 10, 14, 0.78);
       border: 1px solid rgba(248, 244, 236, 0.32);
-      backdrop-filter: blur(14px);
+      backdrop-filter: blur(12px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1060,14 +1072,6 @@
     .cinema-click-shield.is-paused .cinema-center-flash {
       opacity: 1;
       transform: scale(1);
-    }
-    .cinema-controls-bar {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 12px 16px;
-      background: rgba(8, 9, 14, 0.95);
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
     .cinema-ctrl-btn {
       width: 34px;
@@ -1105,8 +1109,53 @@
       font-variant-numeric: tabular-nums;
       color: #94a3b8;
       white-space: nowrap;
-      min-width: 78px;
+      min-width: 72px;
       text-align: center;
+    }
+    .cinema-quality-select {
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 8px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      outline: none;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .cinema-quality-select option { background: #0b0d14; color: #f8fafc; }
+    @media (max-width: 639px) {
+      .cinema-iframe-wrap iframe,
+      .cinema-iframe-wrap #cinema-yt-player {
+        top: -9%;
+        height: 118%;
+      }
+      .cinema-controls-bar {
+        padding: 6px 10px 10px;
+        gap: 6px;
+      }
+      .cinema-controls-left,
+      .cinema-controls-right {
+        gap: 4px;
+      }
+      .cinema-ctrl-btn {
+        width: 28px;
+        height: 28px;
+      }
+      .cinema-ctrl-btn.primary {
+        width: 32px;
+        height: 32px;
+      }
+      .cinema-timecode {
+        font-size: 10px;
+        min-width: 0;
+        padding: 0 2px;
+      }
+      .cinema-quality-select {
+        font-size: 10px;
+        padding: 3px 6px;
+      }
     }
 
     .unmarked-card {
@@ -1176,14 +1225,20 @@
     }
     .vault-tabs-bar::-webkit-scrollbar { display: none; }
     .vault-tab-btn {
-      padding: 7px 14px;
+      padding: 6px 10px;
       border-radius: 9999px;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
       color: #94a3b8;
       white-space: nowrap;
       transition: all 0.2s ease;
       cursor: pointer;
+    }
+    @media (min-width: 640px) {
+      .vault-tab-btn {
+        padding: 7px 14px;
+        font-size: 12px;
+      }
     }
     .vault-tab-btn:hover { color: #ffffff; }
     .vault-tab-btn.active {
@@ -1555,19 +1610,6 @@
     }
     .pl-inline-search.is-open .pl-inline-search-close { display: inline-flex; }
     .pl-inline-search-close:hover { color: #ffffff; background: rgba(255, 255, 255, 0.12); }
-    .cinema-quality-select {
-      background: rgba(255, 255, 255, 0.08);
-      color: #e2e8f0;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 5px 8px;
-      border-radius: 9999px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      outline: none;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-    .cinema-quality-select option { background: #0b0d14; color: #f8fafc; }
     .pl-sort-select option { background: #0d1018; color: #f8fafc; }
     .track-row-active {
       background: color-mix(in srgb, var(--room-accent, #e4c08a) 13%, rgba(20, 24, 36, 0.92)) !important;
@@ -1634,9 +1676,9 @@
   </div>
 
   <!-- IN-APP MODAL DIALOG (Replaces browser prompt/confirm) -->
-  <div id="inapp-dialog-modal" class="hidden fixed inset-0 z-[130] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+  <div id="inapp-dialog-modal" role="dialog" aria-modal="true" aria-labelledby="inapp-dialog-title" class="hidden fixed inset-0 z-[130] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
     <div onclick="closeInAppDialog()" class="absolute inset-0"></div>
-    <div class="relative w-full max-w-sm rounded-3xl bg-zinc-900/95 border border-white/15 p-5 shadow-2xl space-y-4">
+    <div class="obsidian-modal-card relative w-full max-w-sm rounded-3xl p-5 space-y-4">
       <div class="flex items-center justify-between gap-3">
         <h3 id="inapp-dialog-title" class="text-base font-extrabold text-white tracking-tight"></h3>
         <button onclick="closeInAppDialog()" class="p-1.5 rounded-full bg-white/5 hover:bg-white/15 text-slate-400 hover:text-white transition-colors" aria-label="Close">
@@ -1664,7 +1706,7 @@
       <div class="absolute -inset-10 bg-emerald-500/10 rounded-full blur-3xl scale-125 animate-pulse pointer-events-none"></div>
       
       <!-- Brand Squircle Mark (clean, no double-frame) -->
-      <div class="relative w-24 h-24 sm:w-28 sm:h-28 rounded-3xl overflow-hidden shadow-[0_18px_48px_rgba(0,0,0,0.75),0_0_40px_rgba(52,211,153,0.14)] flex items-center justify-center">
+      <div class="splash-logo-wrap relative w-24 h-24 sm:w-28 sm:h-28 rounded-3xl overflow-hidden flex items-center justify-center">
         <img src="/assets/logo.png?v=5" alt="The Song Drop" class="w-full h-full object-cover">
       </div>
 
@@ -1672,18 +1714,18 @@
       <div class="mt-5 text-center space-y-1.5 relative z-10">
         <div class="text-xl sm:text-2xl font-extrabold text-white tracking-tight"><span class="font-medium text-slate-400">The</span> Song Drop</div>
         <p class="text-[11px] sm:text-xs text-brand-muted flex items-center justify-center gap-2">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span>
+          <span class="brand-live-dot w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
           <span>The Master Vault</span>
         </p>
       </div>
 
       <!-- Live soundwave pulse bars -->
       <div class="mt-6 flex items-center gap-1.5">
-        <span class="w-1 h-3 rounded-full bg-slate-300/70 animate-pulse" style="animation-delay: 0ms"></span>
-        <span class="w-1 h-5 rounded-full bg-slate-200/85 animate-pulse" style="animation-delay: 150ms"></span>
+        <span class="splash-eq-bar-dim w-1 h-3 rounded-full animate-pulse" style="animation-delay: 0ms"></span>
+        <span class="splash-eq-bar-mid w-1 h-5 rounded-full animate-pulse" style="animation-delay: 150ms"></span>
         <span class="w-1 h-7 rounded-full bg-emerald-400 animate-pulse" style="animation-delay: 300ms"></span>
-        <span class="w-1 h-5 rounded-full bg-slate-200/85 animate-pulse" style="animation-delay: 450ms"></span>
-        <span class="w-1 h-3 rounded-full bg-slate-300/70 animate-pulse" style="animation-delay: 600ms"></span>
+        <span class="splash-eq-bar-mid w-1 h-5 rounded-full animate-pulse" style="animation-delay: 450ms"></span>
+        <span class="splash-eq-bar-dim w-1 h-3 rounded-full animate-pulse" style="animation-delay: 600ms"></span>
       </div>
     </div>
   </div>
@@ -1701,7 +1743,7 @@
           <img src="/assets/logo.png?v=5" alt="The Song Drop" class="header-logo-img w-9 h-9 rounded-xl object-cover flex-shrink-0 group-hover:scale-105 active:scale-95 transition-transform duration-200">
           <div class="flex items-center gap-2 min-w-0">
             <span class="text-[15px] sm:text-base font-extrabold text-white tracking-tight truncate group-hover:text-amber-300 transition-colors"><span class="font-medium text-slate-400">The</span> Song Drop</span>
-            <span id="brand-live-led" class="hidden w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)] animate-pulse flex-shrink-0" title="Now Playing"></span>
+            <span id="brand-live-led" class="brand-live-dot hidden w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse flex-shrink-0" title="Now Playing"></span>
           </div>
         </div>
       </div>
@@ -1905,7 +1947,7 @@
             <i data-lucide="chevron-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
           </button>
         </div>
-        <div class="flex gap-3 overflow-x-auto hide-scrollbar py-1 pr-5 fade-edges-x" id="home-highlights-strip"></div>
+        <div class="flex gap-3 overflow-x-auto snap-x hide-scrollbar py-1 pr-5 fade-edges-x" id="home-highlights-strip"></div>
       </div>
 
       <!-- 5. Quiet Closing Ritual: Blind Listen (Mobile-Safe Responsive Card) -->
@@ -2063,9 +2105,9 @@
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div class="space-y-1">
           <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">The Vault</h1>
-          <p id="vault-sub" class="text-xs sm:text-sm text-slate-400">6 curated collections, 45 listening rooms, and 20 sonic eras</p>
+          <p id="vault-sub" class="text-xs sm:text-sm text-slate-400">7 curated collections, 45 listening rooms, and 20 sonic eras</p>
         </div>
-        <div class="vault-tabs-bar" role="tablist" aria-label="Vault Sections">
+        <div class="vault-tabs-bar fade-edges-x" role="tablist" aria-label="Vault Sections">
           <button type="button" role="tab" aria-selected="true" onclick="switchVaultSubtab('collections')" id="vault-tab-collections" class="vault-tab-btn active">Collections</button>
           <button type="button" role="tab" aria-selected="false" onclick="switchVaultSubtab('rooms')" id="vault-tab-rooms" class="vault-tab-btn">All Rooms</button>
           <button type="button" role="tab" aria-selected="false" onclick="switchVaultSubtab('eras')" id="vault-tab-eras" class="vault-tab-btn">By Era</button>
@@ -2121,8 +2163,8 @@
       <div id="vault-panel-artists" class="hidden space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2.5">
           <div class="relative w-full max-w-sm">
-            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
-            <input type="text" id="vault-artist-filter" oninput="renderVaultArtists(this.value)" placeholder="Filter artists in the vault..." class="w-full bg-brand-800 text-xs rounded-xl pl-9 pr-9 py-2.5 text-white placeholder-slate-500 border border-white/10 focus:outline-none focus:border-white/25">
+            <i data-lucide="search" class="vault-artist-search-icon w-3.5 h-3.5 text-slate-400 absolute top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+            <input type="text" id="vault-artist-filter" oninput="renderVaultArtists(this.value)" placeholder="Filter artists in the vault..." class="vault-artist-search-input w-full bg-brand-800 text-xs rounded-xl pl-9 py-2.5 text-white placeholder-slate-500 border border-white/10 focus:outline-none focus:border-white/25">
             <button type="button" id="vault-artist-clear" onclick="clearVaultArtistFilter()" aria-label="Clear artist filter" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
               <i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i>
             </button>
@@ -2134,7 +2176,7 @@
           </div>
         </div>
         <p id="vault-artists-meta" class="text-[11px] text-brand-muted"></p>
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3" id="vault-artists-grid"></div>
+        <div class="vault-artists-grid" id="vault-artists-grid"></div>
       </div>
     </section>
 
@@ -2351,7 +2393,7 @@
         <button type="button" onclick="toggleFavoriteCurrent(event)" aria-label="Like current track" class="mini-ctrl-btn hover:text-rose-400">
           <i data-lucide="heart" class="w-4 h-4" id="mini-heart-icon"></i>
         </button>
-        <button type="button" onclick="prevTrack()" aria-label="Previous track" class="hidden sm:inline-flex mini-ctrl-btn">
+        <button type="button" onclick="prevTrack()" aria-label="Previous track" class="mini-ctrl-btn mini-ctrl-prev">
           <i data-lucide="skip-back" class="w-4 h-4"></i>
         </button>
         <button type="button" onclick="togglePlay()" aria-label="Play or pause" class="mini-play-btn">
@@ -3127,7 +3169,6 @@
   </div>
 
   <audio id="audio-engine" preload="auto" playsinline webkit-playsinline></audio>
-  <audio id="audio-preload" preload="auto" playsinline webkit-playsinline muted class="hidden"></audio>
 
   <script>
     const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
@@ -3315,7 +3356,6 @@
     }
 
     const audioEl = document.getElementById('audio-engine');
-    const preloadAudioEl = document.getElementById('audio-preload');
     let catalog = null;
     let plConfig = {};
     let allArtists = [];
@@ -3573,7 +3613,11 @@
           if (rawState) savedState = JSON.parse(rawState);
         } catch(e) {}
 
-        const lastTrackId = (savedState && savedState.trackId) || localStorage.getItem('poabm_last_track');
+        const urlParams = new URLSearchParams(window.location.search || '');
+        const hashRaw = window.location.hash || '';
+        const deepTrackId = urlParams.get('track') || (hashRaw.startsWith('#track=') ? decodeURIComponent(hashRaw.slice(7)) : null);
+        const deepTrack = deepTrackId ? trackById.get(deepTrackId) : null;
+        const lastTrackId = (deepTrack && deepTrack.id) || (savedState && savedState.trackId) || localStorage.getItem('poabm_last_track');
         const initial = (lastTrackId && trackById.get(lastTrackId)) || allTracks[0];
 
         if (savedState && Array.isArray(savedState.queueIds) && savedState.queueIds.length > 0) {
@@ -4048,7 +4092,7 @@
       const before = playingQueue.slice(0, currentIndex + 1);
       const after = playingQueue.slice(currentIndex + 1).filter(t => t.id !== track.id);
       playingQueue = [...before, track, ...after];
-      originalQueue = [...playingQueue];
+      if (!isShuffle) originalQueue = [...playingQueue];
       renderQueuePanel();
       showToast(`Added to Up Next: ${track.title}`);
     }
@@ -4068,47 +4112,47 @@
     };
 
     function getDiscoveryMoodPool(mood = 'fresh') {
+      const publicGlobal = allTracks.filter(t => isTrackVisible(t) && !isIranianTrack(t));
       let pool = [];
       if (mood === 'fresh') {
-        const sortedFresh = allTracks
-          .filter(t => isTrackVisible(t))
+        const sortedFresh = [...publicGlobal]
           .sort((a, b) => (parseInt(String(b.message_id || '0').replace(/\D/g, ''), 10) || 0) - (parseInt(String(a.message_id || '0').replace(/\D/g, ''), 10) || 0))
           .slice(0, 40);
-        pool = sortedFresh.length >= 6 ? sortedFresh : allTracks.filter(t => isTrackVisible(t));
+        pool = sortedFresh.length >= 6 ? sortedFresh : publicGlobal;
       } else if (mood === 'nocturnal') {
-        pool = allTracks.filter(t => {
+        pool = publicGlobal.filter(t => {
           const pMatch = t.playlists && t.playlists.some(p => /melanchol|solitude|tear|nocturn|night|dark|grief|whisper|intimate|sad|slowcore/i.test(p));
           const gMatch = t.genres && t.genres.some(g => /slowcore|indie rock|chamber|sad|dark/i.test(g));
           return pMatch || gMatch;
         });
       } else if (mood === 'unplugged') {
-        pool = allTracks.filter(t => {
+        pool = publicGlobal.filter(t => {
           const pMatch = t.playlists && t.playlists.some(p => /acoustic|heartstring|unplug|fingerpick|piano|daughter|folk|wood|serenity/i.test(p));
           const gMatch = t.genres && t.genres.some(g => /acoustic|folk|singer|piano|unplugged/i.test(g));
           return pMatch || gMatch;
         });
       } else if (mood === 'dreamhaze') {
-        pool = allTracks.filter(t => {
+        pool = publicGlobal.filter(t => {
           const pMatch = t.playlists && t.playlists.some(p => /dream|trip the light|shoegaze|ethereal|space|chamber/i.test(p));
           const gMatch = t.genres && t.genres.some(g => /dream\s*pop|shoegaze|art\s*pop|synth-pop|psychedelic/i.test(g));
           return pMatch || gMatch;
         });
       } else if (mood === 'cinematic') {
-        pool = allTracks.filter(t => {
+        pool = publicGlobal.filter(t => {
           const pMatch = t.playlists && t.playlists.some(p => /ambient|cinematic|post-rock|instrumental|horizon|drone|soundtrack|wanderer|peace/i.test(p));
           const gMatch = t.genres && t.genres.some(g => /ambient|post-rock|cinematic|classical|drone|instrumental/i.test(g));
           return pMatch || gMatch;
         });
       } else if (mood === 'reimagined') {
-        pool = allTracks.filter(t => {
+        pool = publicGlobal.filter(t => {
           const pMatch = t.playlists && t.playlists.some(p => /cover|version|rework|tribute|reimagined/i.test(p));
           const titleMatch = /\(cover|\(recorded at|version|rework/i.test(t.title || '');
           return pMatch || titleMatch;
         });
       } else if (mood === 'wildcard') {
-        pool = allTracks;
+        pool = publicGlobal;
       }
-      return pool.length ? pool : allTracks;
+      return pool.length ? pool : publicGlobal;
     }
 
     function renderHomeLatestTracks(mood = 'fresh', forceReshuffle = false) {
@@ -4867,9 +4911,17 @@
           onStateChange: (e) => {
             const st = e.data;
             try { e.target.unloadModule('captions'); e.target.unloadModule('cc'); } catch (_) {}
-            if (st === 1) { updateCinemaPlayUi(true); resetCinemaFsIdle(); }
-            else if (st === 2 || st === -1) { updateCinemaPlayUi(false); clearCinemaFsIdle(); }
-            else if (st === 0) stepCinemaVideo(1);
+            if (st === 1) {
+              updateCinemaPlayUi(true);
+              startCinemaTicker();
+              resetCinemaFsIdle();
+            } else if (st === 2 || st === -1) {
+              updateCinemaPlayUi(false);
+              if (cinemaTickTimer) { clearInterval(cinemaTickTimer); cinemaTickTimer = null; }
+              clearCinemaFsIdle();
+            } else if (st === 0) {
+              stepCinemaVideo(1);
+            }
           },
           onError: (e) => {
             updateCinemaPlayUi(false);
@@ -4955,14 +5007,12 @@
         if (typeof cinemaPlayer.setPlaybackQuality === 'function') {
           cinemaPlayer.setPlaybackQuality(q);
         }
-        const cur = typeof cinemaPlayer.getCurrentTime === 'function' ? cinemaPlayer.getCurrentTime() : 0;
-        const v = currentCinemaList[currentCinemaIdx];
-        if (v && q !== 'default' && typeof cinemaPlayer.loadVideoById === 'function') {
-          cinemaPlayer.loadVideoById({ videoId: v.id, startSeconds: Math.floor(cur || 0), suggestedQuality: q });
-        }
-        showToast(`Quality: ${q === 'default' ? 'Auto' : q.replace('hd', '') + (q.startsWith('hd') ? 'p' : '')}`);
+        showToast(`Quality preference: ${q === 'default' ? 'Auto' : q.replace('hd', '') + (q.startsWith('hd') ? 'p' : '')}`);
       } catch (e) {}
     }
+
+    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) clearCinemaFsIdle(); });
+    document.addEventListener('webkitfullscreenchange', () => { if (!document.webkitFullscreenElement) clearCinemaFsIdle(); });
 
     function toggleCinemaFullscreen() {
       const modal = document.getElementById('cinema-modal');
@@ -6120,13 +6170,30 @@
           </div>
         </div>
         <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 mb-2">
-          <input type="text" id="fav-search-input" value="${escHtml(favSearchQuery)}" oninput="favSearchQuery=this.value.trim(); renderFavoritesTab();" placeholder="Search liked songs..." class="flex-1 bg-brand-800 text-xs rounded-full px-4 py-2 text-white placeholder-slate-500 border border-white/10 focus:outline-none focus:border-white/25">
+          <input type="text" id="fav-search-input" value="${escHtml(favSearchQuery)}" oninput="onFavSearchInput(this.value)" placeholder="Search liked songs..." class="flex-1 bg-brand-800 text-xs rounded-full px-4 py-2 text-white placeholder-slate-500 border border-white/10 focus:outline-none focus:border-white/25">
           <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar">${sortPills}</div>
         </div>
-        <div class="space-y-1.5">${filtered.length ? filtered.map(t => renderTrackRow(t)).join('') : '<div class="py-12 text-center text-xs text-brand-muted">No liked songs match your filter.</div>'}</div>
+        <div id="fav-tracks-list" class="space-y-1.5">${filtered.length ? filtered.map(t => renderTrackRow(t)).join('') : '<div class="py-12 text-center text-xs text-brand-muted">No liked songs match your filter.</div>'}</div>
       `;
-      const inp = document.getElementById('fav-search-input');
-      if (inp && favSearchQuery) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      scheduleLucideIcons();
+    }
+
+    function onFavSearchInput(val) {
+      favSearchQuery = (val || '').trim();
+      const listEl = document.getElementById('fav-tracks-list');
+      if (!listEl) { renderFavoritesTab(); return; }
+      const baseFavs = favorites.map(id => allTracks.find(t => t.id === id)).filter(Boolean);
+      const q = favSearchQuery.toLowerCase();
+      let filtered = q
+        ? baseFavs.filter(t => (t.title || '').toLowerCase().includes(q) || (t.artist || '').toLowerCase().includes(q) || (t.album || '').toLowerCase().includes(q))
+        : [...baseFavs];
+      if (favSortMode === 'az') filtered.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+      else if (favSortMode === 'artist') filtered.sort((a, b) => (a.artist || '').localeCompare(b.artist || ''));
+      else if (favSortMode === 'newest') filtered.sort((a, b) => (parseInt(b.year || '0', 10) || 0) - (parseInt(a.year || '0', 10) || 0));
+      viewTracks = filtered;
+      listEl.innerHTML = filtered.length
+        ? filtered.map(t => renderTrackRow(t)).join('')
+        : '<div class="py-12 text-center text-xs text-brand-muted">No liked songs match your filter.</div>';
       scheduleLucideIcons();
     }
 
@@ -6248,12 +6315,19 @@
               ${validSaved.map(pl => {
                 const count = catalog.playlists[pl] || 0;
                 return `
-                  <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" class="group cursor-pointer rounded-2xl overflow-hidden glass-panel transition-all hover:-translate-y-1.5 hover:border-amber-400/40 relative soft-shadow">
-                    <div class="w-full aspect-square relative bg-brand-700 overflow-hidden">
-                      <img loading="lazy" src="${getPlaylistCover(pl)}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
-                      <div class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-black/65 backdrop-blur-md text-[9px] font-bold text-white/90 border border-white/15 tracking-wider shadow pointer-events-none">
+                  <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" class="group cursor-pointer rounded-2xl overflow-hidden glass-panel transition-all hover:-translate-y-1 hover:border-amber-400/40 relative soft-shadow p-2.5 space-y-2">
+                    <div class="w-full aspect-square rounded-xl relative bg-brand-700 overflow-hidden">
+                      <img loading="lazy" src="${getPlaylistCoverThumb(pl)}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                      <div class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-md text-[9px] font-bold text-white/90 border border-white/15 tracking-wider shadow pointer-events-none">
                         ${formatTrackCount(count)}
                       </div>
+                      <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" class="card-hover-play">
+                        <i data-lucide="play" class="w-5 h-5 fill-current ml-0.5" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                    <div class="px-0.5">
+                      <h4 class="text-xs font-bold text-white truncate">${escHtml(pl)}</h4>
+                      <p class="text-[10px] text-brand-muted truncate">Saved Room</p>
                     </div>
                   </div>`;
               }).join('')}
@@ -7167,12 +7241,13 @@
         pool.push(...fresh, ...stale);
       }
 
-      // 4. Multi-window Artist Cooldown + Genre Dispersion
+      // 4. Multi-window Artist Cooldown (splitArtists-aware) + Genre Dispersion
       const result = [];
-      const recentArtists = [];
+      const recentArtistSets = [];
+      const getArtistList = (t) => splitArtists((t && t.artist) || '').map(a => a.toLowerCase());
       let lastGenre = anchorTrack && anchorTrack.genres && anchorTrack.genres[0] ? anchorTrack.genres[0] : '';
       if (anchorTrack && anchorTrack.artist) {
-        recentArtists.push(anchorTrack.artist.trim().toLowerCase());
+        recentArtistSets.push(new Set(getArtistList(anchorTrack)));
       }
 
       const ARTIST_COOLDOWN = 4;
@@ -7180,13 +7255,14 @@
         let bestIdx = -1;
         let fallbackNoImmediateIdx = -1;
         const limit = Math.min(pool.length, 40);
+        const lastSet = recentArtistSets.length > 0 ? recentArtistSets[recentArtistSets.length - 1] : null;
 
         for (let i = 0; i < limit; i++) {
           const cand = pool[i];
-          const art = (cand.artist || '').trim().toLowerCase();
+          const candArts = getArtistList(cand);
           const g = (cand.genres && cand.genres[0]) || '';
-          const inCooldown = art && recentArtists.includes(art);
-          const isImmediate = art && recentArtists.length > 0 && recentArtists[recentArtists.length - 1] === art;
+          const inCooldown = candArts.some(a => recentArtistSets.some(s => s.has(a)));
+          const isImmediate = lastSet ? candArts.some(a => lastSet.has(a)) : false;
 
           if (!inCooldown && (!lastGenre || g !== lastGenre)) {
             bestIdx = i;
@@ -7204,10 +7280,10 @@
         const picked = pool.splice(pickIdx, 1)[0];
         result.push(picked);
 
-        const pArt = (picked.artist || '').trim().toLowerCase();
-        if (pArt) {
-          recentArtists.push(pArt);
-          if (recentArtists.length > ARTIST_COOLDOWN) recentArtists.shift();
+        const pArts = getArtistList(picked);
+        if (pArts.length) {
+          recentArtistSets.push(new Set(pArts));
+          if (recentArtistSets.length > ARTIST_COOLDOWN) recentArtistSets.shift();
         }
         lastGenre = (picked.genres && picked.genres[0]) || lastGenre;
       }
@@ -7262,7 +7338,7 @@
       if (!clicked) return;
       if (isShuffle) {
         const rest = originalQueue.filter(t => t.id !== trackId);
-        playingQueue = [clicked, ...shuffleArray(rest)];
+        playingQueue = [clicked, ...shuffleArray(rest, clicked)];
         currentIndex = 0;
       } else {
         playingQueue = [...originalQueue];
@@ -7290,15 +7366,6 @@
         spaced.push(pool.splice(candidateIdx, 1)[0]);
       }
       return spaced;
-    }
-
-    function shuffleArrayWithArtistSpacing(arr) {
-      const shuffled = [...arr];
-      for (let i = shuffled.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-      }
-      return applySmartArtistSpacing(shuffled);
     }
 
 
@@ -7585,7 +7652,9 @@
         modal = document.createElement('div');
         modal.id = 'cover-lightbox-modal';
         modal.style.zIndex = '125';
-        modal.className = 'fixed inset-0 hidden items-center justify-center bg-black/88 backdrop-blur-md p-5';
+        modal.className = 'cover-lightbox-backdrop fixed inset-0 hidden items-center justify-center backdrop-blur-md p-5';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
         modal.onclick = () => closeCoverLightbox();
         modal.innerHTML = `
           <div class="relative max-w-md w-full flex flex-col items-center gap-3" onclick="event.stopPropagation()">
@@ -7636,7 +7705,7 @@
     function openQuickSearch() {
       switchTab('search');
       setTimeout(() => {
-        const inp = document.getElementById('search-input');
+        const inp = document.getElementById('explore-search-input');
         if (inp) { inp.focus(); inp.select(); }
       }, 60);
     }
@@ -7799,6 +7868,9 @@
     let activeOfflineBlobUrl = null;
 
     async function loadTrack(track) {
+      if (typeof cinemaPlayer !== 'undefined' && cinemaPlayer && typeof cinemaPlayer.pauseVideo === 'function') {
+        try { cinemaPlayer.pauseVideo(); updateCinemaPlayUi(false); } catch (_) {}
+      }
       const myToken = ++currentLoadToken;
       const streamUrl = `/api/stream?msg_id=${track.message_id}&f=audio.mp3`;
 
@@ -8100,6 +8172,9 @@
       }
       isPlaying = !isPlaying;
       if (isPlaying) {
+        if (typeof cinemaPlayer !== 'undefined' && cinemaPlayer && typeof cinemaPlayer.pauseVideo === 'function') {
+          try { cinemaPlayer.pauseVideo(); updateCinemaPlayUi(false); } catch (_) {}
+        }
         if (usingRealAudio) {
           if (audioEl.error) { loadTrack(track); return; }
           audioEl.play().catch(() => {
@@ -8203,7 +8278,7 @@
       const currentTrack = playingQueue[currentIndex];
       if (isShuffle && currentTrack) {
         const rest = originalQueue.filter(t => t.id !== currentTrack.id);
-        playingQueue = [currentTrack, ...shuffleArray(rest)];
+        playingQueue = [currentTrack, ...shuffleArray(rest, currentTrack)];
         currentIndex = 0;
       } else if (!isShuffle && originalQueue.length > 0 && currentTrack) {
         playingQueue = [...originalQueue];
@@ -8660,18 +8735,22 @@
       if (!sheet) {
         sheet = document.createElement('div');
         sheet.id = 'track-playlists-sheet';
-        sheet.className = 'fixed inset-0 z-[130] hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-md p-4';
+        sheet.style.zIndex = '125';
+        sheet.setAttribute('role', 'dialog');
+        sheet.setAttribute('aria-modal', 'true');
+        sheet.className = 'fixed inset-0 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-md p-4';
+        sheet.style.paddingBottom = 'max(1rem, env(safe-area-inset-bottom, 1rem))';
         sheet.onclick = () => sheet.classList.add('hidden');
         document.body.appendChild(sheet);
       }
       sheet.innerHTML = `
-        <div class="w-full max-w-sm rounded-3xl bg-brand-900/95 border border-white/15 p-5 space-y-3 shadow-2xl" onclick="event.stopPropagation()">
+        <div class="obsidian-modal-card w-full max-w-sm rounded-3xl p-5 space-y-3" onclick="event.stopPropagation()">
           <div class="flex items-center justify-between">
             <div>
               <p class="text-[10px] uppercase tracking-widest text-amber-300 font-bold">Appears In</p>
               <h4 class="text-sm font-bold text-white truncate max-w-[240px]">${escHtml(track.title)}</h4>
             </div>
-            <button onclick="document.getElementById('track-playlists-sheet').classList.add('hidden')" class="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-slate-300"><i data-lucide="x" class="w-4 h-4"></i></button>
+            <button type="button" aria-label="Close" onclick="document.getElementById('track-playlists-sheet').classList.add('hidden')" class="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-slate-300"><i data-lucide="x" class="w-4 h-4"></i></button>
           </div>
           <div class="space-y-1.5 max-h-60 overflow-y-auto">
             ${visPls.map(pl => `
@@ -8690,15 +8769,16 @@
 
     function shuffleUpcomingQueue() {
       haptic('light');
-      if (!playingQueue || playingQueue.length <= 2) {
+      if (!playingQueue || currentIndex >= playingQueue.length - 2) {
         showToast('Not enough upcoming tracks to shuffle');
         return;
       }
       const curTrack = playingQueue[currentIndex];
-      const others = playingQueue.filter((_, idx) => idx !== currentIndex);
-      playingQueue = [curTrack, ...shuffleArray(others)];
-      currentIndex = 0;
+      const playedAndCur = playingQueue.slice(0, currentIndex + 1);
+      const upcoming = playingQueue.slice(currentIndex + 1);
+      playingQueue = [...playedAndCur, ...shuffleArray(upcoming, curTrack)];
       renderQueuePanel();
+      savePlaybackState();
       showToast('Upcoming queue shuffled');
     }
 
@@ -8749,7 +8829,8 @@
         return;
       }
       const upcoming = [];
-      const maxItems = Math.min(30, playingQueue.length);
+      const remainingCount = repeatMode === 'off' ? (playingQueue.length - currentIndex) : playingQueue.length;
+      const maxItems = Math.min(30, Math.max(0, remainingCount));
       for (let offset = 0; offset < maxItems; offset++) {
         const idx = (currentIndex + offset) % playingQueue.length;
         upcoming.push({ idx, t: playingQueue[idx], isNow: offset === 0 });
@@ -9019,12 +9100,11 @@
       const t = allTracks.find(item => item.id === trackId);
       if (!t) return;
       haptic('medium');
-      const echoQueue = [t, ...currentResonanceQueue.filter(item => item.id !== t.id)];
-      originalQueue = echoQueue;
-      playingQueue = isShuffle ? shuffleArray([...originalQueue]) : [...originalQueue];
-      currentIndex = playingQueue.findIndex(item => item.id === t.id);
-      if (currentIndex === -1) currentIndex = 0;
-      loadTrack(playingQueue[currentIndex]);
+      const rest = currentResonanceQueue.filter(item => item.id !== t.id);
+      originalQueue = [t, ...rest];
+      playingQueue = isShuffle ? [t, ...shuffleArray(rest, t)] : [...originalQueue];
+      currentIndex = 0;
+      loadTrack(playingQueue[0]);
     }
 
 
@@ -9041,7 +9121,7 @@
       const after = playingQueue.slice(currentIndex + 1).filter(t => !echoIdSet.has(t.id));
 
       playingQueue = [...before, ...echoesToAdd, ...after];
-      originalQueue = [...playingQueue];
+      if (!isShuffle) originalQueue = [...playingQueue];
       renderQueuePanel();
       showToast(`Added ${echoesToAdd.length} Echoes to Up Next Queue`);
     }
@@ -9395,7 +9475,7 @@
       haptic('light');
       const track = playingQueue[currentIndex];
       if (!track) return;
-      const url = window.location.origin;
+      const url = `${window.location.origin}/?track=${encodeURIComponent(track.id)}`;
       const text = `${track.artist} — ${track.title} (The Song Drop • The Master Vault)`;
       if (navigator.share) {
         try { await navigator.share({ title: track.title, text, url }); return; } catch(e) {}
@@ -11355,6 +11435,9 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         const order = [
+          ['inapp-dialog-modal', closeInAppDialog],
+          ['cover-lightbox-modal', closeCoverLightbox],
+          ['track-playlists-sheet', () => { const s = document.getElementById('track-playlists-sheet'); if (s) s.classList.add('hidden'); }],
           ['adm-bulk-pl-modal', closeBulkPlaylistModal],
           ['adm-bulk-sf-modal', closeBulkSubFilterModal],
           ['admin-track-editor-modal', closeTrackEditor],
@@ -11493,7 +11576,7 @@
           </div>
         </div>
       </div>
-      <div id="cinema-modal-footer" class="flex items-center justify-between gap-3 px-4 py-2 bg-black/50 border-t border-white/5">
+      <div id="cinema-modal-footer" class="cinema-footer-bar flex items-center justify-between gap-3 px-4 py-2 border-t border-white/5">
         <p id="cinema-modal-channel" class="text-xs text-slate-400 truncate"></p>
         <a id="cinema-yt-link" href="#" target="_blank" rel="noopener noreferrer" class="text-[11px] font-medium text-slate-400 hover:text-amber-300 whitespace-nowrap flex items-center gap-1 transition-colors">
           <span>External</span>

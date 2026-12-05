@@ -65,7 +65,7 @@ export async function onRequestGet(context) {
     const upstream = await fetch(targetUrl.toString(), {
       headers: {
         "User-Agent": "Mozilla/5.0 (compatible; TheSongDrop/1.0)",
-        "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8"
+        "Accept": "image/webp,image/jpeg,*/*;q=0.8"
       },
       signal: AbortSignal.timeout(8000)
     });
