@@ -2045,15 +2045,28 @@
 
     <!-- TAB 3: LIBRARY -->
     <section id="view-library" class="hidden space-y-5">
-      <div class="flex items-center gap-2 border-b border-brand-border pb-3 overflow-x-auto hide-scrollbar">
-        <button onclick="switchLibrarySubtab('playlists')" id="lib-tab-playlists" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-white text-black flex-shrink-0">Playlists</button>
-        <button onclick="switchLibrarySubtab('downloads')" id="lib-tab-downloads" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-700 text-slate-300 hover:text-white flex-shrink-0 flex items-center gap-1.5">
-          <i data-lucide="arrow-down-circle" class="w-3.5 h-3.5 text-emerald-400"></i>
-          <span>Downloads</span>
-        </button>
-        <button onclick="switchLibrarySubtab('favorites')" id="lib-tab-favorites" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-700 text-slate-300 hover:text-white flex-shrink-0">Liked Songs</button>
-        <button onclick="switchLibrarySubtab('recent')" id="lib-tab-recent" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-700 text-slate-300 hover:text-white flex-shrink-0">Recent</button>
-        <button onclick="switchLibrarySubtab('artists')" id="lib-tab-artists" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-700 text-slate-300 hover:text-white flex-shrink-0">Artists</button>
+      <div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-brand-border pb-3">
+        <div class="flex items-center gap-2 overflow-x-auto hide-scrollbar">
+          <button onclick="switchLibrarySubtab('playlists')" id="lib-tab-playlists" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-white text-black flex-shrink-0">Playlists</button>
+          <button onclick="switchLibrarySubtab('downloads')" id="lib-tab-downloads" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-700 text-slate-300 hover:text-white flex-shrink-0 flex items-center gap-1.5">
+            <i data-lucide="arrow-down-circle" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <span>Downloads</span>
+          </button>
+          <button onclick="switchLibrarySubtab('favorites')" id="lib-tab-favorites" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-700 text-slate-300 hover:text-white flex-shrink-0">Liked Songs</button>
+          <button onclick="switchLibrarySubtab('recent')" id="lib-tab-recent" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-700 text-slate-300 hover:text-white flex-shrink-0">Recent</button>
+          <button onclick="switchLibrarySubtab('artists')" id="lib-tab-artists" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-brand-700 text-slate-300 hover:text-white flex-shrink-0">Artists</button>
+        </div>
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+          <button type="button" onclick="exportLibraryBackup()" class="px-2.5 py-1.5 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white text-[11px] font-semibold border border-white/10 inline-flex items-center gap-1 transition-colors" title="Export Library Backup (JSON)">
+            <i data-lucide="download" class="w-3 h-3 text-amber-300" aria-hidden="true"></i>
+            <span>Backup</span>
+          </button>
+          <button type="button" onclick="triggerLibraryRestore()" class="px-2.5 py-1.5 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white text-[11px] font-semibold border border-white/10 inline-flex items-center gap-1 transition-colors" title="Restore Library from JSON">
+            <i data-lucide="upload" class="w-3 h-3 text-slate-300" aria-hidden="true"></i>
+            <span>Restore</span>
+          </button>
+          <input type="file" id="lib-restore-input" accept="application/json,.json" class="hidden" onchange="handleLibraryRestoreFile(this)">
+        </div>
       </div>
 
       <div id="lib-content-playlists" class="space-y-5"></div>
@@ -2298,6 +2311,13 @@
             </button>
           </div>
         </div>
+      </div>
+      <div id="artist-visuals-section" class="hidden space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-white tracking-tight">Live Performances &amp; Videos</h2>
+          <span id="artist-visuals-count" class="text-[11px] text-brand-muted"></span>
+        </div>
+        <div id="artist-visuals-rail" class="cinema-rail fade-edges-x pr-5"></div>
       </div>
       <div class="space-y-1" id="artist-tracks-list"></div>
     </section>
@@ -3755,7 +3775,7 @@
       return full.replace('/assets/covers/', '/assets/covers/thumb/').replace('.jpg', '.webp');
     }
 
-    const PLAYLIST_COVER_META = {"Trip The Light Fantastic": {"artist": "Romy", "accent": "#e4c08a"}, "Parisian Touch": {"artist": "Daft Punk", "accent": "#e4c08a"}, "Indie Euphoria": {"artist": "The 1975", "accent": "#e1bb9c"}, "Velvet Dancefloor": {"artist": "Jessie Ware", "accent": "#e19ca4"}, "Afterhours 2AM": {"artist": "Jamie xx", "accent": "#c2e19c"}, "Midnight Chrome": {"artist": "Kavinsky", "accent": "#9cbce1"}, "Warehouse 90s": {"artist": "The Chemical Brothers", "accent": "#e1b89c"}, "Neon & New Wave": {"artist": "Depeche Mode", "accent": "#e4c08a"}, "Kinetic Indie": {"artist": "Fontaines D.C.", "accent": "#e4c08a"}, "Albion & Britrock": {"artist": "Pulp", "accent": "#9cb6e1"}, "Astral & Psychedelic": {"artist": "Tame Impala", "accent": "#9cc7e1"}, "The Prog Odyssey": {"artist": "Opeth", "accent": "#e1c39c"}, "Desert Fuzz": {"artist": "Queens of the Stone Age", "accent": "#9ce1e0"}, "Shadowplay": {"artist": "Interpol", "accent": "#e4c08a"}, "Obsidian Mass": {"artist": "Rammstein", "accent": "#e4c08a"}, "Classic Rock & Roots": {"artist": "David Bowie", "accent": "#e4c08a"}, "Haze & Shoegaze": {"artist": "Slowdive", "accent": "#e1a89c"}, "Punk & 90s Alt": {"artist": "Nirvana", "accent": "#e1bd9c"}, "Tears of Solitude": {"artist": "Nick Cave", "accent": "#e4c08a"}, "Melancholic Muses": {"artist": "Mitski", "accent": "#e4c08a"}, "Heartstrings": {"artist": "Foo Fighters", "accent": "#e4c08a"}, "Rain & Cigarettes": {"artist": "Lou Reed", "accent": "#e4c08a"}, "Dark Americana": {"artist": "Father John Misty", "accent": "#e19f9c"}, "Bedroom Reverie": {"artist": "Clairo", "accent": "#e1b69c"}, "Subterranean 3AM": {"artist": "Thom Yorke", "accent": "#e4c08a"}, "Organic Electronica": {"artist": "Bonobo", "accent": "#e1c59c"}, "Feel Peace": {"artist": "Ólafur Arnalds", "accent": "#9cc6e1"}, "Jupiter Jazz": {"artist": "Sade", "accent": "#e4c08a"}, "Velvet Soul & R&B": {"artist": "The Weeknd", "accent": "#e4c08a"}, "Concrete & Cadence": {"artist": "Kendrick Lamar", "accent": "#e19ca4"}, "Poetic & Nocturnal Rap": {"artist": "Little Simz", "accent": "#e1ae9c"}, "Avant-Garde & Oddities": {"artist": "FKA twigs", "accent": "#e1b69c"}, "Sunlit Sirens": {"artist": "Lana Del Rey", "accent": "#e4c08a"}, "Sonic Epics (7 Min+)": {"artist": "Pink Floyd", "accent": "#e4c08a"}, "City Pop": {"artist": "Anri", "accent": "#e1a59c"}, "Avant-Latino": {"artist": "ROSALÍA", "accent": "#e1c49c"}, "Chansons": {"artist": "Stromae", "accent": "#e4c08a"}, "Cover Versions": {"artist": "James Blake", "accent": "#e19ca1"}, "Soundtracks": {"artist": "Michael Kiwanuka", "accent": "#9cc1e1"}, "Persian Classics": {"artist": "Tara Tiba", "accent": "#e1a79c"}, "Persian Indie & Alt": {"artist": "Shahin Najafi", "accent": "#e4c08a"}, "Persian Rap": {"artist": "Hichkas", "accent": "#e4c08a"}, "Duets & Broken Hearts": {"artist": "Hope Sandoval", "accent": "#a89ce1"}, "3AM Piano & Rain": {"artist": "Nils Frahm", "accent": "#e1b99c"}, "One-Take & Studio Sessions": {"artist": "Phoebe Bridgers", "accent": "#9cbbe1"}, "2026": {"artist": "Charli xcx", "accent": "#e4c08a"}, "2025": {"artist": "Ethel Cain", "accent": "#cde19c"}, "2024": {"artist": "St. Vincent", "accent": "#e1bb9c"}, "2023": {"artist": "Caroline Polachek", "accent": "#e1b59c"}, "2022": {"artist": "Cat Power", "accent": "#e4c08a"}, "2021": {"artist": "Damon Albarn", "accent": "#9cc4e1"}, "2020": {"artist": "The Strokes", "accent": "#e1c99c"}, "2019": {"artist": "Weyes Blood", "accent": "#9cc5e1"}, "2018": {"artist": "Florence + The Machine", "accent": "#e1a69c"}, "2017": {"artist": "Liam Gallagher", "accent": "#e1aa9c"}, "2016": {"artist": "Childish Gambino", "accent": "#e1b59c"}, "2015": {"artist": "Sufjan Stevens", "accent": "#e19ca6"}, "2014": {"artist": "Damien Rice", "accent": "#e1b89c"}, "2013": {"artist": "Arctic Monkeys", "accent": "#e1d79c"}, "2012": {"artist": "Mac DeMarco", "accent": "#e1c29c"}, "2011": {"artist": "Björk", "accent": "#e1c79c"}, "2010": {"artist": "Beach House", "accent": "#e4c08a"}, "2000s": {"artist": "Muse", "accent": "#9cade1"}, "90s": {"artist": "Fiona Apple", "accent": "#e4c08a"}, "Classics": {"artist": "The Smiths", "accent": "#e19cb8"}};
+    const PLAYLIST_COVER_META = {"Trip The Light Fantastic": {"artist": "Romy", "accent": "#e4c08a"}, "Parisian Touch": {"artist": "Daft Punk", "accent": "#e4c08a"}, "Indie Euphoria": {"artist": "The 1975", "accent": "#e1bb9c"}, "Velvet Dancefloor": {"artist": "Jessie Ware", "accent": "#e19ca4"}, "Afterhours 2AM": {"artist": "Jamie xx", "accent": "#c2e19c"}, "Midnight Chrome": {"artist": "Kavinsky", "accent": "#9cbce1"}, "Warehouse 90s": {"artist": "The Chemical Brothers", "accent": "#e1b89c"}, "Neon & New Wave": {"artist": "Depeche Mode", "accent": "#e4c08a"}, "Kinetic Indie": {"artist": "Fontaines D.C.", "accent": "#e4c08a"}, "Albion & Britrock": {"artist": "Pulp", "accent": "#9cb6e1"}, "Astral & Psychedelic": {"artist": "Tame Impala", "accent": "#9cc7e1"}, "The Prog Odyssey": {"artist": "Opeth", "accent": "#e1c39c"}, "Desert Fuzz": {"artist": "Queens of the Stone Age", "accent": "#9ce1e0"}, "Shadowplay": {"artist": "Interpol", "accent": "#e4c08a"}, "Obsidian Mass": {"artist": "Rammstein", "accent": "#e4c08a"}, "Classic Rock & Roots": {"artist": "David Bowie", "accent": "#e4c08a"}, "Haze & Shoegaze": {"artist": "Slowdive", "accent": "#e1a89c"}, "Punk & 90s Alt": {"artist": "Nirvana", "accent": "#e1bd9c"}, "Tears of Solitude": {"artist": "Nick Cave", "accent": "#e4c08a"}, "Melancholic Muses": {"artist": "Mitski", "accent": "#e4c08a"}, "Heartstrings": {"artist": "Foo Fighters", "accent": "#e4c08a"}, "Rain & Cigarettes": {"artist": "Lou Reed", "accent": "#e4c08a"}, "Dark Americana": {"artist": "Father John Misty", "accent": "#e19f9c"}, "Bedroom Reverie": {"artist": "Clairo", "accent": "#e1b69c"}, "Subterranean 3AM": {"artist": "Thom Yorke", "accent": "#e4c08a"}, "Organic Electronica": {"artist": "Bonobo", "accent": "#e1c59c"}, "Quietude": {"artist": "Ólafur Arnalds", "accent": "#9cc6e1"}, "Jupiter Jazz": {"artist": "Sade", "accent": "#e4c08a"}, "Velvet Soul & R&B": {"artist": "The Weeknd", "accent": "#e4c08a"}, "Concrete & Cadence": {"artist": "Kendrick Lamar", "accent": "#e19ca4"}, "Poetic & Nocturnal Rap": {"artist": "Little Simz", "accent": "#e1ae9c"}, "Strange Frequencies": {"artist": "FKA twigs", "accent": "#e1b69c"}, "Sunlit Sirens": {"artist": "Lana Del Rey", "accent": "#e4c08a"}, "Grand Odysseys": {"artist": "Pink Floyd", "accent": "#e4c08a"}, "City Pop": {"artist": "Anri", "accent": "#e1a59c"}, "Avant-Latino": {"artist": "ROSALÍA", "accent": "#e1c49c"}, "Chansons": {"artist": "Stromae", "accent": "#e4c08a"}, "Reimagined": {"artist": "James Blake", "accent": "#e19ca1"}, "Cinema & Scores": {"artist": "Michael Kiwanuka", "accent": "#9cc1e1"}, "Persian Classics": {"artist": "Tara Tiba", "accent": "#e1a79c"}, "Persian Indie & Alt": {"artist": "Shahin Najafi", "accent": "#e4c08a"}, "Persian Rap": {"artist": "Hichkas", "accent": "#e4c08a"}, "Duets & Broken Hearts": {"artist": "Hope Sandoval", "accent": "#a89ce1"}, "3AM Piano & Rain": {"artist": "Nils Frahm", "accent": "#e1b99c"}, "One-Take & Studio Sessions": {"artist": "Phoebe Bridgers", "accent": "#9cbbe1"}, "2026": {"artist": "Charli xcx", "accent": "#e4c08a"}, "2025": {"artist": "Ethel Cain", "accent": "#cde19c"}, "2024": {"artist": "St. Vincent", "accent": "#e1bb9c"}, "2023": {"artist": "Caroline Polachek", "accent": "#e1b59c"}, "2022": {"artist": "Cat Power", "accent": "#e4c08a"}, "2021": {"artist": "Damon Albarn", "accent": "#9cc4e1"}, "2020": {"artist": "The Strokes", "accent": "#e1c99c"}, "2019": {"artist": "Weyes Blood", "accent": "#9cc5e1"}, "2018": {"artist": "Florence + The Machine", "accent": "#e1a69c"}, "2017": {"artist": "Liam Gallagher", "accent": "#e1aa9c"}, "2016": {"artist": "Childish Gambino", "accent": "#e1b59c"}, "2015": {"artist": "Sufjan Stevens", "accent": "#e19ca6"}, "2014": {"artist": "Damien Rice", "accent": "#e1b89c"}, "2013": {"artist": "Arctic Monkeys", "accent": "#e1d79c"}, "2012": {"artist": "Mac DeMarco", "accent": "#e1c29c"}, "2011": {"artist": "Björk", "accent": "#e1c79c"}, "2010": {"artist": "Beach House", "accent": "#e4c08a"}, "2000s": {"artist": "Muse", "accent": "#9cade1"}, "90s": {"artist": "Fiona Apple", "accent": "#e4c08a"}, "Classics": {"artist": "The Smiths", "accent": "#e19cb8"}};
 
     function getPlaylistAccent(plName) {
       return (PLAYLIST_COVER_META[plName] && PLAYLIST_COVER_META[plName].accent) || '#e4c08a';
@@ -4046,6 +4066,7 @@
     function playPlaylistDirectly(plName) {
       const name = decodeURIComponent(plName || '');
       playingSourcePlaylist = name;
+      name = resolveRoomName(name);
       playingSourceLabel = name;
       let tracks = allTracks.filter(t => !t.hidden && t.playlists && t.playlists.includes(name));
       if (!tracks.length) {
@@ -4058,6 +4079,7 @@
         showToast(`No tracks in ${name}`);
         return;
       }
+      tracks = paceCuratedOrder(tracks, name);
       haptic('medium');
       recordRecentPlaylist(name);
       renderHomeQuickGrid();
@@ -4351,7 +4373,7 @@
       if (h >= 5 && h < 12) return {
         key: 'morning', eyebrow: 'Morning Spin', title: 'Morning Vinyl',
         sub: 'Warm light and easy rhythms to ease into the day.',
-        rooms: ['City Pop', 'Jupiter Jazz', 'Sunlit Sirens', 'Heartstrings', 'Chansons', 'Organic Electronica', 'One-Take & Studio Sessions', 'Bedroom Reverie', 'Indie Euphoria', 'Feel Peace', 'Avant-Latino', 'Cover Versions']
+        rooms: ['City Pop', 'Jupiter Jazz', 'Sunlit Sirens', 'Heartstrings', 'Chansons', 'Organic Electronica', 'One-Take & Studio Sessions', 'Bedroom Reverie', 'Indie Euphoria', 'Quietude', 'Avant-Latino', 'Reimagined']
       };
       if (h >= 12 && h < 17) return {
         key: 'afternoon', eyebrow: 'Afternoon Flow', title: 'Afternoon Session',
@@ -4361,17 +4383,17 @@
       if (h >= 17 && h < 20) return {
         key: 'golden', eyebrow: 'Golden Hour', title: 'Golden Hour Spin',
         sub: 'Warm analog shimmer as the light drops across the city.',
-        rooms: ['City Pop', 'Jupiter Jazz', 'Sunlit Sirens', 'Chansons', 'Haze & Shoegaze', 'Velvet Soul & R&B', 'Parisian Touch', 'Indie Euphoria', 'Duets & Broken Hearts', 'Bedroom Reverie', 'Avant-Garde & Oddities', 'Cover Versions']
+        rooms: ['City Pop', 'Jupiter Jazz', 'Sunlit Sirens', 'Chansons', 'Haze & Shoegaze', 'Velvet Soul & R&B', 'Parisian Touch', 'Indie Euphoria', 'Duets & Broken Hearts', 'Bedroom Reverie', 'Strange Frequencies', 'Reimagined']
       };
       if (h >= 20 && h < 23) return {
         key: 'evening', eyebrow: 'Evening Session', title: 'After Dusk',
         sub: 'Velvet grooves, smoky jazz noir, and rich late-evening cuts.',
-        rooms: ['Velvet Soul & R&B', 'Rain & Cigarettes', 'Jupiter Jazz', 'Afterhours 2AM', 'Shadowplay', 'Poetic & Nocturnal Rap', 'Dark Americana', 'Velvet Dancefloor', 'Midnight Chrome', 'Duets & Broken Hearts', 'Concrete & Cadence', 'Sonic Epics (7 Min+)']
+        rooms: ['Velvet Soul & R&B', 'Rain & Cigarettes', 'Jupiter Jazz', 'Afterhours 2AM', 'Shadowplay', 'Poetic & Nocturnal Rap', 'Dark Americana', 'Velvet Dancefloor', 'Midnight Chrome', 'Duets & Broken Hearts', 'Concrete & Cadence', 'Grand Odysseys']
       };
       return {
         key: 'latenight', eyebrow: 'Late Night Session', title: 'Midnight Sanctuary',
         sub: 'Low lamplight, quiet solitude, and deep nocturnal cuts.',
-        rooms: ['Rain & Cigarettes', '3AM Piano & Rain', 'Tears of Solitude', 'Subterranean 3AM', 'Afterhours 2AM', 'Melancholic Muses', 'Dark Americana', 'Shadowplay', 'Bedroom Reverie', 'Haze & Shoegaze', 'Poetic & Nocturnal Rap', 'Feel Peace']
+        rooms: ['Rain & Cigarettes', '3AM Piano & Rain', 'Tears of Solitude', 'Subterranean 3AM', 'Afterhours 2AM', 'Melancholic Muses', 'Dark Americana', 'Shadowplay', 'Bedroom Reverie', 'Haze & Shoegaze', 'Poetic & Nocturnal Rap', 'Quietude']
       };
     }
 
@@ -4379,12 +4401,12 @@
       focus: {
         eyebrow: 'Deep Focus', title: 'Deep Code & Focus',
         sub: 'Low-distraction textural rooms for steady flow and deep work.',
-        rooms: ['Feel Peace', '3AM Piano & Rain', 'Organic Electronica', 'Soundtracks', 'Haze & Shoegaze', 'Astral & Psychedelic', 'Bedroom Reverie']
+        rooms: ['Quietude', '3AM Piano & Rain', 'Organic Electronica', 'Cinema & Scores', 'Haze & Shoegaze', 'Astral & Psychedelic', 'Bedroom Reverie']
       },
       coffee: {
         eyebrow: 'Coffee & Calm', title: 'Analog Café',
         sub: 'Warm acoustics, French chansons, and unhurried afternoon vinyl.',
-        rooms: ['Parisian Touch', 'Chansons', 'Sunlit Sirens', 'Heartstrings', 'One-Take & Studio Sessions', 'Cover Versions', 'Duets & Broken Hearts']
+        rooms: ['Parisian Touch', 'Chansons', 'Sunlit Sirens', 'Heartstrings', 'One-Take & Studio Sessions', 'Reimagined', 'Duets & Broken Hearts']
       },
       drive: {
         eyebrow: 'Night Drive', title: 'Open Road & Neon',
@@ -4404,7 +4426,7 @@
       guitar: {
         eyebrow: 'Guitar & Riff', title: 'Amplified & Raw',
         sub: 'Classic rock, desert fuzz, Britrock, post-punk, and long-form epics.',
-        rooms: ['Classic Rock & Roots', 'Albion & Britrock', 'Desert Fuzz', 'Punk & 90s Alt', 'Obsidian Mass', 'The Prog Odyssey', 'Sonic Epics (7 Min+)', 'Trip The Light Fantastic']
+        rooms: ['Classic Rock & Roots', 'Albion & Britrock', 'Desert Fuzz', 'Punk & 90s Alt', 'Obsidian Mass', 'The Prog Odyssey', 'Grand Odysseys', 'Trip The Light Fantastic']
       }
     };
 
@@ -4415,8 +4437,8 @@
       'Kinetic Indie': ['Indie Rock', 'Garage'],
       'The Prog Odyssey': ['Prog Rock', 'Art Rock'],
       'Heartstrings': ['Indie Folk', 'Acoustic'],
-      'Sonic Epics (7 Min+)': ['Long-Form', 'Post-Rock'],
-      'Feel Peace': ['Ambient', 'Instrumental'],
+      'Grand Odysseys': ['Long-Form', 'Post-Rock'],
+      'Quietude': ['Ambient', 'Instrumental'],
       'Obsidian Mass': ['Doom Metal', 'Heavy'],
       'Bedroom Reverie': ['Lo-Fi Indie', 'Dream Pop'],
       'Velvet Soul & R&B': ['Neo-Soul', 'R&B'],
@@ -4428,16 +4450,16 @@
       '3AM Piano & Rain': ['Piano', 'Ambient'],
       'Punk & 90s Alt': ['Grunge', '90s Alt'],
       'Indie Euphoria': ['Synth-Pop', 'Indie'],
-      'Soundtracks': ['Film Score', 'Cinematic'],
+      'Cinema & Scores': ['Film Score', 'Cinematic'],
       'Astral & Psychedelic': ['Psych Rock', 'Space'],
       'Shadowplay': ['Post-Punk', 'Darkwave'],
       'Dark Americana': ['Alt-Country', 'Folk Noir'],
-      'Cover Versions': ['Covers', 'Reimagined'],
+      'Reimagined': ['Covers', 'Reimagined'],
       'Parisian Touch': ['French Touch', 'Nu-Disco'],
       'Haze & Shoegaze': ['Shoegaze', 'Dream Pop'],
       'Velvet Dancefloor': ['Nu-Disco', 'House'],
       'Neon & New Wave': ['New Wave', 'Synthwave'],
-      'Avant-Garde & Oddities': ['Experimental', 'Art Pop'],
+      'Strange Frequencies': ['Experimental', 'Art Pop'],
       'Jupiter Jazz': ['Jazz Noir', 'Nu-Jazz'],
       'Duets & Broken Hearts': ['Duets', 'Ballads'],
       'Afterhours 2AM': ['Deep House', 'Nocturnal'],
@@ -5443,41 +5465,56 @@
     }
 
     let vaultArtistSort = 'count';
+    let vaultArtistLimit = 80;
     function clearVaultArtistFilter() {
       const inp = document.getElementById('vault-artist-filter');
       if (inp) { inp.value = ''; inp.focus(); }
+      vaultArtistLimit = 80;
       renderVaultArtists('');
     }
     function setVaultArtistSort(mode) {
       vaultArtistSort = mode || 'count';
+      vaultArtistLimit = 80;
       ['count', 'az', 'shuffle'].forEach(m => {
         const b = document.getElementById(`vault-art-sort-${m}`);
         if (b) b.classList.toggle('active', vaultArtistSort === m);
       });
       renderVaultArtists(document.getElementById('vault-artist-filter')?.value || '');
     }
-    function renderVaultArtists(query = '') {
+    function loadMoreVaultArtists() {
+      vaultArtistLimit += 80;
+      renderVaultArtists(document.getElementById('vault-artist-filter')?.value || '', true);
+    }
+    function renderVaultArtists(query = '', keepLimit = false) {
       const gridEl = document.getElementById('vault-artists-grid');
       const metaEl = document.getElementById('vault-artists-meta');
       const clearBtn = document.getElementById('vault-artist-clear');
       if (!gridEl) return;
-      const q = (query || '').trim().toLowerCase();
+      if (!keepLimit) vaultArtistLimit = 80;
+      const q = foldSearchText(query);
       if (clearBtn) clearBtn.classList.toggle('hidden', !q);
-      let list = q ? allArtists.filter(a => a.name.toLowerCase().includes(q)) : [...allArtists];
+      let list = q ? allArtists.filter(a => foldSearchText(a.name).includes(q)) : [...allArtists];
       const totalMatched = list.length;
       if (vaultArtistSort === 'az') list.sort((a, b) => a.name.localeCompare(b.name));
-      else if (vaultArtistSort === 'shuffle') list.sort(() => Math.random() - 0.5);
-      else list.sort((a, b) => (b.count || 0) - (a.count || 0));
-      const shown = list.slice(0, 80);
+      else if (vaultArtistSort === 'shuffle') {
+        for (let i = list.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [list[i], list[j]] = [list[j], list[i]];
+        }
+      } else list.sort((a, b) => (b.count || 0) - (a.count || 0));
+      const shown = list.slice(0, vaultArtistLimit);
       if (metaEl) {
         metaEl.textContent = totalMatched === 0
           ? ''
-          : (totalMatched > 80 ? `Showing 80 of ${totalMatched.toLocaleString()} artists` : `${totalMatched.toLocaleString()} artists`);
+          : (totalMatched > shown.length ? `Showing ${shown.length.toLocaleString()} of ${totalMatched.toLocaleString()} artists` : `${totalMatched.toLocaleString()} artists`);
       }
       if (!shown.length) {
         gridEl.innerHTML = `<div class="col-span-full py-10 text-center text-xs text-slate-400">No artists matching "${escHtml(query)}".</div>`;
         return;
       }
+      const moreBtn = totalMatched > shown.length
+        ? `<div class="col-span-full pt-3 flex justify-center"><button type="button" onclick="loadMoreVaultArtists()" class="px-5 py-2 rounded-full bg-white/10 hover:bg-white/15 text-xs font-semibold text-white border border-white/10 transition-colors">Load More Artists (${(totalMatched - shown.length).toLocaleString()} left)</button></div>`
+        : '';
       gridEl.innerHTML = shown.map(art => {
         const img = art.img || getArtistImage(art.name);
         return `
@@ -5491,7 +5528,7 @@
             </div>
           </div>
         `;
-      }).join('');
+      }).join('') + moreBtn;
     }
 
 
@@ -5617,9 +5654,49 @@
 
     function ensureSearchIndex() {
       if (searchIndexBuiltFor === allTracks.length && allTracks[0] && allTracks[0]._s !== undefined) return;
+    function foldSearchText(s) {
+      if (!s) return '';
+      return String(s)
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .replace(/[يی]/g, 'ی')
+        .replace(/[كک]/g, 'ک')
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ة/g, 'ه')
+        .replace(/‌/g, ' ')
+        .replace(/['’`]/g, '')
+        .toLowerCase()
+        .trim();
+    }
+
+    let searchRenderLimit = 80;
+    let lastSearchMatchedTracks = [];
+    let lastSearchVisuals = [];
+
+    function openSearchVisual(idx) {
+      if (!lastSearchVisuals || !lastSearchVisuals[idx]) return;
+      currentCinemaList = lastSearchVisuals;
+      activeCinemaTab = lastSearchVisuals[idx]._type === 'videos' ? 'videos' : 'live';
+      openCinemaModal(idx);
+    }
+
+    function renderSearchTracksSlice() {
+      const listEl = document.getElementById('explore-results-list');
+      if (!listEl) return;
+      const slice = lastSearchMatchedTracks.slice(0, searchRenderLimit);
+      const moreBtn = lastSearchMatchedTracks.length > searchRenderLimit
+        ? `<div class="pt-3 flex justify-center"><button type="button" onclick="searchRenderLimit += 80; renderSearchTracksSlice();" class="px-5 py-2 rounded-full bg-white/10 hover:bg-white/15 text-xs font-semibold text-white border border-white/10 transition-colors">Show More (${lastSearchMatchedTracks.length - searchRenderLimit} remaining)</button></div>`
+        : '';
+      listEl.innerHTML = slice.map(t => renderTrackRow(t)).join('') + moreBtn;
+      scheduleLucideIcons();
+    }
+
       for (let i = 0; i < allTracks.length; i++) {
         const t = allTracks[i];
-        t._s = [
+        t._ft = foldSearchText(t.title);
+        t._fa = foldSearchText(t.artist);
+        t._fb = foldSearchText(t.album);
+        t._s = foldSearchText([
           t.title,
           t.artist,
           t.album,
@@ -5627,31 +5704,45 @@
           t.subfilter || t.sub_filter,
           ...(t.genres || []),
           ...(t.playlists || [])
-        ].filter(Boolean).join(' ').toLowerCase();
+        ].filter(Boolean).join(' '));
       }
       searchIndexBuiltFor = allTracks.length;
     }
 
     exSearchInput.addEventListener('input', (e) => {
-      const q = e.target.value.trim().toLowerCase();
+      const rawQ = e.target.value.trim();
+      const q = foldSearchText(rawQ);
       exClearBtn.classList.toggle('hidden', !q);
       document.getElementById('explore-genres-container').classList.toggle('hidden', Boolean(q));
       document.getElementById('explore-results-container').classList.toggle('hidden', !q);
       clearTimeout(searchDebounceTimer);
       if (q) {
-        searchDebounceTimer = setTimeout(() => {
-        const matchedPlaylists = visiblePlaylists(Object.keys(plConfig)).filter(pl => pl.toLowerCase().includes(q)).slice(0, 6);
-        const matchedArtists = allArtists.filter(a => a.name.toLowerCase().includes(q)).slice(0, 6);
+        searchDebounceTimer = setTimeout(async () => {
+        searchRenderLimit = 80;
+        const matchedPlaylists = visiblePlaylists(Object.keys(plConfig)).filter(pl => foldSearchText(pl).includes(q)).slice(0, 6);
+        const matchedArtists = allArtists.filter(a => foldSearchText(a.name).includes(q)).slice(0, 6);
+
+        const visData = await ensureVisualsLoaded();
+        const allVis = [
+          ...(visData.live || []).map(v => ({ ...v, _type: 'live' })),
+          ...(visData.videos || []).map(v => ({ ...v, _type: 'videos' }))
+        ];
+        const tokens = q.split(/\s+/).filter(Boolean);
+        lastSearchVisuals = allVis.filter(v => {
+          const blob = foldSearchText(`${v.t || ''} ${v.c || ''} ${v.g || ''}`);
+          return tokens.every(tok => blob.includes(tok));
+        }).slice(0, 12);
+
         const entWrap = document.getElementById('explore-entities-wrap');
         let entHtml = '';
         if (matchedPlaylists.length > 0) {
           entHtml += `
             <div>
-              <h4 class="text-[11px] font-bold uppercase tracking-wider text-brand-muted mb-2">Playlists</h4>
+              <h4 class="text-[11px] font-bold uppercase tracking-wider text-brand-muted mb-2">Listening Rooms</h4>
               <div class="flex gap-2.5 overflow-x-auto pb-1 hide-scrollbar">
                 ${matchedPlaylists.map(pl => `
                   <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" class="flex-shrink-0 flex items-center gap-2.5 p-2 pr-3.5 rounded-2xl glass-panel cursor-pointer hover:bg-brand-600 transition-colors max-w-[200px]">
-                    <img decoding="async" loading="lazy" src="${getPlaylistCover(pl)}" class="w-10 h-10 rounded-xl object-cover flex-shrink-0">
+                    <img decoding="async" loading="lazy" src="${getPlaylistCoverThumb(pl)}" class="w-10 h-10 rounded-xl object-cover flex-shrink-0">
                     <div class="min-w-0">
                       <div class="text-xs font-bold text-white truncate">${escHtml(pl)}</div>
                       <div class="text-[10px] text-brand-muted">${catalog.playlists[pl] || 0} tracks</div>
@@ -5678,12 +5769,45 @@
               </div>
             </div>`;
         }
+        if (lastSearchVisuals.length > 0) {
+          entHtml += `
+            <div>
+              <h4 class="text-[11px] font-bold uppercase tracking-wider text-brand-muted mb-2">Screening Room Visuals (${lastSearchVisuals.length})</h4>
+              <div class="flex gap-2.5 overflow-x-auto pb-1 hide-scrollbar">
+                ${lastSearchVisuals.map((v, idx) => `
+                  <div onclick="openSearchVisual(${idx})" class="flex-shrink-0 w-44 rounded-2xl overflow-hidden glass-panel cursor-pointer group">
+                    <div class="relative aspect-video bg-black overflow-hidden">
+                      <img loading="lazy" decoding="async" src="https://i.ytimg.com/vi/${escHtml(v.id)}/mqdefault.jpg" alt="${escHtml(v.t)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform">
+                      <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/75 text-[9px] font-bold text-amber-300 uppercase">${v._type === 'videos' ? 'FILM' : 'LIVE'}</span>
+                    </div>
+                    <div class="p-2">
+                      <div class="text-[11px] font-bold text-white truncate">${escHtml(v.t)}</div>
+                      <div class="text-[10px] text-brand-muted truncate">${escHtml(v.c || '')}</div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>`;
+        }
         entWrap.innerHTML = entHtml;
         entWrap.classList.toggle('hidden', !entHtml);
 
         ensureSearchIndex();
-        const tokens = q.split(/\s+/).filter(Boolean);
-        const matched = allTracks.filter(t => isTrackVisible(t) && tokens.every(tok => t._s.includes(tok)));
+        const scored = [];
+        for (let i = 0; i < allTracks.length; i++) {
+          const t = allTracks[i];
+          if (!isTrackVisible(t)) continue;
+          if (!tokens.every(tok => t._s.includes(tok))) continue;
+          let sc = 10;
+          if (t._ft === q || t._fa === q) sc = 100;
+          else if (t._ft.startsWith(q) || t._fa.startsWith(q)) sc = 75;
+          else if (t._ft.includes(q) || t._fa.includes(q)) sc = 50;
+          else if (t._fb.includes(q)) sc = 30;
+          scored.push({ t, sc });
+        }
+        scored.sort((a, b) => b.sc - a.sc);
+        const matched = scored.map(x => x.t);
+        lastSearchMatchedTracks = matched;
         viewTracks = matched;
         const countEl = document.getElementById('explore-results-count');
         const listEl = document.getElementById('explore-results-list');
@@ -5692,22 +5816,22 @@
           listEl.innerHTML = `
             <div class="py-14 text-center space-y-3">
               <div class="w-12 h-12 rounded-full bg-white/5 border border-white/10 text-slate-400 flex items-center justify-center mx-auto">
-                <i data-lucide="search-x" class="w-5 h-5"></i>
+                <i data-lucide="search" class="w-5 h-5"></i>
               </div>
-              <p class="text-xs text-brand-muted">No sonic matches found for "<span class="text-white font-medium">${escHtml(q)}</span>"</p>
+              <p class="text-xs text-brand-muted">No sonic matches found for "<span class="text-white font-medium">${escHtml(rawQ)}</span>"</p>
               <div class="flex flex-wrap items-center justify-center gap-1.5 pt-2">
                 <span class="text-[11px] text-slate-500">Try searching:</span>
+                <button onclick="setSearchQuery('Björk')" class="px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 text-[11px] border border-white/5 transition-colors">Björk</button>
                 <button onclick="setSearchQuery('Mazzy Star')" class="px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 text-[11px] border border-white/5 transition-colors">Mazzy Star</button>
                 <button onclick="setSearchQuery('Slowcore')" class="px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 text-[11px] border border-white/5 transition-colors">Slowcore</button>
                 <button onclick="setSearchQuery('2024')" class="px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 text-[11px] border border-white/5 transition-colors">2024</button>
-                <button onclick="setSearchQuery('Melancholy')" class="px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 text-[11px] border border-white/5 transition-colors">Melancholy</button>
               </div>
             </div>
           `;
+          scheduleLucideIcons();
         } else {
-          listEl.innerHTML = matched.slice(0, 100).map(t => renderTrackRow(t)).join('');
+          renderSearchTracksSlice();
         }
-        scheduleLucideIcons();
         }, 150);
       }
     });
@@ -5717,7 +5841,69 @@
     });
 
     let userPlaylists = JSON.parse(localStorage.getItem('songdrop_user_playlists') || '[]');
-    let savedCuratedPlaylists = JSON.parse(localStorage.getItem('songdrop_saved_playlists') || '[]');
+    let savedCuratedPlaylists = [...new Set(JSON.parse(localStorage.getItem('songdrop_saved_playlists') || '[]').map(p => ({ 'Feel Peace': 'Quietude', 'Avant-Garde & Oddities': 'Strange Frequencies', 'Sonic Epics (7 Min+)': 'Grand Odysseys', 'Cover Versions': 'Reimagined', 'Soundtracks': 'Cinema & Scores' }[p] || p)))];
+
+    function exportLibraryBackup() {
+      haptic('light');
+      const payload = {
+        app: 'The Song Drop',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        favorites,
+        userPlaylists,
+        savedCuratedPlaylists,
+        followedArtists,
+        recentTrackIds
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `the-song-drop-library-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Library backup exported (.json)');
+    }
+
+    function triggerLibraryRestore() {
+      const inp = document.getElementById('lib-restore-input');
+      if (inp) { inp.value = ''; inp.click(); }
+    }
+
+    function handleLibraryRestoreFile(input) {
+      const file = input && input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(String(reader.result || '{}'));
+          if (Array.isArray(data.favorites)) {
+            favorites = [...new Set([...favorites, ...data.favorites])];
+            localStorage.setItem('poabm_favorites', JSON.stringify(favorites));
+          }
+          if (Array.isArray(data.userPlaylists)) {
+            const existingIds = new Set(userPlaylists.map(p => p.id));
+            data.userPlaylists.forEach(p => { if (p && p.id && !existingIds.has(p.id)) userPlaylists.push(p); });
+            saveUserPlaylists();
+          }
+          if (Array.isArray(data.savedCuratedPlaylists)) {
+            savedCuratedPlaylists = [...new Set([...savedCuratedPlaylists, ...data.savedCuratedPlaylists.map(resolveRoomName)])];
+            localStorage.setItem('songdrop_saved_playlists', JSON.stringify(savedCuratedPlaylists));
+          }
+          if (Array.isArray(data.followedArtists)) {
+            followedArtists = [...new Set([...followedArtists, ...data.followedArtists])];
+            localStorage.setItem('songdrop_followed_artists', JSON.stringify(followedArtists));
+          }
+          switchLibrarySubtab(currentLibTab);
+          showToast('Library backup restored & merged');
+        } catch (e) {
+          showToast('Invalid backup file');
+        }
+      };
+      reader.readAsText(file);
+    }
     let followedArtists = JSON.parse(localStorage.getItem('songdrop_followed_artists') || '[]');
     let recentTrackIds = JSON.parse(localStorage.getItem('songdrop_recent_tracks') || '[]');
     let favSearchQuery = '';
@@ -6645,13 +6831,78 @@
       scheduleLucideIcons();
     }
 
+    const ROOM_RENAME_MAP = {
+      'Feel Peace': 'Quietude',
+      'Avant-Garde & Oddities': 'Strange Frequencies',
+      'Sonic Epics (7 Min+)': 'Grand Odysseys',
+      'Cover Versions': 'Reimagined',
+      'Soundtracks': 'Cinema & Scores'
+    };
+    function resolveRoomName(name) {
+      return ROOM_RENAME_MAP[name] || name;
+    }
+
+    function paceCuratedOrder(tracks, plName = '') {
+      if (!tracks || tracks.length <= 2) return [...(tracks || [])];
+      const coverMeta = PLAYLIST_COVER_META[plName];
+      const coverArtLow = (coverMeta && coverMeta.artist) ? coverMeta.artist.toLowerCase() : '';
+      const hashStr = (s) => {
+        let h = 2166136261;
+        for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+        return (h >>> 0) / 4294967295;
+      };
+      // Group by primary artist and evenly space each artist across [0, 1] (eliminates 35-track artist walls!)
+      const byArtist = new Map();
+      for (const t of tracks) {
+        const primary = (splitArtists(t.artist || '')[0] || t.artist || '').toLowerCase();
+        if (!byArtist.has(primary)) byArtist.set(primary, []);
+        byArtist.get(primary).push(t);
+      }
+      const positioned = [];
+      let pinnedOpener = null;
+      for (const [art, list] of byArtist.entries()) {
+        const k = list.length;
+        const seed = hashStr(plName + '::' + art);
+        list.forEach((t, idx) => {
+          if (!pinnedOpener && coverArtLow && (art === coverArtLow || (t.artist || '').toLowerCase().includes(coverArtLow))) {
+            pinnedOpener = t;
+            return;
+          }
+          // Evenly distribute k tracks across [0.02, 0.98] with deterministic per-artist phase offset
+          const pos = ((idx + 0.15 + seed * 0.7) / k);
+          positioned.push({ t, pos });
+        });
+      }
+      positioned.sort((a, b) => a.pos - b.pos);
+      const pool = positioned.map(x => x.t);
+      // Final 3-track splitArtists anti-clump pass
+      const out = pinnedOpener ? [pinnedOpener] : [];
+      const recentSets = pinnedOpener ? [new Set(splitArtists(pinnedOpener.artist || '').map(a => a.toLowerCase()))] : [];
+      while (pool.length > 0) {
+        let pick = 0;
+        const limit = Math.min(pool.length, 24);
+        for (let i = 0; i < limit; i++) {
+          const arts = splitArtists(pool[i].artist || '').map(a => a.toLowerCase());
+          const clash = arts.some(a => recentSets.some(s => s.has(a)));
+          if (!clash) { pick = i; break; }
+        }
+        const chosen = pool.splice(pick, 1)[0];
+        out.push(chosen);
+        recentSets.push(new Set(splitArtists(chosen.artist || '').map(a => a.toLowerCase())));
+        if (recentSets.length > 3) recentSets.shift();
+      }
+      return out;
+    }
+
     function renderPlaylistDetail(plName, preserveFilter = false) {
+      plName = resolveRoomName(plName);
       recordRecentPlaylist(plName);
       currentPlaylistTarget = plName;
       const conf = plConfig[plName] || {};
       const roomAccent = getPlaylistAccent(plName);
       const coverUrl = getPlaylistCover(plName);
-      currentPlaylistAllTracks = allTracks.filter(t => !t.hidden && t.playlists && t.playlists.includes(plName));
+      const rawRoomTracks = allTracks.filter(t => !t.hidden && t.playlists && t.playlists.includes(plName));
+      currentPlaylistAllTracks = paceCuratedOrder(rawRoomTracks, plName);
       if (!preserveFilter) {
         currentPlaylistActiveFilter = 'ALL';
         currentPlaylistSearch = '';
@@ -6739,7 +6990,7 @@
         'Melancholic Muses': 'Nocturnal confessions and velvet shadows—every track chosen for quiet emotional weight.',
         'Heartstrings': 'Delicate fingerpicking, chamber strings, and songs that ache gently.',
         'Rain & Cigarettes': 'Warm acoustic intimacy for rainy windows and quiet midnight hours.',
-        'Feel Peace': 'Breathable space, felt piano, and stillness without distractions.',
+        'Quietude': 'Breathable space, felt piano, and stillness without distractions.',
         '3AM Piano & Rain': 'Solo keys, soft pedal resonance, and calm in the quietest hour.',
         'Bedroom Reverie': 'Hazy lo-fi warmth, daydreaming vocals, and soft-focus intimacy.',
         'Dark Americana': 'Dusty gothic folk, haunted storytelling, and wide desert skies.',
@@ -6748,13 +6999,13 @@
         'Jupiter Jazz': 'Smoky brass, midnight piano, and timeless blue-note poise.',
         'Concrete & Cadence': 'Sharp lyricism, heavy drum pockets, and uncompromising hip-hop craft.',
         'Poetic & Nocturnal Rap': 'Reflective verses, moody jazz-rap loops, and late-night storytelling.',
-        'Cover Versions': 'Familiar classics reimagined through unexpected voices and arrangements.',
+        'Reimagined': 'Familiar classics reimagined through unexpected voices and arrangements.',
         'Duets & Broken Hearts': 'Two voices in dialogue—tragic, tender, and unforgettable collaborations.',
         'Sunlit Sirens': 'Radiant, fearless, and theatrical art-pop voices stepping out of the shadows.',
-        'Soundtracks': 'Cinematic scores and silver-screen moments that linger long after the credits.',
-        'Sonic Epics (7 Min+)': 'Expansive journeys where patience is rewarded with towering payoffs.',
+        'Cinema & Scores': 'Cinematic scores and silver-screen moments that linger long after the credits.',
+        'Grand Odysseys': 'Expansive journeys where patience is rewarded with towering payoffs.',
         'One-Take & Studio Sessions': 'Unfiltered live takes, stripped-back rooms, and pure human presence.',
-        'Avant-Garde & Oddities': 'Rule-breaking experiments and strange sonic worlds off the beaten map.',
+        'Strange Frequencies': 'Rule-breaking experiments and strange sonic worlds off the beaten map.',
         'Avant-Latino': 'Bold Latin rhythms, art-pop innovation, and nocturnal tropical heat.',
         'Chansons': 'Poetic French vocals, timeless café melancholy, and cinematic grace.',
         'City Pop': '80s Tokyo skyline glow, silky slap-bass funk, and nostalgic summer nights.',
@@ -6995,6 +7246,55 @@
         : `<div class="py-12 text-center text-sm text-brand-muted">No tracks found for this artist.</div>`;
       if (tracks[0]) warmTrack(tracks[0].message_id);
       if (tracks[1]) setTimeout(() => warmTrack(tracks[1].message_id), 400);
+      renderArtistVisualsShelf(artistName);
+      scheduleLucideIcons();
+    }
+
+    let currentArtistVisuals = [];
+    function openArtistVisual(idx) {
+      if (!currentArtistVisuals || !currentArtistVisuals[idx]) return;
+      currentCinemaList = currentArtistVisuals;
+      activeCinemaTab = currentArtistVisuals[idx]._type === 'videos' ? 'videos' : 'live';
+      openCinemaModal(idx);
+    }
+    async function renderArtistVisualsShelf(artistName) {
+      const sec = document.getElementById('artist-visuals-section');
+      const rail = document.getElementById('artist-visuals-rail');
+      const cnt = document.getElementById('artist-visuals-count');
+      if (!sec || !rail) return;
+      sec.classList.add('hidden');
+      const folded = foldSearchText(artistName);
+      if (!folded || folded.length < 2) return;
+      const data = await ensureVisualsLoaded();
+      if (currentArtistTarget !== artistName) return;
+      const allVis = [
+        ...(data.live || []).map(v => ({ ...v, _type: 'live' })),
+        ...(data.videos || []).map(v => ({ ...v, _type: 'videos' }))
+      ];
+      const matches = allVis.filter(v => foldSearchText(`${v.t || ''} ${v.c || ''}`).includes(folded)).slice(0, 12);
+      currentArtistVisuals = matches;
+      if (!matches.length) return;
+      if (cnt) cnt.textContent = `${matches.length} screening${matches.length === 1 ? '' : 's'}`;
+      rail.innerHTML = matches.map((v, i) => `
+        <div onclick="openArtistVisual(${i})" class="cinema-card group">
+          <div class="cinema-thumb-wrap">
+            <img loading="lazy" decoding="async" width="480" height="270" data-vid="${escHtml(v.id)}" src="https://i.ytimg.com/vi/${escHtml(v.id)}/mqdefault.jpg" alt="${escHtml(v.t)}">
+            <div class="cinema-vignette"></div>
+            <div class="cover-top-bar">
+              <span class="cover-count-pill" style="letter-spacing:0.12em;">${v._type === 'videos' ? 'FILM' : 'LIVE'}</span>
+              ${v.d ? `<span class="cover-count-pill">${escHtml(v.d)}</span>` : ''}
+            </div>
+            <div class="cinema-play-circle" aria-hidden="true">
+              <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5"></i>
+            </div>
+          </div>
+          <div class="px-0.5 min-w-0">
+            <div class="room-card-title group-hover:text-amber-300 transition-colors">${escHtml(v.t)}</div>
+            <div class="room-card-sub">${escHtml(v.c || '')}</div>
+          </div>
+        </div>
+      `).join('');
+      sec.classList.remove('hidden');
       scheduleLucideIcons();
     }
 
@@ -7436,7 +7736,7 @@
             "Bedroom Reverie",
             "Subterranean 3AM",
             "Organic Electronica",
-            "Feel Peace"
+            "Quietude"
         ]
     },
     "The Blue Note Salon": {
@@ -7468,14 +7768,14 @@
         "color": "#a855f7",
         "gradient": "from-purple-950/70 via-fuchsia-950/50 to-brand-950",
         "playlists": [
-            "Avant-Garde & Oddities",
+            "Strange Frequencies",
             "Sunlit Sirens",
-            "Sonic Epics (7 Min+)",
+            "Grand Odysseys",
             "City Pop",
             "Avant-Latino",
             "Chansons",
-            "Cover Versions",
-            "Soundtracks",
+            "Reimagined",
+            "Cinema & Scores",
             "Duets & Broken Hearts",
             "One-Take & Studio Sessions"
         ]
