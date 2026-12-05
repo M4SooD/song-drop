@@ -450,11 +450,17 @@
       overflow: hidden;
       text-overflow: ellipsis;
       transition: color 0.16s ease;
-      max-width: 122px;
+      max-width: 100%;
     }
     .room-artist-link.is-cover-artist {
       color: #e9e3d8;
       font-weight: 600;
+    }
+    .room-feat-prefix {
+      color: #7c8699;
+      font-weight: 500;
+      margin-right: 3px;
+      user-select: none;
     }
     .room-artist-link:hover {
       color: #ffffff;
@@ -3610,36 +3616,25 @@
     }
 
     const _roomTopArtistsCache = {};
-    function getRoomCaptionHtml(plName, count, maxArtists = 3) {
-      const coverArtist = PLAYLIST_COVER_META[plName] ? PLAYLIST_COVER_META[plName].artist : '';
-      if (!_roomTopArtistsCache[plName]) {
-        const counts = new Map();
-        for (let i = 0; i < allTracks.length; i++) {
-          const t = allTracks[i];
-          if (!t.playlists || !t.playlists.includes(plName)) continue;
-          const a = (t.artist || '').split(',')[0].trim();
-          if (!a) continue;
-          counts.set(a, (counts.get(a) || 0) + 1);
+    function getRoomCaptionHtml(plName, count, maxArtists = 1) {
+      let coverArtist = PLAYLIST_COVER_META[plName] ? PLAYLIST_COVER_META[plName].artist : '';
+      if (!coverArtist) {
+        if (!_roomTopArtistsCache[plName]) {
+          const counts = new Map();
+          for (let i = 0; i < allTracks.length; i++) {
+            const t = allTracks[i];
+            if (!t.playlists || !t.playlists.includes(plName)) continue;
+            const a = (t.artist || '').split(',')[0].trim();
+            if (!a) continue;
+            counts.set(a, (counts.get(a) || 0) + 1);
+          }
+          _roomTopArtistsCache[plName] = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 1).map(x => x[0]);
         }
-        _roomTopArtistsCache[plName] = [...counts.entries()]
-          .sort((a, b) => b[1] - a[1])
-          .slice(0, 6)
-          .map(x => x[0]);
+        coverArtist = (_roomTopArtistsCache[plName] || [])[0] || '';
       }
-      const list = [];
-      if (coverArtist) list.push({ label: coverArtist, isCover: true });
-      const coverLow = coverArtist.toLowerCase();
-      for (const a of (_roomTopArtistsCache[plName] || [])) {
-        if (list.length >= maxArtists) break;
-        const al = a.toLowerCase();
-        if (coverLow && (al === coverLow || al.includes(coverLow) || coverLow.includes(al))) continue;
-        list.push({ label: a, isCover: false });
-      }
-      if (!list.length) return '';
-      return `<div class="room-caption-line">${list.map(item => {
-        const target = resolveCatalogArtistTarget(item.label);
-        return `<button type="button" onclick="event.stopPropagation(); navigateTo('artist', '${safeEnc(target)}')" class="room-artist-link${item.isCover ? ' is-cover-artist' : ''}" title="${escHtml(item.label)}">${escHtml(item.label)}</button>`;
-      }).join('<span class="cap-dot">·</span>')}</div>`;
+      if (!coverArtist) return '';
+      const target = resolveCatalogArtistTarget(coverArtist);
+      return `<div class="room-caption-line"><span class="room-feat-prefix">Feat.</span><button type="button" onclick="event.stopPropagation(); navigateTo('artist', '${safeEnc(target)}')" class="room-artist-link is-cover-artist" title="Feat. ${escHtml(coverArtist)}">${escHtml(coverArtist)}</button></div>`;
     }
 
     function handleCoverFallback(img, rawPlName) {
