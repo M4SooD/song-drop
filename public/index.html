@@ -281,15 +281,82 @@
       justify-content: center;
     }
     .profile-sheet-backdrop.hidden { display: none !important; }
+    @keyframes profileSheetIn {
+      from { opacity: 0; transform: translateY(24px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
     .profile-sheet-panel {
       width: 100%;
-      max-height: 90dvh;
+      max-height: 92dvh;
       overflow-y: auto;
       border-radius: 28px 28px 0 0;
-      padding: 20px 20px max(24px, env(safe-area-inset-bottom, 24px));
-      background: linear-gradient(165deg, rgba(16, 18, 26, 0.98) 0%, rgba(8, 9, 14, 0.99) 100%);
-      border-top: 1px solid rgba(248, 244, 236, 0.14);
-      box-shadow: 0 -24px 80px rgba(0, 0, 0, 0.85);
+      padding: 14px 20px max(26px, env(safe-area-inset-bottom, 26px));
+      background:
+        radial-gradient(ellipse 90% 35% at 50% 0%, rgba(246, 184, 86, 0.14) 0%, transparent 72%),
+        linear-gradient(170deg, rgba(16, 18, 28, 0.99) 0%, rgba(7, 8, 13, 0.995) 100%);
+      border-top: 1px solid rgba(246, 184, 86, 0.24);
+      box-shadow: 0 -28px 90px rgba(0, 0, 0, 0.92);
+      animation: profileSheetIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .profile-hero-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 24px;
+      padding: 18px;
+      background: linear-gradient(145deg, rgba(246, 184, 86, 0.1) 0%, rgba(16, 19, 30, 0.85) 55%, rgba(9, 10, 16, 0.95) 100%);
+      border: 1px solid rgba(246, 184, 86, 0.2);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 16px 40px -14px rgba(0, 0, 0, 0.8);
+    }
+    .profile-avatar-ring {
+      padding: 2.5px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #f6b856 0%, #e07a38 50%, rgba(248, 244, 236, 0.35) 100%);
+      box-shadow: 0 0 24px rgba(246, 184, 86, 0.25);
+    }
+    .passport-folio {
+      position: relative;
+      overflow: hidden;
+      border-radius: 22px;
+      padding: 16px;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.045) 0%, rgba(11, 13, 21, 0.92) 100%);
+      border: 1px solid rgba(248, 244, 236, 0.12);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+    .sd-switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+    .sd-switch input { opacity: 0; width: 0; height: 0; }
+    .sd-switch-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      transition: background 0.22s ease, border-color 0.22s ease;
+    }
+    .sd-switch-track::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #f8f4ec;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sd-switch input:checked + .sd-switch-track {
+      background: linear-gradient(135deg, #f6b856, #e07a38);
+      border-color: rgba(246, 184, 86, 0.6);
+    }
+    .sd-switch input:checked + .sd-switch-track::after {
+      transform: translateX(18px);
+      background: #07080c;
     }
     @media (min-width: 768px) {
       .profile-sheet-backdrop {
@@ -1356,22 +1423,26 @@
       transition: width 0.5s linear;
     }
 
-    /* Vault Segmented Tabs & Equal-Height Collections */
+    /* Vault & Library Segmented Tabs (Centered & Evenly Balanced) */
     .vault-tabs-bar {
-      display: inline-flex;
+      display: flex;
       align-items: center;
+      justify-content: center;
       gap: 2px;
       padding: 3px;
       border-radius: 9999px;
       background: rgba(255, 255, 255, 0.04);
       border: 1px solid rgba(255, 255, 255, 0.09);
+      width: 100%;
       max-width: 100%;
       overflow-x: auto;
       scrollbar-width: none;
     }
     .vault-tabs-bar::-webkit-scrollbar { display: none; }
     .vault-tab-btn {
-      padding: 6px 8.5px;
+      flex: 1 1 0;
+      text-align: center;
+      padding: 7px 6px;
       border-radius: 9999px;
       font-size: 11px;
       font-weight: 600;
@@ -1381,9 +1452,15 @@
       cursor: pointer;
     }
     @media (min-width: 640px) {
-      .vault-tabs-bar { gap: 4px; padding: 4px; }
+      .vault-tabs-bar {
+        display: inline-flex;
+        width: auto;
+        gap: 4px;
+        padding: 4px;
+      }
       .vault-tab-btn {
-        padding: 7px 14px;
+        flex: 0 0 auto;
+        padding: 7px 15px;
         font-size: 12px;
       }
     }
@@ -1827,29 +1904,58 @@
     <span id="offline-status-text">Offline · 0 tracks ready</span>
   </div>
 
-  <!-- COLLECTOR USER PROFILE SHEET (Bottom Sheet on Mobile / Right Drawer on Desktop) -->
+  <!-- COLLECTOR USER PROFILE SHEET (Cinematic Vinyl Passport — Bottom Sheet on Mobile / Right Drawer on Desktop) -->
   <div id="user-profile-sheet" class="hidden profile-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="profile-sheet-name" onclick="if(event.target===this) closeUserProfileSheet()">
-    <div class="profile-sheet-panel space-y-5 hide-scrollbar">
-      <div class="flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3 min-w-0">
-          <div id="profile-sheet-avatar" class="w-14 h-14 rounded-full flex items-center justify-center text-lg font-extrabold text-white border border-white/15 overflow-hidden flex-shrink-0" style="background: linear-gradient(135deg, #27221b 0%, #141620 100%);"></div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5">
-              <h3 id="profile-sheet-name" class="text-base font-extrabold text-white truncate">Night Listener</h3>
-              <button type="button" id="btn-edit-profile-alias" onclick="toggleProfileAliasEdit()" aria-label="Edit collector alias" class="p-1 rounded-lg bg-white/5 hover:bg-white/15 text-slate-400 hover:text-white transition-colors">
-                <i data-lucide="edit-3" class="w-3 h-3" aria-hidden="true"></i>
-              </button>
-            </div>
-            <p id="profile-sheet-handle" class="text-[11px] text-brand-muted truncate">Local Collector</p>
-            <span id="profile-sheet-tier" class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-[10px] font-bold text-amber-300">First Pressing</span>
-          </div>
-        </div>
-        <button type="button" onclick="closeUserProfileSheet()" aria-label="Close Profile" class="w-9 h-9 rounded-full bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white inline-flex items-center justify-center flex-shrink-0 transition-colors">
-          <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
-        </button>
+    <div class="profile-sheet-panel space-y-4 hide-scrollbar">
+      <div class="flex justify-center md:hidden pb-1">
+        <div class="w-10 h-1 rounded-full bg-white/20"></div>
       </div>
 
-      <div id="profile-alias-editor" class="hidden p-3 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5">
+      <!-- Cinematic Vinyl Hero Card -->
+      <div class="profile-hero-card space-y-3.5">
+        <svg class="pointer-events-none absolute -right-10 -top-10 w-44 h-44 opacity-[0.09] text-amber-300" viewBox="0 0 180 180" fill="none" aria-hidden="true">
+          <circle cx="90" cy="90" r="82" stroke="currentColor" stroke-width="1"/>
+          <circle cx="90" cy="90" r="64" stroke="currentColor" stroke-width="1"/>
+          <circle cx="90" cy="90" r="46" stroke="currentColor" stroke-width="1"/>
+          <circle cx="90" cy="90" r="28" stroke="currentColor" stroke-width="1"/>
+        </svg>
+        <div class="relative z-10 flex items-start justify-between gap-3">
+          <div class="flex items-center gap-3.5 min-w-0">
+            <div class="profile-avatar-ring flex-shrink-0">
+              <div id="profile-sheet-avatar" class="w-14 h-14 rounded-full flex items-center justify-center text-lg font-extrabold text-white overflow-hidden" style="background: linear-gradient(135deg, #27221b 0%, #141620 100%);"></div>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <h3 id="profile-sheet-name" class="text-base font-black text-white tracking-tight truncate">Night Listener</h3>
+                <button type="button" id="btn-edit-profile-alias" onclick="toggleProfileAliasEdit()" aria-label="Edit collector alias" class="p-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition-colors">
+                  <i data-lucide="edit-3" class="w-3 h-3" aria-hidden="true"></i>
+                </button>
+              </div>
+              <p id="profile-sheet-handle" class="text-[11px] text-slate-300/80 truncate mt-0.5">Local Collector</p>
+              <div class="flex items-center gap-1.5 mt-1.5">
+                <span id="profile-sheet-tier" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/35 text-[10px] font-extrabold text-amber-300 tracking-wide">First Pressing</span>
+                <span id="profile-serial-badge" class="text-[9px] font-mono text-slate-400/80 tracking-wider">NO. SD-2026</span>
+              </div>
+            </div>
+          </div>
+          <button type="button" onclick="closeUserProfileSheet()" aria-label="Close Profile" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white inline-flex items-center justify-center flex-shrink-0 transition-colors">
+            <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <!-- Collector Tier Progress Bar -->
+        <div class="relative z-10 space-y-1.5 pt-1">
+          <div class="flex items-center justify-between text-[10px]">
+            <span class="text-slate-400 font-semibold uppercase tracking-wider">Vault Rank Progress</span>
+            <span id="profile-tier-next" class="text-amber-300 font-mono font-bold">10 plays to Crate Digger</span>
+          </div>
+          <div class="h-1.5 rounded-full bg-black/50 border border-white/10 overflow-hidden">
+            <div id="profile-tier-bar" class="h-full rounded-full transition-all duration-500" style="width: 10%; background: linear-gradient(90deg, #d9823c 0%, #f6b856 65%, #f8f4ec 100%);"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="profile-alias-editor" class="hidden p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5">
         <div class="flex items-center gap-2">
           <input type="text" id="profile-alias-input" maxlength="28" placeholder="Your collector alias..." class="flex-1 bg-brand-950 text-xs rounded-xl px-3 py-2 text-white border border-white/10 focus:outline-none focus:border-amber-400/50" onkeydown="if(event.key==='Enter') saveProfileAlias()">
           <button type="button" onclick="saveProfileAlias()" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-black text-xs font-bold">Save</button>
@@ -1881,30 +1987,36 @@
         <button type="button" onclick="signOutTelegramWeb()" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/15 text-[10px] font-bold text-white">Sign Out</button>
       </div>
 
-      <!-- Listening Passport -->
-      <div class="space-y-3">
+      <!-- Embossed Collector Listening Passport -->
+      <div class="passport-folio space-y-3.5">
         <div class="flex items-center justify-between">
-          <span class="text-[10px] font-bold uppercase tracking-widest text-amber-300">Listening Passport</span>
-          <button type="button" onclick="shareListeningPassport()" class="px-2.5 py-1 rounded-full bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/30 text-[10px] font-bold inline-flex items-center gap-1 transition-colors">
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">Listening Passport</span>
+            <p class="text-[10px] text-slate-400 mt-0.5">Your sonic fingerprint across the vault</p>
+          </div>
+          <button type="button" onclick="shareListeningPassport()" class="px-3 py-1.5 rounded-full bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/30 text-[10px] font-bold inline-flex items-center gap-1.5 transition-colors">
             <i data-lucide="share-2" class="w-3 h-3" aria-hidden="true"></i>
             <span>Share Card</span>
           </button>
         </div>
         <div class="grid grid-cols-2 gap-2" id="profile-passport-stats"></div>
-        <div id="profile-top-rooms" class="space-y-1.5"></div>
-        <div id="profile-top-artists" class="space-y-1.5"></div>
+        <div id="profile-top-rooms" class="space-y-2"></div>
+        <div id="profile-top-artists" class="space-y-2"></div>
       </div>
 
       <!-- Sanctuary Controls & Preferences -->
       <div class="space-y-2">
-        <span class="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Sanctuary &amp; Data</span>
+        <span class="text-[10px] font-bold uppercase tracking-widest text-brand-muted px-1">Sanctuary &amp; Data</span>
         <div class="rounded-2xl bg-white/[0.03] border border-white/10 divide-y divide-white/[0.06] overflow-hidden">
           <label class="flex items-center justify-between px-4 py-3 cursor-pointer">
             <div>
               <div class="text-xs font-semibold text-white">Default Shuffle</div>
               <div class="text-[10px] text-brand-muted">Start rooms &amp; collections shuffled</div>
             </div>
-            <input type="checkbox" id="pref-default-shuffle" onchange="toggleDefaultShufflePref(this.checked)" class="w-4 h-4 accent-amber-400">
+            <span class="sd-switch">
+              <input type="checkbox" id="pref-default-shuffle" onchange="toggleDefaultShufflePref(this.checked)">
+              <span class="sd-switch-track"></span>
+            </span>
           </label>
           <div class="px-4 py-3 flex items-center justify-between gap-3">
             <div class="min-w-0">
@@ -3516,6 +3628,15 @@
       input.dispatchEvent(new Event('input'));
     }
 
+    function resetRailScroll(el, smooth = true) {
+      if (!el || el.scrollLeft <= 2) return;
+      try {
+        el.scrollTo({ left: 0, behavior: smooth ? 'smooth' : 'auto' });
+      } catch (e) {
+        el.scrollLeft = 0;
+      }
+    }
+
     function enableHorizontalDragScroll(el) {
       if (!el) return;
       let isDown = false;
@@ -4964,6 +5085,7 @@
             roomsGrid.dataset.dragBound = '1';
             enableHorizontalDragScroll(roomsGrid);
           }
+          resetRailScroll(roomsGrid, true);
         }
       }
       scheduleLucideIcons();
@@ -5073,6 +5195,7 @@
       if (lBtn) { lBtn.classList.toggle('active', activeCinemaTab === 'live'); lBtn.setAttribute('aria-selected', activeCinemaTab === 'live' ? 'true' : 'false'); }
       if (vBtn) { vBtn.classList.toggle('active', activeCinemaTab === 'videos'); vBtn.setAttribute('aria-selected', activeCinemaTab === 'videos' ? 'true' : 'false'); }
       renderHomeCinema();
+      resetRailScroll(document.getElementById('home-cinema-rail'), true);
     }
 
     function rotateHomeCinema() {
@@ -7351,7 +7474,32 @@
       if (av) renderProfileAvatarNode(av, id, 'text-lg');
       if (nameEl) nameEl.textContent = id.name;
       if (handleEl) handleEl.textContent = id.handle;
-      if (tierEl) tierEl.textContent = getCollectorTier(tasteProfile.totalPlays || 0);
+      const plays = tasteProfile.totalPlays || 0;
+      if (tierEl) tierEl.textContent = getCollectorTier(plays);
+      const tierNextEl = document.getElementById('profile-tier-next');
+      const tierBarEl = document.getElementById('profile-tier-bar');
+      const serialEl = document.getElementById('profile-serial-badge');
+      if (serialEl) {
+        const seed = Array.from(id.name || 'SD').reduce((a, c) => ((a * 33) + c.charCodeAt(0)) % 9000, 1000);
+        serialEl.textContent = `NO. SD-26-${String(seed + 1000).slice(0, 4)}`;
+      }
+      if (tierNextEl && tierBarEl) {
+        const tiers = [
+          { min: 0, max: 10, next: 'Crate Digger' },
+          { min: 10, max: 50, next: 'Vault Resident' },
+          { min: 50, max: 200, next: 'Master Archivist' },
+          { min: 200, max: 200, next: null }
+        ];
+        const curT = tiers.find(t => plays < t.max) || tiers[3];
+        if (curT.next) {
+          const pct = Math.max(8, Math.min(100, Math.round(((plays - curT.min) / (curT.max - curT.min)) * 100)));
+          tierNextEl.textContent = `${curT.max - plays} plays to ${curT.next}`;
+          tierBarEl.style.width = `${pct}%`;
+        } else {
+          tierNextEl.textContent = 'Max Vault Rank Unlocked ✦';
+          tierBarEl.style.width = '100%';
+        }
+      }
       if (editBtn) editBtn.classList.toggle('hidden', id.isTelegram);
       const authCard = document.getElementById('profile-tg-auth-card');
       const signOutRow = document.getElementById('profile-tg-signout-row');
@@ -7382,13 +7530,16 @@
         if (topRooms.length) {
           const maxR = topRooms[0][1] || 1;
           roomsEl.innerHTML = `<div class="text-[10px] font-bold uppercase tracking-wider text-brand-muted pt-1">Top Listening Rooms</div>` + topRooms.map(([r, cnt]) => `
-            <button type="button" onclick="closeUserProfileSheet(); navigateTo('playlist', '${safeEnc(r)}')" class="w-full text-left p-2.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/5 transition-colors">
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-semibold text-white truncate">${escHtml(r)}</span>
-                <span class="text-[10px] text-amber-300 font-mono">${cnt} plays</span>
-              </div>
-              <div class="h-1 rounded-full bg-white/10 mt-1.5 overflow-hidden">
-                <div class="h-full rounded-full" style="width:${Math.max(12, Math.round((cnt / maxR) * 100))}%; background: linear-gradient(90deg, #e07a38, #f6b856);"></div>
+            <button type="button" onclick="closeUserProfileSheet(); navigateTo('playlist', '${safeEnc(r)}')" class="w-full text-left p-2 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] border border-white/5 flex items-center gap-2.5 transition-colors">
+              <img src="${getPlaylistCoverThumb(r)}" alt="${escHtml(r)}" class="w-9 h-9 rounded-lg object-cover border border-white/10 flex-shrink-0">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between text-xs gap-2">
+                  <span class="font-semibold text-white truncate">${escHtml(r)}</span>
+                  <span class="text-[10px] text-amber-300 font-mono flex-shrink-0">${cnt} plays</span>
+                </div>
+                <div class="h-1 rounded-full bg-white/10 mt-1.5 overflow-hidden">
+                  <div class="h-full rounded-full" style="width:${Math.max(12, Math.round((cnt / maxR) * 100))}%; background: linear-gradient(90deg, #e07a38, #f6b856);"></div>
+                </div>
               </div>
             </button>
           `).join('');
@@ -8236,6 +8387,7 @@
           `;
         });
         sfBar.innerHTML = pillsHtml;
+        resetRailScroll(sfBar, false);
       } else if (sfWrap) {
         sfWrap.classList.add('invisible');
         if (sfBar) sfBar.innerHTML = '';
@@ -8268,6 +8420,14 @@
       haptic('light');
       const sf = decodeURIComponent(rawSf);
       currentPlaylistActiveFilter = sf;
+      if (sf === 'ALL') {
+        resetRailScroll(document.getElementById('pl-subfilters-bar'), true);
+      } else {
+        const activeBtn = document.getElementById(`sf-pill-${rawSf}`);
+        if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+          try { activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (e) {}
+        }
+      }
 
       document.querySelectorAll('.sf-pill').forEach(pill => {
         pill.className = 'sf-pill flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium transition-all bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 flex items-center gap-1.5';
