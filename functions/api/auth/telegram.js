@@ -86,8 +86,52 @@ export async function verifyTelegramWidgetAuth(payload, botToken) {
   };
 }
 
-export async function onRequestGet({ request, env }) {
+export async function onRequestGet({ request, env, waitUntil }) {
   const url = request ? new URL(request.url) : null;
+  const avatarUid = url ? (url.searchParams.get("avatar") || "").trim() : "";
+  if (avatarUid) {
+    if (!/^\d{4,20}$/.test(avatarUid) || !env || !env.BOT_TOKEN) {
+      return new Response("", { status: 404 });
+    }
+    const edgeCache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
+    const cacheReq = edgeCache ? new Request(`https://tg-avatar-cache.internal/v1/${avatarUid}`) : null;
+    if (edgeCache && cacheReq) {
+      try {
+        const hit = await edgeCache.match(cacheReq);
+        if (hit) return hit;
+      } catch (_) {}
+    }
+    try {
+      const tgServer = (env.TG_BOT_API_URL || "https://api.telegram.org").replace(/\/+$/, "");
+      const photosRes = await fetch(`${tgServer}/bot${env.BOT_TOKEN}/getUserProfilePhotos?user_id=${avatarUid}&limit=1`, { signal: AbortSignal.timeout(5000) });
+      const photosData = await photosRes.json();
+      const firstSet = photosData && photosData.ok && photosData.result && Array.isArray(photosData.result.photos) ? photosData.result.photos[0] : null;
+      const bestPhoto = Array.isArray(firstSet) && firstSet.length ? firstSet[Math.min(1, firstSet.length - 1)] : null;
+      if (!bestPhoto || !bestPhoto.file_id) {
+        return new Response("", { status: 404, headers: { "Cache-Control": "public, max-age=1800" } });
+      }
+      const fileRes = await fetch(`${tgServer}/bot${env.BOT_TOKEN}/getFile?file_id=${encodeURIComponent(bestPhoto.file_id)}`, { signal: AbortSignal.timeout(5000) });
+      const fileData = await fileRes.json();
+      const filePath = fileData && fileData.ok && fileData.result && fileData.result.file_path ? fileData.result.file_path.replace(/^\/+/, "") : "";
+      if (!filePath) return new Response("", { status: 404 });
+      const imgRes = await fetch(`${tgServer}/file/bot${env.BOT_TOKEN}/${filePath}`, { signal: AbortSignal.timeout(8000) });
+      if (!imgRes.ok) return new Response("", { status: 404 });
+      const outRes = new Response(imgRes.body, {
+        status: 200,
+        headers: {
+          "Content-Type": imgRes.headers.get("Content-Type") || "image/jpeg",
+          "Cache-Control": "public, max-age=86400"
+        }
+      });
+      if (edgeCache && cacheReq && typeof waitUntil === "function") {
+        waitUntil(edgeCache.put(cacheReq, outRes.clone()).catch(() => {}));
+      }
+      return outRes;
+    } catch (_) {
+      return new Response("", { status: 404 });
+    }
+  }
+
   const pollToken = url ? (url.searchParams.get("token") || "").trim() : "";
   if (pollToken) {
     if (!/^[a-f0-9]{16,64}$/.test(pollToken)) {

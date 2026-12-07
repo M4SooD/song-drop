@@ -54,7 +54,7 @@ export async function onRequestPost(context) {
                 first_name: String(msg.from.first_name || "").slice(0, 64),
                 last_name: String(msg.from.last_name || "").slice(0, 64),
                 username: String(msg.from.username || "").slice(0, 64),
-                photo_url: "",
+                photo_url: `${appUrl}/api/auth/telegram?avatar=${msg.from.id}`,
                 auth_date: Math.floor(Date.now() / 1000)
               };
               await env.POABM_KV.put(

@@ -7296,7 +7296,7 @@
           isWebTelegram: Boolean(webTgUser),
           name: fullName,
           handle: tgUser.username ? `@${tgUser.username} · Telegram` : 'Telegram Collector',
-          photoUrl: tgUser.photo_url || '',
+          photoUrl: tgUser.photo_url || (tgUser.id ? `/api/auth/telegram?avatar=${encodeURIComponent(tgUser.id)}` : ''),
           initials: fullName.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'SD'
         };
       }
