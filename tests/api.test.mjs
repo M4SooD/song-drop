@@ -306,3 +306,38 @@ test("auth/telegram.js verifies Telegram Login Widget HMAC-SHA256 and rejects ta
   const infoBody = await infoRes.json();
   assert.equal(infoBody.bot_username, "TheSongDropBot");
 });
+
+test("auth/telegram.js 1-tap bot deep-link flow starts, polls pending, and consumes completed token", async () => {
+  const kv = createMemoryKv();
+  const env = { BOT_TOKEN: "999:tok", BOT_USERNAME: "TheSongDropBot", POABM_KV: kv };
+
+  const startRes = await tgAuthPost({
+    request: new Request("https://poabm-music.pages.dev/api/auth/telegram", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "start" })
+    }),
+    env
+  });
+  assert.equal(startRes.status, 200);
+  const startBody = await startRes.json();
+  assert.equal(startBody.ok, true);
+  assert.match(startBody.deep_link, /^https:\/\/t\.me\/TheSongDropBot\?start=auth_[a-f0-9]{32}$/);
+
+  const pollPending = await tgAuthGet({
+    request: new Request(`https://poabm-music.pages.dev/api/auth/telegram?token=${startBody.token}`),
+    env
+  });
+  const pendBody = await pollPending.json();
+  assert.equal(pendBody.status, "pending");
+
+  // Simulate webhook completing the handshake
+  await kv.put(`auth_tok_${startBody.token}`, JSON.stringify({ status: "ok", user: { id: 42, first_name: "Masood", username: "m4sood" } }));
+  const pollDone = await tgAuthGet({
+    request: new Request(`https://poabm-music.pages.dev/api/auth/telegram?token=${startBody.token}`),
+    env
+  });
+  const doneBody = await pollDone.json();
+  assert.equal(doneBody.status, "ok");
+  assert.equal(doneBody.user.username, "m4sood");
+});

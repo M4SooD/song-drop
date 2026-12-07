@@ -86,7 +86,30 @@ export async function verifyTelegramWidgetAuth(payload, botToken) {
   };
 }
 
-export async function onRequestGet({ env }) {
+export async function onRequestGet({ request, env }) {
+  const url = request ? new URL(request.url) : null;
+  const pollToken = url ? (url.searchParams.get("token") || "").trim() : "";
+  if (pollToken) {
+    if (!/^[a-f0-9]{16,64}$/.test(pollToken)) {
+      return jsonResp({ ok: false, error: "Invalid token" }, 400);
+    }
+    if (!env || !env.POABM_KV) {
+      return jsonResp({ ok: false, error: "KV storage unavailable" }, 503);
+    }
+    const raw = await env.POABM_KV.get(`auth_tok_${pollToken}`);
+    if (!raw) return jsonResp({ ok: true, status: "expired" }, 200);
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed.status === "ok" && parsed.user) {
+        await env.POABM_KV.delete(`auth_tok_${pollToken}`).catch(() => {});
+        return jsonResp({ ok: true, status: "ok", user: parsed.user }, 200);
+      }
+      return jsonResp({ ok: true, status: "pending" }, 200);
+    } catch (_) {
+      return jsonResp({ ok: true, status: "expired" }, 200);
+    }
+  }
+
   const botUsername = await resolveBotUsername(env || {});
   if (!botUsername) {
     return jsonResp({ ok: false, error: "Telegram bot username unavailable" }, 503);
@@ -102,6 +125,30 @@ export async function onRequestPost({ request, env }) {
   }
   try {
     const body = await request.json();
+    // 1-Tap Bot Deep-Link Auth flow (zero phone number entry)
+    if (body && body.action === "start") {
+      if (!env.POABM_KV) {
+        return jsonResp({ ok: false, error: "KV storage unavailable" }, 503);
+      }
+      const botUsername = await resolveBotUsername(env);
+      if (!botUsername) {
+        return jsonResp({ ok: false, error: "Bot username unavailable" }, 503);
+      }
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      const token = Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+      await env.POABM_KV.put(
+        `auth_tok_${token}`,
+        JSON.stringify({ status: "pending", createdAt: Date.now() }),
+        { expirationTtl: 300 }
+      );
+      return jsonResp({
+        ok: true,
+        token,
+        deep_link: `https://t.me/${botUsername}?start=auth_${token}`
+      }, 200);
+    }
+
     const user = await verifyTelegramWidgetAuth(body, env.BOT_TOKEN);
     if (!user) {
       return jsonResp({ ok: false, error: "Invalid or expired Telegram authentication" }, 401);

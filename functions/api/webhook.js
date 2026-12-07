@@ -44,6 +44,40 @@ export async function onRequestPost(context) {
 
         if (text.startsWith("/start")) {
           const payload = text.slice(6).trim();
+          // 1-Tap Web/PWA Telegram Connect handshake: /start auth_<token>
+          if (payload && /^auth_[a-f0-9]{16,64}$/.test(payload) && env.POABM_KV && msg.from && msg.from.id) {
+            const authToken = payload.slice(5);
+            const existing = await env.POABM_KV.get(`auth_tok_${authToken}`);
+            if (existing) {
+              const tgUser = {
+                id: Number(msg.from.id),
+                first_name: String(msg.from.first_name || "").slice(0, 64),
+                last_name: String(msg.from.last_name || "").slice(0, 64),
+                username: String(msg.from.username || "").slice(0, 64),
+                photo_url: "",
+                auth_date: Math.floor(Date.now() / 1000)
+              };
+              await env.POABM_KV.put(
+                `auth_tok_${authToken}`,
+                JSON.stringify({ status: "ok", user: tgUser }),
+                { expirationTtl: 300 }
+              );
+              const displayName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ") || "Collector";
+              await fetch(`${tgApiBase}/sendMessage`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  chat_id: chatId,
+                  text: `✅ <b>Connected to The Song Drop!</b>\n\nSigned in as <b>${displayName}</b>.\nYou can return to your browser or PWA now — your collector profile is live.`,
+                  parse_mode: "HTML",
+                  reply_markup: {
+                    inline_keyboard: [[{ text: "🎵 Open The Song Drop", web_app: { url: appUrl } }]]
+                  }
+                })
+              });
+              return new Response("OK", { status: 200 });
+            }
+          }
           let launchUrl = appUrl;
           if (payload) {
             const rawTrack = payload.trim();

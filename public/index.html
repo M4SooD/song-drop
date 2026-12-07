@@ -341,14 +341,26 @@
       transform: scale(1.06);
     }
     .mini-play-btn:active { transform: scale(0.92); }
-    .mini-progress-track {
+    .mini-progress-hit {
       position: absolute;
       bottom: 0;
       left: 0;
       right: 0;
+      height: 14px;
+      display: flex;
+      align-items: flex-end;
+      cursor: pointer;
+      touch-action: none;
+      z-index: 6;
+    }
+    .mini-progress-hit:hover .mini-progress-track { height: 4.5px; }
+    .mini-progress-track {
+      position: relative;
+      width: 100%;
       height: 2.5px;
-      background: rgba(255, 255, 255, 0.07);
+      background: rgba(255, 255, 255, 0.08);
       pointer-events: none;
+      transition: height 0.15s ease;
     }
     .mini-progress-fill {
       height: 100%;
@@ -1851,15 +1863,18 @@
         </div>
       </div>
 
-      <!-- Telegram Account Link (Web & PWA) -->
+      <!-- Telegram Account Link (1-Tap App Connect — Zero Phone Number) -->
       <div id="profile-tg-auth-card" class="hidden p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
-          <div>
-            <div class="text-xs font-bold text-white">Sign in with Telegram</div>
-            <div class="text-[10px] text-brand-muted">Use your Telegram profile &amp; photo on Web &amp; PWA</div>
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-white">Connect Telegram</div>
+            <div id="profile-tg-auth-sub" class="text-[10px] text-brand-muted">1-tap via Telegram app — no phone number needed</div>
           </div>
+          <button type="button" id="btn-tg-onetap" onclick="startTelegramOneTapAuth()" class="px-3.5 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-black text-[11px] font-extrabold inline-flex items-center gap-1.5 flex-shrink-0 transition-colors">
+            <i data-lucide="send" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span>Connect</span>
+          </button>
         </div>
-        <div id="profile-tg-widget-slot" class="min-h-[36px] flex items-center"></div>
       </div>
       <div id="profile-tg-signout-row" class="hidden flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-400/20">
         <span class="text-[11px] font-semibold text-emerald-300">Connected via Telegram</span>
@@ -2635,19 +2650,17 @@
       <div class="flex items-center gap-3 min-w-0 flex-1">
         <div class="mini-cover-frame relative">
           <img id="mini-cover" src="/assets/logo.png?v=5" alt="Now playing cover" class="w-full h-full object-cover">
+          <div id="mini-eq-bars" class="hidden absolute bottom-1 right-1 px-1 py-0.5 rounded bg-black/75 backdrop-blur-sm flex items-end gap-0.5 h-3.5 pointer-events-none">
+            <span class="w-0.5 rounded-full eq-bar-1" style="background:#f6b856;"></span>
+            <span class="w-0.5 rounded-full eq-bar-2" style="background:#f8f4ec;"></span>
+            <span class="w-0.5 rounded-full eq-bar-3" style="background:#d9823c;"></span>
+          </div>
           <div id="mini-loading-spinner" class="hidden absolute inset-0 bg-black/60 flex items-center justify-center">
             <div class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
           </div>
         </div>
         <div class="min-w-0 flex-1">
-          <div class="flex items-center gap-1.5 min-w-0">
-            <div class="overflow-hidden min-w-0 flex-1"><h4 class="text-xs sm:text-sm font-bold text-white truncate whitespace-nowrap" id="mini-title">Loading...</h4></div>
-            <div id="mini-eq-bars" class="hidden flex items-end gap-0.5 h-3 flex-shrink-0">
-              <span class="w-0.5 rounded-full eq-bar-1" style="background:#f6b856;"></span>
-              <span class="w-0.5 rounded-full eq-bar-2" style="background:#f8f4ec;"></span>
-              <span class="w-0.5 rounded-full eq-bar-3" style="background:#d9823c;"></span>
-            </div>
-          </div>
+          <div class="overflow-hidden min-w-0"><h4 class="text-xs sm:text-sm font-bold text-white truncate whitespace-nowrap" id="mini-title">Loading...</h4></div>
           <p class="text-[11px] text-slate-400 truncate mt-0.5" id="mini-artist">The Song Drop</p>
         </div>
       </div>
@@ -2666,8 +2679,10 @@
           <i data-lucide="skip-forward" class="w-4 h-4"></i>
         </button>
       </div>
-      <div class="mini-progress-track">
-        <div id="mini-progress-bar" class="mini-progress-fill" style="width: 0%;"></div>
+      <div class="mini-progress-hit" role="slider" aria-label="Seek track" onclick="event.stopPropagation(); seekAudio(event)" onpointerdown="event.stopPropagation(); startScrubbing(event)" onpointermove="updateScrubbing(event)" onpointerup="event.stopPropagation(); stopScrubbing(event)" onpointercancel="stopScrubbing(event)">
+        <div class="mini-progress-track">
+          <div id="mini-progress-bar" class="mini-progress-fill" style="width: 0%;"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -7110,58 +7125,74 @@
       } catch (e) { return null; }
     }
 
-    let tgWidgetMounted = false;
-    async function mountTelegramLoginWidget() {
-      const slot = document.getElementById('profile-tg-widget-slot');
-      if (!slot || tgWidgetMounted) return;
-      tgWidgetMounted = true;
+    let tgPollTimer = null;
+    let pendingTgAuthToken = null;
+
+    async function pollTelegramAuthToken() {
+      if (!pendingTgAuthToken) return;
       try {
-        const res = await fetch('/api/auth/telegram');
+        const res = await fetch(`/api/auth/telegram?token=${encodeURIComponent(pendingTgAuthToken)}`, { cache: 'no-store' });
         const data = await res.json();
-        if (!data || !data.ok || !data.bot_username) {
-          slot.innerHTML = '<span class="text-[10px] text-slate-400">Telegram Web Login unavailable</span>';
-          tgWidgetMounted = false;
-          return;
+        if (data && data.ok && data.status === 'ok' && data.user) {
+          pendingTgAuthToken = null;
+          if (tgPollTimer) { clearInterval(tgPollTimer); tgPollTimer = null; }
+          localStorage.setItem('songdrop_tg_auth_v1', JSON.stringify(data.user));
+          renderHeaderProfileAvatar();
+          renderUserProfileSheet();
+          showToast(`Connected as ${data.user.first_name || 'Telegram Collector'}`);
+        } else if (data && data.status === 'expired') {
+          pendingTgAuthToken = null;
+          if (tgPollTimer) { clearInterval(tgPollTimer); tgPollTimer = null; }
         }
-        slot.innerHTML = '';
-        const sc = document.createElement('script');
-        sc.async = true;
-        sc.src = 'https://telegram.org/js/telegram-widget.js?22';
-        sc.setAttribute('data-telegram-login', data.bot_username);
-        sc.setAttribute('data-size', 'medium');
-        sc.setAttribute('data-radius', '12');
-        sc.setAttribute('data-onauth', 'onTelegramWebAuth(user)');
-        sc.setAttribute('data-request-access', 'write');
-        slot.appendChild(sc);
-      } catch (e) {
-        tgWidgetMounted = false;
-      }
+      } catch (e) {}
     }
 
-    window.onTelegramWebAuth = async function(tgUser) {
+    window.addEventListener('focus', () => { if (pendingTgAuthToken) pollTelegramAuthToken(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && pendingTgAuthToken) pollTelegramAuthToken();
+    });
+
+    async function startTelegramOneTapAuth() {
+      const btn = document.getElementById('btn-tg-onetap');
+      const sub = document.getElementById('profile-tg-auth-sub');
+      if (btn) btn.disabled = true;
       try {
         const res = await fetch('/api/auth/telegram', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(tgUser)
+          body: JSON.stringify({ action: 'start' })
         });
         const data = await res.json();
-        if (!res.ok || !data || !data.ok || !data.user) {
-          showToast('Telegram sign-in verification failed');
+        if (!res.ok || !data || !data.ok || !data.deep_link || !data.token) {
+          showToast('Could not start Telegram connect');
+          if (btn) btn.disabled = false;
           return;
         }
-        localStorage.setItem('songdrop_tg_auth_v1', JSON.stringify(data.user));
-        renderHeaderProfileAvatar();
-        renderUserProfileSheet();
-        showToast(`Signed in as ${data.user.first_name || 'Telegram Collector'}`);
+        pendingTgAuthToken = data.token;
+        if (sub) sub.textContent = 'Tap Start in Telegram, then return here…';
+        if (tgPollTimer) clearInterval(tgPollTimer);
+        tgPollTimer = setInterval(pollTelegramAuthToken, 2000);
+        setTimeout(() => {
+          if (pendingTgAuthToken === data.token) {
+            pendingTgAuthToken = null;
+            if (tgPollTimer) { clearInterval(tgPollTimer); tgPollTimer = null; }
+            if (sub) sub.textContent = '1-tap via Telegram app — no phone number needed';
+          }
+        }, 300000);
+        window.open(data.deep_link, '_blank', 'noopener');
       } catch (e) {
-        showToast('Could not complete Telegram sign-in');
+        showToast('Network error starting Telegram connect');
+      } finally {
+        if (btn) btn.disabled = false;
       }
-    };
+    }
+
+    function mountTelegramLoginWidget() { /* 1-tap deep-link flow active */ }
 
     function signOutTelegramWeb() {
       try { localStorage.removeItem('songdrop_tg_auth_v1'); } catch (e) {}
-      tgWidgetMounted = false;
+      pendingTgAuthToken = null;
+      if (tgPollTimer) { clearInterval(tgPollTimer); tgPollTimer = null; }
       renderHeaderProfileAvatar();
       renderUserProfileSheet();
       showToast('Signed out of Telegram');
