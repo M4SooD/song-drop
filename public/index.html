@@ -79,13 +79,6 @@
       .safe-main-container { padding-bottom: 92px !important; }
       .safe-mini-player { bottom: 16px; }
     }
-    .safe-bottom-nav {
-      padding-bottom: env(safe-area-inset-bottom, 0px);
-      height: calc(58px + env(safe-area-inset-bottom, 0px));
-    }
-    .fs-util-btn:active {
-      transform: scale(0.92);
-    }
     .safe-fs-player {
       height: 100dvh;
       padding-top: max(0.75rem, env(safe-area-inset-top, 0.75rem));
@@ -212,7 +205,6 @@
     }
     .splash-eq-bar-mid { background: rgba(226, 232, 240, 0.85); }
     .splash-eq-bar-dim { background: rgba(203, 213, 225, 0.7); }
-    .hero-vinyl-svg { width: 16rem; height: 16rem; }
     .cover-lightbox-backdrop { background: rgba(0, 0, 0, 0.88); }
     .vault-artist-search-icon { left: 14px; }
     .vault-artist-search-input { padding-right: 36px; }
@@ -254,14 +246,13 @@
       font-weight: 700;
       backdrop-filter: blur(14px);
       pointer-events: none;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
     }
     @media (min-width: 768px) {
       .offline-pill-bar {
         bottom: 92px;
         top: auto;
       }
-    }
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
     }
     body.is-offline [data-track-id]:not([data-offline-ready="1"]) {
       opacity: 0.42;
@@ -640,11 +631,6 @@
       filter: brightness(1.07);
       transform: scale(1.06);
     }
-    .warm-play-btn {
-      background: linear-gradient(135deg, #f6b856 0%, #e07a38 100%);
-      color: #090a0d;
-      box-shadow: 0 4px 14px rgba(224, 122, 56, 0.32);
-    }
     .header-logo-img {
       border: 1px solid rgba(255, 255, 255, 0.12);
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.48);
@@ -802,11 +788,6 @@
       text-decoration: underline;
       text-underline-offset: 2px;
     }
-    .room-caption-line .cap-dot {
-      color: rgba(148, 163, 184, 0.42);
-      flex-shrink: 0;
-      user-select: none;
-    }
     .room-card-title {
       font-size: 13px;
       font-weight: 700;
@@ -815,14 +796,6 @@
       overflow: hidden;
       text-overflow: ellipsis;
       line-height: 1.3;
-    }
-    .room-card-sub {
-      font-size: 11px;
-      color: #94a3b8;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      margin-top: 2px;
     }
 
     /* Unmarked Pressing (Blind Vinyl Discovery) */
@@ -891,38 +864,6 @@
       gap: 6px;
       z-index: 6;
       pointer-events: none;
-    }
-    .cover-tags-wrap {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      min-width: 0;
-      pointer-events: auto;
-    }
-    .cover-tag-pill {
-      display: inline-flex;
-      align-items: center;
-      padding: 3.5px 8.5px;
-      border-radius: 9999px;
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: 0.025em;
-      color: rgba(248, 244, 236, 0.96);
-      background: rgba(9, 10, 14, 0.72);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(248, 244, 236, 0.22);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-      cursor: pointer;
-      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.16s ease;
-      line-height: 1.2;
-      white-space: nowrap;
-    }
-    .cover-tag-pill:hover {
-      background: rgba(246, 184, 86, 0.95);
-      border-color: rgba(246, 184, 86, 1);
-      color: #090a0e;
-      transform: translateY(-1px);
     }
     .cover-count-pill {
       display: inline-flex;
@@ -1718,17 +1659,6 @@
       border-color: color-mix(in srgb, var(--room-accent, #e4c08a) 55%, rgba(255, 255, 255, 0.25));
       box-shadow: 0 0 0 3px color-mix(in srgb, var(--room-accent, #e4c08a) 16%, transparent);
     }
-    .pl-search-clear-btn {
-      position: absolute;
-      right: 11px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: #94a3b8;
-      padding: 4px;
-      border-radius: 9999px;
-      transition: color 0.16s ease, background 0.16s ease;
-    }
-    .pl-search-clear-btn:hover { color: #ffffff; background: rgba(255,255,255,0.1); }
     .pl-sticky-bar {
       position: sticky;
       top: 64px;
@@ -1831,7 +1761,6 @@
     }
     .pl-inline-search.is-open .pl-inline-search-close { display: inline-flex; }
     .pl-inline-search-close:hover { color: #ffffff; background: rgba(255, 255, 255, 0.12); }
-    .pl-sort-select option { background: #0d1018; color: #f8fafc; }
     .track-row-active {
       background: color-mix(in srgb, var(--room-accent, #e4c08a) 13%, rgba(20, 24, 36, 0.92)) !important;
       border-color: color-mix(in srgb, var(--room-accent, #e4c08a) 38%, rgba(255, 255, 255, 0.18)) !important;
@@ -1869,23 +1798,6 @@
       height: 2px;
       background: rgba(255, 255, 255, 0.05);
     }
-
-    @keyframes spin-slow {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-    .vinyl-spinning {
-      animation: spin-slow 18s linear infinite;
-    }
-    .vinyl-paused {
-      animation-play-state: paused;
-    }
-    @keyframes eq-pulse-1 { 0%, 100% { height: 4px; } 50% { height: 12px; } }
-    @keyframes eq-pulse-2 { 0%, 100% { height: 10px; } 50% { height: 4px; } }
-    @keyframes eq-pulse-3 { 0%, 100% { height: 6px; } 50% { height: 14px; } }
-    .eq-bar-1 { animation: eq-pulse-1 0.8s ease-in-out infinite; }
-    .eq-bar-2 { animation: eq-pulse-2 0.7s ease-in-out infinite 0.2s; }
-    .eq-bar-3 { animation: eq-pulse-3 0.9s ease-in-out infinite 0.4s; }
   </style>
 </head>
 
@@ -4176,13 +4088,9 @@
       const roomCount = visPls.filter(p => !isHighlightPl(p)).length;
       const eraCount = visPls.filter(p => isHighlightPl(p)).length;
 
-      const headerEl = document.getElementById('header-sub');
-      if (headerEl) headerEl.textContent = `${activeCount} Curated Drops`;
       const streamEl = document.getElementById('home-stream-sub');
       if (streamEl) streamEl.textContent = `Hand-picked from the vault — press play and let the sequence take over.`;
       const colCount = Object.keys(COLLECTIONS).length;
-      const colSub = document.getElementById('home-collections-sub');
-      if (colSub) colSub.textContent = `${colCount} curated worlds across ${roomCount} rooms & ${eraCount} eras`;
       const vaultSub = document.getElementById('vault-sub');
       if (vaultSub) vaultSub.textContent = `${colCount} collections, ${roomCount} listening rooms, and ${eraCount} eras`;
       const searchSub = document.getElementById('search-genre-sub');
@@ -4457,27 +4365,6 @@
       else if (view === 'list') renderListView(param);
     }
 
-    function renderPlaylistCard(pl, isCarousel = false) {
-      const count = catalog.playlists[pl] || 0;
-      const cover = getPlaylistCover(pl);
-      const widthCls = isCarousel ? 'w-40 sm:w-48' : 'w-full';
-      return `
-        <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" class="group flex-shrink-0 ${widthCls} cursor-pointer rounded-2xl overflow-hidden glass-panel transition-all hover:-translate-y-1.5 hover:border-amber-400/40 relative soft-shadow">
-          <div class="w-full aspect-square relative bg-brand-700 overflow-hidden">
-            <img loading="lazy" src="${cover}" onerror="handleCoverFallback(this, '${safeEnc(pl)}')" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
-            <!-- Discreet Frosted Track Count Pill in Top-Right Corner -->
-            <div class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-black/65 backdrop-blur-md text-[9px] font-bold text-white/90 border border-white/15 tracking-wider shadow pointer-events-none">
-              ${count} tracks
-            </div>
-            <!-- Corner Play Button (keeps card click dedicated to opening Playlist Detail) -->
-            <button onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" title="Play ${escHtml(pl)}" class="absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full bg-amber-400 hover:bg-amber-300 text-black flex items-center justify-center shadow-xl opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transform sm:translate-y-1 sm:group-hover:translate-y-0 transition-all hover:scale-110 active:scale-95 z-10">
-              <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5"></i>
-            </button>
-          </div>
-        </div>
-      `;
-    }
-
     const SHOW_YEARLY_HIGHLIGHTS = true;
     let HIDDEN_PLAYLISTS = new Set([]);
     const IRANIAN_PLAYLISTS = new Set(['Persian Classics', 'Persian Indie & Alt', 'Persian Rap']);
@@ -4644,48 +4531,6 @@
       scheduleLucideIcons();
     }
 
-    function reshuffleDiscoveryMood() {
-      haptic('light');
-      renderHomeLatestTracks(currentDiscoveryMood, true);
-    }
-
-    function playDiscoveryMoodQueue() {
-      haptic('medium');
-      const pool = cachedDiscoveryMoodPool.length ? cachedDiscoveryMoodPool : getDiscoveryMoodPool(currentDiscoveryMood);
-      if (!pool.length) return;
-      const shownIds = new Set(cachedDiscoveryTracks.map(t => t.id));
-      const rest = shuffleArray(pool.filter(t => !shownIds.has(t.id)));
-      const ordered = [...cachedDiscoveryTracks, ...rest];
-      originalQueue = applySmartArtistSpacing(ordered);
-      playingQueue = [...originalQueue];
-      currentIndex = 0;
-      isShuffle = false;
-      localStorage.setItem('poabm_shuffle', 'false');
-      updateShuffleRepeatUI();
-      loadTrack(playingQueue[0]);
-      const label = DISCOVERY_MOOD_LABELS[currentDiscoveryMood] || 'Sonic Vibes';
-      showToast(`Playing ${label} (${playingQueue.length} tracks)`);
-    }
-
-    function filterDiscoveryMood(mood, btnEl) {
-      haptic('selection');
-      document.querySelectorAll('#discovery-mood-pills .disc-pill').forEach(b => {
-        b.setAttribute('aria-pressed', 'false');
-        const isWild = b.getAttribute('onclick')?.includes("'wildcard'");
-        b.className = isWild
-          ? 'disc-pill snap-start px-3 py-1.5 rounded-full text-[11px] font-medium transition-all bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 hover:text-white border border-sky-500/25 flex-shrink-0 flex items-center gap-1.5'
-          : 'disc-pill snap-start px-3 py-1.5 rounded-full text-[11px] font-medium transition-all bg-brand-800/80 hover:bg-brand-700 text-slate-300 hover:text-white border border-white/10 flex-shrink-0 flex items-center gap-1.5';
-      });
-      if (btnEl) {
-        btnEl.setAttribute('aria-pressed', 'true');
-        btnEl.className = 'disc-pill active snap-start px-3.5 py-1.5 rounded-full text-[11px] font-bold transition-all bg-white text-black shadow-sm flex-shrink-0 flex items-center gap-1.5';
-        btnEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
-      }
-      renderHomeLatestTracks(mood, true);
-    }
-
-
-
     function renderHomeQuickGrid() {
       const sectionEl = document.getElementById('home-jump-back-section');
       const container = document.getElementById('home-quick-grid');
@@ -4801,23 +4646,6 @@
       return 'Other';
     }
 
-    const _roomArtistPreviewCache = {};
-    function getRoomArtistPreview(roomName) {
-      if (_roomArtistPreviewCache[roomName]) return _roomArtistPreviewCache[roomName];
-      const tracksInRoom = allTracks.filter(t => isTrackVisible(t) && t.playlists && t.playlists.includes(roomName) && t.artist);
-      if (!tracksInRoom.length) return '';
-      const counts = {};
-      for (const t of tracksInRoom) {
-        const primary = String(t.artist).split(/,|&|feat\./i)[0].trim();
-        if (primary && primary.length <= 22) counts[primary] = (counts[primary] || 0) + 1;
-      }
-      const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 8).map(x => x[0]);
-      const picked = seededShuffle(top, getVisitSeed() + roomName).slice(0, 2);
-      const res = picked.join(', ');
-      _roomArtistPreviewCache[roomName] = res;
-      return res;
-    }
-
     function getLocalTimeSlot() {
       const h = new Date().getHours();
       if (h >= 5 && h < 12) return {
@@ -4925,83 +4753,9 @@
       'Warehouse 90s': ['90s Rave', 'Breakbeat']
     };
 
-    function openGenreTagSearch(encodedTag) {
-      const tag = decodeURIComponent(encodedTag);
-      switchTab('search');
-      setTimeout(() => {
-        const inp = document.getElementById('explore-search-input');
-        if (inp) {
-          inp.value = tag;
-          inp.dispatchEvent(new Event('input', { bubbles: true }));
-          inp.focus();
-        }
-      }, 60);
-    }
-
     function getActiveContextSpec() {
       if (activeHomeContext === 'auto') return getLocalTimeSlot();
       return HOME_CONTEXTS[activeHomeContext] || getLocalTimeSlot();
-    }
-
-    const sessionHomeRoomsCache = {};
-    let _initialLastHomeRooms = null;
-    function getInitialLastHomeRooms() {
-      if (_initialLastHomeRooms === null) {
-        try { _initialLastHomeRooms = JSON.parse(localStorage.getItem('poabm_last_home_rooms') || '[]'); }
-        catch (e) { _initialLastHomeRooms = []; }
-      }
-      return _initialLastHomeRooms;
-    }
-
-    function pickRotatedRooms(pool, ctxKey) {
-      const offset = homeRoomRotationOffset[ctxKey] || 0;
-      const cacheKey = `${ctxKey}::${offset}`;
-      if (sessionHomeRoomsCache[cacheKey]) return sessionHomeRoomsCache[cacheKey];
-
-      const visSet = new Set(visiblePlaylists(Object.keys(plConfig)).filter(isGlobalRoom));
-      const valid = (pool || []).filter(r => visSet.has(r) && (catalog.playlists[r] || 0) > 0);
-      if (valid.length <= 4) return valid;
-
-      let recents = [];
-      try { recents = JSON.parse(localStorage.getItem('poabm_recent_playlists') || '[]').slice(0, 4); } catch (e) {}
-      const recentSet = new Set(recents);
-      const lastSet = new Set(getInitialLastHomeRooms());
-
-      const seed = `${getVisitSeed()}-${ctxKey}-${offset}`;
-      // Prioritize rooms not in Jump Back In and not shown on last visit
-      const freshPool = seededShuffle(valid.filter(r => !recentSet.has(r) && !lastSet.has(r)), seed);
-      const fallbackPool = seededShuffle(valid.filter(r => !freshPool.includes(r)), seed + '-fb');
-      const ordered = [...freshPool, ...fallbackPool];
-
-      // Enforce max 2 rooms from the same Collection for visual & sonic contrast
-      const chosen = [];
-      const colCounts = {};
-      for (const r of ordered) {
-        const c = getRoomCollectionName(r);
-        if ((colCounts[c] || 0) >= 2 && ordered.length - chosen.length > 4 - chosen.length) continue;
-        chosen.push(r);
-        colCounts[c] = (colCounts[c] || 0) + 1;
-        if (chosen.length >= 4) break;
-      }
-      while (chosen.length < 4 && ordered.length > chosen.length) {
-        const next = ordered.find(r => !chosen.includes(r));
-        if (!next) break;
-        chosen.push(next);
-      }
-      sessionHomeRoomsCache[cacheKey] = chosen;
-      try { localStorage.setItem('poabm_last_home_rooms', JSON.stringify(chosen)); } catch (e) {}
-      return chosen;
-    }
-
-    function rotateHomeStageRooms() {
-      const key = activeHomeContext === 'auto' ? getLocalTimeSlot().key : activeHomeContext;
-      homeRoomRotationOffset[key] = (homeRoomRotationOffset[key] || 0) + 1;
-      const btn = document.getElementById('btn-rotate-home-rooms');
-      if (btn) {
-        btn.style.transform = 'rotate(180deg)';
-        setTimeout(() => { btn.style.transform = ''; }, 240);
-      }
-      renderHomeStage();
     }
 
     function setHomeStageContext(ctx, btnEl) {
@@ -5021,7 +4775,6 @@
       const titEl = document.getElementById('home-hero-title');
       const subEl = document.getElementById('home-stream-sub');
       const roomsWrap = document.getElementById('home-stage-rooms-wrap');
-      const freshWrap = document.getElementById('home-stage-fresh-wrap');
       const roomsTitle = document.getElementById('home-stage-rooms-title');
       const roomsGrid = document.getElementById('home-stage-rooms');
 
@@ -8004,27 +7757,6 @@
 
     function syncPlaylistRowStates() {
       syncTrackRowsInContainer(document.getElementById('pl-tracks-list'));
-      updatePlaylistNowPlayingJump();
-    }
-
-    function updatePlaylistNowPlayingJump() {
-      const btn = document.getElementById('pl-now-playing-jump');
-      if (!btn) return;
-      const activeTrack = playingQueue[currentIndex];
-      const inRoom = !!(activeTrack && viewTracks && viewTracks.some(t => t.id === activeTrack.id));
-      btn.classList.toggle('hidden', !inRoom);
-    }
-
-    function jumpToPlayingInPlaylist() {
-      const activeTrack = playingQueue[currentIndex];
-      if (!activeTrack || !viewTracks) return;
-      const idx = viewTracks.findIndex(t => t.id === activeTrack.id);
-      if (idx === -1) return;
-      while (plRenderedCount <= idx) {
-        renderNextPlaylistChunk();
-      }
-      const row = document.querySelector(`#pl-tracks-list [data-track-id="${activeTrack.id}"]`);
-      if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
     function togglePlaylistSearchDrawer(forceState = null) {
@@ -8051,11 +7783,6 @@
       if (inp) inp.value = '';
       onPlaylistSearchInput('');
       if (closeDrawer) togglePlaylistSearchDrawer(false);
-    }
-
-    function onPlaylistSortChange(val) {
-      currentPlaylistSort = val || 'curated';
-      applyPlaylistFilter(currentPlaylistActiveFilter || 'ALL');
     }
 
     function initPlaylistObserver() {
@@ -8184,9 +7911,7 @@
         currentPlaylistSearch = '';
         currentPlaylistSort = 'curated';
         const sInp = document.getElementById('pl-search-input');
-        const sSort = document.getElementById('pl-sort-select');
         if (sInp) sInp.value = '';
-        if (sSort) sSort.value = 'curated';
         togglePlaylistSearchDrawer(false);
       }
 
@@ -8915,18 +8640,6 @@
       scheduleLucideIcons();
     }
 
-    function startRadio() {
-      haptic('medium');
-      playingSourcePlaylist = null;
-      playingSourceLabel = 'Radio Shuffle';
-      originalQueue = allTracks.filter(t => isTrackVisible(t) && !isIranianTrack(t));
-      isShuffle = true;
-      localStorage.setItem('poabm_shuffle', 'true');
-      playingQueue = shuffleArray(originalQueue);
-      currentIndex = 0;
-      updateShuffleRepeatUI();
-      loadTrack(playingQueue[0]);
-    }
     function playTrackFromView(trackId) {
       haptic('light');
       playingSourcePlaylist = (currentView === 'playlist' && currentPlaylistTarget) ? currentPlaylistTarget : null;
@@ -9149,8 +8862,6 @@
     }
 
     function renderCollectionsGrid() {
-      const homeGrid = document.getElementById('home-collections-grid');
-      if (homeGrid) homeGrid.innerHTML = Object.entries(COLLECTIONS).map(([name, data]) => renderCollectionCard(name, data, true)).join('');
       const vaultGrid = document.getElementById('vault-collections-grid');
       if (vaultGrid) vaultGrid.innerHTML = Object.entries(COLLECTIONS).map(([name, data]) => renderCollectionCard(name, data, false)).join('');
     }
@@ -9506,8 +9217,6 @@
       document.getElementById('mini-artist').textContent = track.artist;
 
       document.getElementById('fs-artwork').src = coverSrc;
-      const vThumb = document.getElementById('fs-vinyl-thumb');
-      if (vThumb) vThumb.src = coverSrc;
 
       updateFsTitleMarquee(track.title);
       updateMiniTitleMarquee(track.title);
@@ -9861,9 +9570,6 @@
         glow.classList.toggle('scale-105', !isPlaying);
       }
 
-      const eq = document.getElementById('mini-eq-bars');
-      if (eq) eq.classList.toggle('hidden', !isPlaying);
-
       scheduleLucideIcons();
       const fsIcon = document.getElementById('fs-play-icon');
       if (fsIcon) fsIcon.classList.toggle('hidden', isBuffering);
@@ -10184,9 +9890,6 @@
 
       const headerBtn = document.getElementById('fs-header-download-btn');
       const headerIcon = document.getElementById('fs-header-download-icon');
-      const modalBtn = document.getElementById('fs-modal-download-btn');
-      const modalIcon = document.getElementById('fs-modal-download-icon');
-      const modalText = document.getElementById('fs-modal-download-text');
 
       if (isDownloaded) {
         if (headerBtn) {
@@ -10194,21 +9897,11 @@
           headerBtn.title = 'Offline Ready (Tap to remove)';
           if (headerIcon) headerIcon.setAttribute('data-lucide', 'check-circle-2');
         }
-        if (modalBtn) {
-          modalBtn.className = 'w-full py-2.5 px-4 rounded-2xl bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-xs font-bold transition-all shadow-lg flex items-center justify-center gap-2';
-          if (modalIcon) modalIcon.setAttribute('data-lucide', 'check-circle-2');
-          if (modalText) modalText.textContent = 'Offline Ready (Tap to Remove)';
-        }
       } else {
         if (headerBtn) {
           headerBtn.className = 'touch-target w-10 h-10 rounded-full bg-white/[0.06] hover:bg-white/10 text-slate-300 hover:text-emerald-400 border border-white/10 transition-all flex items-center justify-center';
           headerBtn.title = 'Save Offline';
           if (headerIcon) headerIcon.setAttribute('data-lucide', 'download');
-        }
-        if (modalBtn) {
-          modalBtn.className = 'w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-black text-xs font-bold transition-all shadow-lg hover:shadow-emerald-500/25 active:scale-[0.98] flex items-center justify-center gap-2';
-          if (modalIcon) modalIcon.setAttribute('data-lucide', 'download');
-          if (modalText) modalText.textContent = 'Save Offline (In-App)';
         }
       }
       scheduleLucideIcons();
@@ -10796,24 +10489,6 @@
     }
 
 
-    function addCurrentResonanceToQueue() {
-      haptic('medium');
-      const currentTrack = playingQueue[currentIndex];
-      if (!currentResonanceQueue || !currentResonanceQueue.length || !currentTrack) return;
-
-      const echoesToAdd = currentResonanceQueue.filter(t => t.id !== currentTrack.id);
-      if (!echoesToAdd.length) return;
-
-      const echoIdSet = new Set(echoesToAdd.map(t => t.id));
-      const before = playingQueue.slice(0, currentIndex + 1);
-      const after = playingQueue.slice(currentIndex + 1).filter(t => !echoIdSet.has(t.id));
-
-      playingQueue = [...before, ...echoesToAdd, ...after];
-      if (!isShuffle) originalQueue = [...playingQueue];
-      renderQueuePanel();
-      showToast(`Added ${echoesToAdd.length} Echoes to Up Next Queue`);
-    }
-
     function playCurrentResonanceQueue() {
       const currentTrack = playingQueue[currentIndex];
       if (!currentTrack) return;
@@ -11172,30 +10847,6 @@
       showToast(label);
     }
 
-    function cycleSleepTimer() {
-      openSleepTimerModal();
-    }
-
-    async function shareCurrentTrack() {
-      haptic('light');
-      const track = playingQueue[currentIndex];
-      if (!track) return;
-      const url = `${window.location.origin}/d/t/${encodeURIComponent(track.id)}`;
-      const text = `${track.artist} — ${track.title} (The Song Drop • The Master Vault)`;
-      if (navigator.share) {
-        try { await navigator.share({ title: track.title, text, url }); return; } catch(e) {}
-      }
-      if (tg && tg.openTelegramLink) {
-        tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
-        return;
-      }
-      try {
-        await navigator.clipboard.writeText(url);
-        showToast('Track link copied!');
-      } catch(e) {
-        showToast(url);
-      }
-    }
     let currentStoryTrack = null;
     let currentStoryStyle = 'aura'; // 'aura' | 'noir' | 'poster'
 
@@ -11718,12 +11369,6 @@
       }
     }
 
-    function navigateToArtistFromFS() {
-      const track = playingQueue[currentIndex];
-      closeFullScreenPlayer();
-      const parts = splitArtists(track.artist);
-      navigateTo('artist', safeEnc(parts[0] || track.artist));
-    }
     function toggleFavorite(e, trackId) {
       e.stopPropagation();
       haptic('medium');
@@ -12141,11 +11786,6 @@
         moreWrap.classList.toggle('hidden', filtered.length <= adminRenderLimit);
       }
       scheduleLucideIcons();
-    }
-
-    function getAudioUrl(msgId) {
-      if (!msgId) return '';
-      return `/api/stream?msg_id=${msgId}&f=audio.mp3`;
     }
 
     function openTrackEditor(trackId) {
