@@ -252,7 +252,7 @@ test("SPA shell, CSS utilities & Service Worker P0 invariants hold", () => {
 
   assert.match(html, /<script src="\/assets\/telegram-web-app\.js"><\/script>/);
   assert.doesNotMatch(html, /<script defer src="\/assets\/telegram-web-app\.js"><\/script>/);
-  assert.match(html, /href="\/data\/catalog\.json\?v=7"/);
+  assert.match(html, /href="\/data\/catalog\.json\?v=8"/);
   assert.match(html, /\.offline-pill-bar\.hidden,/);
   assert.doesNotMatch(html, /^\s*\.hidden \{ display: none !important; \}/m);
   assert.match(css, /\.bg-slate-200\{/);
