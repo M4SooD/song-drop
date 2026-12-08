@@ -4903,7 +4903,7 @@
     async function ensureVisualsLoaded() {
       if (visualsCatalog) return visualsCatalog;
       try {
-        const res = await fetch('/data/visuals.json?v=4');
+        const res = await fetch('/data/visuals.json?v=5');
         if (res.ok) visualsCatalog = await res.json();
       } catch (e) {}
       if (!visualsCatalog) visualsCatalog = { live: [], videos: [] };
