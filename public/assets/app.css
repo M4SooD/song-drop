@@ -28,6 +28,12 @@
 .hover\:border-emerald-400\/45:hover{border-color:rgba(52,211,153,0.45)}
 .hover\:text-amber-200:hover{color:#fde68a}
 .z-\[250\]{z-index:250}
+.opacity-\[0\.09\]{opacity:0.09}
+.bg-black\/50{background-color:rgba(0,0,0,0.5)}
+.text-slate-300\/80{color:rgba(203,213,225,0.8)}
+.text-slate-400\/80{color:rgba(148,163,184,0.8)}
+.justify-start{justify-content:flex-start}
+.mx-0\.5{margin-left:0.125rem;margin-right:0.125rem}
 @media (min-width:640px){
   .sm\:px-4{padding-left:1rem;padding-right:1rem}
   .sm\:py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}

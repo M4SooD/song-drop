@@ -27,7 +27,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=5">
   <link rel="preload" href="/data/catalog.json?v=7" as="fetch" crossorigin>
   
-  <link rel="stylesheet" href="/assets/app.css?v=2">
+  <link rel="stylesheet" href="/assets/app.css?v=3">
   <link rel="stylesheet" href="/assets/fonts/fonts.css">
   <script src="/assets/telegram-web-app.js"></script>
   <script defer src="/assets/icons.min.js?v=1"></script>
@@ -2067,7 +2067,7 @@
   </div>
 
   <!-- Minimal Luxury Dynamic Island Toast (Below Top Header on Mobile, Zero Occlusion) -->
-  <div id="toast-banner" role="status" aria-live="polite" class="pointer-events-none fixed top-3 sm:top-4 inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 z-[120] flex items-center gap-2 px-3.5 py-2 rounded-2xl sm:rounded-full bg-zinc-900/95 border border-white/15 text-white text-xs font-medium shadow-[0_14px_40px_rgba(0,0,0,0.85)] backdrop-blur-2xl transition-all duration-300 opacity-0 -translate-y-3 sm:w-max sm:max-w-lg">
+  <div id="toast-banner" role="status" aria-live="polite" class="pointer-events-none fixed top-3 sm:top-4 inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 z-[250] flex items-center gap-2 px-3.5 py-2 rounded-2xl sm:rounded-full bg-zinc-900/95 border border-white/15 text-white text-xs font-medium shadow-[0_14px_40px_rgba(0,0,0,0.85)] backdrop-blur-2xl transition-all duration-300 opacity-0 -translate-y-3 sm:w-max sm:max-w-lg">
     <div class="w-4 h-4 rounded-full bg-amber-400/20 text-amber-400 flex items-center justify-center flex-shrink-0">
       <i data-lucide="sparkles" class="w-2.5 h-2.5"></i>
     </div>
@@ -2322,7 +2322,7 @@
       </div>
 
       <!-- 5. Quiet Closing Ritual: Blind Listen (Mobile-Safe Responsive Card) -->
-      <div id="unmarked-pressing-card" class="unmarked-card">
+      <div id="unmarked-pressing-card" class="unmarked-card cursor-pointer" onclick="if(!event.target.closest('button')) playUnmarkedPressing()">
         <div class="flex items-center gap-3.5 min-w-0 flex-1">
           <div class="unmarked-sleeve">
             <svg class="w-7 h-7 text-slate-400/70" viewBox="0 0 48 48" fill="none" aria-hidden="true">
@@ -5484,7 +5484,8 @@
         if (typeof cinemaPlayer.setPlaybackQuality === 'function') {
           cinemaPlayer.setPlaybackQuality(q);
         }
-        showToast(`Quality preference: ${q === 'default' ? 'Auto' : q.replace('hd', '') + (q.startsWith('hd') ? 'p' : '')}`);
+        const qLabels = { default: 'Auto', highres: '4K', hd2160: '2160p', hd1440: '1440p', hd1080: '1080p', hd720: '720p', large: '480p', medium: '360p', small: '240p', tiny: '144p' };
+        showToast(`Quality preference: ${qLabels[q] || q}`);
       } catch (e) {}
     }
 
@@ -6184,6 +6185,7 @@
       return String(s)
         .normalize('NFD')
         .replace(/[̀-ͯ]/g, '')
+        .replace(/[Ӧӧ]/g, 'o')
         .replace(/[يی]/g, 'ی')
         .replace(/[كک]/g, 'ک')
         .replace(/[أإآ]/g, 'ا')
@@ -6335,6 +6337,15 @@
         recordRecentSearch(exSearchInput.value.trim());
       }
     });
+    const exResultsEl = document.getElementById('explore-results-container');
+    if (exResultsEl) {
+      exResultsEl.addEventListener('click', (e) => {
+        if (e.target.closest('button, [onclick], .track-row')) {
+          const val = exSearchInput.value.trim();
+          if (val.length >= 2) recordRecentSearch(val);
+        }
+      });
+    }
 
     exSearchInput.addEventListener('input', (e) => {
       const rawQ = e.target.value.trim();
@@ -8545,7 +8556,9 @@
         ...(data.live || []).map(v => ({ ...v, _type: 'live' })),
         ...(data.videos || []).map(v => ({ ...v, _type: 'videos' }))
       ];
-      const matches = allVis.filter(v => foldSearchText(`${v.t || ''} ${v.c || ''}`).includes(folded)).slice(0, 12);
+      const escFolded = folded.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const boundaryRe = new RegExp(`(^|[^a-z0-9؀-ۿ])${escFolded}($|[^a-z0-9؀-ۿ])`);
+      const matches = allVis.filter(v => boundaryRe.test(foldSearchText(`${v.t || ''} ${v.c || ''}`))).slice(0, 12);
       currentArtistVisuals = matches;
       if (!matches.length) return;
       if (cnt) cnt.textContent = `${matches.length} screening${matches.length === 1 ? '' : 's'}`;
@@ -10349,7 +10362,7 @@
       else if (currentView === 'artist') syncTrackRowsInContainer(document.getElementById('artist-tracks-list'));
       else if (currentView === 'genre') syncTrackRowsInContainer(document.getElementById('genre-tracks-list'));
       else if (currentView === 'list') syncTrackRowsInContainer(document.getElementById('list-tracks-container'));
-      else if (currentView === 'explore') syncTrackRowsInContainer(document.getElementById('explore-results-tracks'));
+      else if (currentView === 'explore') syncTrackRowsInContainer(document.getElementById('explore-results-list'));
       else if (currentView === 'library') syncTrackRowsInContainer(document.getElementById(`lib-content-${currentLibTab}`));
     }
 

@@ -1,10 +1,10 @@
-const CACHE_NAME = "the-song-drop-v60";
+const CACHE_NAME = "the-song-drop-v61";
 const MEDIA_CACHE = "the-song-drop-media-v1";
 const MAX_MEDIA_ENTRIES = 400;
 const PRECACHE = [
   "/",
   "/manifest.json",
-  "/assets/app.css?v=2",
+  "/assets/app.css?v=3",
   "/assets/fonts/fonts.css",
   "/assets/fonts/pjs-1.woff2",
   "/assets/fonts/pjs-2.woff2",

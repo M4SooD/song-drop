@@ -5,7 +5,7 @@ export async function onRequestGet(context) {
   if (env.BOT_TOKEN) {
     try {
       const tgServer = (env.TG_BOT_API_URL || "https://api.telegram.org").replace(/\/+$/, "");
-      const res = await fetch(`${tgServer}/bot${env.BOT_TOKEN}/getMe`);
+      const res = await fetch(`${tgServer}/bot${env.BOT_TOKEN}/getMe`, { signal: AbortSignal.timeout(5000) });
       const data = await res.json();
       if (data.ok) {
         botInfo = { username: data.result.username, first_name: data.result.first_name };
