@@ -25,7 +25,7 @@
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=5">
   <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png?v=5">
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=5">
-  <link rel="preload" href="/data/catalog.json?v=13" as="fetch" crossorigin>
+  <link rel="preload" href="/data/catalog.json?v=14" as="fetch" crossorigin>
   
   <link rel="stylesheet" href="/assets/app.css?v=3">
   <link rel="stylesheet" href="/assets/fonts/fonts.css">
@@ -3754,7 +3754,7 @@
         if (!db) return null;
         return await new Promise((resolve) => {
           const tx = db.transaction('kv', 'readonly');
-          const r = tx.objectStore('kv').get('catalog_v13');
+          const r = tx.objectStore('kv').get('catalog_v14');
           r.onsuccess = () => resolve(r.result || null);
           r.onerror = () => resolve(null);
         });
@@ -3766,14 +3766,14 @@
         const db = await openCatalogIDB();
         if (!db || !data) return;
         const tx = db.transaction('kv', 'readwrite');
-        tx.objectStore('kv').put(data, 'catalog_v13');
+        tx.objectStore('kv').put(data, 'catalog_v14');
       } catch(e) {}
     }
 
     async function initApp() {
       try {
         initOfflineIndex().catch(() => {});
-        const catPromise = fetch('/data/catalog.json?v=13');
+        const catPromise = fetch('/data/catalog.json?v=14');
         const newPromise = fetch(`/api/new-tracks?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
         const cachedCat = await idbGetCatalog();
 
