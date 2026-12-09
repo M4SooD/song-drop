@@ -1314,29 +1314,27 @@
       min-width: 0;
       overflow: hidden;
       border-radius: 20px;
-      padding: 14px 16px;
+      padding: 12px 14px;
       background: linear-gradient(135deg, #111216 0%, #090a0d 100%);
       border: 1px solid rgba(239, 236, 225, 0.1);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 14px 34px -10px rgba(0, 0, 0, 0.72);
       display: flex;
-      flex-direction: column;
-      align-items: stretch;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
       gap: 12px;
-      transition: border-color 0.25s ease;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
     }
     @media (min-width: 640px) {
       .unmarked-card {
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
-        padding: 18px 20px;
+        padding: 16px 20px;
         gap: 16px;
       }
     }
     .unmarked-card:hover { border-color: rgba(246, 184, 86, 0.35); }
     .unmarked-sleeve {
-      width: 68px;
-      height: 68px;
+      width: 56px;
+      height: 56px;
       border-radius: 14px;
       flex-shrink: 0;
       background: radial-gradient(circle at 35% 30%, #23252d 0%, #0b0c10 75%);
@@ -1346,6 +1344,9 @@
       display: flex;
       align-items: center;
       justify-content: center;
+    }
+    @media (min-width: 640px) {
+      .unmarked-sleeve { width: 64px; height: 64px; }
     }
     .unmarked-sleeve img {
       position: absolute;
@@ -1381,73 +1382,41 @@
       background: rgba(246, 184, 86, 0.06);
     }
 
-    /* Continue Listening Resume Pill */
-    .continue-strip {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 8px 12px 8px 8px;
-      border-radius: 16px;
-      background: linear-gradient(135deg, rgba(246, 184, 86, 0.09) 0%, rgba(255, 255, 255, 0.03) 100%);
-      border: 1px solid rgba(246, 184, 86, 0.22);
-      cursor: pointer;
-      transition: border-color 0.2s ease, background 0.2s ease;
-    }
-    .continue-strip:hover {
-      border-color: rgba(246, 184, 86, 0.42);
-      background: linear-gradient(135deg, rgba(246, 184, 86, 0.14) 0%, rgba(255, 255, 255, 0.05) 100%);
-    }
-    .continue-pill-cta {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 6px 12px;
-      border-radius: 9999px;
-      background: #efece1;
-      color: #07080c;
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.01em;
-      flex-shrink: 0;
-      transition: transform 0.15s ease, background 0.15s ease;
-    }
-    .continue-pill-cta:hover { background: #ffffff; }
-    .continue-pill-cta:active { transform: scale(0.96); }
-
-    /* The Daily Pressing — Boutique Collector Spotlight */
+    /* The Daily Pressing — Single-Row Boutique Collector Card */
     .daily-pressing-card {
       position: relative;
       overflow: hidden;
-      border-radius: 22px;
-      padding: 14px 16px;
-      background: radial-gradient(circle at 0% 0%, rgba(246, 184, 86, 0.11) 0%, rgba(16, 18, 26, 0.94) 55%, rgba(10, 11, 16, 0.98) 100%);
+      border-radius: 20px;
+      padding: 12px 14px;
+      background: radial-gradient(circle at 0% 0%, rgba(246, 184, 86, 0.1) 0%, rgba(16, 18, 26, 0.94) 55%, rgba(10, 11, 16, 0.98) 100%);
       border: 1px solid rgba(246, 184, 86, 0.2);
       display: flex;
-      flex-direction: column;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
       gap: 12px;
       cursor: pointer;
-      transition: border-color 0.25s ease, transform 0.2s ease;
+      transition: border-color 0.25s ease;
     }
     @media (min-width: 640px) {
       .daily-pressing-card {
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
         padding: 16px 20px;
         gap: 16px;
       }
     }
     .daily-pressing-card:hover { border-color: rgba(246, 184, 86, 0.42); }
     .daily-sleeve {
-      width: 62px;
-      height: 62px;
+      width: 56px;
+      height: 56px;
       border-radius: 14px;
       overflow: hidden;
       flex-shrink: 0;
       border: 1px solid rgba(239, 236, 225, 0.16);
       background: #13151f;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+    @media (min-width: 640px) {
+      .daily-sleeve { width: 64px; height: 64px; }
     }
     .daily-sleeve img {
       width: 100%;
@@ -1458,16 +1427,15 @@
     .daily-stamp-pill {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 2px 8px;
+      padding: 1px 7px;
       border-radius: 9999px;
-      font-size: 10px;
+      font-size: 9px;
       font-weight: 700;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #94a3b8;
       white-space: nowrap;
     }
     .daily-stamp-pill.is-stamped {
@@ -1475,28 +1443,30 @@
       border-color: rgba(246, 184, 86, 0.42);
       color: #f6b856;
     }
-    .daily-play-btn {
+    .daily-play-circle {
+      width: 42px;
+      height: 42px;
+      border-radius: 9999px;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 8px 16px;
-      border-radius: 9999px;
+      justify-content: center;
       background: #efece1;
       color: #07080c;
-      font-size: 12px;
-      font-weight: 800;
       border: none;
+      flex-shrink: 0;
       cursor: pointer;
-      transition: transform 0.15s ease, background 0.15s ease;
+      transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.2s ease;
     }
-    .daily-play-btn:hover { background: #ffffff; }
-    .daily-play-btn:active { transform: scale(0.95); }
+    .daily-play-circle:hover { background: #ffffff; }
+    .daily-play-circle:active { transform: scale(0.94); }
+    .daily-play-circle.is-playing { box-shadow: 0 0 0 3px rgba(246, 184, 86, 0.28); }
+    .daily-play-circle.hidden { display: none !important; }
     .daily-progress-bar {
       position: absolute;
       left: 0;
       right: 0;
       bottom: 0;
-      height: 2.5px;
+      height: 2px;
       background: rgba(255, 255, 255, 0.06);
     }
     .daily-progress-fill {
@@ -1919,22 +1889,21 @@
       }
     }
     .blind-play-btn {
+      width: 42px;
+      height: 42px;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 8px 15px;
+      justify-content: center;
       border-radius: 9999px;
-      font-size: 12px;
-      font-weight: 700;
       background: #efece1;
       color: #07080c;
-      white-space: nowrap;
       flex-shrink: 0;
       cursor: pointer;
       transition: background 0.2s ease, transform 0.15s ease;
     }
     .blind-play-btn:hover { background: #ffffff; }
-    .blind-play-btn:active { transform: scale(0.96); }
+    .blind-play-btn:active { transform: scale(0.94); }
+    .blind-play-btn.hidden { display: none !important; }
     .unmarked-bottom-bar {
       position: absolute;
       left: 0;
@@ -2263,7 +2232,6 @@
         <div class="mb-2">
           <span class="text-[11px] font-bold tracking-wider uppercase text-brand-muted">Jump Back In</span>
         </div>
-        <div id="home-continue-wrap" class="hidden mb-2.5"></div>
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5" id="home-quick-grid"></div>
       </div>
 
@@ -2318,7 +2286,6 @@
             </div>
             <h1 id="home-hero-title" class="text-2xl sm:text-3xl font-black tracking-tight text-white">Midnight Sanctuary</h1>
             <p id="home-stream-sub" class="text-xs sm:text-sm text-slate-300 max-w-md font-medium leading-relaxed">Low lamplight, quiet solitude, and deep nocturnal cuts.</p>
-            <div id="home-hero-meta" class="text-[11px] font-mono text-amber-300 tracking-wide opacity-80">60-track live mix · 12 rooms</div>
           </div>
 
           <button type="button" id="home-hero-play-btn" onclick="event.stopPropagation(); playActiveStageContext()" class="hero-stream-cta rounded-full flex items-center justify-center flex-shrink-0 active:scale-95 transition-all relative z-10" style="width:58px;height:58px;" aria-label="Play current session">
@@ -2342,29 +2309,25 @@
       <!-- 2.5. The Daily Pressing (1 Curated Pressing Per Calendar Day) -->
       <div id="home-daily-section" class="hidden">
         <div id="daily-pressing-card" class="daily-pressing-card" onclick="if(!event.target.closest('button')) playDailyPressing()">
-          <div class="flex items-center gap-3.5 min-w-0 flex-1">
+          <div class="flex items-center gap-3 min-w-0 flex-1">
             <div class="daily-sleeve">
               <img id="daily-art" loading="lazy" decoding="async" src="/assets/logo.png?v=5" alt="Daily Pressing cover">
             </div>
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2 flex-wrap">
-                <span id="daily-issue-label" class="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-300">THE DAILY PRESSING</span>
-                <span id="daily-stamp-pill" class="daily-stamp-pill">Stamp in 30s</span>
+                <span id="daily-issue-label" class="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-300">DAILY PRESSING</span>
+                <span id="daily-stamp-pill" class="daily-stamp-pill">Listen to stamp</span>
               </div>
-              <h3 id="daily-title" class="text-sm sm:text-base font-extrabold text-white truncate mt-1">Loading…</h3>
-              <p id="daily-sub" class="text-xs text-slate-400 truncate mt-0.5"></p>
+              <h3 id="daily-title" class="text-sm sm:text-base font-extrabold text-white truncate mt-0.5">Loading…</h3>
+              <p id="daily-sub" class="text-[11px] text-slate-400 truncate mt-0.5"></p>
             </div>
           </div>
-          <div class="flex items-center justify-start sm:justify-end gap-2 flex-shrink-0">
-            <button type="button" id="daily-like-btn" onclick="event.stopPropagation(); likeDailyPressing(event)" aria-label="Save Daily Pressing" title="Save to Liked Songs" class="icon-hit-expand p-2 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 hover:text-rose-400 transition-colors">
+          <div class="flex items-center gap-2 flex-shrink-0">
+            <button type="button" id="daily-like-btn" onclick="event.stopPropagation(); likeDailyPressing(event)" aria-label="Save Daily Pressing" title="Save to Liked Songs" class="icon-hit-expand w-9 h-9 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 hover:text-rose-400 inline-flex items-center justify-center transition-colors">
               <i data-lucide="heart" class="w-4 h-4" id="daily-like-icon" aria-hidden="true"></i>
             </button>
-            <button type="button" id="daily-room-btn" onclick="event.stopPropagation(); openDailyPressingRoom()" class="px-3 py-2 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-semibold text-slate-200 transition-colors whitespace-nowrap">
-              Enter Room
-            </button>
-            <button type="button" id="daily-play-btn" onclick="event.stopPropagation(); playDailyPressing()" class="daily-play-btn">
-              <i id="daily-play-icon" data-lucide="play" class="w-3.5 h-3.5 fill-current" aria-hidden="true"></i>
-              <span id="daily-play-label">Spin</span>
+            <button type="button" id="daily-play-btn" onclick="event.stopPropagation(); playDailyPressing()" aria-label="Play Daily Pressing" class="daily-play-circle">
+              <i id="daily-play-icon" data-lucide="play" class="w-4 h-4 fill-current ml-0.5" aria-hidden="true"></i>
             </button>
           </div>
           <div id="daily-progress-bar" class="daily-progress-bar hidden">
@@ -2420,11 +2383,11 @@
         <div class="flex gap-3 overflow-x-auto snap-x hide-scrollbar py-1 pr-5 fade-edges-x" id="home-highlights-strip"></div>
       </div>
 
-      <!-- 5. Quiet Closing Ritual: Blind Listen (Mobile-Safe Responsive Card) -->
+      <!-- 5. Quiet Closing Ritual: Blind Listen (Single-Row Boutique Card) -->
       <div id="unmarked-pressing-card" class="unmarked-card cursor-pointer" onclick="if(!event.target.closest('button')) playUnmarkedPressing()">
-        <div class="flex items-center gap-3.5 min-w-0 flex-1">
+        <div class="flex items-center gap-3 min-w-0 flex-1">
           <div class="unmarked-sleeve">
-            <svg class="w-7 h-7 text-slate-400/70" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <svg class="w-6 h-6 text-slate-400/70" viewBox="0 0 48 48" fill="none" aria-hidden="true">
               <circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="1.5" opacity="0.45"/>
               <circle cx="24" cy="24" r="13" stroke="currentColor" stroke-width="1.5" opacity="0.65"/>
               <circle cx="24" cy="24" r="5" fill="currentColor" opacity="0.85"/>
@@ -2437,19 +2400,18 @@
             <p id="unmarked-sub" class="text-[11px] text-slate-400 truncate mt-0.5">Title &amp; cover reveal after 30s</p>
           </div>
         </div>
-        <div class="flex items-center justify-start sm:justify-end flex-wrap gap-2 min-w-0">
-          <button type="button" id="unmarked-reveal-btn" onclick="revealUnmarkedPressing()" class="hidden px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 text-xs font-semibold text-slate-200 transition-colors">
+        <div class="flex items-center gap-2 flex-shrink-0">
+          <button type="button" id="unmarked-reveal-btn" onclick="event.stopPropagation(); revealUnmarkedPressing()" class="hidden px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 text-xs font-semibold text-slate-200 transition-colors whitespace-nowrap">
             Reveal
           </button>
-          <button type="button" id="unmarked-like-btn" onclick="likeUnmarkedPressing(event)" aria-label="Like revealed track" title="Save to Liked Songs" class="hidden icon-hit-expand p-2 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 hover:text-rose-400 transition-colors">
+          <button type="button" id="unmarked-like-btn" onclick="event.stopPropagation(); likeUnmarkedPressing(event)" aria-label="Like revealed track" title="Save to Liked Songs" class="hidden icon-hit-expand w-9 h-9 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 hover:text-rose-400 inline-flex items-center justify-center transition-colors">
             <i data-lucide="heart" class="w-4 h-4" id="unmarked-like-icon" aria-hidden="true"></i>
           </button>
-          <button type="button" id="unmarked-draw-btn" onclick="drawUnmarkedPressing(false)" aria-label="Draw another blind track" class="hidden px-3.5 py-2 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-semibold text-slate-300 transition-colors">
-            Draw Another
+          <button type="button" id="unmarked-draw-btn" onclick="event.stopPropagation(); drawUnmarkedPressing(false)" aria-label="Draw another blind track" title="Draw Another" class="hidden icon-hit-expand w-9 h-9 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 hover:text-white inline-flex items-center justify-center transition-colors">
+            <i data-lucide="refresh-cw" class="w-4 h-4" aria-hidden="true"></i>
           </button>
-          <button type="button" id="unmarked-play-btn" onclick="playUnmarkedPressing()" class="blind-play-btn">
-            <i data-lucide="play" class="w-3.5 h-3.5 fill-current" aria-hidden="true"></i>
-            <span>Play Blind</span>
+          <button type="button" id="unmarked-play-btn" onclick="event.stopPropagation(); playUnmarkedPressing()" aria-label="Play Blind Listen" class="blind-play-btn">
+            <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5" aria-hidden="true"></i>
           </button>
         </div>
         <div id="unmarked-progress-wrap" class="unmarked-bottom-bar hidden">
@@ -4762,34 +4724,8 @@
       return pool.length ? pool : publicGlobal;
     }
 
-    function resumeLastListeningTrack() {
-      const lastId = localStorage.getItem('poabm_last_track');
-      if (!lastId) return;
-      const cur = playingQueue[currentIndex];
-      if (cur && cur.id === lastId) {
-        togglePlay();
-        return;
-      }
-      const tr = allTracks.find(t => t.id === lastId && isTrackVisible(t));
-      if (!tr) return;
-      haptic('medium');
-      const idxInQueue = playingQueue.findIndex(t => t.id === tr.id);
-      if (idxInQueue !== -1) {
-        currentIndex = idxInQueue;
-        loadTrack(playingQueue[idxInQueue]);
-      } else {
-        playingQueue = [tr, ...playingQueue.filter(t => t.id !== tr.id)];
-        originalQueue = [...playingQueue];
-        currentIndex = 0;
-        loadTrack(tr);
-      }
-      audioEl.play().catch(() => {});
-      renderHomeQuickGrid();
-    }
-
     function renderHomeQuickGrid() {
       const sectionEl = document.getElementById('home-jump-back-section');
-      const continueWrap = document.getElementById('home-continue-wrap');
       const container = document.getElementById('home-quick-grid');
       if (!container || !sectionEl) return;
 
@@ -4799,52 +4735,16 @@
         recents = JSON.parse(localStorage.getItem('poabm_recent_playlists') || '[]');
       } catch (e) {}
 
-      // Include user's own recently played rooms (including Persian rooms they chose to visit!)
+      // Include user's own recently played rooms (including Persian rooms they chose to visit)
       const selected = recents.filter(p => allPls.includes(p));
 
-      // Optional 1-tap Continue Listening bar for returning users with a saved last track
-      const lastTrackId = localStorage.getItem('poabm_last_track');
-      const lastTrack = lastTrackId ? allTracks.find(t => t.id === lastTrackId && isTrackVisible(t)) : null;
-      const curPlaying = playingQueue[currentIndex];
-      const showContinue = Boolean(lastTrack && (!isPlaying || !curPlaying || curPlaying.id !== lastTrack.id));
-
-      if (continueWrap) {
-        if (showContinue) {
-          const cov = getTrackCover(lastTrack);
-          continueWrap.classList.remove('hidden');
-          continueWrap.innerHTML = `
-            <div onclick="resumeLastListeningTrack()" class="continue-strip">
-              <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                <img loading="lazy" decoding="async" src="${cov}" alt="${escHtml(lastTrack.title)}" class="w-10 h-10 rounded-xl object-cover bg-brand-800 flex-shrink-0 border border-white/10">
-                <div class="min-w-0 flex-1">
-                  <div class="text-[10px] font-mono uppercase tracking-wider text-amber-300">Continue Listening</div>
-                  <div class="text-xs font-bold text-white truncate">${escHtml(lastTrack.title)} <span class="text-slate-400 font-medium">· ${escHtml(lastTrack.artist)}</span></div>
-                </div>
-              </div>
-              <span class="continue-pill-cta">
-                <i data-lucide="play" class="w-3 h-3 fill-current" aria-hidden="true"></i>
-                <span>Resume</span>
-              </span>
-            </div>
-          `;
-        } else {
-          continueWrap.classList.add('hidden');
-          continueWrap.innerHTML = '';
-        }
-      }
-
       // First-time user with no listening history: hide Jump Back In completely
-      if (!selected.length && !showContinue) {
+      if (!selected.length) {
         sectionEl.classList.add('hidden');
         return;
       }
 
       sectionEl.classList.remove('hidden');
-      if (!selected.length) {
-        container.innerHTML = '';
-        scheduleLucideIcons();
-        return;
-      }
 
       const items = selected.slice(0, 4);
       const n = items.length;
@@ -5066,7 +4966,6 @@
       const eyeEl = document.getElementById('home-hero-eyebrow');
       const titEl = document.getElementById('home-hero-title');
       const subEl = document.getElementById('home-stream-sub');
-      const metaEl = document.getElementById('home-hero-meta');
       const roomsWrap = document.getElementById('home-stage-rooms-wrap');
       const roomsTitle = document.getElementById('home-stage-rooms-title');
       const roomsGrid = document.getElementById('home-stage-rooms');
@@ -5079,7 +4978,6 @@
         if (roomsWrap) roomsWrap.classList.remove('hidden');
         if (roomsTitle) roomsTitle.textContent = activeHomeContext === 'auto' ? 'Curated for Right Now' : `${spec.eyebrow} Rooms`;
         const rooms = visiblePlaylists(spec.rooms || []).filter(p => (catalog.playlists[p] || 0) > 0);
-        if (metaEl) metaEl.textContent = `60-track live mix · ${rooms.length} curated rooms`;
         if (roomsGrid) {
           roomsGrid.innerHTML = rooms.map((pl, idx) => {
             const cover = getPlaylistCoverThumb(pl);
@@ -5202,7 +5100,6 @@
       const stampEl = document.getElementById('daily-stamp-pill');
       const titleEl = document.getElementById('daily-title');
       const subEl = document.getElementById('daily-sub');
-      const roomBtn = document.getElementById('daily-room-btn');
       const likeIcon = document.getElementById('daily-like-icon');
 
       const room = (dailyPressingTrack.playlists || []).find(p => !isHighlightPl(p) && isGlobalRoom(p)) || '';
@@ -5210,16 +5107,17 @@
       const stamped = isTodayDailyStamped();
 
       if (artEl) artEl.src = getTrackCover(dailyPressingTrack);
-      if (issueEl) issueEl.textContent = `THE DAILY PRESSING · NO. ${String(pick.issue).padStart(3, '0')}`;
+      if (issueEl) issueEl.textContent = `DAILY PRESSING · NO. ${String(pick.issue).padStart(3, '0')}`;
       if (stampEl) {
-        stampEl.textContent = stamped ? '✓ Stamped' : 'Stamp in 30s';
+        stampEl.textContent = stamped ? '✓ Stamped' : 'Full listen to stamp';
         stampEl.classList.toggle('is-stamped', stamped);
       }
       if (titleEl) titleEl.textContent = dailyPressingTrack.title;
-      if (subEl) subEl.textContent = [dailyPressingTrack.artist, room, yr].filter(Boolean).join(' · ');
-      if (roomBtn) {
-        roomBtn.classList.toggle('hidden', !room);
-        if (room) roomBtn.textContent = room;
+      if (subEl) {
+        const parts = [escHtml(dailyPressingTrack.artist)];
+        if (room) parts.push(`<span onclick="event.stopPropagation(); openDailyPressingRoom()" class="hover:text-amber-300 transition-colors cursor-pointer">${escHtml(room)}</span>`);
+        if (yr) parts.push(escHtml(String(yr)));
+        subEl.innerHTML = parts.join(' · ');
       }
       if (likeIcon) {
         const isFav = Array.isArray(favorites) && favorites.includes(dailyPressingTrack.id);
@@ -5230,6 +5128,8 @@
       scheduleLucideIcons();
     }
 
+    let dailyListenedSec = 0;
+
     async function playDailyPressing() {
       if (!dailyPressingTrack) renderDailyPressing();
       if (!dailyPressingTrack) return;
@@ -5239,6 +5139,7 @@
         return;
       }
       haptic('medium');
+      dailyListenedSec = 0;
       const room = (dailyPressingTrack.playlists || []).find(p => !isHighlightPl(p) && isGlobalRoom(p));
       let followUp = [];
       if (catalogFullReady && room) {
@@ -5274,9 +5175,15 @@
           if (bar) bar.classList.add('hidden');
           return;
         }
-        const elapsed = Math.min(30, audioEl.currentTime || 0);
-        if (fill) fill.style.width = `${Math.min(100, (elapsed / 30) * 100)}%`;
-        if (elapsed >= 30) {
+        const dur = (audioEl.duration && isFinite(audioEl.duration) && audioEl.duration > 10)
+          ? audioEl.duration
+          : (dailyPressingTrack.duration || 180);
+        if (!audioEl.paused && !audioEl.ended) dailyListenedSec += 0.5;
+        const pos = Math.min(dur, audioEl.currentTime || 0);
+        const pct = Math.min(100, (pos / dur) * 100);
+        if (fill) fill.style.width = `${pct.toFixed(1)}%`;
+        // Stamp only when listened through the full track (reached >= 94% with >= 75% actual playback time)
+        if ((pos >= Math.max(dur - 4, dur * 0.94) || audioEl.ended) && dailyListenedSec >= dur * 0.75) {
           clearInterval(dailyStampTimer);
           dailyStampTimer = null;
           if (bar) bar.classList.add('hidden');
@@ -5336,10 +5243,13 @@
       // 2. Daily Pressing Play/Pause sync
       const cur = playingQueue[currentIndex];
       const dailyActive = Boolean(dailyPressingTrack && cur && cur.id === dailyPressingTrack.id && isPlaying);
+      const dailyBtn = document.getElementById('daily-play-btn');
       const dailyIcon = document.getElementById('daily-play-icon');
-      const dailyLabel = document.getElementById('daily-play-label');
-      if (dailyIcon) dailyIcon.setAttribute('data-lucide', dailyActive ? 'pause' : 'play');
-      if (dailyLabel) dailyLabel.textContent = dailyActive ? 'Pause' : 'Spin';
+      if (dailyBtn) dailyBtn.classList.toggle('is-playing', dailyActive);
+      if (dailyIcon) {
+        dailyIcon.setAttribute('data-lucide', dailyActive ? 'pause' : 'play');
+        dailyIcon.classList.toggle('ml-0.5', !dailyActive);
+      }
 
       // 3. Blind Listen vinyl spin sync
       const blindSleeve = document.querySelector('#unmarked-pressing-card .unmarked-sleeve');
