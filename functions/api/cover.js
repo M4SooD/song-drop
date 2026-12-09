@@ -8,6 +8,8 @@ const ALLOWED_COVER_HOSTS = new Set([
   "is5-ssl.mzstatic.com",
   "i.scdn.co",
   "mosaic.scdn.co",
+  "image-cdn-ak.spotifycdn.com",
+  "image-cdn-fa.spotifycdn.com",
   "images.genius.com",
   "t2.genius.com",
   "lastfm.freetls.fastly.net"
