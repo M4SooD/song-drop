@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>The Song Drop</title>
-  <meta name="description" content="A private curated music vault — 7,700+ hand-picked tracks across listening rooms, sonic eras, and synced lyrics.">
+  <meta name="description" content="A private curated music vault — 8,900+ hand-picked tracks across listening rooms, sonic eras, and synced lyrics.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="The Song Drop">
   <meta property="og:description" content="A private curated music vault — hand-picked listening rooms, eras, and synced lyrics.">
@@ -25,6 +25,7 @@
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=5">
   <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png?v=5">
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=5">
+  <link rel="preload" href="/data/boot.json?v=1" as="fetch" crossorigin>
   <link rel="preload" href="/data/catalog.json?v=14" as="fetch" crossorigin>
   
   <link rel="stylesheet" href="/assets/app.css?v=3">
@@ -1360,6 +1361,150 @@
       background: linear-gradient(90deg, #f6b856, #e07a38);
       transition: width 0.5s linear;
     }
+    @keyframes vinylSlowSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .unmarked-sleeve.is-spinning svg {
+      animation: vinylSlowSpin 6s linear infinite;
+      color: #f6b856;
+    }
+    .unmarked-card.is-revealed {
+      border-color: rgba(246, 184, 86, 0.45);
+      box-shadow: 0 0 28px rgba(246, 184, 86, 0.12);
+    }
+    .hero-stream-cta.is-playing {
+      box-shadow: 0 0 0 4px rgba(246, 184, 86, 0.22), 0 12px 28px rgba(246, 184, 86, 0.28);
+    }
+    .fresh-row-card.is-active {
+      border-color: rgba(246, 184, 86, 0.35);
+      background: rgba(246, 184, 86, 0.06);
+    }
+
+    /* Continue Listening Resume Pill */
+    .continue-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px 8px 8px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(246, 184, 86, 0.09) 0%, rgba(255, 255, 255, 0.03) 100%);
+      border: 1px solid rgba(246, 184, 86, 0.22);
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .continue-strip:hover {
+      border-color: rgba(246, 184, 86, 0.42);
+      background: linear-gradient(135deg, rgba(246, 184, 86, 0.14) 0%, rgba(255, 255, 255, 0.05) 100%);
+    }
+    .continue-pill-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: 9999px;
+      background: #efece1;
+      color: #07080c;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      flex-shrink: 0;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .continue-pill-cta:hover { background: #ffffff; }
+    .continue-pill-cta:active { transform: scale(0.96); }
+
+    /* The Daily Pressing — Boutique Collector Spotlight */
+    .daily-pressing-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 22px;
+      padding: 14px 16px;
+      background: radial-gradient(circle at 0% 0%, rgba(246, 184, 86, 0.11) 0%, rgba(16, 18, 26, 0.94) 55%, rgba(10, 11, 16, 0.98) 100%);
+      border: 1px solid rgba(246, 184, 86, 0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      cursor: pointer;
+      transition: border-color 0.25s ease, transform 0.2s ease;
+    }
+    @media (min-width: 640px) {
+      .daily-pressing-card {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 20px;
+        gap: 16px;
+      }
+    }
+    .daily-pressing-card:hover { border-color: rgba(246, 184, 86, 0.42); }
+    .daily-sleeve {
+      width: 62px;
+      height: 62px;
+      border-radius: 14px;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 1px solid rgba(239, 236, 225, 0.16);
+      background: #13151f;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+    }
+    .daily-sleeve img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .daily-stamp-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+    .daily-stamp-pill.is-stamped {
+      background: rgba(246, 184, 86, 0.16);
+      border-color: rgba(246, 184, 86, 0.42);
+      color: #f6b856;
+    }
+    .daily-play-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: 9999px;
+      background: #efece1;
+      color: #07080c;
+      font-size: 12px;
+      font-weight: 800;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .daily-play-btn:hover { background: #ffffff; }
+    .daily-play-btn:active { transform: scale(0.95); }
+    .daily-progress-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2.5px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .daily-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f6b856, #e4c08a);
+      transition: width 0.5s linear;
+    }
 
     /* Vault & Library Segmented Tabs (Centered & Evenly Balanced) */
     .vault-tabs-bar {
@@ -2118,6 +2263,7 @@
         <div class="mb-2">
           <span class="text-[11px] font-bold tracking-wider uppercase text-brand-muted">Jump Back In</span>
         </div>
+        <div id="home-continue-wrap" class="hidden mb-2.5"></div>
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5" id="home-quick-grid"></div>
       </div>
 
@@ -2172,10 +2318,11 @@
             </div>
             <h1 id="home-hero-title" class="text-2xl sm:text-3xl font-black tracking-tight text-white">Midnight Sanctuary</h1>
             <p id="home-stream-sub" class="text-xs sm:text-sm text-slate-300 max-w-md font-medium leading-relaxed">Low lamplight, quiet solitude, and deep nocturnal cuts.</p>
+            <div id="home-hero-meta" class="text-[11px] font-mono text-amber-300 tracking-wide opacity-80">60-track live mix · 12 rooms</div>
           </div>
 
           <button type="button" id="home-hero-play-btn" onclick="event.stopPropagation(); playActiveStageContext()" class="hero-stream-cta rounded-full flex items-center justify-center flex-shrink-0 active:scale-95 transition-all relative z-10" style="width:58px;height:58px;" aria-label="Play current session">
-            <i data-lucide="play" class="w-6 h-6 fill-current ml-0.5" aria-hidden="true"></i>
+            <i id="home-hero-play-icon" data-lucide="play" class="w-6 h-6 fill-current ml-0.5" aria-hidden="true"></i>
           </button>
         </div>
 
@@ -2192,7 +2339,41 @@
         </div>
       </div>
 
-      <!-- 3. Fresh Drops (Newest 4 Playable Global Additions — No Refresh Button) -->
+      <!-- 2.5. The Daily Pressing (1 Curated Pressing Per Calendar Day) -->
+      <div id="home-daily-section" class="hidden">
+        <div id="daily-pressing-card" class="daily-pressing-card" onclick="if(!event.target.closest('button')) playDailyPressing()">
+          <div class="flex items-center gap-3.5 min-w-0 flex-1">
+            <div class="daily-sleeve">
+              <img id="daily-art" loading="lazy" decoding="async" src="/assets/logo.png?v=5" alt="Daily Pressing cover">
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span id="daily-issue-label" class="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-300">THE DAILY PRESSING</span>
+                <span id="daily-stamp-pill" class="daily-stamp-pill">Stamp in 30s</span>
+              </div>
+              <h3 id="daily-title" class="text-sm sm:text-base font-extrabold text-white truncate mt-1">Loading…</h3>
+              <p id="daily-sub" class="text-xs text-slate-400 truncate mt-0.5"></p>
+            </div>
+          </div>
+          <div class="flex items-center justify-start sm:justify-end gap-2 flex-shrink-0">
+            <button type="button" id="daily-like-btn" onclick="event.stopPropagation(); likeDailyPressing(event)" aria-label="Save Daily Pressing" title="Save to Liked Songs" class="icon-hit-expand p-2 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 hover:text-rose-400 transition-colors">
+              <i data-lucide="heart" class="w-4 h-4" id="daily-like-icon" aria-hidden="true"></i>
+            </button>
+            <button type="button" id="daily-room-btn" onclick="event.stopPropagation(); openDailyPressingRoom()" class="px-3 py-2 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-semibold text-slate-200 transition-colors whitespace-nowrap">
+              Enter Room
+            </button>
+            <button type="button" id="daily-play-btn" onclick="event.stopPropagation(); playDailyPressing()" class="daily-play-btn">
+              <i id="daily-play-icon" data-lucide="play" class="w-3.5 h-3.5 fill-current" aria-hidden="true"></i>
+              <span id="daily-play-label">Spin</span>
+            </button>
+          </div>
+          <div id="daily-progress-bar" class="daily-progress-bar hidden">
+            <div id="daily-progress-fill" class="daily-progress-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Fresh Drops (Diverse Newest Playable Global Additions) -->
       <div id="home-fresh-section" class="space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <h2 class="text-sm sm:text-base font-extrabold text-white tracking-tight">Fresh Drops</h2>
@@ -2206,16 +2387,22 @@
 
       <!-- 4. The Screening Room (16:9 Live Performances & Music Videos) -->
       <div id="home-cinema-section" class="space-y-3">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-2 min-w-0">
             <h2 class="text-sm sm:text-base font-extrabold text-white tracking-tight truncate">Screening Room</h2>
             <button type="button" id="btn-rotate-cinema" onclick="rotateHomeCinema()" aria-label="Show different videos" title="Show different videos" class="icon-hit-expand w-7 h-7 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-slate-400 hover:text-white inline-flex items-center justify-center transition-all active:scale-90 flex-shrink-0">
               <i data-lucide="refresh-cw" class="w-3 h-3" aria-hidden="true"></i>
             </button>
           </div>
-          <div class="cinema-seg" role="tablist" aria-label="Screening Room Category">
-            <button type="button" role="tab" aria-selected="true" id="cinema-tab-live" onclick="setCinemaTab('live')" class="cinema-seg-btn active">Live</button>
-            <button type="button" role="tab" aria-selected="false" id="cinema-tab-videos" onclick="setCinemaTab('videos')" class="cinema-seg-btn">Music Videos</button>
+          <div class="flex items-center gap-2.5 flex-shrink-0">
+            <div class="cinema-seg" role="tablist" aria-label="Screening Room Category">
+              <button type="button" role="tab" aria-selected="true" id="cinema-tab-live" onclick="setCinemaTab('live')" class="cinema-seg-btn active">Live</button>
+              <button type="button" role="tab" aria-selected="false" id="cinema-tab-videos" onclick="setCinemaTab('videos')" class="cinema-seg-btn">Music Videos</button>
+            </div>
+            <button type="button" onclick="switchTab('vault', 'visuals')" class="py-1 text-xs text-slate-400 hover:text-white font-semibold flex items-center gap-1 transition-colors whitespace-nowrap">
+              <span id="home-all-visuals-label">All Visuals</span>
+              <i data-lucide="chevron-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            </button>
           </div>
         </div>
         <div id="home-cinema-rail" class="cinema-rail fade-edges-x pr-5"></div>
@@ -3770,6 +3957,17 @@
       } catch(e) {}
     }
 
+    let catalogFullReady = false;
+    let catalogFullPromise = null;
+    let _cachedFreshSortedPool = null;
+    let _latestNewTracksPayload = null;
+
+    async function ensureFullCatalogReady() {
+      if (catalogFullReady || !catalogFullPromise) return true;
+      try { await catalogFullPromise; } catch (e) {}
+      return catalogFullReady;
+    }
+
     async function initApp() {
       try {
         initOfflineIndex().catch(() => {});
@@ -3777,8 +3975,9 @@
         const newPromise = fetch(`/api/new-tracks?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
         const cachedCat = await idbGetCatalog();
 
-        if (cachedCat && (Array.isArray(cachedCat.t_rows) || Array.isArray(cachedCat.tracks))) {
+        if (cachedCat && !cachedCat.is_boot && (Array.isArray(cachedCat.t_rows) || Array.isArray(cachedCat.tracks))) {
           catalog = hydrateCompactCatalog(cachedCat);
+          catalogFullReady = true;
           catPromise.then(async (res) => {
             if (!res || !res.ok) return;
             const fresh = await res.json();
@@ -3787,10 +3986,52 @@
             }
           }).catch(() => {});
         } else {
-          const catRes = await catPromise;
-          const rawCat = await catRes.json();
-          catalog = hydrateCompactCatalog(rawCat);
-          setTimeout(() => idbSetCatalog(rawCat), 800);
+          // Progressive Cold Boot: paint Home in <300ms from ~25 KB boot.json while full catalog streams in background
+          let bootedFast = false;
+          try {
+            const bootRes = await fetch('/data/boot.json?v=1');
+            if (bootRes && bootRes.ok) {
+              const bootRaw = await bootRes.json();
+              if (bootRaw && Array.isArray(bootRaw.t_rows) && bootRaw.t_rows.length > 0) {
+                catalog = hydrateCompactCatalog(bootRaw);
+                bootedFast = true;
+              }
+            }
+          } catch (e) {}
+
+          if (bootedFast) {
+            catalogFullReady = false;
+            catalogFullPromise = catPromise.then(async (catRes) => {
+              if (!catRes || !catRes.ok) return;
+              const rawCat = await catRes.json();
+              if (!rawCat || (!Array.isArray(rawCat.t_rows) && !Array.isArray(rawCat.tracks))) return;
+              catalog = hydrateCompactCatalog(rawCat);
+              plConfig = catalog.playlist_config || {};
+              allArtists = catalog.all_artists || [];
+              allTracks = catalog.tracks || [];
+              _cachedFreshSortedPool = null;
+              catalogFullReady = true;
+              if (_latestNewTracksPayload && typeof window._applyNewTracksData === 'function') {
+                window._applyNewTracksData(_latestNewTracksPayload);
+              }
+              updateLiveCatalogCounts();
+              setTimeout(() => idbSetCatalog(rawCat), 600);
+              if (currentView === 'home') {
+                renderStageFreshDrops(false);
+                renderDailyPressing();
+              } else if (currentView === 'vault') {
+                renderVaultBrowser(currentVaultSubtab);
+              } else if (currentView === 'search' || currentView === 'explore') {
+                renderExploreGenres();
+              }
+            }).catch(() => { catalogFullReady = true; });
+          } else {
+            const catRes = await catPromise;
+            const rawCat = await catRes.json();
+            catalog = hydrateCompactCatalog(rawCat);
+            catalogFullReady = true;
+            setTimeout(() => idbSetCatalog(rawCat), 800);
+          }
         }
         plConfig = catalog.playlist_config || {};
         allArtists = catalog.all_artists || [];
@@ -3912,10 +4153,14 @@
           }
         };
 
+        window._applyNewTracksData = applyNewTracksData;
         // Never block initial paint on /api/new-tracks — apply asynchronously in background
         newPromise.then(async (lateRes) => {
           if (lateRes && lateRes.ok) {
-            applyNewTracksData(await lateRes.json());
+            const payload = await lateRes.json();
+            _latestNewTracksPayload = payload;
+            applyNewTracksData(payload);
+            _cachedFreshSortedPool = null;
             updateLiveCatalogCounts();
           }
         }).catch(() => {});
@@ -4351,18 +4596,27 @@
       window.scrollTo({ top: 0, behavior: 'instant' });
 
       if (view === 'home') { updateAmbientGlow('#334155'); renderHome(); }
-      else if (view === 'vault') { updateAmbientGlow('#1e1b4b'); renderVaultBrowser(param || currentVaultSubtab); }
-      else if (view === 'collection') { renderCollectionDetail(param); }
-      else if (view === 'explore' || view === 'search') {
-        updateAmbientGlow('#1e293b');
-        renderExploreGenres();
-        if (exSearchInput && exSearchInput.value.trim()) exSearchInput.dispatchEvent(new Event('input'));
+      else {
+        const renderTargetView = () => {
+          if (view === 'vault') { updateAmbientGlow('#1e1b4b'); renderVaultBrowser(param || currentVaultSubtab); }
+          else if (view === 'collection') { renderCollectionDetail(param); }
+          else if (view === 'explore' || view === 'search') {
+            updateAmbientGlow('#1e293b');
+            renderExploreGenres();
+            if (exSearchInput && exSearchInput.value.trim()) exSearchInput.dispatchEvent(new Event('input'));
+          }
+          else if (view === 'library') { updateAmbientGlow('#1f2937'); switchLibrarySubtab(param || currentLibTab); }
+          else if (view === 'playlist') renderPlaylistDetail(param);
+          else if (view === 'artist') renderArtistDetail(param);
+          else if (view === 'genre') renderGenreDetail(param);
+          else if (view === 'list') renderListView(param);
+        };
+        if (!catalogFullReady && catalogFullPromise) {
+          ensureFullCatalogReady().then(renderTargetView);
+        } else {
+          renderTargetView();
+        }
       }
-      else if (view === 'library') { updateAmbientGlow('#1f2937'); switchLibrarySubtab(param || currentLibTab); }
-      else if (view === 'playlist') renderPlaylistDetail(param);
-      else if (view === 'artist') renderArtistDetail(param);
-      else if (view === 'genre') renderGenreDetail(param);
-      else if (view === 'list') renderListView(param);
     }
 
     const SHOW_YEARLY_HIGHLIGHTS = true;
@@ -4400,16 +4654,17 @@
       } catch (e) {}
     }
 
-    function playPlaylistDirectly(plName) {
-      const name = decodeURIComponent(plName || '');
-      playingSourcePlaylist = name;
+    async function playPlaylistDirectly(plName) {
+      if (!catalogFullReady && catalogFullPromise) await ensureFullCatalogReady();
+      let name = decodeURIComponent(plName || '');
       name = resolveRoomName(name);
+      playingSourcePlaylist = name;
       playingSourceLabel = name;
       let tracks = allTracks.filter(t => !t.hidden && t.playlists && t.playlists.includes(name));
       if (!tracks.length) {
-        const yr = parseInt(name);
+        const yr = parseInt(name, 10);
         if (!isNaN(yr)) {
-          tracks = allTracks.filter(t => isTrackVisible(t) && t.year === yr);
+          tracks = allTracks.filter(t => isTrackVisible(t) && String(t.year) === String(yr));
         }
       }
       if (!tracks.length) {
@@ -4507,32 +4762,34 @@
       return pool.length ? pool : publicGlobal;
     }
 
-    function renderHomeLatestTracks(mood = 'fresh', forceReshuffle = false) {
-      const container = document.getElementById('home-latest-tracks');
-      if (!container) return;
-
-      const moodChanged = mood !== currentDiscoveryMood;
-      currentDiscoveryMood = mood;
-
-      // Only reshuffle tracks if user switched mood, clicked Reshuffle/pill, or cache is empty
-      if (forceReshuffle || moodChanged || cachedDiscoveryTracks.length === 0) {
-        const pool = getDiscoveryMoodPool(mood);
-        cachedDiscoveryMoodPool = pool;
-
-        if (mood === 'fresh' && !forceReshuffle) {
-          cachedDiscoveryTracks = pool.slice(0, 6);
-        } else {
-          cachedDiscoveryTracks = shuffleArray([...pool]).slice(0, 6);
-        }
+    function resumeLastListeningTrack() {
+      const lastId = localStorage.getItem('poabm_last_track');
+      if (!lastId) return;
+      const cur = playingQueue[currentIndex];
+      if (cur && cur.id === lastId) {
+        togglePlay();
+        return;
       }
-
-      viewTracks = cachedDiscoveryTracks;
-      container.innerHTML = cachedDiscoveryTracks.map(t => renderTrackRow(t)).join('');
-      scheduleLucideIcons();
+      const tr = allTracks.find(t => t.id === lastId && isTrackVisible(t));
+      if (!tr) return;
+      haptic('medium');
+      const idxInQueue = playingQueue.findIndex(t => t.id === tr.id);
+      if (idxInQueue !== -1) {
+        currentIndex = idxInQueue;
+        loadTrack(playingQueue[idxInQueue]);
+      } else {
+        playingQueue = [tr, ...playingQueue.filter(t => t.id !== tr.id)];
+        originalQueue = [...playingQueue];
+        currentIndex = 0;
+        loadTrack(tr);
+      }
+      audioEl.play().catch(() => {});
+      renderHomeQuickGrid();
     }
 
     function renderHomeQuickGrid() {
       const sectionEl = document.getElementById('home-jump-back-section');
+      const continueWrap = document.getElementById('home-continue-wrap');
       const container = document.getElementById('home-quick-grid');
       if (!container || !sectionEl) return;
 
@@ -4542,16 +4799,53 @@
         recents = JSON.parse(localStorage.getItem('poabm_recent_playlists') || '[]');
       } catch (e) {}
 
-      const selected = recents.filter(p => allPls.includes(p) && isGlobalRoom(p));
-      
+      // Include user's own recently played rooms (including Persian rooms they chose to visit!)
+      const selected = recents.filter(p => allPls.includes(p));
+
+      // Optional 1-tap Continue Listening bar for returning users with a saved last track
+      const lastTrackId = localStorage.getItem('poabm_last_track');
+      const lastTrack = lastTrackId ? allTracks.find(t => t.id === lastTrackId && isTrackVisible(t)) : null;
+      const curPlaying = playingQueue[currentIndex];
+      const showContinue = Boolean(lastTrack && (!isPlaying || !curPlaying || curPlaying.id !== lastTrack.id));
+
+      if (continueWrap) {
+        if (showContinue) {
+          const cov = getTrackCover(lastTrack);
+          continueWrap.classList.remove('hidden');
+          continueWrap.innerHTML = `
+            <div onclick="resumeLastListeningTrack()" class="continue-strip">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <img loading="lazy" decoding="async" src="${cov}" alt="${escHtml(lastTrack.title)}" class="w-10 h-10 rounded-xl object-cover bg-brand-800 flex-shrink-0 border border-white/10">
+                <div class="min-w-0 flex-1">
+                  <div class="text-[10px] font-mono uppercase tracking-wider text-amber-300">Continue Listening</div>
+                  <div class="text-xs font-bold text-white truncate">${escHtml(lastTrack.title)} <span class="text-slate-400 font-medium">· ${escHtml(lastTrack.artist)}</span></div>
+                </div>
+              </div>
+              <span class="continue-pill-cta">
+                <i data-lucide="play" class="w-3 h-3 fill-current" aria-hidden="true"></i>
+                <span>Resume</span>
+              </span>
+            </div>
+          `;
+        } else {
+          continueWrap.classList.add('hidden');
+          continueWrap.innerHTML = '';
+        }
+      }
+
       // First-time user with no listening history: hide Jump Back In completely
-      if (!selected.length) {
+      if (!selected.length && !showContinue) {
         sectionEl.classList.add('hidden');
         return;
       }
 
-      // User has listened to playlists: display cleanly without orphan empty slots
       sectionEl.classList.remove('hidden');
+      if (!selected.length) {
+        container.innerHTML = '';
+        scheduleLucideIcons();
+        return;
+      }
+
       const items = selected.slice(0, 4);
       const n = items.length;
 
@@ -4560,7 +4854,6 @@
       } else if (n === 2) {
         container.className = 'grid grid-cols-2 gap-2 sm:gap-2.5';
       } else if (n === 3) {
-        // Horizontal 1-row rail on mobile (zero half-empty 2nd row), 3 even cols on sm/desktop
         container.className = 'flex gap-2 overflow-x-auto pb-1 hide-scrollbar fade-edges-x pr-4 sm:grid sm:grid-cols-3 sm:gap-2.5 sm:overflow-visible sm:pb-0 sm:pr-0';
       } else if (n === 4) {
         container.className = 'grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5';
@@ -4769,11 +5062,11 @@
     }
 
     function renderHomeStage() {
-      const slot = getLocalTimeSlot();
       const spec = getActiveContextSpec();
       const eyeEl = document.getElementById('home-hero-eyebrow');
       const titEl = document.getElementById('home-hero-title');
       const subEl = document.getElementById('home-stream-sub');
+      const metaEl = document.getElementById('home-hero-meta');
       const roomsWrap = document.getElementById('home-stage-rooms-wrap');
       const roomsTitle = document.getElementById('home-stage-rooms-title');
       const roomsGrid = document.getElementById('home-stage-rooms');
@@ -4786,15 +5079,17 @@
         if (roomsWrap) roomsWrap.classList.remove('hidden');
         if (roomsTitle) roomsTitle.textContent = activeHomeContext === 'auto' ? 'Curated for Right Now' : `${spec.eyebrow} Rooms`;
         const rooms = visiblePlaylists(spec.rooms || []).filter(p => (catalog.playlists[p] || 0) > 0);
+        if (metaEl) metaEl.textContent = `60-track live mix · ${rooms.length} curated rooms`;
         if (roomsGrid) {
-          roomsGrid.innerHTML = rooms.map(pl => {
+          roomsGrid.innerHTML = rooms.map((pl, idx) => {
             const cover = getPlaylistCoverThumb(pl);
             const fullCover = getPlaylistCover(pl);
             const count = catalog.playlists[pl] || 0;
+            const imgPriority = idx < 3 ? 'fetchpriority="high"' : 'loading="lazy"';
             return `
               <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" aria-label="${escHtml(pl)} (${count} tracks)" class="stage-room-card group">
                 <div class="room-art-wrap">
-                  <img fetchpriority="high" decoding="async" width="400" height="400" src="${cover}" onerror="if(!this.dataset.triedJpg){this.dataset.triedJpg='1';this.src='${fullCover}';return;}handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
+                  <img ${imgPriority} decoding="async" width="400" height="400" src="${cover}" onerror="if(!this.dataset.triedJpg){this.dataset.triedJpg='1';this.src='${fullCover}';return;}handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
                   <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" style="--card-accent:${getPlaylistAccent(pl)}" class="card-hover-play">
                     <i data-lucide="play" class="w-5 h-5 fill-current ml-0.5" aria-hidden="true"></i>
                   </button>
@@ -4810,15 +5105,17 @@
           resetRailScroll(roomsGrid, true);
         }
       }
+      syncHomePlayStates();
       scheduleLucideIcons();
     }
 
-    function playActiveStageContext() {
+    async function playActiveStageContext() {
       const spec = getActiveContextSpec();
       if (typeof playingSourceLabel !== 'undefined' && playingSourceLabel === spec.title && playingQueue.length > 0) {
         togglePlay();
         return;
       }
+      if (!catalogFullReady && catalogFullPromise) await ensureFullCatalogReady();
       const targetRooms = new Set(spec.rooms || []);
       const roomPool = allTracks.filter(t => isGlobalTrack(t) && t.playlists && t.playlists.some(p => targetRooms.has(p)));
       const globalPool = allTracks.filter(isGlobalTrack);
@@ -4839,32 +5136,253 @@
       currentIndex = 0;
       loadTrack(playingQueue[0]);
       audioEl.play().catch(() => {});
+      syncHomePlayStates();
       showToast(`Playing ${spec.title}`);
+    }
+
+    // === THE DAILY PRESSING (Deterministic 1-Track-Per-Day Collector Ritual) ===
+    let dailyPressingTrack = null;
+    let dailyStampTimer = null;
+
+    function getTodayStampKey() {
+      const d = new Date();
+      return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+    }
+
+    function getDailyStamps() {
+      try { return JSON.parse(localStorage.getItem('poabm_daily_stamps') || '[]'); } catch (e) { return []; }
+    }
+
+    function isTodayDailyStamped() {
+      return getDailyStamps().includes(getTodayStampKey());
+    }
+
+    function markTodayDailyStamped() {
+      const key = getTodayStampKey();
+      const stamps = getDailyStamps();
+      if (!stamps.includes(key)) {
+        stamps.push(key);
+        try { localStorage.setItem('poabm_daily_stamps', JSON.stringify(stamps.slice(-365))); } catch (e) {}
+        if (typeof tasteProfile !== 'undefined' && tasteProfile) {
+          tasteProfile.dailyStamps = (tasteProfile.dailyStamps || 0) + 1;
+          saveTasteProfile();
+        }
+        haptic('success');
+        showToast('Daily Pressing stamped to your Passport!');
+      }
+      renderDailyPressing();
+    }
+
+    function getDailyPressingTrack() {
+      const now = new Date();
+      const start = Date.UTC(now.getUTCFullYear(), 0, 0);
+      const doy = Math.floor((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - start) / 86400000);
+      const dailyIds = (catalog && Array.isArray(catalog.daily_ids)) ? catalog.daily_ids : [];
+      if (dailyIds.length > 0) {
+        const targetId = dailyIds[doy % dailyIds.length];
+        const found = allTracks.find(t => t.id === targetId && isTrackVisible(t));
+        if (found) return { track: found, issue: doy };
+      }
+      const fallbackPool = allTracks.filter(isGlobalTrack);
+      if (!fallbackPool.length) return null;
+      return { track: fallbackPool[doy % fallbackPool.length], issue: doy };
+    }
+
+    function renderDailyPressing() {
+      const sec = document.getElementById('home-daily-section');
+      if (!sec) return;
+      const pick = getDailyPressingTrack();
+      if (!pick || !pick.track) { sec.classList.add('hidden'); return; }
+
+      dailyPressingTrack = pick.track;
+      sec.classList.remove('hidden');
+
+      const artEl = document.getElementById('daily-art');
+      const issueEl = document.getElementById('daily-issue-label');
+      const stampEl = document.getElementById('daily-stamp-pill');
+      const titleEl = document.getElementById('daily-title');
+      const subEl = document.getElementById('daily-sub');
+      const roomBtn = document.getElementById('daily-room-btn');
+      const likeIcon = document.getElementById('daily-like-icon');
+
+      const room = (dailyPressingTrack.playlists || []).find(p => !isHighlightPl(p) && isGlobalRoom(p)) || '';
+      const yr = dailyPressingTrack.year || '';
+      const stamped = isTodayDailyStamped();
+
+      if (artEl) artEl.src = getTrackCover(dailyPressingTrack);
+      if (issueEl) issueEl.textContent = `THE DAILY PRESSING · NO. ${String(pick.issue).padStart(3, '0')}`;
+      if (stampEl) {
+        stampEl.textContent = stamped ? '✓ Stamped' : 'Stamp in 30s';
+        stampEl.classList.toggle('is-stamped', stamped);
+      }
+      if (titleEl) titleEl.textContent = dailyPressingTrack.title;
+      if (subEl) subEl.textContent = [dailyPressingTrack.artist, room, yr].filter(Boolean).join(' · ');
+      if (roomBtn) {
+        roomBtn.classList.toggle('hidden', !room);
+        if (room) roomBtn.textContent = room;
+      }
+      if (likeIcon) {
+        const isFav = Array.isArray(favorites) && favorites.includes(dailyPressingTrack.id);
+        likeIcon.classList.toggle('fill-current', isFav);
+        likeIcon.classList.toggle('text-rose-400', isFav);
+      }
+      syncHomePlayStates();
+      scheduleLucideIcons();
+    }
+
+    async function playDailyPressing() {
+      if (!dailyPressingTrack) renderDailyPressing();
+      if (!dailyPressingTrack) return;
+      const cur = playingQueue[currentIndex];
+      if (cur && cur.id === dailyPressingTrack.id) {
+        togglePlay();
+        return;
+      }
+      haptic('medium');
+      const room = (dailyPressingTrack.playlists || []).find(p => !isHighlightPl(p) && isGlobalRoom(p));
+      let followUp = [];
+      if (catalogFullReady && room) {
+        followUp = allTracks.filter(t => isGlobalTrack(t) && t.id !== dailyPressingTrack.id && t.playlists && t.playlists.includes(room)).sort(() => Math.random() - 0.5).slice(0, 14);
+      } else {
+        followUp = allTracks.filter(t => isGlobalTrack(t) && t.id !== dailyPressingTrack.id).slice(0, 14);
+      }
+      playingSourceLabel = 'The Daily Pressing';
+      playingSourcePlaylist = room || '';
+      playingQueue = [dailyPressingTrack, ...followUp];
+      originalQueue = [...playingQueue];
+      currentIndex = 0;
+      loadTrack(dailyPressingTrack);
+      audioEl.play().catch(() => {});
+      startDailyStampTracker();
+      syncHomePlayStates();
+    }
+
+    function startDailyStampTracker() {
+      if (dailyStampTimer) { clearInterval(dailyStampTimer); dailyStampTimer = null; }
+      const bar = document.getElementById('daily-progress-bar');
+      const fill = document.getElementById('daily-progress-fill');
+      if (isTodayDailyStamped()) {
+        if (bar) bar.classList.add('hidden');
+        return;
+      }
+      if (bar) bar.classList.remove('hidden');
+      dailyStampTimer = setInterval(() => {
+        const cur = playingQueue[currentIndex];
+        if (!dailyPressingTrack || !cur || cur.id !== dailyPressingTrack.id) {
+          clearInterval(dailyStampTimer);
+          dailyStampTimer = null;
+          if (bar) bar.classList.add('hidden');
+          return;
+        }
+        const elapsed = Math.min(30, audioEl.currentTime || 0);
+        if (fill) fill.style.width = `${Math.min(100, (elapsed / 30) * 100)}%`;
+        if (elapsed >= 30) {
+          clearInterval(dailyStampTimer);
+          dailyStampTimer = null;
+          if (bar) bar.classList.add('hidden');
+          markTodayDailyStamped();
+        }
+      }, 500);
+    }
+
+    function likeDailyPressing(e) {
+      if (e) e.stopPropagation();
+      if (!dailyPressingTrack) return;
+      toggleFavoriteById(e, dailyPressingTrack.id);
+      renderDailyPressing();
+    }
+
+    function openDailyPressingRoom() {
+      if (!dailyPressingTrack) return;
+      const room = (dailyPressingTrack.playlists || []).find(p => !isHighlightPl(p) && isGlobalRoom(p));
+      if (room) navigateTo('playlist', safeEnc(room));
+    }
+
+    function getCachedFreshSortedPool() {
+      if (_cachedFreshSortedPool && _cachedFreshSortedPool.length) return _cachedFreshSortedPool;
+      _cachedFreshSortedPool = allTracks
+        .filter(isGlobalTrack)
+        .sort((a, b) => (parseInt(String(b.message_id || '0').replace(/\D/g, ''), 10) || 0) - (parseInt(String(a.message_id || '0').replace(/\D/g, ''), 10) || 0))
+        .slice(0, 32);
+      return _cachedFreshSortedPool;
+    }
+
+    function syncHomeFreshActiveState() {
+      const curT = playingQueue[currentIndex];
+      const curId = curT ? curT.id : null;
+      document.querySelectorAll('#home-latest-tracks .fresh-row-card').forEach(row => {
+        const active = Boolean(curId && row.dataset.tid === curId);
+        row.classList.toggle('is-active', active);
+        const titleEl = row.querySelector('.fresh-title-text');
+        if (titleEl) {
+          titleEl.classList.toggle('text-amber-300', active);
+          titleEl.classList.toggle('text-white', !active);
+        }
+      });
+    }
+
+    function syncHomePlayStates() {
+      // 1. Hero Play/Pause sync
+      const spec = getActiveContextSpec();
+      const heroPlaying = Boolean(isPlaying && typeof playingSourceLabel !== 'undefined' && playingSourceLabel === spec.title);
+      const heroBtn = document.getElementById('home-hero-play-btn');
+      const heroIcon = document.getElementById('home-hero-play-icon');
+      if (heroBtn) heroBtn.classList.toggle('is-playing', heroPlaying);
+      if (heroIcon) {
+        heroIcon.setAttribute('data-lucide', heroPlaying ? 'pause' : 'play');
+        heroIcon.classList.toggle('ml-0.5', !heroPlaying);
+      }
+
+      // 2. Daily Pressing Play/Pause sync
+      const cur = playingQueue[currentIndex];
+      const dailyActive = Boolean(dailyPressingTrack && cur && cur.id === dailyPressingTrack.id && isPlaying);
+      const dailyIcon = document.getElementById('daily-play-icon');
+      const dailyLabel = document.getElementById('daily-play-label');
+      if (dailyIcon) dailyIcon.setAttribute('data-lucide', dailyActive ? 'pause' : 'play');
+      if (dailyLabel) dailyLabel.textContent = dailyActive ? 'Pause' : 'Spin';
+
+      // 3. Blind Listen vinyl spin sync
+      const blindSleeve = document.querySelector('#unmarked-pressing-card .unmarked-sleeve');
+      if (blindSleeve) blindSleeve.classList.toggle('is-spinning', Boolean(isPlaying && isBlindTrackActive()));
+
+      // 4. Fresh Drops active highlight without rebuilding DOM
+      syncHomeFreshActiveState();
     }
 
     function renderStageFreshDrops(forceReshuffle = false) {
       const container = document.getElementById('home-latest-tracks');
       if (!container) return;
-      const sorted = allTracks
-        .filter(isGlobalTrack)
-        .sort((a, b) => (parseInt(String(b.message_id || '0').replace(/\D/g, ''), 10) || 0) - (parseInt(String(a.message_id || '0').replace(/\D/g, ''), 10) || 0))
-        .slice(0, 32);
-      cachedStageFreshTracks = sorted.slice(0, 4);
+      const sorted = getCachedFreshSortedPool();
+      // Guarantee artist diversity in the visible 4 cards (max 1 track per primary artist)
+      const diverse = [];
+      const seenArtists = new Set();
+      for (const t of sorted) {
+        const aKey = String(t.artist || '').split(/[;,]/)[0].trim().toLowerCase();
+        if (aKey && seenArtists.has(aKey)) continue;
+        if (aKey) seenArtists.add(aKey);
+        diverse.push(t);
+        if (diverse.length >= 4) break;
+      }
+      cachedStageFreshTracks = diverse.length ? diverse : sorted.slice(0, 4);
       const curT = playingQueue[currentIndex];
       container.innerHTML = cachedStageFreshTracks.map(t => {
         const cov = getTrackCover(t);
         const isCur = curT && curT.id === t.id;
+        const isFav = Array.isArray(favorites) && favorites.includes(t.id);
         const room = (t.playlists || []).find(p => !isHighlightPl(p) && isGlobalRoom(p)) || (t.year || '');
         return `
-          <div onclick="playHomeFreshTrack('${safeEnc(t.id)}')" class="fresh-row-card group">
+          <div data-tid="${escHtml(t.id)}" onclick="playHomeFreshTrack('${safeEnc(t.id)}')" class="fresh-row-card ${isCur ? 'is-active' : ''} group">
             <div class="relative w-11 h-11 rounded-xl overflow-hidden bg-brand-800 flex-shrink-0 border border-white/10">
               <img loading="lazy" decoding="async" src="${cov}" alt="${escHtml(t.title)}" class="w-full h-full object-cover">
             </div>
             <div class="min-w-0 flex-1">
-              <div class="text-xs sm:text-[13px] font-bold ${isCur ? 'text-amber-300' : 'text-white'} group-hover:text-amber-300 truncate transition-colors">${escHtml(t.title)}</div>
+              <div class="fresh-title-text text-xs sm:text-[13px] font-bold ${isCur ? 'text-amber-300' : 'text-white'} group-hover:text-amber-300 truncate transition-colors">${escHtml(t.title)}</div>
               <div class="text-[11px] text-slate-400 truncate mt-0.5">${escHtml(t.artist)}${room ? ` · ${escHtml(room)}` : ''}</div>
             </div>
             <span class="room-count-num hidden sm:inline">${escHtml(t.duration_formatted || '')}</span>
+            <button type="button" onclick="event.stopPropagation(); toggleFavoriteById(event, '${escHtml(t.id)}'); this.querySelector('i').classList.toggle('fill-current'); this.querySelector('i').classList.toggle('text-rose-400');" aria-label="Like ${escHtml(t.title)}" class="icon-hit-expand p-1.5 rounded-full text-slate-400 hover:text-rose-400 transition-colors flex-shrink-0">
+              <i data-lucide="heart" class="w-3.5 h-3.5 ${isFav ? 'fill-current text-rose-400' : ''}" aria-hidden="true"></i>
+            </button>
           </div>
         `;
       }).join('');
@@ -4873,24 +5391,25 @@
 
     function playHomeFreshTrack(encodedId) {
       const tid = decodeURIComponent(encodedId);
-      if (!cachedStageFreshTracks.length) renderStageFreshDrops(false);
-      const idx = cachedStageFreshTracks.findIndex(t => t.id === tid);
-      if (idx === -1) return;
+      const pool = getCachedFreshSortedPool();
+      if (!pool.length) return;
+      const idx = pool.findIndex(t => t.id === tid);
+      const startIdx = idx !== -1 ? idx : 0;
       if (typeof playingSourceLabel !== 'undefined') playingSourceLabel = 'Fresh Drops';
       if (typeof playingSourcePlaylist !== 'undefined') playingSourcePlaylist = '';
-      playingQueue = [...cachedStageFreshTracks];
-      originalQueue = [...cachedStageFreshTracks];
-      currentIndex = idx;
-      loadTrack(playingQueue[idx]);
+      playingQueue = [...pool];
+      originalQueue = [...pool];
+      currentIndex = startIdx;
+      loadTrack(playingQueue[startIdx]);
       audioEl.play().catch(() => {});
-      renderStageFreshDrops(false);
+      syncHomeFreshActiveState();
     }
 
     function playStageFreshQueue() {
-      if (!cachedStageFreshTracks.length) renderStageFreshDrops(false);
-      if (!cachedStageFreshTracks.length) return;
-      playHomeFreshTrack(safeEnc(cachedStageFreshTracks[0].id));
-      showToast('Playing Fresh Drops');
+      const pool = getCachedFreshSortedPool();
+      if (!pool.length) return;
+      playHomeFreshTrack(safeEnc(pool[0].id));
+      showToast(`Playing ${pool.length} Fresh Drops`);
     }
 
     // === THE SCREENING ROOM (16:9 Live Performances & Music Videos) ===
@@ -4986,17 +5505,44 @@
       return picked;
     }
 
+    let _homeCinemaObserver = null;
+    let _homeCinemaLoaded = false;
+
+    function scheduleHomeCinemaLoad() {
+      if (_homeCinemaLoaded) { renderHomeCinema(false); return; }
+      const sec = document.getElementById('home-cinema-section');
+      if (!sec || !('IntersectionObserver' in window)) {
+        _homeCinemaLoaded = true;
+        renderHomeCinema(false);
+        return;
+      }
+      if (_homeCinemaObserver) return;
+      _homeCinemaObserver = new IntersectionObserver((entries) => {
+        if (entries.some(e => e.isIntersecting)) {
+          _homeCinemaObserver.disconnect();
+          _homeCinemaObserver = null;
+          _homeCinemaLoaded = true;
+          renderHomeCinema(false);
+        }
+      }, { rootMargin: '260px 0px' });
+      _homeCinemaObserver.observe(sec);
+    }
+
     async function renderHomeCinema(forceNew = false) {
       const rail = document.getElementById('home-cinema-rail');
       const sec = document.getElementById('home-cinema-section');
       if (!rail) return;
+      _homeCinemaLoaded = true;
       const data = await ensureVisualsLoaded();
+      const totalVisuals = (data.live || []).length + (data.videos || []).length;
+      const allVisLbl = document.getElementById('home-all-visuals-label');
+      if (allVisLbl && totalVisuals > 0) allVisLbl.textContent = `All ${totalVisuals}`;
       const pool = activeCinemaTab === 'videos' ? (data.videos || []) : (data.live || []);
       if (!pool.length) { if (sec) sec.classList.add('hidden'); return; }
       if (sec) sec.classList.remove('hidden');
 
       currentCinemaList = pickFreshCinemaBatch(pool, activeCinemaTab, forceNew);
-      const shown = currentCinemaList.slice(0, 3);
+      const shown = currentCinemaList.slice(0, 6);
       const badgeLabel = activeCinemaTab === 'videos' ? 'FILM' : 'LIVE';
 
       rail.innerHTML = shown.map((v, i) => `
@@ -5017,6 +5563,10 @@
           </div>
         </div>
       `).join('');
+      if (!rail.dataset.dragBound) {
+        rail.dataset.dragBound = '1';
+        enableHorizontalDragScroll(rail);
+      }
       scheduleLucideIcons();
     }
 
@@ -5502,6 +6052,13 @@
         }
       }
       if (artEl) { artEl.style.opacity = '1'; artEl.style.filter = 'blur(0px)'; }
+      const blindCard = document.getElementById('unmarked-pressing-card');
+      if (blindCard) {
+        blindCard.classList.add('is-revealed');
+        setTimeout(() => blindCard.classList.remove('is-revealed'), 2200);
+      }
+      const blindSleeve = document.querySelector('#unmarked-pressing-card .unmarked-sleeve');
+      if (blindSleeve) blindSleeve.classList.remove('is-spinning');
       if (revBtn) revBtn.classList.add('hidden');
       if (playBtn) playBtn.classList.add('hidden');
       const likeBtn = document.getElementById('unmarked-like-btn');
@@ -5805,13 +6362,13 @@
       updateLiveCatalogCounts();
       renderHomeQuickGrid();
       renderHomeStage();
+      renderDailyPressing();
       renderStageFreshDrops(false);
-      renderHomeCinema();
+      scheduleHomeCinemaLoad();
       if (!unmarkedTrack) drawUnmarkedPressing(false);
 
       const allPls = visiblePlaylists(Object.keys(plConfig));
       const roomCount = allPls.filter(pl => !isHighlightPl(pl) && (catalog.playlists[pl] || 0) > 0).length;
-      const activeCount = allTracks.filter(t => isTrackVisible(t)).length.toLocaleString();
       const allRoomsLbl = document.getElementById('home-all-rooms-link-label');
       if (allRoomsLbl) allRoomsLbl.textContent = `All ${roomCount} Rooms`;
 
@@ -5838,6 +6395,10 @@
                 </div>
               `;
             }).join('');
+            if (!strip.dataset.dragBound) {
+              strip.dataset.dragBound = '1';
+              enableHorizontalDragScroll(strip);
+            }
           }
         } else {
           hlSec.classList.add('hidden');
@@ -9570,6 +10131,7 @@
         glow.classList.toggle('scale-105', !isPlaying);
       }
 
+      if (typeof syncHomePlayStates === 'function') syncHomePlayStates();
       scheduleLucideIcons();
       const fsIcon = document.getElementById('fs-play-icon');
       if (fsIcon) fsIcon.classList.toggle('hidden', isBuffering);
