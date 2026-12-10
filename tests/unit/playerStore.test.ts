@@ -112,5 +112,38 @@ describe('Zustand stores (playerStore & libraryStore)', () => {
     useLibraryStore.getState().recordTrackPlay('t2');
     useLibraryStore.getState().recordTrackPlay('t2');
     expect(useLibraryStore.getState().tasteProfile.trackStats.t2?.plays).toBe(2);
+
+    const pl = useLibraryStore.getState().createPersonalPlaylist('Late Night Vinyl');
+    useLibraryStore.getState().addTrackToPersonalPlaylist(pl.id, 't1');
+    useLibraryStore.getState().addTrackToPersonalPlaylist(pl.id, 't1');
+    expect(useLibraryStore.getState().personalPlaylists[0]?.trackIds).toEqual(['t1']);
+
+    useLibraryStore.getState().deletePersonalPlaylist(pl.id);
+    expect(useLibraryStore.getState().personalPlaylists).toHaveLength(0);
+  });
+
+  it('handles nextTrack/prevTrack across repeat modes and >3s restart threshold', () => {
+    usePlayerStore.getState().playTracks(MOCK_TRACKS, 2);
+    expect(usePlayerStore.getState().currentIndex).toBe(2);
+
+    // Repeat off at end of queue stops playback
+    usePlayerStore.getState().setPlaybackFlags({ isPlaying: true });
+    usePlayerStore.getState().nextTrack();
+    expect(usePlayerStore.getState().isPlaying).toBe(false);
+
+    // Repeat all wraps back to track 0
+    usePlayerStore.getState().cycleRepeat();
+    usePlayerStore.getState().nextTrack();
+    expect(usePlayerStore.getState().currentIndex).toBe(0);
+
+    // prevTrack when >3s resets currentTime to 0 without changing track
+    usePlayerStore.getState().setProgress(15, 200);
+    usePlayerStore.getState().prevTrack();
+    expect(usePlayerStore.getState().currentIndex).toBe(0);
+    expect(usePlayerStore.getState().currentTime).toBe(0);
+
+    // prevTrack when <=3s wraps to last track
+    usePlayerStore.getState().prevTrack();
+    expect(usePlayerStore.getState().currentIndex).toBe(2);
   });
 });

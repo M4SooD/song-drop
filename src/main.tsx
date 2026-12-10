@@ -3,10 +3,12 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { App } from '@/App';
+import { initAudioBridge } from '@/services/audioBridge';
 import { initTelegramBridge } from '@/services/telegram';
 import '@/styles/index.css';
 
 initTelegramBridge();
+initAudioBridge();
 
 const queryClient = new QueryClient({
   defaultOptions: {
