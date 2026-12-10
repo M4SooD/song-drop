@@ -1,0 +1,148 @@
+import type { PersonalPlaylist, TasteProfileV2 } from '@shared/types';
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+export interface LibraryState {
+  favorites: string[];
+  personalPlaylists: PersonalPlaylist[];
+  dailyStamps: string[];
+  recentPlaylists: string[];
+  tasteProfile: TasteProfileV2;
+
+  toggleFavorite: (trackId: string) => boolean;
+  recordRecentPlaylist: (playlistName: string) => void;
+  markDailyStamp: (dateKey: string) => boolean;
+  recordTrackPlay: (trackId: string) => void;
+  recordTrackSkip: (trackId: string) => void;
+  createPersonalPlaylist: (name: string) => PersonalPlaylist;
+  addTrackToPersonalPlaylist: (playlistId: string, trackId: string) => void;
+  deletePersonalPlaylist: (playlistId: string) => void;
+}
+
+const DEFAULT_TASTE: TasteProfileV2 = {
+  version: 2,
+  trackStats: {},
+  blindReveals: 0,
+  dailyStamps: 0,
+};
+
+export const useLibraryStore = create<LibraryState>()(
+  persist(
+    (set, get) => ({
+      favorites: [],
+      personalPlaylists: [],
+      dailyStamps: [],
+      recentPlaylists: [],
+      tasteProfile: DEFAULT_TASTE,
+
+      toggleFavorite: (trackId) => {
+        const exists = get().favorites.includes(trackId);
+        set((state) => ({
+          favorites: exists
+            ? state.favorites.filter((id) => id !== trackId)
+            : [trackId, ...state.favorites],
+        }));
+        return !exists;
+      },
+
+      recordRecentPlaylist: (playlistName) => {
+        if (!playlistName) return;
+        set((state) => ({
+          recentPlaylists: [
+            playlistName,
+            ...state.recentPlaylists.filter((p) => p !== playlistName),
+          ].slice(0, 12),
+        }));
+      },
+
+      markDailyStamp: (dateKey) => {
+        if (get().dailyStamps.includes(dateKey)) return false;
+        set((state) => ({
+          dailyStamps: [...state.dailyStamps, dateKey].slice(-365),
+          tasteProfile: {
+            ...state.tasteProfile,
+            dailyStamps: state.tasteProfile.dailyStamps + 1,
+          },
+        }));
+        return true;
+      },
+
+      recordTrackPlay: (trackId) => {
+        set((state) => {
+          const prev = state.tasteProfile.trackStats[trackId] ?? {
+            plays: 0,
+            lastPlayedAt: 0,
+            skips: 0,
+          };
+          return {
+            tasteProfile: {
+              ...state.tasteProfile,
+              trackStats: {
+                ...state.tasteProfile.trackStats,
+                [trackId]: {
+                  ...prev,
+                  plays: prev.plays + 1,
+                  lastPlayedAt: Date.now(),
+                },
+              },
+            },
+          };
+        });
+      },
+
+      recordTrackSkip: (trackId) => {
+        set((state) => {
+          const prev = state.tasteProfile.trackStats[trackId] ?? {
+            plays: 0,
+            lastPlayedAt: 0,
+            skips: 0,
+          };
+          return {
+            tasteProfile: {
+              ...state.tasteProfile,
+              trackStats: {
+                ...state.tasteProfile.trackStats,
+                [trackId]: {
+                  ...prev,
+                  skips: prev.skips + 1,
+                },
+              },
+            },
+          };
+        });
+      },
+
+      createPersonalPlaylist: (name) => {
+        const now = Date.now();
+        const item: PersonalPlaylist = {
+          id: `pl_${now}_${Math.random().toString(36).slice(2, 6)}`,
+          name: name.trim(),
+          trackIds: [],
+          createdAt: now,
+          updatedAt: now,
+        };
+        set((state) => ({ personalPlaylists: [item, ...state.personalPlaylists] }));
+        return item;
+      },
+
+      addTrackToPersonalPlaylist: (playlistId, trackId) => {
+        set((state) => ({
+          personalPlaylists: state.personalPlaylists.map((pl) =>
+            pl.id === playlistId && !pl.trackIds.includes(trackId)
+              ? { ...pl, trackIds: [...pl.trackIds, trackId], updatedAt: Date.now() }
+              : pl,
+          ),
+        }));
+      },
+
+      deletePersonalPlaylist: (playlistId) => {
+        set((state) => ({
+          personalPlaylists: state.personalPlaylists.filter((pl) => pl.id !== playlistId),
+        }));
+      },
+    }),
+    {
+      name: 'songdrop_library_v2',
+    },
+  ),
+);

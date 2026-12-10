@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>The Song Drop</title>
+    <meta
+      name="description"
+      content="A private curated music vault — 8,900+ hand-picked tracks across listening rooms, sonic eras, and synced lyrics."
+    />
+    <meta name="theme-color" content="#07080c" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=5" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png?v=5" />
+    <link rel="preload" href="/data/boot.json?v=1" as="fetch" crossorigin />
+    <link rel="stylesheet" href="/assets/fonts/fonts.css" />
+    <!-- Telegram Mini App SDK MUST remain synchronous before app boot -->
+    <script src="/assets/telegram-web-app.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
