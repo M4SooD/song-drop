@@ -2951,6 +2951,77 @@
       }
     }
 
+    if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+      if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+        navigator.serviceWorker.getRegistrations().then(regs => {
+          for (let reg of regs) { reg.unregister(); }
+        });
+        if ('caches' in window) {
+          caches.keys().then(names => { names.forEach(name => caches.delete(name)); });
+        }
+      } else {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      }
+    }
+
+    let fsTouchStartY = 0;
+    let fsTouchCurrentY = 0;
+    let fsIsDraggingDown = false;
+
+    function initFsSwipeToDismiss() {
+      const fp = document.getElementById('fullscreen-player');
+      if (!fp) return;
+
+      fp.addEventListener('touchstart', (e) => {
+        if (fp.classList.contains('translate-y-full')) return;
+        const target = e.target;
+        if (target.closest('button, input, [role="slider"], #fs-progress-wrap, #fs-volume-wrap, #fs-lyrics-body, #fs-queue-list, #fs-resonance-list')) return;
+        if (fp.scrollTop > 5) return;
+
+        fsTouchStartY = e.touches[0].clientY;
+        fsTouchCurrentY = fsTouchStartY;
+        fsIsDraggingDown = true;
+        fp.style.transition = 'none';
+      }, { passive: true });
+
+      fp.addEventListener('touchmove', (e) => {
+        if (!fsIsDraggingDown) return;
+        const clientY = e.touches[0].clientY;
+        const diff = clientY - fsTouchStartY;
+        if (diff > 0) {
+          fsTouchCurrentY = clientY;
+          const translateY = Math.max(0, diff);
+          const opacity = Math.max(0.65, 1 - (translateY / 650) * 0.35);
+          fp.style.transform = `translateY(${translateY}px)`;
+          fp.style.opacity = opacity;
+        }
+      }, { passive: true });
+
+      fp.addEventListener('touchend', () => {
+        if (!fsIsDraggingDown) return;
+        fsIsDraggingDown = false;
+        const diff = fsTouchCurrentY - fsTouchStartY;
+        fp.style.transition = 'transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease';
+        if (diff > 110) {
+          haptic('light');
+          closeFullScreenPlayer();
+          setTimeout(() => {
+            fp.style.transform = '';
+            fp.style.opacity = '';
+            fp.style.transition = '';
+          }, 350);
+        } else {
+          fp.style.transform = 'translateY(0)';
+          fp.style.opacity = '1';
+          setTimeout(() => {
+            fp.style.transform = '';
+            fp.style.opacity = '';
+            fp.style.transition = '';
+          }, 350);
+        }
+      }, { passive: true });
+    }
+
     // ================= KEYBOARD SHORTCUTS & ESC DISMISS =================
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
