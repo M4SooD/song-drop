@@ -80,20 +80,27 @@
         </div>
       </div>
 
-      <!-- 2.5. The Daily Pressing (1 Curated Pressing Per Calendar Day) -->
+      <!-- 2.5. The Daily Pressing (Editorial Vinyl Liner-Note Card) -->
       <div id="home-daily-section" class="hidden">
         <div id="daily-pressing-card" class="daily-pressing-card" onclick="if(!event.target.closest('button')) playDailyPressing()">
+          <div class="daily-header-bar">
+            <span class="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-300">THE DAILY PRESSING</span>
+            <div class="flex items-center gap-2 flex-shrink-0">
+              <span id="daily-issue-label" class="text-[10px] font-mono font-semibold text-slate-400">NO. 001</span>
+              <span id="daily-stamp-pill" class="daily-stamp-pill" title="Listen to the full track to stamp your Passport">Stamp</span>
+            </div>
+          </div>
           <div class="flex items-center justify-between gap-3 min-w-0">
-            <div class="flex items-center gap-3 min-w-0 flex-1">
+            <div class="flex items-center gap-3.5 min-w-0 flex-1">
               <div class="daily-sleeve">
                 <img id="daily-art" width="64" height="64" loading="lazy" decoding="async" src="/assets/logo.png?v=5" alt="Daily Pressing cover">
               </div>
               <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-2 min-w-0">
-                  <span id="daily-issue-label" class="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-300 truncate">DAILY PRESSING</span>
-                  <span id="daily-stamp-pill" class="daily-stamp-pill" title="Listen to the full track to stamp your Passport">Stamp</span>
-                </div>
-                <h3 id="daily-title" class="text-sm sm:text-base font-extrabold text-white truncate mt-0.5">Loading…</h3>
+                <h3 id="daily-title" class="text-base sm:text-lg font-extrabold text-white truncate leading-snug">Loading…</h3>
+                <button type="button" id="daily-artist-btn" onclick="event.stopPropagation();" class="daily-artist-link">
+                  <span id="daily-artist-name" class="truncate"></span>
+                  <span class="opacity-55 text-xs" aria-hidden="true">›</span>
+                </button>
               </div>
             </div>
             <div class="flex items-center gap-2 flex-shrink-0">
@@ -105,7 +112,7 @@
               </button>
             </div>
           </div>
-          <div id="daily-meta-chips" class="daily-meta-chips fade-edges-x"></div>
+          <div id="daily-credits-grid" class="daily-credits-grid"></div>
           <div id="daily-progress-bar" class="daily-progress-bar hidden">
             <div id="daily-progress-fill" class="daily-progress-fill"></div>
           </div>

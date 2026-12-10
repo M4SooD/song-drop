@@ -358,7 +358,9 @@
       const issueEl = document.getElementById('daily-issue-label');
       const stampEl = document.getElementById('daily-stamp-pill');
       const titleEl = document.getElementById('daily-title');
-      const chipsEl = document.getElementById('daily-meta-chips');
+      const artistBtn = document.getElementById('daily-artist-btn');
+      const artistNameEl = document.getElementById('daily-artist-name');
+      const creditsEl = document.getElementById('daily-credits-grid');
       const likeIcon = document.getElementById('daily-like-icon');
 
       const room = (dailyPressingTrack.playlists || []).find(p => !isHighlightPl(p) && isGlobalRoom(p)) || '';
@@ -371,31 +373,43 @@
       const stamped = isTodayDailyStamped();
 
       if (artEl) artEl.src = getTrackCover(dailyPressingTrack);
-      if (issueEl) issueEl.textContent = `DAILY PRESSING · NO. ${String(pick.issue).padStart(3, '0')}`;
+      if (issueEl) issueEl.textContent = `NO. ${String(pick.issue).padStart(3, '0')}`;
       if (stampEl) {
         stampEl.textContent = stamped ? '✓ Stamped' : 'Stamp';
         stampEl.classList.toggle('is-stamped', stamped);
       }
       if (titleEl) titleEl.textContent = dailyPressingTrack.title;
-      if (chipsEl) {
-        const chips = [];
-        if (primaryArtist) {
-          chips.push(`<button type="button" onclick="event.stopPropagation(); navigateTo('artist', '${safeEnc(primaryArtist)}')" class="daily-meta-chip" title="Open artist"><span class="truncate">${escHtml(primaryArtist)}</span><span class="chip-arrow" aria-hidden="true">↗</span></button>`);
-        }
+      if (artistNameEl) artistNameEl.textContent = dailyPressingTrack.artist || primaryArtist;
+      if (artistBtn && primaryArtist) {
+        artistBtn.onclick = (ev) => { ev.stopPropagation(); navigateTo('artist', safeEnc(primaryArtist)); };
+      }
+      if (creditsEl) {
+        const cells = [];
         if (room) {
-          chips.push(`<button type="button" onclick="event.stopPropagation(); navigateTo('playlist', '${safeEnc(room)}')" class="daily-meta-chip is-room" title="Open listening room"><span class="truncate">${escHtml(room)}</span><span class="chip-arrow" aria-hidden="true">↗</span></button>`);
+          cells.push(`
+            <button type="button" onclick="event.stopPropagation(); navigateTo('playlist', '${safeEnc(room)}')" class="daily-credit-cell is-room" title="Open ${escHtml(room)}">
+              <span class="daily-credit-kicker">ROOM</span>
+              <span class="daily-credit-val"><span class="truncate">${escHtml(room)}</span><span class="daily-credit-arrow" aria-hidden="true">↗</span></span>
+            </button>
+          `);
         }
         if (resolvedEra) {
-          chips.push(`<button type="button" onclick="event.stopPropagation(); navigateTo('playlist', '${safeEnc(resolvedEra)}')" class="daily-meta-chip" title="Open ${escHtml(resolvedEra)} era"><span>${escHtml(yrLabel)}</span><span class="chip-arrow" aria-hidden="true">↗</span></button>`);
+          cells.push(`
+            <button type="button" onclick="event.stopPropagation(); navigateTo('playlist', '${safeEnc(resolvedEra)}')" class="daily-credit-cell" title="Open ${escHtml(resolvedEra)} era">
+              <span class="daily-credit-kicker">YEAR</span>
+              <span class="daily-credit-val"><span>${escHtml(yrLabel)}</span><span class="daily-credit-arrow" aria-hidden="true">↗</span></span>
+            </button>
+          `);
         }
         if (genre) {
-          chips.push(`<button type="button" onclick="event.stopPropagation(); navigateTo('genre', '${safeEnc(genre)}')" class="daily-meta-chip" title="Explore genre"><span class="truncate">${escHtml(genre)}</span><span class="chip-arrow" aria-hidden="true">↗</span></button>`);
+          cells.push(`
+            <button type="button" onclick="event.stopPropagation(); navigateTo('genre', '${safeEnc(genre)}')" class="daily-credit-cell" title="Explore ${escHtml(genre)}">
+              <span class="daily-credit-kicker">GENRE</span>
+              <span class="daily-credit-val"><span class="truncate">${escHtml(genre)}</span><span class="daily-credit-arrow" aria-hidden="true">↗</span></span>
+            </button>
+          `);
         }
-        chipsEl.innerHTML = chips.join('');
-        if (!chipsEl.dataset.dragBound) {
-          chipsEl.dataset.dragBound = '1';
-          enableHorizontalDragScroll(chipsEl);
-        }
+        creditsEl.innerHTML = cells.join('');
       }
       if (likeIcon) {
         const isFav = Array.isArray(favorites) && favorites.includes(dailyPressingTrack.id);
