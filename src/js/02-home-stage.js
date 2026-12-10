@@ -5,7 +5,7 @@
     let currentVaultSubtab = 'collections';
     let activeVaultRoomFilter = 'all';
     let cachedStageFreshTracks = [];
-    let homeRoomRotationOffset = {};
+    let _lastRenderedHomeStageKey = '';
 
     function isPersianPlaylistName(name) {
       return typeof name === 'string' && (name.startsWith('Persian ') || name === 'Made in Iran');
@@ -65,7 +65,7 @@
         return `
           <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" class="${cardWidthCls} group relative flex items-center justify-between gap-2 p-1.5 sm:p-2 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 transition-all cursor-pointer shadow-sm overflow-hidden">
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
-              <img loading="lazy" src="${cover}" decoding="async" class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-cover bg-brand-700 flex-shrink-0 shadow-md group-hover:scale-105 transition-transform">
+              <img loading="lazy" width="48" height="48" src="${cover}" decoding="async" class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-cover bg-brand-700 flex-shrink-0 shadow-md group-hover:scale-105 transition-transform">
               <div class="min-w-0 flex-1">
                 <h4 class="text-[11px] sm:text-xs font-bold text-white group-hover:text-amber-300 transition-colors line-clamp-2 leading-snug">${escHtml(pl)}</h4>
                 <p class="text-[10px] text-brand-muted truncate mt-0.5">${formatTrackCount(count)}</p>
@@ -207,6 +207,7 @@
       const eyeEl = document.getElementById('home-hero-eyebrow');
       const titEl = document.getElementById('home-hero-title');
       const subEl = document.getElementById('home-stream-sub');
+      const switcherEl = document.getElementById('home-stage-switcher');
       const roomsWrap = document.getElementById('home-stage-rooms-wrap');
       const roomsTitle = document.getElementById('home-stage-rooms-title');
       const roomsGrid = document.getElementById('home-stage-rooms');
@@ -214,38 +215,55 @@
       if (eyeEl) eyeEl.textContent = spec.eyebrow;
       if (titEl) titEl.textContent = spec.title;
       if (subEl) subEl.textContent = spec.sub;
+      if (switcherEl && !switcherEl.dataset.dragBound) {
+        switcherEl.dataset.dragBound = '1';
+        enableHorizontalDragScroll(switcherEl);
+      }
 
-      {
-        if (roomsWrap) roomsWrap.classList.remove('hidden');
-        if (roomsTitle) roomsTitle.textContent = activeHomeContext === 'auto' ? 'Curated for Right Now' : `${spec.eyebrow} Rooms`;
-        const rooms = visiblePlaylists(spec.rooms || []).filter(p => (catalog.playlists[p] || 0) > 0);
-        if (roomsGrid) {
-          roomsGrid.innerHTML = rooms.map((pl, idx) => {
-            const cover = getPlaylistCoverThumb(pl);
-            const fullCover = getPlaylistCover(pl);
-            const count = catalog.playlists[pl] || 0;
-            const imgPriority = idx < 3 ? 'fetchpriority="high"' : 'loading="lazy"';
-            return `
-              <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" aria-label="${escHtml(pl)} (${count} tracks)" class="stage-room-card group">
-                <div class="room-art-wrap">
-                  <img ${imgPriority} decoding="async" width="400" height="400" src="${cover}" onerror="if(!this.dataset.triedJpg){this.dataset.triedJpg='1';this.src='${fullCover}';return;}handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
-                  <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" style="--card-accent:${getPlaylistAccent(pl)}" class="card-hover-play">
-                    <i data-lucide="play" class="w-5 h-5 fill-current ml-0.5" aria-hidden="true"></i>
-                  </button>
-                </div>
-                ${getRoomCaptionHtml(pl, count, 3)}
+      if (roomsWrap) roomsWrap.classList.remove('hidden');
+      if (roomsTitle) roomsTitle.textContent = activeHomeContext === 'auto' ? 'Curated for Right Now' : `${spec.eyebrow} Rooms`;
+      const rooms = visiblePlaylists(spec.rooms || []).filter(p => (catalog.playlists[p] || 0) > 0);
+      const stageKey = `${activeHomeContext}:${spec.key || spec.eyebrow}:${rooms.join('|')}`;
+      if (roomsGrid && _lastRenderedHomeStageKey !== stageKey) {
+        _lastRenderedHomeStageKey = stageKey;
+        roomsGrid.innerHTML = rooms.map((pl, idx) => {
+          const cover = getPlaylistCoverThumb(pl);
+          const fullCover = getPlaylistCover(pl);
+          const count = catalog.playlists[pl] || 0;
+          const imgPriority = idx < 3 ? 'fetchpriority="high"' : 'loading="lazy"';
+          return `
+            <div onclick="navigateTo('playlist', '${safeEnc(pl)}')" aria-label="${escHtml(pl)} (${count} tracks)" class="stage-room-card group">
+              <div class="room-art-wrap">
+                <img ${imgPriority} decoding="async" width="400" height="400" src="${cover}" onerror="if(!this.dataset.triedJpg){this.dataset.triedJpg='1';this.src='${fullCover}';return;}handleCoverFallback(this, '${safeEnc(pl)}')" alt="${escHtml(pl)}">
+                <button type="button" onclick="event.stopPropagation(); playPlaylistDirectly('${safeEnc(pl)}')" aria-label="Play ${escHtml(pl)}" style="--card-accent:${getPlaylistAccent(pl)}" class="card-hover-play">
+                  <i data-lucide="play" class="w-5 h-5 fill-current ml-0.5" aria-hidden="true"></i>
+                </button>
               </div>
-            `;
-          }).join('');
-          if (!roomsGrid.dataset.dragBound) {
-            roomsGrid.dataset.dragBound = '1';
-            enableHorizontalDragScroll(roomsGrid);
-          }
-          resetRailScroll(roomsGrid, true);
+              ${getRoomCaptionHtml(pl, count, 3)}
+            </div>
+          `;
+        }).join('');
+        if (!roomsGrid.dataset.dragBound) {
+          roomsGrid.dataset.dragBound = '1';
+          enableHorizontalDragScroll(roomsGrid);
         }
+        resetRailScroll(roomsGrid, true);
       }
       syncHomePlayStates();
       scheduleLucideIcons();
+    }
+
+    function sampleRandomTracks(pool, count) {
+      if (!pool || pool.length <= count) return shuffleArray([...(pool || [])]);
+      // Partial Fisher-Yates O(count) sampling — zero O(n log n) sort blocking on click (INP-optimal)
+      const copy = [...pool];
+      const n = copy.length;
+      const limit = Math.min(count, n);
+      for (let i = 0; i < limit; i++) {
+        const j = i + Math.floor(Math.random() * (n - i));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy.slice(0, limit);
     }
 
     async function playActiveStageContext() {
@@ -260,12 +278,12 @@
       const globalPool = allTracks.filter(isGlobalTrack);
       let queue = [];
       if (activeHomeContext === 'auto' && roomPool.length >= 10) {
-        const primary = [...roomPool].sort(() => Math.random() - 0.5).slice(0, 42);
+        const primary = sampleRandomTracks(roomPool, 42);
         const primaryIds = new Set(primary.map(t => t.id));
-        const wild = globalPool.filter(t => !primaryIds.has(t.id)).sort(() => Math.random() - 0.5).slice(0, 18);
-        queue = [...primary, ...wild].sort(() => Math.random() - 0.5);
+        const wild = sampleRandomTracks(globalPool.filter(t => !primaryIds.has(t.id)), 18);
+        queue = shuffleArray([...primary, ...wild]);
       } else {
-        queue = [...(roomPool.length ? roomPool : globalPool)].sort(() => Math.random() - 0.5).slice(0, 60);
+        queue = sampleRandomTracks(roomPool.length ? roomPool : globalPool, 60);
       }
       if (!queue.length) return;
       if (typeof playingSourceLabel !== 'undefined') playingSourceLabel = spec.title;
@@ -355,7 +373,7 @@
       if (artEl) artEl.src = getTrackCover(dailyPressingTrack);
       if (issueEl) issueEl.textContent = `DAILY PRESSING · NO. ${String(pick.issue).padStart(3, '0')}`;
       if (stampEl) {
-        stampEl.textContent = stamped ? '✓ Stamped' : 'Full listen to stamp';
+        stampEl.textContent = stamped ? '✓ Stamped' : 'Stamp';
         stampEl.classList.toggle('is-stamped', stamped);
       }
       if (titleEl) titleEl.textContent = dailyPressingTrack.title;
@@ -374,6 +392,10 @@
           chips.push(`<button type="button" onclick="event.stopPropagation(); navigateTo('genre', '${safeEnc(genre)}')" class="daily-meta-chip" title="Explore genre"><span class="truncate">${escHtml(genre)}</span><span class="chip-arrow" aria-hidden="true">↗</span></button>`);
         }
         chipsEl.innerHTML = chips.join('');
+        if (!chipsEl.dataset.dragBound) {
+          chipsEl.dataset.dragBound = '1';
+          enableHorizontalDragScroll(chipsEl);
+        }
       }
       if (likeIcon) {
         const isFav = Array.isArray(favorites) && favorites.includes(dailyPressingTrack.id);
@@ -533,7 +555,7 @@
         return `
           <div data-tid="${escHtml(t.id)}" onclick="playHomeFreshTrack('${safeEnc(t.id)}')" class="fresh-row-card ${isCur ? 'is-active' : ''} group">
             <div class="relative w-11 h-11 rounded-xl overflow-hidden bg-brand-800 flex-shrink-0 border border-white/10">
-              <img loading="lazy" decoding="async" src="${cov}" alt="${escHtml(t.title)}" class="w-full h-full object-cover">
+              <img loading="lazy" width="44" height="44" decoding="async" src="${cov}" alt="${escHtml(t.title)}" class="w-full h-full object-cover">
             </div>
             <div class="min-w-0 flex-1">
               <div class="fresh-title-text text-xs sm:text-[13px] font-bold ${isCur ? 'text-amber-300' : 'text-white'} group-hover:text-amber-300 truncate transition-colors">${escHtml(t.title)}</div>

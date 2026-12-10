@@ -1367,14 +1367,25 @@
       }
     }
     .daily-pressing-card:hover { border-color: rgba(246, 184, 86, 0.42); }
+    .home-defer-section {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 240px;
+    }
+    #home-stage-rooms { min-height: 210px; }
+    #home-cinema-rail { min-height: 176px; }
     .daily-meta-chips {
       display: flex;
       align-items: center;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       gap: 6px;
       padding-top: 8px;
+      padding-right: 16px;
       border-top: 1px solid rgba(255, 255, 255, 0.06);
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
     }
+    .daily-meta-chips::-webkit-scrollbar { display: none; }
     .daily-meta-chip {
       display: inline-flex;
       align-items: center;
@@ -1387,7 +1398,8 @@
       background: rgba(255, 255, 255, 0.045);
       border: 1px solid rgba(255, 255, 255, 0.11);
       cursor: pointer;
-      max-width: 100%;
+      white-space: nowrap;
+      flex-shrink: 0;
       transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease, transform 0.15s ease;
     }
     .daily-meta-chip:hover {

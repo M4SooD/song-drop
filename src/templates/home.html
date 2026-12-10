@@ -86,12 +86,12 @@
           <div class="flex items-center justify-between gap-3 min-w-0">
             <div class="flex items-center gap-3 min-w-0 flex-1">
               <div class="daily-sleeve">
-                <img id="daily-art" loading="lazy" decoding="async" src="/assets/logo.png?v=5" alt="Daily Pressing cover">
+                <img id="daily-art" width="64" height="64" loading="lazy" decoding="async" src="/assets/logo.png?v=5" alt="Daily Pressing cover">
               </div>
               <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span id="daily-issue-label" class="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-300">DAILY PRESSING</span>
-                  <span id="daily-stamp-pill" class="daily-stamp-pill">Full listen to stamp</span>
+                <div class="flex items-center gap-2 min-w-0">
+                  <span id="daily-issue-label" class="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-300 truncate">DAILY PRESSING</span>
+                  <span id="daily-stamp-pill" class="daily-stamp-pill" title="Listen to the full track to stamp your Passport">Stamp</span>
                 </div>
                 <h3 id="daily-title" class="text-sm sm:text-base font-extrabold text-white truncate mt-0.5">Loading…</h3>
               </div>
@@ -105,7 +105,7 @@
               </button>
             </div>
           </div>
-          <div id="daily-meta-chips" class="daily-meta-chips"></div>
+          <div id="daily-meta-chips" class="daily-meta-chips fade-edges-x"></div>
           <div id="daily-progress-bar" class="daily-progress-bar hidden">
             <div id="daily-progress-fill" class="daily-progress-fill"></div>
           </div>
@@ -125,7 +125,7 @@
       </div>
 
       <!-- 4. The Screening Room (16:9 Live Performances & Music Videos) -->
-      <div id="home-cinema-section" class="space-y-3">
+      <div id="home-cinema-section" class="space-y-3 home-defer-section">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-2 min-w-0">
             <h2 class="text-sm sm:text-base font-extrabold text-white tracking-tight truncate">Screening Room</h2>
@@ -148,7 +148,7 @@
       </div>
 
       <!-- 4. By Era Strip -->
-      <div class="space-y-2.5" id="home-highlights-section">
+      <div class="space-y-2.5 home-defer-section" id="home-highlights-section">
         <div class="flex items-center justify-between">
           <h2 class="text-sm sm:text-base font-extrabold text-white tracking-tight">By Era</h2>
           <button type="button" onclick="switchTab('vault', 'eras')" class="py-1 text-xs text-slate-400 hover:text-white font-semibold flex items-center gap-1 transition-colors">
@@ -160,7 +160,7 @@
       </div>
 
       <!-- 5. Quiet Closing Ritual: Blind Listen (Single-Row Boutique Card) -->
-      <div id="unmarked-pressing-card" class="unmarked-card cursor-pointer" onclick="if(!event.target.closest('button')) playUnmarkedPressing()">
+      <div id="unmarked-pressing-card" class="unmarked-card home-defer-section cursor-pointer" onclick="if(!event.target.closest('button')) playUnmarkedPressing()">
         <div class="flex items-center gap-3 min-w-0 flex-1">
           <div class="unmarked-sleeve">
             <svg class="w-6 h-6 text-slate-400/70" viewBox="0 0 48 48" fill="none" aria-hidden="true">
@@ -168,7 +168,7 @@
               <circle cx="24" cy="24" r="13" stroke="currentColor" stroke-width="1.5" opacity="0.65"/>
               <circle cx="24" cy="24" r="5" fill="currentColor" opacity="0.85"/>
             </svg>
-            <img id="unmarked-art" src="/assets/logo.png?v=5" alt="Blind listen cover" style="opacity:0;filter:blur(12px);">
+            <img id="unmarked-art" width="64" height="64" decoding="async" src="/assets/logo.png?v=5" alt="Blind listen cover" style="opacity:0;filter:blur(12px);">
           </div>
           <div class="min-w-0 flex-1">
             <span class="text-[10px] font-mono font-bold uppercase tracking-widest text-slate-400" id="unmarked-stamp">UNMARKED PRESSING</span>
