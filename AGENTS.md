@@ -2,7 +2,8 @@
 
 > **Project:** **The Song Drop** (`https://poabm-music.pages.dev` · `https://github.com/M4SooD/song-drop`)
 > **Workspace Root:** `C:\WORK\Projects\SongDrop`
-> **Stack:** Vanilla ES6+ SPA (`build_cloudflare_public.py` → `public/index.html`) · Compiled Tailwind CSS (`public/assets/app.css`) · Cloudflare Pages Functions (`functions/`) · Workers KV (`POABM_KV`) · Service Worker (`public/sw.js`) · IndexedDB Offline Vault (`songdrop_audio_db`) · Telegram Mini App & 1-Tap Bot Auth.
+> **Stack (`main` v1.x):** Modular Vanilla ES6+ SPA (`src/` + `build_cloudflare_public.py` → `public/index.html` + lazy `public/assets/admin.js`) · Compiled Tailwind CSS (`public/assets/app.css`) · Cloudflare Pages Functions (`functions/`) · Workers KV (`POABM_KV`) · Service Worker (`public/sw.js`) · IndexedDB Offline Vault (`songdrop_audio_db`) · Telegram Mini App & 1-Tap Bot Auth.
+> **Approved v2 Target Stack (`feat/react-ts-v2` — see `docs/ROADMAP.md`):** React 19 + TypeScript (strict) + Vite 6 + Tailwind CSS v4 + React Router v7 + Zustand + TanStack Query + TanStack Virtual + Radix UI (headless) + `lucide-react` + Web Worker (`catalog.worker.ts`) + `idb` + Biome + Vitest · Backend: Cloudflare Pages Functions + TypeScript + Hono + Zod + `POABM_KV` Cloud Sync.
 
 ---
 
@@ -62,6 +63,9 @@ node --test tests/api.test.mjs
   - **Shrinking/side-cropping Screening Room videos (`transform: scale(...)`)** — keep native 16:9 with transient obsidian chrome veil masks.
   - **Raw track count (`7,703` / `8,598`) in Home Hero subtitle** — keep timeless editorial copy.
   - **Phone-number-based Telegram Login Widget** — user prefers 1-Tap Telegram App Connect (`/api/auth/telegram` + `/start auth_<token>`).
+  - **Next.js / MUI / Ant Design / Full Framer Motion** — rejected for v2 due to SSR/bloat overhead; use React 19 + Vite 6 + Tailwind v4 + Radix Headless + CSS/Pointer animations.
+  - **Backblaze B2 / Cloudflare R2 migration (currently deferred)** — deferred due to cost; keep Telegram Bot API Range streaming via `functions/api/stream.js`.
+  - **Persian tracks in Era playlists** — Persian tracks (`Persian Classics`, `Persian Indie & Alt`, `Persian Rap`) MUST NEVER be placed in global rooms OR Era playlists (`Classics`, `90s`, `2000s`, `2010`–`2026`). Keep `year` metadata, omit Era playlist tag.
 
 ---
 
@@ -74,10 +78,12 @@ node --test tests/api.test.mjs
 | `src/js/01..06-*.js` | Modular ES6+ frontend (`01-core-boot`, `02-home-stage`, `03-cinema-blind`, `04-vault-views`, `05-profile-library`, `06-player-engine`) |
 | `src/js/admin-console.js` | Lazy-loaded Admin CMS (emitted to `public/assets/admin.js`, excluded from consumer bundle) |
 | `build_cloudflare_public.py` | Compact Catalog v3 + `boot.json` + modular `src/` → `public/` assembler |
-| `curated_catalog.json` | Master catalog (`8,598` visible tracks, 45 listening rooms, 20 eras) |
+| `curated_catalog.json` | Master catalog (`8,942` visible tracks, 100% covers, 45 listening rooms, 20 eras) |
 | `public/assets/app.css` | Compiled Tailwind CSS + synced utility classes |
 | `public/assets/icons.min.js` | Custom 15 KB icon runtime (84 icons; replaced 486 KB Lucide) |
-| `public/sw.js` | Offline-first Service Worker (currently `the-song-drop-v60`) |
+| `public/sw.js` | Offline-first Service Worker (currently `the-song-drop-v77`) |
+| `public/data/boot.json` | Ultra-light `30 KB` Cold-Boot payload (newest 32 tracks + 45-day Daily Pressing window) |
+| `public/data/visuals.json` | `656` curated Screening Room items (`352` Live + `304` Music Videos, 5 genre filters) |
 | `functions/api/stream.js` | HTTP `206` Range audio proxy + Edge Cache + 404 self-heal + R2 support |
 | `functions/api/auth/telegram.js` | 1-Tap Telegram App Connect (`start`/`poll`), HMAC verify, Edge-cached avatar proxy |
 | `functions/api/webhook.js` | Telegram Bot webhook (`/start`, `auth_<token>` handshake, deep-links, channel indexing) |
