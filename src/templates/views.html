@@ -1,0 +1,453 @@
+    <!-- TAB 2: EXPLORE (Bespoke Audiophile Sound Vault) -->
+    <section id="view-explore" class="hidden space-y-7">
+      <div class="sticky top-[61px] z-20 pt-1 pb-2 bg-brand-900/95 backdrop-blur-md">
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+          <input type="text" id="explore-search-input" placeholder="Search tracks, artists, moods, Persian, or year..." class="w-full bg-brand-700 text-sm rounded-2xl pr-10 pl-11 py-3 text-white placeholder-slate-400 border border-white/10 focus:border-white/30 focus:outline-none transition-all">
+          <button id="explore-clear-btn" aria-label="Clear search" class="hidden absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div id="explore-recent-searches" class="hidden flex items-center gap-1.5 overflow-x-auto hide-scrollbar pt-2"></div>
+      </div>
+
+      <div id="explore-results-container" class="hidden space-y-4">
+        <div id="explore-entities-wrap" class="hidden space-y-3"></div>
+        <h3 class="text-sm font-bold text-white" id="explore-results-count">Results</h3>
+        <div class="space-y-1" id="explore-results-list"></div>
+      </div>
+
+      <div id="explore-genres-container" class="space-y-6">
+        <!-- BROWSE BY MOOD & SUB-FILTER DISCOVERY -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-white tracking-tight">Explore by Mood</h2>
+              <p id="search-mood-sub" class="text-[11px] text-brand-muted">Filter by texture, tempo, and vibe</p>
+            </div>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 whitespace-nowrap flex-shrink-0">12 MOODS</span>
+          </div>
+          <div class="flex gap-2 overflow-x-auto hide-scrollbar py-1 pr-5 fade-edges-x" id="explore-subfilters-shelf">
+            <button onclick="setSearchQuery('Slowcore')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 hover:border-amber-400/30 transition-all flex-shrink-0">Slowcore</button>
+            <button onclick="setSearchQuery('Nu-Disco')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 hover:border-amber-400/30 transition-all flex-shrink-0">Nu-Disco</button>
+            <button onclick="setSearchQuery('Britrock')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 hover:border-amber-400/30 transition-all flex-shrink-0">Britrock</button>
+            <button onclick="setSearchQuery('Post-Punk')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 hover:border-amber-400/30 transition-all flex-shrink-0">Post-Punk</button>
+            <button onclick="setSearchQuery('French Touch')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 hover:border-amber-400/30 transition-all flex-shrink-0">French Touch</button>
+            <button onclick="setSearchQuery('Shoegaze')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 hover:border-amber-400/30 transition-all flex-shrink-0">Shoegaze</button>
+            <button onclick="setSearchQuery('Dream Pop')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 hover:border-amber-400/30 transition-all flex-shrink-0">Dream Pop</button>
+            <button onclick="setSearchQuery('Neo-Soul')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 hover:border-amber-400/30 transition-all flex-shrink-0">Neo-Soul</button>
+            <button onclick="setSearchQuery('Acoustic')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 hover:border-amber-400/30 transition-all flex-shrink-0">Acoustic Serenity</button>
+            <button onclick="setSearchQuery('Stoner')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 hover:border-amber-400/30 transition-all flex-shrink-0">Desert Fuzz</button>
+            <button onclick="setSearchQuery('Synthwave')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 hover:border-amber-400/30 transition-all flex-shrink-0">Synthwave</button>
+            <button onclick="setSearchQuery('Trip-Hop')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 hover:border-amber-400/30 transition-all flex-shrink-0">Trip-Hop</button>
+          </div>
+        </div>
+
+        <!-- BROWSE BY GENRE (CLEAN MINIMALIST CARDS) -->
+        <div class="space-y-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-white tracking-tight">Explore by Genre</h2>
+            <p class="text-[11px] text-brand-muted" id="search-genre-sub">Curated tracks across listening rooms &amp; eras</p>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-3.5" id="explore-genres-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LIBRARY -->
+    <section id="view-library" class="hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div class="space-y-0.5">
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Library</h1>
+          <p class="text-xs text-slate-400">Your personal playlists, offline sanctuary, and liked cuts</p>
+        </div>
+        <div class="vault-tabs-bar" role="tablist" aria-label="Library Sections">
+          <button type="button" role="tab" onclick="switchLibrarySubtab('playlists')" id="lib-tab-playlists" class="vault-tab-btn active">Playlists</button>
+          <button type="button" role="tab" onclick="switchLibrarySubtab('downloads')" id="lib-tab-downloads" class="vault-tab-btn">Offline</button>
+          <button type="button" role="tab" onclick="switchLibrarySubtab('favorites')" id="lib-tab-favorites" class="vault-tab-btn">Liked</button>
+          <button type="button" role="tab" onclick="switchLibrarySubtab('recent')" id="lib-tab-recent" class="vault-tab-btn">Recent</button>
+          <button type="button" role="tab" onclick="switchLibrarySubtab('artists')" id="lib-tab-artists" class="vault-tab-btn">Artists</button>
+        </div>
+      </div>
+
+      <div id="lib-taste-dna" class="hidden flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-white/[0.03] border border-white/10"></div>
+      <div id="lib-content-playlists" class="space-y-5"></div>
+
+      <div id="lib-content-downloads" class="hidden space-y-3"></div>
+
+      <div id="lib-content-favorites" class="hidden space-y-2"></div>
+
+      <div id="lib-content-recent" class="hidden space-y-2"></div>
+
+      <div id="lib-content-artists" class="hidden space-y-4">
+        <input type="text" id="artist-filter-input" placeholder="Filter artists..." class="w-full max-w-sm bg-brand-800 text-xs rounded-xl px-4 py-2.5 text-white placeholder-slate-500 border border-white/10 focus:outline-none focus:border-white/25">
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3" id="lib-artists-grid"></div>
+      </div>
+    </section>
+
+    
+    <!-- DETAIL VIEW: COLLECTION -->
+    <section id="view-collection" class="hidden space-y-6">
+      <div class="relative overflow-hidden rounded-3xl p-6 sm:p-8 bg-brand-800/80 border border-white/10 soft-shadow" id="col-hero-card">
+        <div class="relative z-10 flex flex-col sm:flex-row items-center sm:items-end justify-between gap-6">
+          <div class="space-y-2 text-center sm:text-left max-w-xl">
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest bg-amber-400/10 text-amber-300 border border-amber-400/20">The Master Vault Collection</span>
+            <h1 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight" id="col-hero-title"></h1>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed font-normal" id="col-hero-desc"></p>
+            <p class="text-xs text-brand-muted" id="col-hero-stats"></p>
+          </div>
+          <div class="flex items-center gap-2.5 w-full sm:w-auto">
+            <button onclick="playCollectionQueue(false)" class="flex-1 sm:flex-initial px-4 sm:px-5 py-2.5 rounded-full bg-white text-black font-bold text-xs sm:text-sm hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-2 shadow-lg whitespace-nowrap">
+              <i data-lucide="play" class="w-4 h-4 fill-current flex-shrink-0"></i>
+              <span>Play Collection</span>
+            </button>
+            <button onclick="playCollectionQueue(true)" class="flex-1 sm:flex-initial px-4 sm:px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs sm:text-sm hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-2 shadow-md whitespace-nowrap">
+              <i data-lucide="shuffle" class="w-4 h-4 text-amber-300 flex-shrink-0"></i>
+              <span>Shuffle Collection</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="mb-3">
+          <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Listening Rooms in this Collection</h3>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3" id="col-playlists-grid"></div>
+      </div>
+    </section>
+
+    <!-- VIEW: VAULT BROWSER (Complete Structured Atlas) -->
+    <section id="view-vault" class="hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div class="space-y-1">
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">The Vault</h1>
+          <p id="vault-sub" class="text-xs sm:text-sm text-slate-400">7 curated collections, 45 listening rooms, and 20 sonic eras</p>
+        </div>
+        <div class="vault-tabs-bar" role="tablist" aria-label="Vault Sections">
+          <button type="button" role="tab" aria-selected="true" onclick="switchVaultSubtab('collections')" id="vault-tab-collections" class="vault-tab-btn active">Collections</button>
+          <button type="button" role="tab" aria-selected="false" onclick="switchVaultSubtab('rooms')" id="vault-tab-rooms" class="vault-tab-btn">All Rooms</button>
+          <button type="button" role="tab" aria-selected="false" onclick="switchVaultSubtab('eras')" id="vault-tab-eras" class="vault-tab-btn">By Era</button>
+          <button type="button" role="tab" aria-selected="false" onclick="switchVaultSubtab('visuals')" id="vault-tab-visuals" class="vault-tab-btn">Visuals</button>
+          <button type="button" role="tab" aria-selected="false" onclick="switchVaultSubtab('artists')" id="vault-tab-artists" class="vault-tab-btn">Artists</button>
+        </div>
+      </div>
+
+      <!-- Subtab 1: 6 Equal-Height Collections -->
+      <div id="vault-panel-collections" class="space-y-4">
+        <div class="vault-collections-grid" id="vault-collections-grid"></div>
+      </div>
+
+      <!-- Subtab 2: Filterable 45 Listening Rooms -->
+      <div id="vault-panel-rooms" class="hidden space-y-4">
+        <div class="stage-switcher fade-edges-x pr-5" id="vault-room-filters" role="group" aria-label="Filter Rooms by Collection"></div>
+        <div class="vault-rooms-grid" id="vault-rooms-grid"></div>
+      </div>
+
+      <!-- Subtab 3: All 20 Sonic Eras -->
+      <div id="vault-panel-eras" class="hidden space-y-4">
+        <div class="vault-rooms-grid" id="vault-eras-grid"></div>
+      </div>
+
+      <!-- Subtab 4: Screening Room Visuals (Live Performances & Music Video Playlists + Broad Genres) -->
+      <div id="vault-panel-visuals" class="hidden space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-nowrap items-center gap-1.5 overflow-x-auto hide-scrollbar max-w-full" role="group" aria-label="Visual Playlists">
+            <button type="button" id="vault-vis-tab-all" onclick="setVaultVisualFilter('all')" class="stage-pill active">All</button>
+            <button type="button" id="vault-vis-tab-live" onclick="setVaultVisualFilter('live')" class="stage-pill">Live</button>
+            <button type="button" id="vault-vis-tab-videos" onclick="setVaultVisualFilter('videos')" class="stage-pill">Music Videos</button>
+          </div>
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <div class="pl-search-wrap" style="max-width:260px;">
+              <i data-lucide="search" class="pl-search-icon" aria-hidden="true"></i>
+              <input type="text" id="vault-visual-search" oninput="renderVaultVisuals(true)" placeholder="Search artist or song..." class="pl-search-input">
+            </div>
+            <button type="button" onclick="playVaultVisualQueue(0, false)" class="px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs flex items-center gap-1.5 flex-shrink-0 transition-colors">
+              <i data-lucide="play" class="w-3.5 h-3.5 fill-current" aria-hidden="true"></i>
+              <span>Play All</span>
+            </button>
+            <button type="button" onclick="playVaultVisualQueue(0, true)" aria-label="Shuffle screenings" title="Shuffle screenings" class="px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-xs flex items-center gap-1.5 flex-shrink-0 transition-colors border border-white/10">
+              <i data-lucide="shuffle" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              <span>Shuffle</span>
+            </button>
+          </div>
+        </div>
+        <div class="stage-switcher fade-edges-x pr-4" id="vault-visual-genres" role="group" aria-label="Filter Visuals by Genre"></div>
+        <p id="vault-visuals-meta" class="text-[11px] text-brand-muted"></p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="vault-visuals-grid"></div>
+        <div id="vault-visuals-more-wrap" class="hidden flex justify-center pt-2">
+          <button type="button" onclick="loadMoreVaultVisuals()" class="px-5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition-colors">Load More Screenings</button>
+        </div>
+      </div>
+
+      <!-- Subtab 4: Artists Directory -->
+      <div id="vault-panel-artists" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="relative w-full max-w-sm">
+            <i data-lucide="search" class="vault-artist-search-icon w-3.5 h-3.5 text-slate-400 absolute top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+            <input type="text" id="vault-artist-filter" oninput="renderVaultArtists(this.value)" placeholder="Filter artists in the vault..." class="vault-artist-search-input w-full bg-brand-800 text-xs rounded-xl pl-9 py-2.5 text-white placeholder-slate-500 border border-white/10 focus:outline-none focus:border-white/25">
+            <button type="button" id="vault-artist-clear" onclick="clearVaultArtistFilter()" aria-label="Clear artist filter" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
+              <i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="vault-art-sort-count" onclick="setVaultArtistSort('count')" class="stage-pill active">Most Tracks</button>
+            <button type="button" id="vault-art-sort-az" onclick="setVaultArtistSort('az')" class="stage-pill">A–Z</button>
+            <button type="button" id="vault-art-sort-shuffle" onclick="setVaultArtistSort('shuffle')" class="stage-pill">Shuffle</button>
+          </div>
+        </div>
+        <p id="vault-artists-meta" class="text-[11px] text-brand-muted"></p>
+        <div class="vault-artists-grid" id="vault-artists-grid"></div>
+      </div>
+    </section>
+
+    <!-- DETAIL VIEW: PLAYLIST (Stage 5 — Cinematic Photo-Adaptive Listening Room) -->
+    <section id="view-playlist" class="hidden space-y-5" style="--room-accent:#e4c08a;">
+      <!-- Sticky Mini-Header revealed when scrolling past Hero -->
+      <div id="pl-sticky-bar" class="pl-sticky-bar is-hidden">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img id="pl-sticky-img" src="/assets/logo.png?v=5" alt="" class="w-8 h-8 rounded-lg object-cover flex-shrink-0 border border-white/15">
+          <div class="min-w-0">
+            <div id="pl-sticky-title" class="text-xs sm:text-sm font-extrabold text-white truncate"></div>
+            <div id="pl-sticky-stats" class="text-[10px] text-slate-400 truncate"></div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 flex-shrink-0">
+          <button type="button" onclick="playViewQueue(false)" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold text-black flex items-center gap-1.5 transition-transform hover:scale-105" style="background:var(--room-accent,#e4c08a);">
+            <i data-lucide="play" class="w-3.5 h-3.5 fill-current" aria-hidden="true"></i>
+            <span>Play</span>
+          </button>
+          <button type="button" onclick="playViewQueue(true)" aria-label="Shuffle room" class="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">
+            <i data-lucide="shuffle" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Photo-Adaptive Cinematic Room Hero -->
+      <div id="pl-hero-card" class="pl-cinema-hero">
+        <div id="pl-hero-bg-blur" class="pl-cinema-bg-blur"></div>
+        <div class="relative z-10 flex flex-col sm:flex-row items-center sm:items-end gap-5 sm:gap-7">
+          <div onclick="openCoverLightbox(document.getElementById('pl-hero-img').src, getPlaylistLightboxCaption())" class="pl-cover-stage bg-brand-700 cursor-pointer group" title="Click to enlarge cover">
+            <img id="pl-hero-img" src="/assets/logo.png?v=5" alt="Playlist cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+            <div class="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
+              <i data-lucide="maximize-2" class="w-5 h-5 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow" aria-hidden="true"></i>
+            </div>
+          </div>
+          <div class="flex-1 text-center sm:text-left space-y-2.5 min-w-0 w-full">
+            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+              <span class="pl-accent-pill" id="pl-hero-col">Curated Room</span>
+              <button type="button" id="pl-hero-cover-artist" class="hidden text-[11px] font-semibold text-slate-300 hover:text-white transition-colors"></button>
+            </div>
+            <h1 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight" id="pl-hero-title"></h1>
+            <p class="pl-hero-desc" id="pl-hero-desc"></p>
+            <p class="hidden pl-curator-quote" id="pl-hero-note"></p>
+            <div class="hidden flex-wrap items-center justify-center sm:justify-start gap-1.5 pt-0.5" id="pl-hero-artists"></div>
+            <div class="hidden flex-wrap items-center justify-center sm:justify-start gap-1.5" id="pl-hero-moods"></div>
+            <p class="text-xs text-slate-400 font-medium" id="pl-hero-stats"></p>
+            <div id="pl-hero-cta-row" class="pt-1.5 flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+              <button type="button" onclick="playViewQueue(false)" class="pl-play-cta">
+                <i data-lucide="play" class="w-4 h-4 fill-current" aria-hidden="true"></i>
+                <span>Play</span>
+              </button>
+              <button type="button" onclick="playViewQueue(true)" class="pl-shuffle-cta">
+                <i data-lucide="shuffle" class="w-4 h-4" aria-hidden="true"></i>
+                <span>Shuffle</span>
+              </button>
+              <button type="button" id="pl-download-all-btn" onclick="downloadCurrentPlaylistOffline()" aria-label="Download playlist offline" class="p-2.5 rounded-full bg-white/[0.06] hover:bg-emerald-500/20 text-slate-200 hover:text-emerald-300 border border-white/10 hover:border-emerald-400/30 transition-colors" title="Download Offline">
+                <i data-lucide="arrow-down-circle" class="w-4 h-4" aria-hidden="true"></i>
+              </button>
+              <button type="button" id="pl-save-lib-btn" onclick="toggleSavePlaylistToLibrary()" aria-label="Save playlist to library" class="p-2.5 rounded-full bg-white/[0.06] hover:bg-white/15 text-slate-200 border border-white/10 transition-colors" title="Save to Library">
+                <i id="pl-save-lib-icon" data-lucide="bookmark" class="w-4 h-4" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SINGLE-ROW UNIFIED TOOLBAR: Sub-Filters + Single Inline Morphing Search Pill -->
+      <div class="pl-command-bar">
+        <div id="pl-subfilters-wrapper" class="pl-subfilters-row">
+          <div class="flex items-center gap-2 overflow-x-auto hide-scrollbar py-1" id="pl-subfilters-bar"></div>
+        </div>
+        <div id="pl-inline-search" class="pl-inline-search">
+          <button type="button" onclick="togglePlaylistSearchDrawer(true)" aria-label="Search in this room" class="pl-inline-search-btn" title="Search in this room">
+            <i data-lucide="search" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          </button>
+          <input type="text" id="pl-search-input" oninput="onPlaylistSearchInput(this.value)" placeholder="Search room..." class="pl-inline-search-input">
+          <button type="button" onclick="clearPlaylistSearch(true)" aria-label="Close room search" class="pl-inline-search-close">
+            <i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- TRACKS LIST CONTAINER -->
+      <div class="space-y-1" id="pl-tracks-list"></div>
+
+      <!-- INFINITE SCROLL / PROGRESSIVE CHUNK SENTINEL -->
+      <div id="pl-sentinel" class="py-6 flex items-center justify-center gap-2 text-xs text-slate-400 hidden">
+        <div class="w-4 h-4 rounded-full border-2 border-t-transparent animate-spin" style="border-color:var(--room-accent,#e4c08a); border-top-color:transparent;"></div>
+        <span class="font-medium tracking-wide text-slate-300">Loading more tracks...</span>
+      </div>
+    </section>
+
+    <!-- DETAIL VIEW: ARTIST -->
+    <section id="view-artist" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row items-center sm:items-end gap-5 p-6 rounded-3xl bg-brand-800/80 border border-white/5 soft-shadow">
+        <div class="w-36 h-36 sm:w-44 sm:h-44 rounded-full overflow-hidden bg-brand-700 flex-shrink-0 soft-shadow border-2 border-white/10">
+          <img id="artist-hero-img" src="/assets/logo.png" alt="Artist photo" class="w-full h-full object-cover">
+        </div>
+        <div class="flex-1 text-center sm:text-left space-y-2">
+          <span class="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-amber-300">
+            <i data-lucide="badge-check" class="w-3.5 h-3.5"></i>
+            <span>Artist</span>
+          </span>
+          <h1 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight" id="artist-hero-name"></h1>
+          <p class="text-xs text-brand-muted" id="artist-hero-stats"></p>
+          <div id="artist-genres-list" class="flex flex-wrap justify-center sm:justify-start gap-1.5 pt-1"></div>
+          <div class="pt-2 flex items-center justify-center sm:justify-start gap-3">
+            <button onclick="playViewQueue(false)" class="px-6 py-2.5 rounded-full bg-white text-black font-bold text-xs sm:text-sm hover:scale-105 transition-transform flex items-center gap-2 shadow-lg">
+              <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+              <span>Play All</span>
+            </button>
+            <button onclick="playViewQueue(true)" aria-label="Shuffle play" class="p-2.5 rounded-full bg-brand-700 hover:bg-brand-600 text-slate-200 transition-colors" title="Shuffle Artist">
+              <i data-lucide="shuffle" class="w-4 h-4"></i>
+            </button>
+            <button id="artist-follow-btn" onclick="toggleFollowCurrentArtist()" class="px-4 py-2.5 rounded-full bg-brand-700 hover:bg-white/15 text-slate-200 border border-white/10 text-xs font-bold flex items-center gap-1.5 transition-colors">
+              <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+              <span>Follow</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="artist-visuals-section" class="hidden space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-white tracking-tight">Live Performances &amp; Videos</h2>
+          <span id="artist-visuals-count" class="text-[11px] text-brand-muted"></span>
+        </div>
+        <div id="artist-visuals-rail" class="cinema-rail fade-edges-x pr-5"></div>
+      </div>
+      <div class="space-y-1" id="artist-tracks-list"></div>
+    </section>
+
+    <!-- DETAIL VIEW: GENRE -->
+    <section id="view-genre" class="hidden space-y-6">
+      <div id="genre-hero-card" class="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-slate-800 to-brand-900 border border-white/10 soft-shadow space-y-3">
+        <span class="text-[10px] font-bold uppercase tracking-widest text-white/60">Genre Guide</span>
+        <h1 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight" id="genre-hero-name"></h1>
+        <p class="text-xs sm:text-sm text-slate-200/90 max-w-2xl leading-relaxed" id="genre-hero-desc"></p>
+        <p class="text-xs text-white/60" id="genre-hero-stats"></p>
+        <div class="pt-2 flex items-center gap-3">
+          <button onclick="playViewQueue(false)" class="px-6 py-2.5 rounded-full bg-white text-black font-bold text-xs sm:text-sm hover:scale-105 transition-transform flex items-center gap-2 shadow-lg">
+            <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+            <span>Play Genre</span>
+          </button>
+          <button onclick="playViewQueue(true)" aria-label="Shuffle play" class="p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">
+            <i data-lucide="shuffle" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-bold uppercase tracking-wider text-brand-muted mb-2.5">Key Artists in this Genre</h3>
+        <div class="flex items-center gap-3 overflow-x-auto pb-2 hide-scrollbar" id="genre-key-artists"></div>
+      </div>
+      <div class="space-y-1" id="genre-tracks-list"></div>
+    </section>
+
+    <!-- DETAIL VIEW: YEAR / ALL TRACKS / PERSONAL PLAYLIST -->
+    <section id="view-list" class="hidden space-y-5">
+      <div class="p-6 rounded-3xl bg-brand-800/80 border border-white/5 soft-shadow flex flex-col sm:flex-row sm:items-end justify-between gap-5">
+        <div class="flex flex-col sm:flex-row items-center sm:items-end gap-5 flex-1 min-w-0">
+          <div id="list-hero-cover" class="hidden w-32 h-32 sm:w-40 sm:h-40 rounded-2xl overflow-hidden flex-shrink-0 border border-white/10 soft-shadow"></div>
+          <div class="text-center sm:text-left min-w-0 flex-1">
+            <span class="text-[10px] font-bold uppercase tracking-widest text-amber-300/90" id="list-hero-subtitle">Archive</span>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mt-0.5 truncate" id="list-hero-title"></h1>
+            <p id="list-hero-note" class="hidden text-xs italic text-slate-300 mt-1 max-w-xl"></p>
+            <p class="text-xs text-brand-muted mt-1" id="list-hero-stats"></p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2 flex-shrink-0">
+          <button onclick="playViewQueue(false)" class="px-5 py-2.5 rounded-full bg-white text-black font-bold text-xs sm:text-sm hover:scale-105 transition-transform flex items-center gap-2 shadow">
+            <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+            <span>Play</span>
+          </button>
+          <button onclick="playViewQueue(true)" aria-label="Shuffle play" class="p-2.5 rounded-full bg-brand-700 hover:bg-brand-600 text-slate-200 transition-colors" title="Shuffle">
+            <i data-lucide="shuffle" class="w-4 h-4"></i>
+          </button>
+          <div id="list-upl-actions" class="hidden items-center gap-2">
+            <button onclick="focusUplStudioSearch()" class="px-3.5 py-2.5 rounded-full bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/30 text-xs font-bold flex items-center gap-1.5 transition-colors">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Add Tracks</span>
+            </button>
+            <button onclick="editCurrentUserPlaylistPrompt()" aria-label="Edit playlist" class="p-2.5 rounded-full bg-brand-700 hover:bg-white/15 text-slate-200 border border-white/10 transition-colors" title="Edit Playlist">
+              <i data-lucide="pencil" class="w-4 h-4"></i>
+            </button>
+            <button onclick="deleteCurrentUserPlaylist()" aria-label="Delete playlist" class="p-2.5 rounded-full bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border border-rose-500/25 transition-colors" title="Delete Playlist">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="space-y-1" id="list-tracks-container"></div>
+      <div id="list-upl-studio" class="hidden pt-4 border-t border-white/10 space-y-4"></div>
+    </section>
+
+  </main>
+  </div><!-- /#app-root -->
+
+  <!-- FLOATING MINI PLAYER (Stage 7 — Cinematic Full-Width Obsidian Bar) -->
+  <div class="mini-player-shell safe-mini-player">
+    <div id="mini-player-bar" class="glass-mini-player relative overflow-hidden px-3 py-2.5 sm:px-4 sm:py-2.5 flex items-center justify-between gap-3 cursor-pointer select-none touch-pan-y">
+      <div class="flex items-center gap-3 min-w-0 flex-1">
+        <div class="mini-cover-frame relative">
+          <img id="mini-cover" src="/assets/logo.png?v=5" alt="Now playing cover" class="w-full h-full object-cover">
+          <div id="mini-loading-spinner" class="hidden absolute inset-0 bg-black/60 flex items-center justify-center">
+            <div class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+          </div>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="overflow-hidden min-w-0"><h4 class="text-xs sm:text-sm font-bold text-white truncate whitespace-nowrap" id="mini-title">Loading...</h4></div>
+          <p class="text-[11px] text-slate-400 truncate mt-0.5" id="mini-artist">The Song Drop</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1 sm:gap-1.5 flex-shrink-0" onclick="event.stopPropagation()">
+        <button type="button" onclick="toggleFavoriteCurrent(event)" aria-label="Like current track" class="mini-ctrl-btn hover:text-rose-400">
+          <i data-lucide="heart" class="w-4 h-4" id="mini-heart-icon"></i>
+        </button>
+        <button type="button" onclick="prevTrack()" aria-label="Previous track" class="mini-ctrl-btn mini-ctrl-prev">
+          <i data-lucide="skip-back" class="w-4 h-4"></i>
+        </button>
+        <button type="button" onclick="togglePlay()" aria-label="Play or pause" class="mini-play-btn">
+          <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5" id="btn-mini-play-icon"></i>
+        </button>
+        <button type="button" onclick="nextTrack()" aria-label="Next track" class="mini-ctrl-btn">
+          <i data-lucide="skip-forward" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="mini-progress-hit" role="slider" aria-label="Seek track" onclick="event.stopPropagation(); seekAudio(event)" onpointerdown="event.stopPropagation(); startScrubbing(event)" onpointermove="updateScrubbing(event)" onpointerup="event.stopPropagation(); stopScrubbing(event)" onpointercancel="stopScrubbing(event)">
+        <div class="mini-progress-track">
+          <div id="mini-progress-bar" class="mini-progress-fill" style="width: 0%;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING ISLAND BOTTOM NAVIGATION DOCK (4 TABS - MOBILE/TABLET) -->
+  <div id="mobile-bottom-nav" style="bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));" class="md:hidden fixed inset-x-0 z-40 flex justify-center pointer-events-none px-3">
+    <nav class="pointer-events-auto flex items-center justify-between gap-1 p-1.5 rounded-full glass-bottom-bar border border-white/15 shadow-[0_16px_45px_rgba(0,0,0,0.85)] max-w-sm w-full backdrop-blur-2xl bg-brand-950/90">
+      <button onclick="switchTab('home')" id="nav-btn-home" class="flex-1 flex items-center justify-center gap-1 py-2 px-2 rounded-full text-white bg-white/10 border border-white/10 transition-all font-bold text-xs shadow-sm">
+        <i data-lucide="home" class="w-4 h-4"></i>
+        <span class="text-[11px] font-semibold">Home</span>
+      </button>
+      <button onclick="switchTab('vault')" id="nav-btn-vault" class="flex-1 flex items-center justify-center gap-1 py-2 px-2 rounded-full text-slate-400 hover:text-white border border-transparent transition-all font-medium text-xs">
+        <i data-lucide="layers" class="w-4 h-4"></i>
+        <span class="text-[11px] font-semibold">Vault</span>
+      </button>
+      <button onclick="switchTab('search')" id="nav-btn-search" class="flex-1 flex items-center justify-center gap-1 py-2 px-2 rounded-full text-slate-400 hover:text-white border border-transparent transition-all font-medium text-xs">
+        <i data-lucide="search" class="w-4 h-4"></i>
+        <span class="text-[11px] font-semibold">Search</span>
+      </button>
+      <button onclick="switchTab('library')" id="nav-btn-library" class="flex-1 flex items-center justify-center gap-1 py-2 px-2 rounded-full text-slate-400 hover:text-white border border-transparent transition-all font-medium text-xs">
+        <i data-lucide="library" class="w-4 h-4"></i>
+        <span class="text-[11px] font-semibold">Library</span>
+      </button>
+    </nav>
+  </div>
+

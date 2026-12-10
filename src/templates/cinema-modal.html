@@ -1,0 +1,85 @@
+  <!-- OBSIDIAN IN-APP CINEMA SCREENING ROOM MODAL (True Fullscreen + Floating Mini-Player) -->
+  <div id="cinema-modal" class="cinema-modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-label="Screening Room Video Player" onclick="if(event.target===this && !this.classList.contains('is-minimized')) closeCinemaModal()">
+    <div id="cinema-modal-box" class="cinema-modal-box" onmousemove="resetCinemaFsIdle()" ontouchstart="resetCinemaFsIdle()">
+      <div id="cinema-modal-header" class="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10">
+        <div class="min-w-0">
+          <div id="cinema-modal-kicker" class="text-[10px] font-bold uppercase tracking-widest text-amber-300">THE SONG DROP · LIVE PERFORMANCE</div>
+          <h3 id="cinema-modal-title" class="text-sm sm:text-base font-extrabold text-white truncate"></h3>
+        </div>
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+          <button type="button" onclick="toggleCinemaMinimize(true)" aria-label="Minimize video to corner" title="Minimize to mini-player" class="p-2 rounded-full bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition-colors">
+            <i data-lucide="minimize-2" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+          <button type="button" onclick="closeCinemaModal()" aria-label="Close video player" class="p-2 rounded-full bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition-colors">
+            <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+      <div class="cinema-mini-bar">
+        <span id="cinema-mini-title" class="text-[11px] font-bold text-white truncate flex-1"></span>
+        <button id="cinema-mini-play-btn" type="button" onclick="event.stopPropagation(); toggleCinemaPlay()" aria-label="Play or pause mini video" title="Play/Pause" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white inline-flex items-center justify-center flex-shrink-0">
+          <i data-lucide="pause" class="w-3.5 h-3.5 fill-current" aria-hidden="true"></i>
+        </button>
+        <button type="button" onclick="event.stopPropagation(); toggleCinemaMinimize(false)" aria-label="Expand video" title="Expand" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white inline-flex items-center justify-center flex-shrink-0">
+          <i data-lucide="maximize-2" class="w-3.5 h-3.5" aria-hidden="true"></i>
+        </button>
+        <button type="button" onclick="event.stopPropagation(); closeCinemaModal()" aria-label="Close mini video" title="Close" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white inline-flex items-center justify-center flex-shrink-0">
+          <i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="cinema-iframe-wrap">
+        <div id="cinema-yt-player"></div>
+        <div class="cinema-chrome-veil-top" aria-hidden="true"></div>
+        <div class="cinema-chrome-veil-bottom" aria-hidden="true"></div>
+        <div id="cinema-click-shield" class="cinema-click-shield" onclick="toggleCinemaPlay()" aria-label="Toggle video playback">
+          <div id="cinema-center-flash" class="cinema-center-flash">
+            <i data-lucide="play" class="w-7 h-7 fill-current ml-0.5" aria-hidden="true"></i>
+          </div>
+        </div>
+      </div>
+      <div class="cinema-controls-bar">
+        <input id="cinema-seek" type="range" min="0" max="1000" value="0" oninput="seekCinemaVideo(this.value)" aria-label="Video timeline" class="cinema-seek-range" style="width:100%;">
+        <div class="cinema-controls-row">
+          <div class="cinema-controls-left">
+            <button type="button" onclick="stepCinemaVideo(-1)" aria-label="Previous screening" class="cinema-ctrl-btn">
+              <i data-lucide="skip-back" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            </button>
+            <button id="cinema-btn-play" type="button" onclick="toggleCinemaPlay()" aria-label="Play or pause video" class="cinema-ctrl-btn primary">
+              <i data-lucide="pause" class="w-4 h-4 fill-current" aria-hidden="true"></i>
+            </button>
+            <button type="button" onclick="stepCinemaVideo(1)" aria-label="Next screening" class="cinema-ctrl-btn">
+              <i data-lucide="skip-forward" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            </button>
+            <button id="cinema-btn-shuffle" type="button" onclick="toggleCinemaShuffle()" aria-label="Shuffle screenings" title="Shuffle" class="cinema-ctrl-btn">
+              <i data-lucide="shuffle" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            </button>
+            <span id="cinema-timecode" class="cinema-timecode">0:00 / 0:00</span>
+          </div>
+          <div class="cinema-controls-right">
+            <select id="cinema-quality" onchange="setCinemaQuality(this.value)" aria-label="Video quality" class="cinema-quality-select" title="Video Quality">
+              <option value="default">Auto</option>
+              <option value="hd1080">1080p</option>
+              <option value="hd720">720p</option>
+              <option value="large">480p</option>
+              <option value="medium">360p</option>
+            </select>
+            <button id="cinema-btn-mute" type="button" onclick="toggleCinemaMute()" aria-label="Mute or unmute video" class="cinema-ctrl-btn">
+              <i data-lucide="volume-2" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            </button>
+            <button type="button" onclick="toggleCinemaFullscreen()" aria-label="Toggle fullscreen" class="cinema-ctrl-btn">
+              <i data-lucide="maximize-2" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="cinema-modal-footer" class="cinema-footer-bar flex items-center justify-end gap-3 px-4 py-2 border-t border-white/5">
+        <a id="cinema-yt-link" href="#" target="_blank" rel="noopener noreferrer" class="text-[11px] font-medium text-slate-400 hover:text-amber-300 whitespace-nowrap flex items-center gap-1 transition-colors">
+          <span>External</span>
+          <i data-lucide="external-link" class="w-3 h-3" aria-hidden="true"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
