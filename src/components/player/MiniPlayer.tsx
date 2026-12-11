@@ -20,11 +20,17 @@ export function MiniPlayer() {
   const prevTrack = usePlayerStore((s) => s.prevTrack);
   const seek = usePlayerStore((s) => s.seek);
   const openFullscreen = useUiStore((s) => s.openFullscreen);
+  const blindMaskedTrackId = useUiStore((s) => s.blindMaskedTrackId);
 
   const touchStartY = useRef<number | null>(null);
 
   if (!track) return null;
 
+  const isBlindMasked = blindMaskedTrackId === track.id;
+  const remBlind = Math.max(0, 30 - Math.floor(currentTime));
+  const displayTitle = isBlindMasked ? 'Blind Listen' : track.title;
+  const displayArtist = isBlindMasked ? `Revealing in ${remBlind}s…` : track.artist;
+  const displayCover = isBlindMasked ? '/assets/logo.png?v=5' : getTrackCoverUrl(track);
   const pct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 
   return (
@@ -90,16 +96,16 @@ export function MiniPlayer() {
       >
         <div className="flex items-center gap-3 min-w-0 flex-1">
           <img
-            src={getTrackCoverUrl(track)}
+            src={displayCover}
             width={44}
             height={44}
             decoding="async"
-            alt={track.title}
+            alt={displayTitle}
             className="h-11 w-11 rounded-xl object-cover flex-shrink-0 border border-white/10 bg-obsidian-800"
           />
           <div className="min-w-0 flex-1">
-            <div className="text-xs sm:text-sm font-bold text-white truncate">{track.title}</div>
-            <div className="text-[11px] text-slate-400 truncate">{track.artist}</div>
+            <div className="text-xs sm:text-sm font-bold text-white truncate">{displayTitle}</div>
+            <div className="text-[11px] text-slate-400 truncate">{displayArtist}</div>
           </div>
         </div>
 

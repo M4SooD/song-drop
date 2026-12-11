@@ -1,7 +1,14 @@
-import type { Track } from '@shared/types';
+import type { Track, VisualItem } from '@shared/types';
 import { create } from 'zustand';
 
 export type FullscreenPanelTab = 'lyrics' | 'queue' | 'echoes';
+
+interface CinemaState {
+  open: boolean;
+  items: VisualItem[];
+  index: number;
+  category: 'live' | 'videos';
+}
 
 interface UiState {
   fullscreenOpen: boolean;
@@ -9,6 +16,8 @@ interface UiState {
   sleepModalOpen: boolean;
   addToPlaylistTrack: Track | null;
   toastMessage: string | null;
+  blindMaskedTrackId: string | null;
+  cinema: CinemaState;
 
   openFullscreen: (tab?: FullscreenPanelTab) => void;
   closeFullscreen: () => void;
@@ -17,6 +26,11 @@ interface UiState {
   openAddToPlaylist: (track: Track) => void;
   closeAddToPlaylist: () => void;
   showToast: (msg: string) => void;
+  setBlindMaskedTrackId: (id: string | null) => void;
+  openCinema: (items: VisualItem[], index: number, category: 'live' | 'videos') => void;
+  stepCinema: (delta: number) => void;
+  shuffleCinema: () => void;
+  closeCinema: () => void;
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
@@ -27,6 +41,8 @@ export const useUiStore = create<UiState>((set) => ({
   sleepModalOpen: false,
   addToPlaylistTrack: null,
   toastMessage: null,
+  blindMaskedTrackId: null,
+  cinema: { open: false, items: [], index: 0, category: 'live' },
 
   openFullscreen: (tab) =>
     set((s) => ({ fullscreenOpen: true, fullscreenTab: tab ?? s.fullscreenTab })),
@@ -43,4 +59,21 @@ export const useUiStore = create<UiState>((set) => ({
       toastTimer = null;
     }, 2600);
   },
+  setBlindMaskedTrackId: (id) => set({ blindMaskedTrackId: id }),
+  openCinema: (items, index, category) => set({ cinema: { open: true, items, index, category } }),
+  stepCinema: (delta) =>
+    set((s) => {
+      const len = s.cinema.items.length;
+      if (!len) return s;
+      const next = (s.cinema.index + delta + len) % len;
+      return { cinema: { ...s.cinema, index: next } };
+    }),
+  shuffleCinema: () =>
+    set((s) => {
+      const len = s.cinema.items.length;
+      if (len <= 1) return s;
+      const next = Math.floor(Math.random() * len);
+      return { cinema: { ...s.cinema, index: next === s.cinema.index ? (next + 1) % len : next } };
+    }),
+  closeCinema: () => set((s) => ({ cinema: { ...s.cinema, open: false } })),
 }));

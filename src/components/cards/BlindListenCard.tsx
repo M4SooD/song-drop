@@ -12,6 +12,7 @@ import { isGlobalTrack, sampleRandomTracks } from '@/workers/catalogEngine';
 export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
   const navigate = useNavigate();
   const showToast = useUiStore((s) => s.showToast);
+  const setBlindMaskedTrackId = useUiStore((s) => s.setBlindMaskedTrackId);
 
   const globalPool = useMemo(
     () => catalog.tracks.filter((t) => isGlobalTrack(t) && Boolean(getPrimaryRoom(t))),
@@ -41,13 +42,19 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
   const remaining = Math.max(0, 30 - Math.floor(elapsed));
   const progressPct = Math.min(100, (elapsed / 30) * 100);
 
-  // Auto-reveal at 30s
+  // Auto-reveal at 30s & sync leak-free mask in MiniPlayer/FullscreenPlayer
   useEffect(() => {
-    if (isSpinningBlind && elapsed >= 30) {
-      setRevealed(true);
-      triggerHaptic('success');
+    if (isSpinningBlind && blindTrack) {
+      setBlindMaskedTrackId(blindTrack.id);
+      if (elapsed >= 30) {
+        setRevealed(true);
+        setBlindMaskedTrackId(null);
+        triggerHaptic('success');
+      }
+    } else {
+      setBlindMaskedTrackId(null);
     }
-  }, [isSpinningBlind, elapsed]);
+  }, [isSpinningBlind, blindTrack, elapsed, setBlindMaskedTrackId]);
 
   if (!blindTrack) return null;
 
@@ -190,6 +197,7 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
               onClick={(e) => {
                 e.stopPropagation();
                 setRevealed(true);
+                setBlindMaskedTrackId(null);
                 triggerHaptic('success');
               }}
               className="rounded-full border border-white/12 bg-white/10 hover:bg-white/20 px-3.5 py-2 text-xs font-semibold text-slate-100 transition-colors cursor-pointer"

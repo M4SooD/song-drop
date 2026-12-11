@@ -27,6 +27,7 @@ import {
   type HomeContextKey,
 } from '@/data/homeContexts';
 import { useCatalog, useVisuals } from '@/hooks/useCatalog';
+import { useDragScroll } from '@/hooks/useDragScroll';
 import { triggerHaptic } from '@/services/telegram';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { usePlayerStore } from '@/stores/playerStore';
@@ -62,6 +63,11 @@ export function HomePage() {
   const navigate = useNavigate();
   const { catalog, isLoading } = useCatalog();
   const showToast = useUiStore((s) => s.showToast);
+  const openCinema = useUiStore((s) => s.openCinema);
+
+  const roomsDrag = useDragScroll<HTMLDivElement>();
+  const cinemaDrag = useDragScroll<HTMLDivElement>();
+  const erasDrag = useDragScroll<HTMLDivElement>();
 
   const [activeContext, setActiveContext] = useState<HomeContextKey>('auto');
   const [cinemaTab, setCinemaTab] = useState<'live' | 'videos'>('live');
@@ -345,8 +351,10 @@ export function HomePage() {
 
           <div className="space-y-2 relative z-10 min-w-0">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.06] px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-amber-soft">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-gold" />
-              <span>{spec.eyebrow}</span>
+              <span
+                className={`h-1.5 w-1.5 rounded-full bg-amber-gold ${isHeroPlaying ? 'animate-pulse' : ''}`}
+              />
+              <span>{isHeroPlaying ? `${spec.eyebrow} · Live` : spec.eyebrow}</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
               {spec.title}
@@ -391,7 +399,11 @@ export function HomePage() {
             </button>
           </div>
 
-          <div className="flex gap-3 overflow-x-auto hide-scrollbar fade-edges-x pr-5 min-h-[206px]">
+          <div
+            ref={roomsDrag.ref}
+            {...roomsDrag.dragHandlers}
+            className="flex gap-3 overflow-x-auto hide-scrollbar fade-edges-x pr-5 min-h-[206px]"
+          >
             {stageRooms.map((pl, idx) => {
               const cfg = catalog.playlist_config[pl];
               const count = catalog.playlists[pl] ?? 0;
@@ -612,14 +624,20 @@ export function HomePage() {
           </div>
         </div>
 
-        <div className="flex gap-3 overflow-x-auto hide-scrollbar fade-edges-x pr-5 min-h-[176px]">
-          {cinemaItems.map((v) => (
-            <a
+        <div
+          ref={cinemaDrag.ref}
+          {...cinemaDrag.dragHandlers}
+          className="flex gap-3 overflow-x-auto hide-scrollbar fade-edges-x pr-5 min-h-[176px]"
+        >
+          {cinemaItems.map((v, idx) => (
+            <button
+              type="button"
               key={v.id}
-              href={`https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group w-60 sm:w-64 flex-shrink-0 space-y-1.5 no-underline"
+              onClick={() => {
+                triggerHaptic('light');
+                openCinema(cinemaItems, idx, cinemaTab);
+              }}
+              className="group w-60 sm:w-64 flex-shrink-0 space-y-1.5 text-left cursor-pointer"
             >
               <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/10 bg-obsidian-800">
                 <img
@@ -647,7 +665,7 @@ export function HomePage() {
               <div className="text-xs font-bold text-white group-hover:text-amber-gold line-clamp-1 px-0.5 transition-colors">
                 {v.t}
               </div>
-            </a>
+            </button>
           ))}
         </div>
       </section>
@@ -666,15 +684,26 @@ export function HomePage() {
           </button>
         </div>
 
-        <div className="flex gap-3 overflow-x-auto hide-scrollbar fade-edges-x pr-5 py-1">
+        <div
+          ref={erasDrag.ref}
+          {...erasDrag.dragHandlers}
+          className="flex gap-3 overflow-x-auto hide-scrollbar fade-edges-x pr-5 py-1"
+        >
           {eraPlaylists.map((pl) => {
             const cfg = catalog.playlist_config[pl];
             const count = catalog.playlists[pl] ?? 0;
             return (
-              <button
-                type="button"
+              <div
                 key={pl}
+                role="button"
+                tabIndex={0}
                 onClick={() => navigate(`/playlist/${encodeURIComponent(pl)}`)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    navigate(`/playlist/${encodeURIComponent(pl)}`);
+                  }
+                }}
                 className="group w-28 sm:w-32 flex-shrink-0 cursor-pointer space-y-1.5 text-left"
               >
                 <div className="relative aspect-square overflow-hidden rounded-2xl border border-white/10 bg-obsidian-800">
@@ -687,6 +716,17 @@ export function HomePage() {
                     alt={pl}
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handlePlayRoomDirectly(pl);
+                    }}
+                    aria-label={`Play ${pl}`}
+                    className="absolute bottom-2 right-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 shadow-lg opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all cursor-pointer"
+                  >
+                    <Play className="h-3.5 w-3.5 fill-current ml-0.5" aria-hidden="true" />
+                  </button>
                 </div>
                 <div className="px-0.5">
                   <div className="text-xs font-bold text-white group-hover:text-amber-gold truncate transition-colors">
@@ -694,7 +734,7 @@ export function HomePage() {
                   </div>
                   <div className="text-[10px] text-slate-400">{count} tracks</div>
                 </div>
-              </button>
+              </div>
             );
           })}
         </div>

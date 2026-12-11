@@ -95,4 +95,11 @@ describe('MiniPlayer & FullscreenPlayer', () => {
     expect(playlists[0]?.name).toBe('Midnight Favorites');
     expect(playlists[0]?.trackIds).toEqual(['t_studio_1']);
   });
+
+  it('masks track identity in MiniPlayer when Blind Listen is active', () => {
+    useUiStore.setState({ blindMaskedTrackId: 't_studio_1' });
+    render(<MiniPlayer />);
+    expect(screen.getByText('Blind Listen')).toBeTruthy();
+    expect(screen.queryByText('Hyperballad')).toBeNull();
+  });
 });

@@ -25,6 +25,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { getPrimaryRoom, getTrackCoverUrl } from '@/data/homeContexts';
 import { useCatalog, useTrackLyrics } from '@/hooks/useCatalog';
 import { triggerHaptic } from '@/services/telegram';
@@ -41,6 +42,7 @@ import {
 const SLEEP_OPTIONS = [15, 30, 45, 60];
 
 export function FullscreenPlayer() {
+  const navigate = useNavigate();
   const { catalog } = useCatalog();
   const fullscreenOpen = useUiStore((s) => s.fullscreenOpen);
   const closeFullscreen = useUiStore((s) => s.closeFullscreen);
@@ -52,6 +54,7 @@ export function FullscreenPlayer() {
   const openAddToPlaylist = useUiStore((s) => s.openAddToPlaylist);
   const closeAddToPlaylist = useUiStore((s) => s.closeAddToPlaylist);
   const showToast = useUiStore((s) => s.showToast);
+  const blindMaskedTrackId = useUiStore((s) => s.blindMaskedTrackId);
 
   const queue = usePlayerStore((s) => s.queue);
   const currentIndex = usePlayerStore((s) => s.currentIndex);
@@ -82,9 +85,11 @@ export function FullscreenPlayer() {
   const createPersonalPlaylist = useLibraryStore((s) => s.createPersonalPlaylist);
   const addTrackToPersonalPlaylist = useLibraryStore((s) => s.addTrackToPersonalPlaylist);
 
-  // Tactile horizontal artwork swipe-to-skip with subtle tilt
+  // Tactile horizontal artwork swipe-to-skip & vertical swipe-down to dismiss
   const [swipeX, setSwipeX] = useState(0);
+  const [dismissY, setDismissY] = useState(0);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const dismissTouchYRef = useRef<number | null>(null);
   const [scrubPreview, setScrubPreview] = useState<number | null>(null);
   const [newPlaylistName, setNewPlaylistName] = useState('');
   const [sleepCountdown, setSleepCountdown] = useState('');
@@ -156,6 +161,14 @@ export function FullscreenPlayer() {
   if (!fullscreenOpen || !track) return null;
 
   const isFav = favorites.includes(track.id);
+  const isBlindMasked = blindMaskedTrackId === track.id;
+  const remBlind = Math.max(0, 30 - Math.floor(currentTime));
+  const displayTitle = isBlindMasked ? 'Blind Listen' : track.title;
+  const displayArtist = isBlindMasked
+    ? `Unmarked Pressing · Revealing in ${remBlind}s…`
+    : track.artist;
+  const displayCover = isBlindMasked ? '/assets/logo.png?v=5' : getTrackCoverUrl(track);
+  const primaryArtist = track.artist.split(/[;,]/)[0]?.trim() || track.artist;
   const displayTime = scrubPreview ?? currentTime;
   const maxDur = duration > 0 ? duration : track.duration || 1;
   const roomName = getPrimaryRoom(track);
@@ -165,7 +178,33 @@ export function FullscreenPlayer() {
       role="dialog"
       aria-modal="true"
       aria-label="Fullscreen Listening Studio"
-      className="fixed inset-0 z-50 flex flex-col bg-obsidian-950/98 text-ivory-bright backdrop-blur-2xl overflow-y-auto"
+      onTouchStart={(e) => {
+        const target = e.target as HTMLElement;
+        if (target.closest('button, input, [role="slider"]')) return;
+        dismissTouchYRef.current = e.touches[0]?.clientY ?? null;
+      }}
+      onTouchMove={(e) => {
+        if (dismissTouchYRef.current === null) return;
+        const dy = (e.touches[0]?.clientY ?? dismissTouchYRef.current) - dismissTouchYRef.current;
+        if (dy > 16) setDismissY(Math.min(220, dy));
+      }}
+      onTouchEnd={() => {
+        if (dismissY > 110) {
+          triggerHaptic('light');
+          closeFullscreen();
+        }
+        setDismissY(0);
+        dismissTouchYRef.current = null;
+      }}
+      style={
+        dismissY > 0
+          ? {
+              transform: `translateY(${dismissY}px)`,
+              opacity: Math.max(0.65, 1 - dismissY / 500),
+            }
+          : undefined
+      }
+      className="fixed inset-0 z-50 flex flex-col bg-obsidian-950/98 text-ivory-bright backdrop-blur-2xl overflow-y-auto transition-transform duration-200"
     >
       {/* Top Studio Bar */}
       <div className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-6 border-b border-white/8 flex-shrink-0">
@@ -182,11 +221,24 @@ export function FullscreenPlayer() {
         </button>
 
         <div className="text-center min-w-0">
-          <div className="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-gold truncate">
-            {sourceLabel || roomName || 'Now Playing'}
-          </div>
+          {roomName && !isBlindMasked ? (
+            <button
+              type="button"
+              onClick={() => {
+                closeFullscreen();
+                navigate(`/playlist/${encodeURIComponent(roomName)}`);
+              }}
+              className="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-gold hover:text-white truncate transition-colors cursor-pointer"
+            >
+              {sourceLabel || roomName}
+            </button>
+          ) : (
+            <div className="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-gold truncate">
+              {isBlindMasked ? 'UNMARKED PRESSING' : sourceLabel || 'Now Playing'}
+            </div>
+          )}
           <div className="text-xs font-semibold text-slate-400 truncate">
-            {track.album || String(track.year || 'The Song Drop')}
+            {isBlindMasked ? 'Blind Listen' : track.album || String(track.year || 'The Song Drop')}
           </div>
         </div>
 
@@ -247,10 +299,10 @@ export function FullscreenPlayer() {
               }}
             />
             <img
-              src={getTrackCoverUrl(track)}
+              src={displayCover}
               width={500}
               height={500}
-              alt={track.title}
+              alt={displayTitle}
               className={`relative z-10 h-full w-full rounded-3xl object-cover border border-white/12 shadow-2xl transition-transform duration-300 ${
                 isPlaying ? 'scale-100' : 'scale-95 opacity-90'
               }`}
@@ -268,10 +320,23 @@ export function FullscreenPlayer() {
           {/* Track Meta + Quick Actions (Like + Add to Playlist!) */}
           <div className="flex w-full items-center justify-between gap-3">
             <div className="min-w-0 flex-1">
-              <h2 className="text-lg sm:text-xl font-black text-white truncate">{track.title}</h2>
-              <p className="text-xs sm:text-sm font-semibold text-slate-400 truncate mt-0.5">
-                {track.artist}
-              </p>
+              <h2 className="text-lg sm:text-xl font-black text-white truncate">{displayTitle}</h2>
+              {isBlindMasked ? (
+                <p className="text-xs sm:text-sm font-semibold text-slate-400 truncate mt-0.5">
+                  {displayArtist}
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeFullscreen();
+                    navigate(`/artist/${encodeURIComponent(primaryArtist)}`);
+                  }}
+                  className="text-xs sm:text-sm font-semibold text-slate-400 hover:text-amber-gold truncate mt-0.5 block max-w-full text-left transition-colors cursor-pointer"
+                >
+                  {track.artist}
+                </button>
+              )}
             </div>
             <div className="flex items-center gap-1.5 flex-shrink-0">
               <button
