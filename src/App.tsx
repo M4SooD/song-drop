@@ -1,47 +1,55 @@
-import { useQuery } from '@tanstack/react-query';
-import { Disc3 } from 'lucide-react';
+import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router';
-import { fetchBootCatalog, fetchFullCatalog } from '@/services/catalogClient';
+import { AppShell } from '@/components/layout/AppShell';
+import { MiniPlayer } from '@/components/player/MiniPlayer';
+import { HomePage } from '@/routes/HomePage';
+import { useUiStore } from '@/stores/uiStore';
 
-function Phase1BootShell() {
-  const bootQuery = useQuery({
-    queryKey: ['catalog', 'boot'],
-    queryFn: fetchBootCatalog,
-  });
+const FullscreenPlayer = lazy(() =>
+  import('@/components/player/FullscreenPlayer').then((m) => ({ default: m.FullscreenPlayer })),
+);
+const VaultPlaceholder = lazy(() =>
+  import('@/routes/LazyRouteStubs').then((m) => ({ default: m.VaultPlaceholder })),
+);
+const SearchPlaceholder = lazy(() =>
+  import('@/routes/LazyRouteStubs').then((m) => ({ default: m.SearchPlaceholder })),
+);
+const LibraryPlaceholder = lazy(() =>
+  import('@/routes/LazyRouteStubs').then((m) => ({ default: m.LibraryPlaceholder })),
+);
+const DetailPlaceholder = lazy(() =>
+  import('@/routes/LazyRouteStubs').then((m) => ({ default: m.DetailPlaceholder })),
+);
 
-  const fullQuery = useQuery({
-    queryKey: ['catalog', 'full'],
-    queryFn: fetchFullCatalog,
-    enabled: Boolean(bootQuery.data?.is_boot),
-  });
-
-  const catalog = fullQuery.data ?? bootQuery.data;
-
-  return (
-    <main className="min-h-screen bg-obsidian-950 text-ivory-bright flex flex-col items-center justify-center p-6">
-      <div className="max-w-md w-full rounded-3xl border border-white/10 bg-obsidian-900/90 p-6 space-y-3 text-center">
-        <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-amber-gold/15 text-amber-gold mx-auto">
-          <Disc3 className="w-6 h-6" aria-hidden="true" />
-        </div>
-        <h1 className="text-xl font-extrabold tracking-tight">The Song Drop v2</h1>
-        <p className="text-xs text-slate-400">
-          React 19 · TypeScript · Vite 6 · Tailwind v4 · React Router v7 · Zustand · TanStack Query
-          · Web Worker
-        </p>
-        <div className="pt-2 text-xs font-mono text-amber-soft">
-          {catalog
-            ? `${catalog.tracks.length.toLocaleString()} tracks hydrated (${catalog.is_boot ? 'boot.json fast-path' : 'full catalog ready'})`
-            : 'Hydrating catalog in Web Worker…'}
-        </div>
-      </div>
-    </main>
-  );
+function RouteFallback() {
+  return <div className="h-48 rounded-3xl bg-white/5 animate-pulse" />;
 }
 
 export function App() {
+  const fullscreenOpen = useUiStore((s) => s.fullscreenOpen);
+
   return (
-    <Routes>
-      <Route path="*" element={<Phase1BootShell />} />
-    </Routes>
+    <AppShell>
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/vault" element={<VaultPlaceholder />} />
+          <Route path="/search" element={<SearchPlaceholder />} />
+          <Route path="/library" element={<LibraryPlaceholder />} />
+          <Route path="/playlist/:name" element={<DetailPlaceholder kind="playlist" />} />
+          <Route path="/artist/:name" element={<DetailPlaceholder kind="artist" />} />
+          <Route path="/genre/:name" element={<DetailPlaceholder kind="genre" />} />
+          <Route path="*" element={<HomePage />} />
+        </Routes>
+      </Suspense>
+
+      <MiniPlayer />
+
+      {fullscreenOpen && (
+        <Suspense fallback={null}>
+          <FullscreenPlayer />
+        </Suspense>
+      )}
+    </AppShell>
   );
 }

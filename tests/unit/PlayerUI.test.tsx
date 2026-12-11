@@ -1,0 +1,98 @@
+import type { Track } from '@shared/types';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { FullscreenPlayer } from '@/components/player/FullscreenPlayer';
+import { MiniPlayer } from '@/components/player/MiniPlayer';
+import { useLibraryStore } from '@/stores/libraryStore';
+import { usePlayerStore } from '@/stores/playerStore';
+import { useUiStore } from '@/stores/uiStore';
+
+const TRACK: Track = {
+  id: 't_studio_1',
+  message_id: 500,
+  title: 'Hyperballad',
+  artist: 'Björk',
+  album: 'Post',
+  year: 1995,
+  duration: 321,
+  duration_formatted: '5:21',
+  cover_url: '',
+  playlists: ['Strange Frequencies', '90s'],
+  genres: ['Art Pop'],
+  sub_filter: '',
+  hidden: false,
+};
+
+afterEach(() => {
+  cleanup();
+});
+
+describe('MiniPlayer & FullscreenPlayer', () => {
+  beforeEach(() => {
+    usePlayerStore.setState({
+      queue: [TRACK],
+      originalQueue: [TRACK],
+      currentIndex: 0,
+      isPlaying: false,
+      isBuffering: false,
+      isShuffle: false,
+      repeatMode: 'off',
+      volume: 1,
+      currentTime: 30,
+      duration: 321,
+      sourceLabel: 'Strange Frequencies',
+      sourcePlaylist: 'Strange Frequencies',
+      sleepTimerEndsAt: null,
+    });
+    useUiStore.setState({
+      fullscreenOpen: false,
+      fullscreenTab: 'lyrics',
+      sleepModalOpen: false,
+      addToPlaylistTrack: null,
+      toastMessage: null,
+    });
+    useLibraryStore.setState({
+      favorites: [],
+      personalPlaylists: [],
+      dailyStamps: [],
+      recentPlaylists: [],
+      tasteProfile: { version: 2, trackStats: {}, blindReveals: 0, dailyStamps: 0 },
+    });
+  });
+
+  it('renders MiniPlayer and opens Fullscreen Listening Studio on click', () => {
+    render(<MiniPlayer />);
+    expect(screen.getByText('Hyperballad')).toBeTruthy();
+    expect(screen.getByLabelText('Previous track')).toBeTruthy();
+    expect(screen.getByLabelText('Next track')).toBeTruthy();
+
+    fireEvent.click(screen.getByText('Hyperballad'));
+    expect(useUiStore.getState().fullscreenOpen).toBe(true);
+  });
+
+  it('supports Add to Playlist dialog directly from FullscreenPlayer', () => {
+    useUiStore.setState({ fullscreenOpen: true });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <FullscreenPlayer />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const addBtn = screen.getByLabelText('Add to playlist');
+    fireEvent.click(addBtn);
+
+    const input = screen.getByPlaceholderText(/New playlist name/i);
+    fireEvent.change(input, { target: { value: 'Midnight Favorites' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create/i }));
+
+    const playlists = useLibraryStore.getState().personalPlaylists;
+    expect(playlists).toHaveLength(1);
+    expect(playlists[0]?.name).toBe('Midnight Favorites');
+    expect(playlists[0]?.trackIds).toEqual(['t_studio_1']);
+  });
+});

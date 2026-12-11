@@ -1,0 +1,269 @@
+import type { Track } from '@shared/types';
+import { isEraPlaylist, isPersianPlaylist } from '@/workers/catalogEngine';
+
+export const COVER_VERSION = 'v=11';
+
+export interface HomeContextSpec {
+  key: string;
+  eyebrow: string;
+  title: string;
+  sub: string;
+  rooms: string[];
+}
+
+export function getLocalTimeSlot(hour = new Date().getHours()): HomeContextSpec {
+  if (hour >= 5 && hour < 12) {
+    return {
+      key: 'morning',
+      eyebrow: 'Morning Spin',
+      title: 'Morning Vinyl',
+      sub: 'Warm light and easy rhythms to ease into the day.',
+      rooms: [
+        'City Pop',
+        'Jupiter Jazz',
+        'Sunlit Sirens',
+        'Heartstrings',
+        'Chansons',
+        'Organic Electronica',
+        'One-Take & Studio Sessions',
+        'Bedroom Reverie',
+        'Indie Euphoria',
+        'Quietude',
+        'Avant-Latino',
+        'Reimagined',
+      ],
+    };
+  }
+  if (hour >= 12 && hour < 17) {
+    return {
+      key: 'afternoon',
+      eyebrow: 'Afternoon Flow',
+      title: 'Afternoon Session',
+      sub: 'Crisp grooves, indie guitar lines, and effortless momentum.',
+      rooms: [
+        'Kinetic Indie',
+        'Albion & Britrock',
+        'Velvet Soul & R&B',
+        'Parisian Touch',
+        'Trip The Light Fantastic',
+        'Classic Rock & Roots',
+        'Concrete & Cadence',
+        'Punk & 90s Alt',
+        'Avant-Latino',
+        'Neon & New Wave',
+        'Astral & Psychedelic',
+        'One-Take & Studio Sessions',
+      ],
+    };
+  }
+  if (hour >= 17 && hour < 20) {
+    return {
+      key: 'golden',
+      eyebrow: 'Golden Hour',
+      title: 'Golden Hour Spin',
+      sub: 'Warm analog shimmer as the light drops across the city.',
+      rooms: [
+        'City Pop',
+        'Jupiter Jazz',
+        'Sunlit Sirens',
+        'Chansons',
+        'Haze & Shoegaze',
+        'Velvet Soul & R&B',
+        'Parisian Touch',
+        'Indie Euphoria',
+        'Duets & Broken Hearts',
+        'Bedroom Reverie',
+        'Strange Frequencies',
+        'Reimagined',
+      ],
+    };
+  }
+  if (hour >= 20 && hour < 23) {
+    return {
+      key: 'evening',
+      eyebrow: 'Evening Session',
+      title: 'After Dusk',
+      sub: 'Velvet grooves, smoky jazz noir, and rich late-evening cuts.',
+      rooms: [
+        'Velvet Soul & R&B',
+        'Rain & Cigarettes',
+        'Jupiter Jazz',
+        'Afterhours 2AM',
+        'Shadowplay',
+        'Poetic & Nocturnal Rap',
+        'Dark Americana',
+        'Velvet Dancefloor',
+        'Midnight Chrome',
+        'Duets & Broken Hearts',
+        'Concrete & Cadence',
+        'Grand Odysseys',
+      ],
+    };
+  }
+  return {
+    key: 'latenight',
+    eyebrow: 'Late Night Session',
+    title: 'Midnight Sanctuary',
+    sub: 'Low lamplight, quiet solitude, and deep nocturnal cuts.',
+    rooms: [
+      'Rain & Cigarettes',
+      '3AM Piano & Rain',
+      'Tears of Solitude',
+      'Subterranean 3AM',
+      'Afterhours 2AM',
+      'Melancholic Muses',
+      'Dark Americana',
+      'Shadowplay',
+      'Bedroom Reverie',
+      'Haze & Shoegaze',
+      'Poetic & Nocturnal Rap',
+      'Quietude',
+    ],
+  };
+}
+
+export type HomeContextKey = 'auto' | 'focus' | 'coffee' | 'drive' | 'groove' | 'jazz' | 'guitar';
+
+export const HOME_CONTEXTS: Record<Exclude<HomeContextKey, 'auto'>, HomeContextSpec> = {
+  focus: {
+    key: 'focus',
+    eyebrow: 'Deep Focus',
+    title: 'Deep Code & Focus',
+    sub: 'Low-distraction textural rooms for steady flow and deep work.',
+    rooms: [
+      'Quietude',
+      '3AM Piano & Rain',
+      'Organic Electronica',
+      'Cinema & Scores',
+      'Haze & Shoegaze',
+      'Astral & Psychedelic',
+      'Bedroom Reverie',
+    ],
+  },
+  coffee: {
+    key: 'coffee',
+    eyebrow: 'Coffee & Calm',
+    title: 'Analog Café',
+    sub: 'Warm acoustics, French chansons, and unhurried afternoon vinyl.',
+    rooms: [
+      'Parisian Touch',
+      'Chansons',
+      'Sunlit Sirens',
+      'Heartstrings',
+      'One-Take & Studio Sessions',
+      'Reimagined',
+      'Duets & Broken Hearts',
+    ],
+  },
+  drive: {
+    key: 'drive',
+    eyebrow: 'Night Drive',
+    title: 'Open Road & Neon',
+    sub: 'Nocturnal neon, rain on glass, and late-night highway momentum.',
+    rooms: [
+      'Midnight Chrome',
+      'Afterhours 2AM',
+      'Subterranean 3AM',
+      'Shadowplay',
+      'Neon & New Wave',
+      'Rain & Cigarettes',
+    ],
+  },
+  groove: {
+    key: 'groove',
+    eyebrow: 'Groove & Dance',
+    title: 'Kinetic Pulse',
+    sub: 'Club warmth, Tokyo boogie, disco basslines, and upbeat motion.',
+    rooms: [
+      'Velvet Dancefloor',
+      'Warehouse 90s',
+      'City Pop',
+      'Avant-Latino',
+      'Indie Euphoria',
+      'Kinetic Indie',
+    ],
+  },
+  jazz: {
+    key: 'jazz',
+    eyebrow: 'Jazz & Soul',
+    title: 'Velvet & Brass',
+    sub: 'Smoky late-night jazz, neo-soul, poetic cadence, and intimate vocals.',
+    rooms: [
+      'Jupiter Jazz',
+      'Velvet Soul & R&B',
+      'Concrete & Cadence',
+      'Poetic & Nocturnal Rap',
+      'Dark Americana',
+      'Melancholic Muses',
+      'Tears of Solitude',
+    ],
+  },
+  guitar: {
+    key: 'guitar',
+    eyebrow: 'Guitar & Riff',
+    title: 'Amplified & Raw',
+    sub: 'Classic rock, desert fuzz, Britrock, post-punk, and long-form epics.',
+    rooms: [
+      'Classic Rock & Roots',
+      'Albion & Britrock',
+      'Desert Fuzz',
+      'Punk & 90s Alt',
+      'Obsidian Mass',
+      'The Prog Odyssey',
+      'Grand Odysseys',
+      'Trip The Light Fantastic',
+    ],
+  },
+};
+
+export function getActiveContextSpec(ctx: HomeContextKey): HomeContextSpec {
+  if (ctx === 'auto') return getLocalTimeSlot();
+  return HOME_CONTEXTS[ctx];
+}
+
+export function getEraSortKey(name: string): number {
+  const m = name.match(/^(20\d{2})/);
+  if (m?.[1]) return Number(m[1]);
+  if (/^2000s/i.test(name)) return 2000;
+  if (/^90s/i.test(name)) return 1990;
+  if (/^Classics|80s/i.test(name)) return 1980;
+  return 0;
+}
+
+export function getPlaylistCoverUrl(coverPath?: string): string {
+  if (!coverPath) return '/assets/logo.png?v=5';
+  if (coverPath.startsWith('http')) return `/api/cover?url=${encodeURIComponent(coverPath)}`;
+  return coverPath.includes('?') ? coverPath : `${coverPath}?${COVER_VERSION}`;
+}
+
+export function getPlaylistCoverThumbUrl(coverPath?: string): string {
+  if (!coverPath) return '/assets/logo.png?v=5';
+  const match = coverPath.match(/^\/assets\/covers\/([^/?]+)\.(jpg|jpeg|png)$/i);
+  if (match?.[1]) {
+    return `/assets/covers/thumb/${match[1]}.webp?${COVER_VERSION}`;
+  }
+  return getPlaylistCoverUrl(coverPath);
+}
+
+export function getTrackCoverUrl(track: Track | null | undefined): string {
+  if (!track?.cover_url) return '/assets/logo.png?v=5';
+  if (track.cover_url.startsWith('http')) {
+    return `/api/cover?url=${encodeURIComponent(track.cover_url)}`;
+  }
+  return track.cover_url;
+}
+
+export function getPrimaryRoom(track: Track): string {
+  return track.playlists.find((p) => !isEraPlaylist(p) && !isPersianPlaylist(p)) ?? '';
+}
+
+export function resolveTrackEraPlaylist(track: Track): string {
+  const explicit = track.playlists.find(isEraPlaylist);
+  if (explicit) return explicit;
+  const yr = Number.parseInt(String(track.year ?? ''), 10);
+  if (Number.isNaN(yr)) return '';
+  if (yr < 1990) return 'Classics';
+  if (yr < 2000) return '90s';
+  if (yr < 2010) return '2000s';
+  return String(yr);
+}

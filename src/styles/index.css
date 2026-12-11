@@ -23,4 +23,42 @@ body {
   background-color: var(--color-obsidian-950);
   color: var(--color-ivory-bright);
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+.hide-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.fade-edges-x {
+  mask-image: linear-gradient(to right, #000 0%, #000 92%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 92%, transparent 100%);
+}
+
+.home-defer-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+}
+
+@keyframes vinylSlowSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-vinyl-spin {
+  animation: vinylSlowSpin 6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-vinyl-spin {
+    animation: none;
+  }
 }
