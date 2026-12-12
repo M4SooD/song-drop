@@ -15,6 +15,7 @@ export interface PlayerState {
   volume: number;
   currentTime: number;
   duration: number;
+  bufferedEnd: number;
   sourceLabel: string;
   sourcePlaylist: string;
   sleepTimerEndsAt: number | null;
@@ -32,6 +33,7 @@ export interface PlayerState {
   setVolume: (vol: number) => void;
   seek: (seconds: number) => void;
   setProgress: (currentTime: number, duration: number) => void;
+  setBufferedEnd: (bufferedEnd: number) => void;
   setPlaybackFlags: (flags: { isPlaying?: boolean; isBuffering?: boolean }) => void;
   setSleepTimer: (minutes: number | null) => void;
 }
@@ -47,6 +49,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   volume: 1,
   currentTime: 0,
   duration: 0,
+  bufferedEnd: 0,
   sourceLabel: '',
   sourcePlaylist: '',
   sleepTimerEndsAt: null,
@@ -74,6 +77,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       sourcePlaylist: meta?.sourcePlaylist ?? '',
       currentTime: 0,
       duration: chosen.duration || 0,
+      bufferedEnd: 0,
     });
     if (typeof window !== 'undefined') {
       audioEngine.loadTrack(chosen, true);
@@ -114,12 +118,12 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     if (nextIdx < queue.length) {
       const next = queue[nextIdx];
       if (!next) return;
-      set({ currentIndex: nextIdx, currentTime: 0, duration: next.duration || 0 });
+      set({ currentIndex: nextIdx, currentTime: 0, duration: next.duration || 0, bufferedEnd: 0 });
       audioEngine.loadTrack(next, true);
     } else if (repeatMode === 'all') {
       const first = queue[0];
       if (!first) return;
-      set({ currentIndex: 0, currentTime: 0, duration: first.duration || 0 });
+      set({ currentIndex: 0, currentTime: 0, duration: first.duration || 0, bufferedEnd: 0 });
       audioEngine.loadTrack(first, true);
     } else {
       set({ isPlaying: false });
@@ -189,6 +193,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   setProgress: (currentTime, duration) => set({ currentTime, duration }),
+  setBufferedEnd: (bufferedEnd) => set({ bufferedEnd }),
 
   setPlaybackFlags: (flags) => set((state) => ({ ...state, ...flags })),
 

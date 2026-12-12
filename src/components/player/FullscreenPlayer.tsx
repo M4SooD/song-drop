@@ -25,22 +25,477 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { getPrimaryRoom, getTrackCoverUrl } from '@/data/homeContexts';
-import { useCatalog, useTrackLyrics } from '@/hooks/useCatalog';
+import { type ParsedLyricLine, useCatalog, useTrackLyrics } from '@/hooks/useCatalog';
 import { downloadTrackOffline, hasOfflineTrack } from '@/services/offlineVault';
 import { triggerHaptic } from '@/services/telegram';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { usePlayerStore } from '@/stores/playerStore';
 import { type FullscreenPanelTab, useUiStore } from '@/stores/uiStore';
+import {
+  applyCoverAccentToRoot,
+  extractCoverAccentFromImage,
+  getCachedCoverAccent,
+  resetCoverAccentToDefault,
+} from '@/utils/coverColor';
 import { artistSpacedShuffle, computeEchoesTracks, formatDuration } from '@/workers/catalogEngine';
 
 const SLEEP_OPTIONS = [15, 30, 45, 60];
+const FALLBACK_COVER = '/assets/logo.png?v=5';
 
+function findActiveLyricIndex(lines: ParsedLyricLine[], time: number): number {
+  if (!lines.length) return -1;
+  let active = -1;
+  for (let i = 0; i < lines.length; i++) {
+    if ((lines[i]?.time ?? 0) <= time + 0.25) active = i;
+    else break;
+  }
+  return active;
+}
+
+/**
+ * Isolated 4Hz scrubber leaf component with real HTMLAudioElement.buffered bar
+ * tinted with cover accent, zero CLS floating preview, and touch-dismiss guard.
+ */
+function PlayerScrubber({ fallbackDuration }: { fallbackDuration: number }) {
+  const currentTime = usePlayerStore((s) => s.currentTime);
+  const duration = usePlayerStore((s) => s.duration);
+  const bufferedEnd = usePlayerStore((s) => s.bufferedEnd);
+  const seek = usePlayerStore((s) => s.seek);
+
+  const [scrubPreview, setScrubPreview] = useState<number | null>(null);
+  const displayTime = scrubPreview ?? currentTime;
+  const maxDur = duration > 0 ? duration : fallbackDuration || 1;
+  const bufRatio = maxDur > 0 ? Math.max(0, Math.min(1, bufferedEnd / maxDur)) : 0;
+
+  return (
+    <div className="relative w-full space-y-1.5 pt-1" data-no-dismiss="true">
+      {scrubPreview !== null && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 rounded-full border border-white/12 bg-obsidian-900/95 px-2.5 py-0.5 text-[11px] font-mono font-bold tabular-nums shadow-lg"
+          style={{ color: 'var(--player-accent)' }}
+        >
+          {formatDuration(scrubPreview)}
+        </div>
+      )}
+      <Slider.Root
+        data-no-dismiss="true"
+        className="relative flex h-6 w-full touch-none select-none items-center cursor-pointer"
+        value={[Math.min(maxDur, Math.max(0, displayTime))]}
+        max={maxDur}
+        step={0.5}
+        aria-label="Audio progress"
+        onValueChange={(vals) => {
+          if (typeof vals[0] === 'number') setScrubPreview(vals[0]);
+        }}
+        onValueCommit={(vals) => {
+          if (typeof vals[0] === 'number') seek(vals[0]);
+          setScrubPreview(null);
+        }}
+      >
+        <Slider.Track className="relative h-1.5 grow rounded-full bg-white/12 overflow-hidden">
+          <div
+            className="absolute inset-0 origin-left transition-transform duration-300 will-change-transform"
+            style={{
+              background: 'var(--player-accent-buffered)',
+              transform: `scaleX(${bufRatio})`,
+            }}
+          />
+          <Slider.Range
+            className="absolute h-full rounded-full"
+            style={{ background: 'var(--player-accent)' }}
+          />
+        </Slider.Track>
+        <Slider.Thumb className="block h-3.5 w-3.5 rounded-full bg-ivory-bright shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 transition-transform hover:scale-125" />
+      </Slider.Root>
+      <div className="flex justify-between text-[11px] font-mono tabular-nums text-slate-400">
+        <span>{formatDuration(displayTime)}</span>
+        <span>{formatDuration(maxDur)}</span>
+      </div>
+    </div>
+  );
+}
+
+/** Mounted only during Blind Listen; updates at 1Hz instead of 4Hz. */
+function BlindCountdownSubtitle() {
+  const sec = usePlayerStore((s) => Math.floor(s.currentTime));
+  const rem = Math.max(0, 30 - sec);
+  return (
+    <p className="text-xs sm:text-sm font-semibold text-slate-400 truncate mt-0.5 tabular-nums">
+      Unmarked Pressing · Revealing in {rem}s…
+    </p>
+  );
+}
+
+interface CompanionPanelsProps {
+  track: Track;
+  isBlindMasked: boolean;
+  fullscreenTab: FullscreenPanelTab;
+  setFullscreenTab: (tab: FullscreenPanelTab) => void;
+  echoesTracks: Track[];
+  lyricsLoading: boolean;
+  syncedLines: ParsedLyricLine[];
+  plainLyrics: string | null;
+  sourceLabel: string;
+  onSelectTrack: () => void;
+}
+
+/**
+ * Editorial Vinyl Liner-Note / Apple Music Synced Lyrics panel.
+ * Subscribes only to primitive activeLyricIdx (~0.25Hz) — zero 4Hz re-renders.
+ */
+const SyncedLyricsBody = memo(function SyncedLyricsBody({
+  track,
+  isBlindMasked,
+  isLoading,
+  syncedLines,
+  plainLyrics,
+}: {
+  track: Track;
+  isBlindMasked: boolean;
+  isLoading: boolean;
+  syncedLines: ParsedLyricLine[];
+  plainLyrics: string | null;
+}) {
+  const activeLyricIdx = usePlayerStore((s) => findActiveLyricIndex(syncedLines, s.currentTime));
+  const seek = usePlayerStore((s) => s.seek);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const activeRef = useRef<HTMLButtonElement | null>(null);
+  const userScrollUntilRef = useRef(0);
+
+  // Container-scoped smooth centering (never scrolls outer iOS Safari viewport)
+  useEffect(() => {
+    if (activeLyricIdx < 0 || Date.now() < userScrollUntilRef.current) return;
+    const container = containerRef.current;
+    const activeEl = activeRef.current;
+    if (!container || !activeEl || typeof container.scrollTo !== 'function') return;
+    const targetTop = activeEl.offsetTop - container.clientHeight / 2 + activeEl.clientHeight / 2;
+    container.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+  }, [activeLyricIdx]);
+
+  if (isBlindMasked) {
+    return (
+      <div className="flex h-full items-center justify-center text-center text-xs text-slate-400 px-6">
+        Blind Listen active — lyrics stay sealed until reveal.
+      </div>
+    );
+  }
+  if (isLoading) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-2 text-xs text-slate-400">
+        <Loader2 className="h-4 w-4 animate-spin" style={{ color: 'var(--player-accent)' }} />
+        <span>Fetching liner notes…</span>
+      </div>
+    );
+  }
+  if (syncedLines.length > 0) {
+    return (
+      <div
+        ref={containerRef}
+        onWheel={() => {
+          userScrollUntilRef.current = Date.now() + 4000;
+        }}
+        onTouchStart={() => {
+          userScrollUntilRef.current = Date.now() + 4000;
+        }}
+        className="relative h-full overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] lyrics-fade-mask px-5 py-24 space-y-4"
+      >
+        {syncedLines.map((line, i) => {
+          const isActive = i === activeLyricIdx;
+          const isAdjacent = activeLyricIdx >= 0 && Math.abs(i - activeLyricIdx) === 1;
+          return (
+            <button
+              key={`${line.time}-${line.text.slice(0, 20)}`}
+              ref={isActive ? activeRef : null}
+              type="button"
+              dir="auto"
+              onClick={() => {
+                triggerHaptic('selection');
+                seek(line.time);
+              }}
+              style={
+                isActive
+                  ? {
+                      textShadow:
+                        '0 0 26px rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.42)',
+                    }
+                  : undefined
+              }
+              className={`block w-full text-left font-extrabold tracking-tight leading-[1.35] transition-all duration-300 cursor-pointer ${
+                isActive
+                  ? 'text-[21px] sm:text-[24px] text-ivory-bright opacity-100'
+                  : isAdjacent
+                    ? 'text-[17px] sm:text-[19px] text-ivory-bright/85 opacity-55 hover:opacity-85'
+                    : 'text-[16px] sm:text-[18px] text-ivory-bright/70 opacity-30 hover:opacity-75'
+              }`}
+            >
+              {line.text}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+  if (plainLyrics) {
+    return (
+      <div className="h-full overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] lyrics-fade-mask px-5 py-8 space-y-4">
+        <div className="border-b border-white/8 pb-3">
+          <div
+            className="text-[10px] font-mono font-bold uppercase tracking-widest"
+            style={{ color: 'var(--player-accent)' }}
+          >
+            Liner Notes · {track.year || 'Archive'}
+          </div>
+          <div dir="auto" className="text-sm font-bold text-white mt-0.5 truncate">
+            {track.title}
+          </div>
+        </div>
+        <pre
+          dir="auto"
+          className="whitespace-pre-wrap font-sans text-[15px] leading-8 text-ivory-bright/85 pb-8"
+        >
+          {plainLyrics}
+        </pre>
+      </div>
+    );
+  }
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-2 text-center px-6">
+      <Mic2 className="h-5 w-5 text-slate-500" aria-hidden="true" />
+      <p className="text-xs font-semibold text-slate-400">
+        No synced lyrics found for this pressing.
+      </p>
+    </div>
+  );
+});
+
+const CompanionTabs = memo(function CompanionTabs({
+  track,
+  isBlindMasked,
+  fullscreenTab,
+  setFullscreenTab,
+  echoesTracks,
+  lyricsLoading,
+  syncedLines,
+  plainLyrics,
+  sourceLabel,
+  onSelectTrack,
+}: CompanionPanelsProps) {
+  const queue = usePlayerStore((s) => s.queue);
+  const currentIndex = usePlayerStore((s) => s.currentIndex);
+  const playTracks = usePlayerStore((s) => s.playTracks);
+  const showToast = useUiStore((s) => s.showToast);
+
+  return (
+    <Tabs.Root
+      value={fullscreenTab}
+      onValueChange={(v) => setFullscreenTab(v as FullscreenPanelTab)}
+      className="flex flex-1 min-h-0 flex-col overflow-hidden"
+    >
+      <Tabs.List className="grid grid-cols-3 border-b border-white/8 p-1.5 gap-1 flex-shrink-0">
+        {(
+          [
+            { key: 'lyrics', label: 'Lyrics', icon: Mic2 },
+            { key: 'queue', label: 'Up Next', icon: ListMusic },
+            { key: 'echoes', label: 'Echoes', icon: Sparkles },
+          ] as const
+        ).map(({ key, label, icon: Icon }) => {
+          const active = fullscreenTab === key;
+          return (
+            <Tabs.Trigger
+              key={key}
+              value={key}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-2xl py-2 text-xs font-bold transition-colors cursor-pointer ${
+                active ? 'bg-white/12 text-white shadow-sm' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Icon
+                className="h-3.5 w-3.5"
+                style={active ? { color: 'var(--player-accent)' } : undefined}
+                aria-hidden="true"
+              />
+              <span>{label}</span>
+            </Tabs.Trigger>
+          );
+        })}
+      </Tabs.List>
+
+      {/* Lyrics Tab */}
+      <Tabs.Content value="lyrics" className="flex-1 min-h-0 overflow-hidden">
+        <SyncedLyricsBody
+          track={track}
+          isBlindMasked={isBlindMasked}
+          isLoading={lyricsLoading}
+          syncedLines={syncedLines}
+          plainLyrics={plainLyrics}
+        />
+      </Tabs.Content>
+
+      {/* Up Next Queue Tab */}
+      <Tabs.Content
+        value="queue"
+        className="flex-1 min-h-0 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] p-3 space-y-1.5"
+      >
+        {isBlindMasked ? (
+          <div className="flex h-full items-center justify-center text-center text-xs text-slate-400 px-6">
+            Blind Listen active — Up Next unlocks after reveal.
+          </div>
+        ) : (
+          queue.slice(Math.max(0, currentIndex), currentIndex + 40).map((item, offset) => {
+            const absIdx = Math.max(0, currentIndex) + offset;
+            const isCur = absIdx === currentIndex;
+            return (
+              <button
+                key={`${item.id}-${absIdx}`}
+                type="button"
+                onClick={() => {
+                  playTracks(queue, absIdx, { sourceLabel });
+                  onSelectTrack();
+                }}
+                style={
+                  isCur
+                    ? {
+                        borderColor:
+                          'rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.35)',
+                        background: 'rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.12)',
+                      }
+                    : undefined
+                }
+                className={`flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors cursor-pointer border ${
+                  isCur ? '' : 'border-transparent hover:bg-white/5'
+                }`}
+              >
+                <img
+                  loading="lazy"
+                  src={getTrackCoverUrl(item)}
+                  width={36}
+                  height={36}
+                  alt={item.title}
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (!img.dataset.fallback) {
+                      img.dataset.fallback = '1';
+                      img.src = FALLBACK_COVER;
+                    }
+                  }}
+                  className="h-9 w-9 rounded-lg object-cover flex-shrink-0 bg-obsidian-800"
+                />
+                <div className="min-w-0 flex-1">
+                  <div
+                    dir="auto"
+                    style={isCur ? { color: 'var(--player-accent)' } : undefined}
+                    className={`text-xs font-bold truncate ${isCur ? '' : 'text-white'}`}
+                  >
+                    {item.title}
+                  </div>
+                  <div dir="auto" className="text-[10px] text-slate-400 truncate">
+                    {item.artist}
+                  </div>
+                </div>
+                {item.duration_formatted && item.duration_formatted !== '0:00' && (
+                  <span className="text-[10px] font-mono tabular-nums text-slate-400">
+                    {item.duration_formatted}
+                  </span>
+                )}
+              </button>
+            );
+          })
+        )}
+      </Tabs.Content>
+
+      {/* Echoes 3.0 Tab */}
+      <Tabs.Content
+        value="echoes"
+        className="flex-1 min-h-0 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] p-3 space-y-2"
+      >
+        {isBlindMasked ? (
+          <div className="flex h-full items-center justify-center text-center text-xs text-slate-400 px-6">
+            Blind Listen active — Echoes reveal after the track unmasks.
+          </div>
+        ) : (
+          <>
+            {echoesTracks.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('medium');
+                  playTracks([track, ...artistSpacedShuffle(echoesTracks)], 0, {
+                    sourceLabel: `Echoes · ${track.artist}`,
+                  });
+                  showToast('Echoes Radio started');
+                  onSelectTrack();
+                }}
+                style={{
+                  borderColor: 'rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.35)',
+                  background: 'rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.14)',
+                  color: 'var(--player-accent)',
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl border py-2 text-xs font-bold hover:brightness-110 transition-all cursor-pointer"
+              >
+                <Radio className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Start Radio from this Track</span>
+              </button>
+            )}
+            {echoesTracks.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  playTracks([item, ...echoesTracks.filter((x) => x.id !== item.id)], 0, {
+                    sourceLabel: 'Echoes',
+                  });
+                  onSelectTrack();
+                }}
+                className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-white/5 transition-colors cursor-pointer"
+              >
+                <img
+                  loading="lazy"
+                  src={getTrackCoverUrl(item)}
+                  width={36}
+                  height={36}
+                  alt={item.title}
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (!img.dataset.fallback) {
+                      img.dataset.fallback = '1';
+                      img.src = FALLBACK_COVER;
+                    }
+                  }}
+                  className="h-9 w-9 rounded-lg object-cover flex-shrink-0 bg-obsidian-800"
+                />
+                <div className="min-w-0 flex-1">
+                  <div dir="auto" className="text-xs font-bold text-white truncate">
+                    {item.title}
+                  </div>
+                  <div dir="auto" className="text-[10px] text-slate-400 truncate">
+                    {item.artist}
+                  </div>
+                </div>
+                {item.duration_formatted && item.duration_formatted !== '0:00' && (
+                  <span className="text-[10px] font-mono tabular-nums text-slate-400">
+                    {item.duration_formatted}
+                  </span>
+                )}
+              </button>
+            ))}
+          </>
+        )}
+      </Tabs.Content>
+    </Tabs.Root>
+  );
+});
+
+/**
+ * Fullscreen Listening Studio — 0Hz root re-render isolation, dynamic cover color engine,
+ * fluid clamp() viewport proportions, centered floating glass modal on mobile, and rAF gestures.
+ */
 export function FullscreenPlayer() {
   const navigate = useNavigate();
   const { catalog } = useCatalog();
+
   const fullscreenOpen = useUiStore((s) => s.fullscreenOpen);
   const closeFullscreen = useUiStore((s) => s.closeFullscreen);
   const fullscreenTab = useUiStore((s) => s.fullscreenTab);
@@ -49,19 +504,15 @@ export function FullscreenPlayer() {
   const setSleepModalOpen = useUiStore((s) => s.setSleepModalOpen);
   const addToPlaylistTrack = useUiStore((s) => s.addToPlaylistTrack);
   const openAddToPlaylist = useUiStore((s) => s.openAddToPlaylist);
-  const showToast = useUiStore((s) => s.showToast);
   const blindMaskedTrackId = useUiStore((s) => s.blindMaskedTrackId);
+  const showToast = useUiStore((s) => s.showToast);
 
-  const queue = usePlayerStore((s) => s.queue);
-  const currentIndex = usePlayerStore((s) => s.currentIndex);
-  const track = queue[currentIndex] ?? null;
+  const track = usePlayerStore((s) => s.queue[s.currentIndex] ?? null);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const isBuffering = usePlayerStore((s) => s.isBuffering);
   const isShuffle = usePlayerStore((s) => s.isShuffle);
   const repeatMode = usePlayerStore((s) => s.repeatMode);
   const volume = usePlayerStore((s) => s.volume);
-  const currentTime = usePlayerStore((s) => s.currentTime);
-  const duration = usePlayerStore((s) => s.duration);
   const sourceLabel = usePlayerStore((s) => s.sourceLabel);
   const sleepTimerEndsAt = usePlayerStore((s) => s.sleepTimerEndsAt);
 
@@ -71,29 +522,49 @@ export function FullscreenPlayer() {
   const toggleShuffle = usePlayerStore((s) => s.toggleShuffle);
   const cycleRepeat = usePlayerStore((s) => s.cycleRepeat);
   const setVolume = usePlayerStore((s) => s.setVolume);
-  const seek = usePlayerStore((s) => s.seek);
-  const playTracks = usePlayerStore((s) => s.playTracks);
   const setSleepTimer = usePlayerStore((s) => s.setSleepTimer);
 
   const favorites = useLibraryStore((s) => s.favorites);
   const trackStats = useLibraryStore((s) => s.tasteProfile.trackStats);
   const toggleFavorite = useLibraryStore((s) => s.toggleFavorite);
 
-  // Mobile in-place panel switch (zero scrolling inside Now Playing, 100% native scroll inside Lyrics/Queue/Echoes)
-  const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
-  const activeLyricRef = useRef<HTMLButtonElement | null>(null);
-  const userLyricScrollUntilRef = useRef(0);
-
-  // Tactile horizontal artwork swipe-to-skip & vertical swipe-down to dismiss
-  const [swipeX, setSwipeX] = useState(0);
-  const [dismissY, setDismissY] = useState(0);
-  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
-  const dismissTouchYRef = useRef<number | null>(null);
-  const [scrubPreview, setScrubPreview] = useState<number | null>(null);
+  // Centered floating glass modal on mobile (< lg)
+  const [mobileModalOpen, setMobileModalOpen] = useState(false);
   const [sleepCountdown, setSleepCountdown] = useState('');
   const [isOfflineSaved, setIsOfflineSaved] = useState(false);
   const [downloadingTrackId, setDownloadingTrackId] = useState<string | null>(null);
   const isDownloading = Boolean(track && downloadingTrackId === track.id);
+
+  // Zero-re-render rAF gesture refs
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const artworkRef = useRef<HTMLImageElement | null>(null);
+  const gestureRef = useRef<{
+    axis: 'none' | 'x' | 'y';
+    startX: number;
+    startY: number;
+    lastY: number;
+    lastTime: number;
+    dx: number;
+    dy: number;
+    fromArtwork: boolean;
+  } | null>(null);
+  const rafRef = useRef<number | null>(null);
+
+  const isBlindMasked = Boolean(track && blindMaskedTrackId === track.id);
+
+  // Sync dynamic cover color on track change
+  useEffect(() => {
+    if (!track || isBlindMasked) {
+      resetCoverAccentToDefault();
+      return;
+    }
+    const cached = getCachedCoverAccent(track.id);
+    if (cached) {
+      applyCoverAccentToRoot(cached);
+    } else if (artworkRef.current?.complete && artworkRef.current.naturalWidth > 0) {
+      applyCoverAccentToRoot(extractCoverAccentFromImage(track.id, artworkRef.current));
+    }
+  }, [track, isBlindMasked]);
 
   useEffect(() => {
     if (!track) {
@@ -109,7 +580,6 @@ export function FullscreenPlayer() {
     };
   }, [track]);
 
-  // Live mm:ss sleep timer badge
   useEffect(() => {
     if (!sleepTimerEndsAt) {
       setSleepCountdown('');
@@ -124,29 +594,11 @@ export function FullscreenPlayer() {
     return () => clearInterval(id);
   }, [sleepTimerEndsAt]);
 
-  const lyricsQuery = useTrackLyrics(track, fullscreenOpen && fullscreenTab === 'lyrics');
-
-  // Active synced lyric line index
-  const activeLyricIdx = useMemo(() => {
-    const lines = lyricsQuery.data?.synced ?? [];
-    if (!lines.length) return -1;
-    let active = -1;
-    for (let i = 0; i < lines.length; i++) {
-      if ((lines[i]?.time ?? 0) <= currentTime + 0.25) active = i;
-      else break;
-    }
-    return active;
-  }, [lyricsQuery.data?.synced, currentTime]);
-
-  // Auto-center active synced lyric line (pauses 4s on manual user scroll)
-  useEffect(() => {
-    if (activeLyricIdx < 0) return;
-    if (Date.now() < userLyricScrollUntilRef.current) return;
-    const el = activeLyricRef.current;
-    if (el && typeof el.scrollIntoView === 'function') {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-  }, [activeLyricIdx]);
+  const lyricsQuery = useTrackLyrics(
+    track,
+    fullscreenOpen && (fullscreenTab === 'lyrics' || mobileModalOpen),
+  );
+  const hasSyncedLyrics = Boolean(lyricsQuery.data?.synced.length);
 
   // Echoes 3.0: Sub-filter + Room + Era-proximity + Taste-weighted Sonic Graph
   const echoesTracks = useMemo<Track[]>(() => {
@@ -154,99 +606,149 @@ export function FullscreenPlayer() {
     return computeEchoesTracks(track, catalog.tracks, trackStats, 20);
   }, [catalog, track, trackStats]);
 
-  // Escape key dismiss
+  // Escape key dismiss (respecting nested dialogs)
   useEffect(() => {
     if (!fullscreenOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !sleepModalOpen && !addToPlaylistTrack) {
+      if (e.key === 'Escape' && !mobileModalOpen && !sleepModalOpen && !addToPlaylistTrack) {
         closeFullscreen();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [fullscreenOpen, sleepModalOpen, addToPlaylistTrack, closeFullscreen]);
+  }, [fullscreenOpen, mobileModalOpen, sleepModalOpen, addToPlaylistTrack, closeFullscreen]);
 
   if (!fullscreenOpen || !track) return null;
 
   const isFav = favorites.includes(track.id);
-  const isBlindMasked = blindMaskedTrackId === track.id;
-  const remBlind = Math.max(0, 30 - Math.floor(currentTime));
   const displayTitle = isBlindMasked ? 'Blind Listen' : track.title;
-  const displayArtist = isBlindMasked
-    ? `Unmarked Pressing · Revealing in ${remBlind}s…`
-    : track.artist;
-  const displayCover = isBlindMasked ? '/assets/logo.png?v=5' : getTrackCoverUrl(track);
+  const displayCover = isBlindMasked ? FALLBACK_COVER : getTrackCoverUrl(track);
   const primaryArtist = track.artist.split(/[;,]/)[0]?.trim() || track.artist;
-  const displayTime = scrubPreview ?? currentTime;
-  const maxDur = duration > 0 ? duration : track.duration || 1;
   const roomName = getPrimaryRoom(track);
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (mobileModalOpen) return;
+    const target = e.target as HTMLElement;
+    if (target.closest('button, input, [role="slider"], [data-no-dismiss]')) return;
+    const t = e.touches[0];
+    if (!t) return;
+    gestureRef.current = {
+      axis: 'none',
+      startX: t.clientX,
+      startY: t.clientY,
+      lastY: t.clientY,
+      lastTime: performance.now(),
+      dx: 0,
+      dy: 0,
+      fromArtwork: Boolean(target.closest('[data-artwork-stage]')),
+    };
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    const g = gestureRef.current;
+    const t = e.touches[0];
+    if (!g || !t) return;
+    const dx = t.clientX - g.startX;
+    const dy = t.clientY - g.startY;
+    if (g.axis === 'none') {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      g.axis = g.fromArtwork && Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      if (g.axis === 'x' && artworkRef.current) artworkRef.current.style.transition = 'none';
+      if (g.axis === 'y' && rootRef.current) rootRef.current.style.transition = 'none';
+    }
+    g.dx = dx;
+    g.dy = dy;
+    g.lastY = t.clientY;
+    g.lastTime = performance.now();
+
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(() => {
+      if (g.axis === 'x' && artworkRef.current) {
+        const clamped = Math.max(-96, Math.min(96, dx * 0.65));
+        artworkRef.current.style.transform = `translate3d(${clamped}px, 0, 0) rotate(${(clamped / 24).toFixed(1)}deg)`;
+      } else if (g.axis === 'y' && dy > 0 && rootRef.current) {
+        const clampedY = Math.min(260, dy);
+        rootRef.current.style.transform = `translate3d(0, ${clampedY}px, 0)`;
+        rootRef.current.style.opacity = String(Math.max(0.6, 1 - clampedY / 520));
+      }
+    });
+  };
+
+  const handleTouchEnd = () => {
+    const g = gestureRef.current;
+    gestureRef.current = null;
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    if (!g) return;
+
+    if (g.axis === 'x') {
+      if (artworkRef.current) {
+        artworkRef.current.style.transition = 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)';
+        artworkRef.current.style.transform = '';
+      }
+      if (g.dx < -48) {
+        triggerHaptic('medium');
+        nextTrack();
+      } else if (g.dx > 48) {
+        triggerHaptic('medium');
+        prevTrack();
+      }
+    } else if (g.axis === 'y') {
+      const dt = Math.max(16, performance.now() - g.lastTime);
+      const velocity = g.dy / dt;
+      if (g.dy > 110 || (g.dy > 45 && velocity > 0.55)) {
+        triggerHaptic('light');
+        closeFullscreen();
+      } else if (rootRef.current) {
+        rootRef.current.style.transition =
+          'transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 250ms ease';
+        rootRef.current.style.transform = '';
+        rootRef.current.style.opacity = '';
+      }
+    }
+  };
 
   return (
     <div
+      ref={rootRef}
       role="dialog"
       aria-modal="true"
       aria-label="Fullscreen Listening Studio"
-      onTouchStart={(e) => {
-        const target = e.target as HTMLElement;
-        if (target.closest('button, input, [role="slider"]')) return;
-        dismissTouchYRef.current = e.touches[0]?.clientY ?? null;
-      }}
-      onTouchMove={(e) => {
-        if (dismissTouchYRef.current === null) return;
-        const dy = (e.touches[0]?.clientY ?? dismissTouchYRef.current) - dismissTouchYRef.current;
-        if (dy > 16) setDismissY(Math.min(220, dy));
-      }}
-      onTouchEnd={() => {
-        if (dismissY > 110) {
-          triggerHaptic('light');
-          closeFullscreen();
-        }
-        setDismissY(0);
-        dismissTouchYRef.current = null;
-      }}
-      style={
-        dismissY > 0
-          ? {
-              transform: `translateY(${dismissY}px)`,
-              opacity: Math.max(0.65, 1 - dismissY / 500),
-            }
-          : undefined
-      }
-      className="fixed inset-0 z-[60] flex flex-col h-[100dvh] overflow-hidden bg-obsidian-950 text-ivory-bright transition-transform duration-200"
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      className="player-enter-spring fixed inset-0 z-[60] flex flex-col h-[100dvh] overflow-hidden bg-obsidian-950 text-ivory-bright pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
     >
-      {/* Cover-Driven Ambient Stage Glow (100% opaque base, zero background bleed-through) */}
-      {!isBlindMasked && (
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-          <img
-            src={displayCover}
-            alt=""
-            aria-hidden="true"
-            className="h-full w-full scale-125 object-cover opacity-[0.16] blur-3xl transition-opacity duration-700"
-          />
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                'radial-gradient(ellipse 85% 65% at 50% 25%, rgba(7,8,12,0.45), rgba(7,8,12,0.96) 75%)',
-            }}
-          />
-        </div>
-      )}
+      {/* Living Dual-Orb Cover-Driven Ambient Backdrop (< 0.5ms GPU, pauses cleanly when audio pauses) */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div
+          className="player-orb-a absolute -top-24 -left-24 h-[62vh] w-[75vw] rounded-full opacity-90"
+          style={{
+            background: 'radial-gradient(circle, var(--player-accent-glow) 0%, transparent 68%)',
+            animationPlayState: isPlaying ? 'running' : 'paused',
+          }}
+        />
+        <div
+          className="player-orb-b absolute -bottom-24 -right-24 h-[58vh] w-[70vw] rounded-full opacity-80"
+          style={{
+            background: 'radial-gradient(circle, var(--player-accent-glow-2) 0%, transparent 70%)',
+            animationPlayState: isPlaying ? 'running' : 'paused',
+          }}
+        />
+      </div>
 
       {/* Top Studio Bar */}
-      <div className="relative z-10 flex items-center justify-between gap-3 px-4 py-3 sm:px-6 border-b border-white/8 flex-shrink-0">
+      <div className="relative z-10 flex items-center justify-between gap-3 px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-2.5 sm:px-6 border-b border-white/8 flex-shrink-0">
         <button
           type="button"
           onClick={() => {
             triggerHaptic('light');
-            if (mobilePanelOpen) {
-              setMobilePanelOpen(false);
-            } else {
-              closeFullscreen();
-            }
+            closeFullscreen();
           }}
-          aria-label={mobilePanelOpen ? 'Back to player' : 'Collapse player'}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white cursor-pointer"
+          aria-label="Collapse player"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
         >
           <ChevronDown className="h-5 w-5" aria-hidden="true" />
         </button>
@@ -259,17 +761,22 @@ export function FullscreenPlayer() {
                 closeFullscreen();
                 navigate(`/playlist/${encodeURIComponent(roomName)}`);
               }}
-              className="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-gold hover:text-white truncate transition-colors cursor-pointer"
+              style={{ color: 'var(--player-accent)' }}
+              className="text-[10px] font-mono font-bold uppercase tracking-widest hover:text-white truncate transition-colors cursor-pointer"
             >
               {sourceLabel || roomName}
+              {track.year ? ` · ${track.year}` : ''}
             </button>
           ) : (
-            <div className="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-gold truncate">
+            <div
+              style={{ color: 'var(--player-accent)' }}
+              className="text-[10px] font-mono font-bold uppercase tracking-widest truncate"
+            >
               {isBlindMasked ? 'UNMARKED PRESSING' : sourceLabel || 'Now Playing'}
             </div>
           )}
-          <div className="text-xs font-semibold text-slate-400 truncate">
-            {isBlindMasked ? 'Blind Listen' : track.album || String(track.year || 'The Song Drop')}
+          <div dir="auto" className="text-xs font-semibold text-slate-400 truncate">
+            {isBlindMasked ? 'Blind Listen' : track.album || 'The Song Drop'}
           </div>
         </div>
 
@@ -277,542 +784,433 @@ export function FullscreenPlayer() {
           type="button"
           onClick={() => setSleepModalOpen(true)}
           aria-label="Sleep timer"
+          style={
+            sleepCountdown
+              ? {
+                  borderColor: 'rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.45)',
+                  background: 'rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.16)',
+                  color: 'var(--player-accent)',
+                }
+              : undefined
+          }
           className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors cursor-pointer ${
             sleepCountdown
-              ? 'border-amber-gold/40 bg-amber-gold/15 text-amber-gold'
+              ? ''
               : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white'
           }`}
         >
           <Moon className="h-4 w-4" aria-hidden="true" />
-          {sleepCountdown && <span className="font-mono text-[11px]">{sleepCountdown}</span>}
+          {sleepCountdown && (
+            <span className="font-mono text-[11px] tabular-nums">{sleepCountdown}</span>
+          )}
         </button>
       </div>
 
-      {/* Main 2-Col Desktop / In-Place Mobile Listening Studio (Zero nested player scroll) */}
-      <div className="relative z-10 mx-auto grid w-full max-w-5xl flex-1 min-h-0 grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-8 px-5 py-3 sm:px-8 sm:py-6 items-center">
-        {/* Left Stage: Artwork + Controls (hidden on mobile when Lyrics/Queue/Echoes view is active) */}
-        <div
-          className={`${
-            mobilePanelOpen ? 'hidden lg:flex' : 'flex'
-          } flex-col items-center justify-between lg:justify-center h-full lg:h-auto space-y-3 sm:space-y-5 w-full max-w-md mx-auto`}
-        >
-          {/* Swipeable Artwork Sleeve with Subtle Tilt */}
+      {/* Main 2-Col Desktop / 2-Zone Ergonomic Mobile Listening Studio */}
+      <div className="relative z-10 mx-auto grid w-full max-w-5xl flex-1 min-h-0 grid-cols-1 lg:grid-cols-2 lg:gap-10 px-5 py-3 sm:px-8 sm:py-5 items-center">
+        {/* Left / Primary Stage */}
+        <div className="flex flex-col h-full lg:h-auto w-full max-w-md mx-auto">
+          {/* Upper Stage: Fluid Viewport-Proportional Artwork (fills space gracefully on every screen) */}
           <div
-            onTouchStart={(e) => {
-              const t = e.touches[0];
-              if (t) touchStartRef.current = { x: t.clientX, y: t.clientY };
-            }}
-            onTouchMove={(e) => {
-              const t = e.touches[0];
-              if (!t || !touchStartRef.current) return;
-              const dx = t.clientX - touchStartRef.current.x;
-              const dy = t.clientY - touchStartRef.current.y;
-              if (Math.abs(dx) > Math.abs(dy)) {
-                setSwipeX(Math.max(-90, Math.min(90, dx * 0.65)));
-              }
-            }}
-            onTouchEnd={() => {
-              if (swipeX < -42) {
-                triggerHaptic('medium');
-                nextTrack();
-              } else if (swipeX > 42) {
-                triggerHaptic('medium');
-                prevTrack();
-              }
-              setSwipeX(0);
-              touchStartRef.current = null;
-            }}
-            className="relative w-56 h-56 sm:w-72 sm:h-72 lg:w-80 lg:h-80 select-none flex-shrink-0"
+            data-artwork-stage="true"
+            className="flex-1 min-h-0 flex items-center justify-center py-2 lg:py-0 lg:mb-6"
           >
-            <img
-              src={displayCover}
-              width={500}
-              height={500}
-              alt={displayTitle}
-              onError={(e) => {
-                const img = e.currentTarget;
-                if (!img.dataset.fallback) {
-                  img.dataset.fallback = '1';
-                  img.src = '/assets/logo.png?v=5';
-                }
-              }}
-              className={`relative z-10 h-full w-full rounded-3xl object-cover border border-white/12 shadow-2xl transition-transform duration-300 ${
-                isPlaying ? 'scale-100' : 'scale-95 opacity-90'
-              }`}
-              style={
-                swipeX !== 0
-                  ? {
-                      transform: `translateX(${swipeX}px) rotate(${(swipeX / 24).toFixed(1)}deg)`,
-                      transition: 'none',
-                    }
-                  : undefined
-              }
-            />
+            <div className="relative w-[clamp(200px,min(78vw,38dvh),340px)] lg:w-[clamp(320px,38dvh,390px)] aspect-square select-none">
+              {/* GPU-composited cover-tinted ambient shadow layer (animates opacity only) */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-3 rounded-[32px] transition-opacity duration-500"
+                style={{
+                  opacity: isPlaying ? 0.85 : 0.3,
+                  background:
+                    'radial-gradient(circle, rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.38) 0%, transparent 72%)',
+                }}
+              />
+              <img
+                ref={artworkRef}
+                src={displayCover}
+                width={500}
+                height={500}
+                alt={displayTitle}
+                onLoad={(e) => {
+                  if (!isBlindMasked) {
+                    applyCoverAccentToRoot(extractCoverAccentFromImage(track.id, e.currentTarget));
+                  }
+                }}
+                onError={(e) => {
+                  const img = e.currentTarget;
+                  if (!img.dataset.fallback) {
+                    img.dataset.fallback = '1';
+                    img.src = FALLBACK_COVER;
+                  }
+                }}
+                className={`relative z-10 h-full w-full rounded-[26px] object-cover border border-white/14 shadow-[0_24px_60px_rgba(0,0,0,0.75)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  isPlaying ? 'scale-100' : 'scale-[0.92] opacity-90'
+                }`}
+              />
+            </div>
           </div>
 
-          {/* Track Meta + Quick Actions (Like + Add to Playlist!) */}
-          <div className="flex w-full items-center justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <h2 className="text-lg sm:text-xl font-black text-white truncate">{displayTitle}</h2>
-              {isBlindMasked ? (
-                <p className="text-xs sm:text-sm font-semibold text-slate-400 truncate mt-0.5">
-                  {displayArtist}
-                </p>
-              ) : (
+          {/* Lower Thumb-Ergonomic Control Dock (tight rhythm, zero dead voids) */}
+          <div className="flex-shrink-0 w-full space-y-3.5 sm:space-y-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:pb-0">
+            {/* Track Meta + Quick Actions */}
+            <div className="flex w-full items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <h2
+                  dir="auto"
+                  className="text-lg sm:text-xl font-extrabold tracking-tight text-white truncate"
+                >
+                  {displayTitle}
+                </h2>
+                {isBlindMasked ? (
+                  <BlindCountdownSubtitle />
+                ) : (
+                  <button
+                    type="button"
+                    dir="auto"
+                    onClick={() => {
+                      closeFullscreen();
+                      navigate(`/artist/${encodeURIComponent(primaryArtist)}`);
+                    }}
+                    className="text-xs sm:text-sm font-semibold text-slate-400 hover:text-white truncate mt-0.5 block max-w-full text-left transition-colors cursor-pointer"
+                  >
+                    {track.artist}
+                  </button>
+                )}
+              </div>
+              <div className="flex items-center gap-1.5 flex-shrink-0">
+                <button
+                  type="button"
+                  disabled={isDownloading}
+                  onClick={async () => {
+                    if (isOfflineSaved) {
+                      showToast('Already saved in Offline Sanctuary');
+                      return;
+                    }
+                    const targetId = track.id;
+                    setDownloadingTrackId(targetId);
+                    triggerHaptic('light');
+                    try {
+                      await downloadTrackOffline(targetId, track.message_id);
+                      if (
+                        usePlayerStore.getState().queue[usePlayerStore.getState().currentIndex]
+                          ?.id === targetId
+                      ) {
+                        setIsOfflineSaved(true);
+                      }
+                      triggerHaptic('success');
+                      showToast('Saved for Offline Playback');
+                    } catch {
+                      showToast('Offline download failed');
+                    } finally {
+                      setDownloadingTrackId((cur) => (cur === targetId ? null : cur));
+                    }
+                  }}
+                  aria-label={isOfflineSaved ? 'Saved offline' : 'Download for offline'}
+                  title={isOfflineSaved ? 'Saved Offline' : 'Download for Offline'}
+                  className={`inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 transition-colors cursor-pointer ${
+                    isOfflineSaved
+                      ? 'text-emerald-400 border-emerald-400/30'
+                      : 'text-slate-300 hover:bg-white/15 hover:text-white'
+                  }`}
+                >
+                  {isDownloading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : isOfflineSaved ? (
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Download className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
                 <button
                   type="button"
                   onClick={() => {
-                    closeFullscreen();
-                    navigate(`/artist/${encodeURIComponent(primaryArtist)}`);
+                    triggerHaptic('light');
+                    openAddToPlaylist(track);
                   }}
-                  className="text-xs sm:text-sm font-semibold text-slate-400 hover:text-amber-gold truncate mt-0.5 block max-w-full text-left transition-colors cursor-pointer"
+                  aria-label="Add to playlist"
+                  title="Add to Playlist"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white transition-colors cursor-pointer"
                 >
-                  {track.artist}
+                  <ListPlus className="h-4 w-4" aria-hidden="true" />
                 </button>
-              )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('light');
+                    const added = toggleFavorite(track.id);
+                    showToast(added ? 'Saved to Liked Songs' : 'Removed from Liked Songs');
+                  }}
+                  aria-label={isFav ? 'Unlike track' : 'Like track'}
+                  aria-pressed={isFav}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-rose-400 transition-colors cursor-pointer"
+                >
+                  <Heart
+                    className={`h-4 w-4 ${isFav ? 'fill-current text-rose-400' : ''}`}
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
             </div>
-            <div className="flex items-center gap-1.5 flex-shrink-0">
+
+            {/* Isolated 4Hz Scrubber with Cover-Accent Buffered Bar */}
+            <PlayerScrubber fallbackDuration={track.duration || 1} />
+
+            {/* Transport Controls */}
+            <div className="flex w-full items-center justify-between pt-0.5">
               <button
                 type="button"
-                disabled={isDownloading}
-                onClick={async () => {
-                  if (isOfflineSaved) {
-                    showToast('Already saved in Offline Sanctuary');
-                    return;
-                  }
-                  const targetId = track.id;
-                  setDownloadingTrackId(targetId);
+                onClick={() => {
                   triggerHaptic('light');
-                  try {
-                    await downloadTrackOffline(targetId, track.message_id);
-                    if (
-                      usePlayerStore.getState().queue[usePlayerStore.getState().currentIndex]
-                        ?.id === targetId
-                    ) {
-                      setIsOfflineSaved(true);
-                    }
-                    triggerHaptic('success');
-                    showToast('Saved for Offline Playback');
-                  } catch {
-                    showToast('Offline download failed');
-                  } finally {
-                    setDownloadingTrackId((cur) => (cur === targetId ? null : cur));
-                  }
+                  toggleShuffle();
                 }}
-                aria-label={isOfflineSaved ? 'Saved offline' : 'Download for offline'}
-                title={isOfflineSaved ? 'Saved Offline' : 'Download for Offline'}
-                className={`inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 transition-colors cursor-pointer ${
-                  isOfflineSaved
-                    ? 'text-emerald-400 border-emerald-400/30'
-                    : 'text-slate-300 hover:bg-white/15 hover:text-amber-gold'
+                aria-label="Toggle shuffle"
+                aria-pressed={isShuffle}
+                style={
+                  isShuffle
+                    ? {
+                        color: 'var(--player-accent)',
+                        background: 'rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.14)',
+                      }
+                    : undefined
+                }
+                className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                  isShuffle ? '' : 'text-slate-400 hover:text-white'
                 }`}
               >
-                {isDownloading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                ) : isOfflineSaved ? (
-                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                <Shuffle className="h-4 w-4" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('light');
+                  prevTrack();
+                }}
+                aria-label="Previous track"
+                className="inline-flex h-12 w-12 items-center justify-center rounded-full text-white hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <SkipBack className="h-6 w-6 fill-current" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('medium');
+                  void togglePlay();
+                }}
+                aria-label={isPlaying ? 'Pause' : 'Play'}
+                className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 shadow-2xl hover:bg-white transition-transform active:scale-95 cursor-pointer"
+              >
+                {isBuffering ? (
+                  <Loader2 className="h-7 w-7 animate-spin" aria-hidden="true" />
+                ) : isPlaying ? (
+                  <Pause className="h-7 w-7 fill-current" aria-hidden="true" />
                 ) : (
-                  <Download className="h-4 w-4" aria-hidden="true" />
+                  <Play className="h-7 w-7 fill-current ml-1" aria-hidden="true" />
                 )}
               </button>
+
               <button
                 type="button"
                 onClick={() => {
                   triggerHaptic('light');
-                  openAddToPlaylist(track);
+                  nextTrack();
                 }}
-                aria-label="Add to playlist"
-                title="Add to Playlist"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-amber-gold transition-colors cursor-pointer"
+                aria-label="Next track"
+                className="inline-flex h-12 w-12 items-center justify-center rounded-full text-white hover:bg-white/10 transition-colors cursor-pointer"
               >
-                <ListPlus className="h-4 w-4" aria-hidden="true" />
+                <SkipForward className="h-6 w-6 fill-current" aria-hidden="true" />
               </button>
+
               <button
                 type="button"
                 onClick={() => {
                   triggerHaptic('light');
-                  const added = toggleFavorite(track.id);
-                  showToast(added ? 'Saved to Liked Songs' : 'Removed from Liked Songs');
+                  cycleRepeat();
                 }}
-                aria-label={isFav ? 'Remove from Liked Songs' : 'Save to Liked Songs'}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-rose-400 transition-colors cursor-pointer"
+                aria-label={`Repeat mode: ${repeatMode}`}
+                aria-pressed={repeatMode !== 'off'}
+                style={
+                  repeatMode !== 'off'
+                    ? {
+                        color: 'var(--player-accent)',
+                        background: 'rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.14)',
+                      }
+                    : undefined
+                }
+                className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                  repeatMode !== 'off' ? '' : 'text-slate-400 hover:text-white'
+                }`}
               >
-                <Heart
-                  className={`h-4 w-4 ${isFav ? 'fill-current text-rose-400' : ''}`}
-                  aria-hidden="true"
-                />
+                {repeatMode === 'one' ? (
+                  <Repeat1 className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Repeat className="h-4 w-4" aria-hidden="true" />
+                )}
               </button>
             </div>
-          </div>
 
-          {/* Radix Precision Scrubber with Floating Timecode */}
-          <div className="w-full space-y-1.5">
-            {scrubPreview !== null && (
-              <div className="text-center font-mono text-[11px] font-bold text-amber-gold">
-                {formatDuration(scrubPreview)}
-              </div>
-            )}
-            <Slider.Root
-              className="relative flex h-5 w-full touch-none select-none items-center cursor-pointer"
-              value={[Math.min(maxDur, displayTime)]}
-              max={maxDur}
-              step={0.5}
-              aria-label="Track progress"
-              onValueChange={(vals) => {
-                if (typeof vals[0] === 'number') setScrubPreview(vals[0]);
-              }}
-              onValueCommit={(vals) => {
-                if (typeof vals[0] === 'number') seek(vals[0]);
-                setScrubPreview(null);
-              }}
-            >
-              <Slider.Track className="relative h-1.5 grow rounded-full bg-white/12 overflow-hidden">
-                <Slider.Range className="absolute h-full rounded-full bg-gradient-to-r from-amber-gold to-amber-soft" />
-              </Slider.Track>
-              <Slider.Thumb className="block h-3.5 w-3.5 rounded-full bg-matte-ivory shadow-md focus:outline-none focus:ring-2 focus:ring-amber-gold" />
-            </Slider.Root>
-            <div className="flex justify-between font-mono text-[11px] text-slate-400">
-              <span>{formatDuration(displayTime)}</span>
-              <span>{formatDuration(maxDur)}</span>
-            </div>
-          </div>
-
-          {/* Transport Controls */}
-          <div className="flex w-full items-center justify-between px-2">
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic('selection');
-                toggleShuffle();
-              }}
-              aria-label="Toggle shuffle"
-              className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
-                isShuffle ? 'text-amber-gold bg-amber-gold/10' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <Shuffle className="h-4 w-4" aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic('light');
-                prevTrack();
-              }}
-              aria-label="Previous track"
-              className="inline-flex h-12 w-12 items-center justify-center rounded-full text-white hover:bg-white/10 transition-colors cursor-pointer"
-            >
-              <SkipBack className="h-6 w-6 fill-current" aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic('medium');
-                void togglePlay();
-              }}
-              aria-label={isPlaying ? 'Pause' : 'Play'}
-              className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 shadow-2xl hover:bg-white active:scale-95 transition-all cursor-pointer"
-            >
-              {isBuffering ? (
-                <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
-              ) : isPlaying ? (
-                <Pause className="h-6 w-6 fill-current" aria-hidden="true" />
-              ) : (
-                <Play className="h-6 w-6 fill-current ml-0.5" aria-hidden="true" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic('light');
-                nextTrack();
-              }}
-              aria-label="Next track"
-              className="inline-flex h-12 w-12 items-center justify-center rounded-full text-white hover:bg-white/10 transition-colors cursor-pointer"
-            >
-              <SkipForward className="h-6 w-6 fill-current" aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic('selection');
-                cycleRepeat();
-              }}
-              aria-label={`Repeat mode: ${repeatMode}`}
-              className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
-                repeatMode !== 'off'
-                  ? 'text-amber-gold bg-amber-gold/10'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              {repeatMode === 'one' ? (
-                <Repeat1 className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Repeat className="h-4 w-4" aria-hidden="true" />
-              )}
-            </button>
-          </div>
-
-          {/* Desktop Volume Bar */}
-          <div className="hidden sm:flex w-full items-center gap-3 pt-1">
-            <button
-              type="button"
-              onClick={() => setVolume(volume > 0 ? 0 : 1)}
-              aria-label={volume > 0 ? 'Mute' : 'Unmute'}
-              className="text-slate-400 hover:text-white cursor-pointer"
-            >
-              {volume === 0 ? (
-                <VolumeX className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Volume2 className="h-4 w-4" aria-hidden="true" />
-              )}
-            </button>
-            <Slider.Root
-              className="relative flex h-4 w-full touch-none select-none items-center cursor-pointer"
-              value={[volume]}
-              max={1}
-              step={0.02}
-              aria-label="Volume"
-              onValueChange={(vals) => {
-                if (typeof vals[0] === 'number') setVolume(vals[0]);
-              }}
-            >
-              <Slider.Track className="relative h-1 grow rounded-full bg-white/12 overflow-hidden">
-                <Slider.Range className="absolute h-full rounded-full bg-matte-ivory" />
-              </Slider.Track>
-              <Slider.Thumb className="block h-3 w-3 rounded-full bg-matte-ivory focus:outline-none" />
-            </Slider.Root>
-          </div>
-          {/* Mobile Bottom In-Place Switcher (Lyrics · Up Next · Echoes — zero scroll in player) */}
-          <div className="grid lg:hidden w-full grid-cols-3 gap-2 pt-1 pb-[env(safe-area-inset-bottom)]">
-            {(
-              [
-                { key: 'lyrics', label: 'Lyrics', icon: Mic2 },
-                { key: 'queue', label: 'Up Next', icon: ListMusic },
-                { key: 'echoes', label: 'Echoes', icon: Sparkles },
-              ] as const
-            ).map(({ key, label, icon: Icon }) => (
+            {/* Desktop Volume Bar */}
+            <div className="hidden lg:flex w-full items-center gap-3 pt-1">
               <button
-                key={key}
                 type="button"
-                onClick={() => {
-                  triggerHaptic('light');
-                  setFullscreenTab(key);
-                  setMobilePanelOpen(true);
-                }}
-                className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-white/10 bg-white/[0.05] py-2.5 text-xs font-bold text-slate-200 hover:bg-white/10 hover:text-amber-gold transition-colors cursor-pointer"
+                onClick={() => setVolume(volume > 0 ? 0 : 1)}
+                aria-label={volume > 0 ? 'Mute' : 'Unmute'}
+                className="text-slate-400 hover:text-white cursor-pointer"
               >
-                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{label}</span>
+                {volume === 0 ? (
+                  <VolumeX className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Volume2 className="h-4 w-4" aria-hidden="true" />
+                )}
               </button>
-            ))}
+              <Slider.Root
+                data-no-dismiss="true"
+                className="relative flex h-4 w-full touch-none select-none items-center cursor-pointer"
+                value={[volume]}
+                max={1}
+                step={0.02}
+                aria-label="Volume"
+                onValueChange={(vals) => {
+                  if (typeof vals[0] === 'number') setVolume(vals[0]);
+                }}
+              >
+                <Slider.Track className="relative h-1 grow rounded-full bg-white/12 overflow-hidden">
+                  <Slider.Range className="absolute h-full rounded-full bg-matte-ivory" />
+                </Slider.Track>
+                <Slider.Thumb className="block h-3 w-3 rounded-full bg-matte-ivory focus:outline-none" />
+              </Slider.Root>
+            </div>
+
+            {/* Mobile Bottom 3-Button Dock (Opens Centered Floating Glass Modal) */}
+            <div className="grid lg:hidden w-full grid-cols-3 gap-2 pt-1">
+              {(
+                [
+                  { key: 'lyrics', label: 'Lyrics', icon: Mic2, dot: hasSyncedLyrics },
+                  { key: 'queue', label: 'Up Next', icon: ListMusic, dot: false },
+                  { key: 'echoes', label: 'Echoes', icon: Sparkles, dot: false },
+                ] as const
+              ).map(({ key, label, icon: Icon, dot }) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('light');
+                    setFullscreenTab(key);
+                    setMobileModalOpen(true);
+                  }}
+                  className="relative inline-flex items-center justify-center gap-1.5 rounded-2xl border border-white/10 bg-white/[0.06] py-2.5 text-xs font-bold text-slate-200 hover:bg-white/12 transition-colors cursor-pointer"
+                >
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{label}</span>
+                  {dot && !isBlindMasked && (
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 rounded-full"
+                      style={{ background: 'var(--player-accent)' }}
+                    />
+                  )}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
-        {/* Right Stage: Companion Tabs (Desktop always visible; Mobile full-height in-place with 100% native scroll) */}
-        <Tabs.Root
-          value={fullscreenTab}
-          onValueChange={(v) => setFullscreenTab(v as FullscreenPanelTab)}
-          className={`${
-            mobilePanelOpen ? 'flex h-full min-h-0' : 'hidden lg:flex lg:h-[540px]'
-          } flex-col rounded-3xl border border-white/10 bg-obsidian-900/80 overflow-hidden`}
-        >
-          <Tabs.List className="grid grid-cols-3 border-b border-white/8 p-1.5 gap-1">
-            <Tabs.Trigger
-              value="lyrics"
-              className={`inline-flex items-center justify-center gap-1.5 rounded-2xl py-2 text-xs font-bold transition-colors cursor-pointer ${
-                fullscreenTab === 'lyrics'
-                  ? 'bg-white/12 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <Mic2 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Lyrics</span>
-            </Tabs.Trigger>
-            <Tabs.Trigger
-              value="queue"
-              className={`inline-flex items-center justify-center gap-1.5 rounded-2xl py-2 text-xs font-bold transition-colors cursor-pointer ${
-                fullscreenTab === 'queue'
-                  ? 'bg-white/12 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <ListMusic className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Up Next</span>
-            </Tabs.Trigger>
-            <Tabs.Trigger
-              value="echoes"
-              className={`inline-flex items-center justify-center gap-1.5 rounded-2xl py-2 text-xs font-bold transition-colors cursor-pointer ${
-                fullscreenTab === 'echoes'
-                  ? 'bg-white/12 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Echoes</span>
-            </Tabs.Trigger>
-          </Tabs.List>
-
-          {/* Synced Lyrics Panel (100% native touch scroll + auto-center active line) */}
-          <Tabs.Content
-            value="lyrics"
-            onWheel={() => {
-              userLyricScrollUntilRef.current = Date.now() + 4000;
-            }}
-            onTouchStart={() => {
-              userLyricScrollUntilRef.current = Date.now() + 4000;
-            }}
-            className="flex-1 min-h-0 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] p-4 space-y-3"
-          >
-            {isBlindMasked ? (
-              <div className="flex h-full items-center justify-center text-center text-xs text-slate-400 px-4">
-                Blind Listen active — lyrics stay sealed until reveal.
-              </div>
-            ) : lyricsQuery.isLoading ? (
-              <div className="flex h-full items-center justify-center text-xs text-slate-400">
-                Loading lyrics…
-              </div>
-            ) : lyricsQuery.data?.synced.length ? (
-              lyricsQuery.data.synced.map((line, i) => (
-                <button
-                  key={`${line.time}-${line.text.slice(0, 16)}`}
-                  ref={i === activeLyricIdx ? activeLyricRef : null}
-                  type="button"
-                  dir="auto"
-                  onClick={() => {
-                    triggerHaptic('selection');
-                    seek(line.time);
-                  }}
-                  className={`block w-full text-left text-sm sm:text-base font-bold leading-relaxed transition-colors cursor-pointer ${
-                    i === activeLyricIdx
-                      ? 'text-amber-gold'
-                      : 'text-slate-400/75 hover:text-slate-200'
-                  }`}
-                >
-                  {line.text}
-                </button>
-              ))
-            ) : lyricsQuery.data?.plain ? (
-              <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-slate-300">
-                {lyricsQuery.data.plain}
-              </pre>
-            ) : (
-              <div className="flex h-full items-center justify-center text-xs text-slate-500">
-                No synced lyrics found for this pressing.
-              </div>
-            )}
-          </Tabs.Content>
-
-          {/* Up Next Queue Panel (100% native touch scroll) */}
-          <Tabs.Content
-            value="queue"
-            className="flex-1 min-h-0 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] p-3 space-y-1.5"
-          >
-            {queue.slice(Math.max(0, currentIndex), currentIndex + 40).map((item, offset) => {
-              const absIdx = Math.max(0, currentIndex) + offset;
-              const isCur = absIdx === currentIndex;
-              return (
-                <button
-                  key={`${item.id}-${absIdx}`}
-                  type="button"
-                  onClick={() => playTracks(queue, absIdx, { sourceLabel })}
-                  className={`flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors cursor-pointer ${
-                    isCur ? 'bg-amber-gold/12 border border-amber-gold/30' : 'hover:bg-white/5'
-                  }`}
-                >
-                  <img
-                    loading="lazy"
-                    src={getTrackCoverUrl(item)}
-                    width={36}
-                    height={36}
-                    alt={item.title}
-                    className="h-9 w-9 rounded-lg object-cover flex-shrink-0"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div
-                      className={`text-xs font-bold truncate ${isCur ? 'text-amber-gold' : 'text-white'}`}
-                    >
-                      {item.title}
-                    </div>
-                    <div className="text-[10px] text-slate-400 truncate">{item.artist}</div>
-                  </div>
-                  <span className="text-[10px] font-mono text-slate-500">
-                    {item.duration_formatted}
-                  </span>
-                </button>
-              );
-            })}
-          </Tabs.Content>
-
-          {/* Echoes 3.0 Panel (100% native touch scroll) */}
-          <Tabs.Content
-            value="echoes"
-            className="flex-1 min-h-0 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] p-3 space-y-2"
-          >
-            {isBlindMasked ? (
-              <div className="flex h-full items-center justify-center text-center text-xs text-slate-400 px-4">
-                Blind Listen active — Echoes reveal after the track unmasks.
-              </div>
-            ) : (
-              <>
-                {echoesTracks.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic('medium');
-                      playTracks([track, ...artistSpacedShuffle(echoesTracks)], 0, {
-                        sourceLabel: `Echoes · ${track.artist}`,
-                      });
-                      showToast('Echoes Radio started');
-                    }}
-                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-gold/15 border border-amber-gold/30 py-2 text-xs font-bold text-amber-gold hover:bg-amber-gold/25 transition-colors cursor-pointer"
-                  >
-                    <Radio className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Start Radio from this Track</span>
-                  </button>
-                )}
-                {echoesTracks.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() =>
-                      playTracks([item, ...echoesTracks.filter((x) => x.id !== item.id)], 0, {
-                        sourceLabel: 'Echoes',
-                      })
-                    }
-                    className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-white/5 transition-colors cursor-pointer"
-                  >
-                    <img
-                      loading="lazy"
-                      src={getTrackCoverUrl(item)}
-                      width={36}
-                      height={36}
-                      alt={item.title}
-                      className="h-9 w-9 rounded-lg object-cover flex-shrink-0"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-xs font-bold text-white truncate">{item.title}</div>
-                      <div className="text-[10px] text-slate-400 truncate">{item.artist}</div>
-                    </div>
-                    <span className="text-[10px] font-mono text-slate-500">
-                      {item.duration_formatted}
-                    </span>
-                  </button>
-                ))}
-              </>
-            )}
-          </Tabs.Content>
-        </Tabs.Root>
+        {/* Desktop Right Stage: Companion Tabs */}
+        <div className="hidden lg:flex lg:h-[min(600px,calc(100dvh-116px))] flex-col rounded-3xl border border-white/10 bg-obsidian-900/75 backdrop-blur-xl overflow-hidden shadow-2xl">
+          <CompanionTabs
+            track={track}
+            isBlindMasked={isBlindMasked}
+            fullscreenTab={fullscreenTab}
+            setFullscreenTab={setFullscreenTab}
+            echoesTracks={echoesTracks}
+            lyricsLoading={lyricsQuery.isLoading}
+            syncedLines={lyricsQuery.data?.synced ?? []}
+            plainLyrics={lyricsQuery.data?.plain ?? null}
+            sourceLabel={sourceLabel}
+            onSelectTrack={() => {}}
+          />
+        </div>
       </div>
+
+      {/* Mobile Centered Floating Glass Modal for Lyrics / Up Next / Echoes */}
+      <Dialog.Root open={mobileModalOpen} onOpenChange={setMobileModalOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-[75] bg-obsidian-950/70 backdrop-blur-md" />
+          <Dialog.Content
+            aria-describedby={undefined}
+            className="modal-pop-spring fixed left-1/2 top-1/2 z-[80] flex w-[min(92vw,440px)] h-[min(78dvh,620px)] flex-col rounded-[28px] border border-white/14 bg-obsidian-900/92 backdrop-blur-2xl text-ivory-bright shadow-[0_24px_80px_rgba(0,0,0,0.75)] overflow-hidden focus:outline-none"
+          >
+            {/* Compact Persistent Track Header inside Modal */}
+            <div className="flex items-center justify-between gap-2.5 px-4 py-3 border-b border-white/8 flex-shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                <img
+                  src={displayCover}
+                  width={34}
+                  height={34}
+                  alt={displayTitle}
+                  className="h-8.5 w-8.5 rounded-lg object-cover border border-white/10 flex-shrink-0 bg-obsidian-800"
+                />
+                <div className="min-w-0 flex-1">
+                  <Dialog.Title dir="auto" className="text-xs font-extrabold text-white truncate">
+                    {displayTitle}
+                  </Dialog.Title>
+                  <p dir="auto" className="text-[10px] text-slate-400 truncate">
+                    {isBlindMasked ? 'Unmarked Pressing' : track.artist}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 flex-shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('light');
+                    void togglePlay();
+                  }}
+                  aria-label={isPlaying ? 'Pause' : 'Play'}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 cursor-pointer"
+                >
+                  {isPlaying ? (
+                    <Pause className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                  ) : (
+                    <Play className="h-3.5 w-3.5 fill-current ml-0.5" aria-hidden="true" />
+                  )}
+                </button>
+                <Dialog.Close
+                  aria-label="Close panel"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white cursor-pointer"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </Dialog.Close>
+              </div>
+            </div>
+
+            <CompanionTabs
+              track={track}
+              isBlindMasked={isBlindMasked}
+              fullscreenTab={fullscreenTab}
+              setFullscreenTab={setFullscreenTab}
+              echoesTracks={echoesTracks}
+              lyricsLoading={lyricsQuery.isLoading}
+              syncedLines={lyricsQuery.data?.synced ?? []}
+              plainLyrics={lyricsQuery.data?.plain ?? null}
+              sourceLabel={sourceLabel}
+              onSelectTrack={() => setMobileModalOpen(false)}
+            />
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
 
       {/* Radix Sleep Timer Dialog */}
       <Dialog.Root open={sleepModalOpen} onOpenChange={setSleepModalOpen}>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm" />
-          <Dialog.Content className="fixed left-1/2 top-1/2 z-[110] w-[92vw] max-w-xs -translate-x-1/2 -translate-y-1/2 rounded-3xl border border-white/12 bg-obsidian-900 p-5 text-ivory-bright shadow-2xl space-y-4">
+          <Dialog.Content
+            aria-describedby={undefined}
+            className="modal-pop-spring fixed left-1/2 top-1/2 z-[110] w-[92vw] max-w-xs rounded-3xl border border-white/12 bg-obsidian-900 p-5 text-ivory-bright shadow-2xl space-y-4"
+          >
             <div className="flex items-center justify-between">
               <Dialog.Title className="text-sm font-extrabold text-white">Sleep Timer</Dialog.Title>
               <Dialog.Close className="text-slate-400 hover:text-white cursor-pointer">
@@ -825,11 +1223,12 @@ export function FullscreenPlayer() {
                   key={mins}
                   type="button"
                   onClick={() => {
+                    triggerHaptic('light');
                     setSleepTimer(mins);
                     setSleepModalOpen(false);
-                    showToast(`Sleep timer set for ${mins}m`);
+                    showToast(`Sleep timer set for ${mins} minutes`);
                   }}
-                  className="rounded-2xl border border-white/10 bg-white/5 py-2.5 text-xs font-bold text-white hover:border-amber-gold/40 hover:bg-amber-gold/10 cursor-pointer"
+                  className="rounded-2xl border border-white/10 bg-white/5 py-2.5 text-xs font-bold text-white hover:bg-white/10 transition-colors cursor-pointer"
                 >
                   {mins} min
                 </button>
@@ -845,7 +1244,7 @@ export function FullscreenPlayer() {
                 }}
                 className="w-full rounded-2xl border border-rose-500/30 bg-rose-500/10 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/20 cursor-pointer"
               >
-                Turn Off Timer
+                Cancel Timer
               </button>
             )}
           </Dialog.Content>

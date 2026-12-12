@@ -12,6 +12,37 @@
   --font-sans: "Plus Jakarta Sans", "Vazirmatn", system-ui, sans-serif;
 }
 
+@property --accent-r {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 246;
+}
+@property --accent-g {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 184;
+}
+@property --accent-b {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 86;
+}
+
+:root {
+  --accent-r: 246;
+  --accent-g: 184;
+  --accent-b: 86;
+  --accent-rgb: 246, 184, 86;
+  --player-accent: #f6b856;
+  --player-accent-buffered: rgba(246, 184, 86, 0.32);
+  --player-accent-glow: rgba(246, 184, 86, 0.36);
+  --player-accent-glow-2: rgba(228, 192, 138, 0.24);
+  transition:
+    --accent-r 700ms ease-out,
+    --accent-g 700ms ease-out,
+    --accent-b 700ms ease-out;
+}
+
 html {
   color-scheme: dark;
 }
@@ -79,6 +110,90 @@ body {
 
 .animate-vinyl-spin {
   animation: vinylSlowSpin 6s linear infinite;
+}
+
+@keyframes playerEnterSpring {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 36px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.player-enter-spring {
+  animation: playerEnterSpring 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes modalPopSpring {
+  from {
+    opacity: 0;
+    transform: translate3d(-50%, -46%, 0) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1);
+  }
+}
+
+.modal-pop-spring {
+  animation: modalPopSpring 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes orbDriftA {
+  0%,
+  100% {
+    transform: translate3d(-6%, -4%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(8%, 6%, 0) scale(1.1);
+  }
+}
+
+@keyframes orbDriftB {
+  0%,
+  100% {
+    transform: translate3d(6%, 5%, 0) scale(1.06);
+  }
+  50% {
+    transform: translate3d(-7%, -5%, 0) scale(0.96);
+  }
+}
+
+.player-orb-a {
+  animation: orbDriftA 22s ease-in-out infinite;
+}
+
+.player-orb-b {
+  animation: orbDriftB 26s ease-in-out infinite;
+}
+
+@keyframes miniEqBounce {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.mini-eq-bar {
+  transform-origin: bottom;
+  animation: miniEqBounce 900ms ease-in-out infinite;
+}
+
+.lyrics-fade-mask {
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 86%, transparent 100%);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 10%,
+    #000 86%,
+    transparent 100%
+  );
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -19,6 +19,24 @@ function clearStallWatchdog(): void {
   }
 }
 
+function getBufferedEnd(audio: HTMLAudioElement): number {
+  const b = audio.buffered;
+  if (!b || b.length === 0) return 0;
+  const t = audio.currentTime || 0;
+  for (let i = 0; i < b.length; i++) {
+    if (b.start(i) <= t + 0.5 && b.end(i) >= t) return b.end(i);
+  }
+  return b.end(b.length - 1);
+}
+
+function syncBuffered(audio: HTMLAudioElement): void {
+  const next = getBufferedEnd(audio);
+  const prev = usePlayerStore.getState().bufferedEnd;
+  if (Math.abs(next - prev) >= 0.25) {
+    usePlayerStore.getState().setBufferedEnd(next);
+  }
+}
+
 /**
  * Connects the singleton HTMLAudioElement, iOS Stall Watchdog, MediaSession
  * hardware/lock-screen controls, and Sleep Timer 3s micro-fade to Zustand.
@@ -49,6 +67,11 @@ export function initAudioBridge(): void {
   audio.addEventListener('canplay', () => {
     clearStallWatchdog();
     usePlayerStore.getState().setPlaybackFlags({ isBuffering: false });
+    syncBuffered(audio);
+  });
+
+  audio.addEventListener('progress', () => {
+    syncBuffered(audio);
   });
 
   audio.addEventListener('waiting', () => {
@@ -79,6 +102,7 @@ export function initAudioBridge(): void {
     const pos = audio.currentTime || 0;
     const dur = Number.isFinite(audio.duration) ? audio.duration : state.duration;
     state.setProgress(pos, dur);
+    syncBuffered(audio);
 
     // Track true continuous playback seconds (immune to seek-cheating, survives route navigation)
     const cur = state.queue[state.currentIndex];
