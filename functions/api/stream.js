@@ -68,8 +68,8 @@ export async function onRequest(context) {
     }
 
     let meta = null;
-    if (env.POABM_KV) {
-      const raw = await env.POABM_KV.get(`meta_${msgId}`);
+    if (env.SONGDROP_KV) {
+      const raw = await env.SONGDROP_KV.get(`meta_${msgId}`);
       if (raw) {
         try { meta = JSON.parse(raw); } catch (e) {}
       }
@@ -151,13 +151,13 @@ export async function onRequest(context) {
       needsKvWrite = true;
     }
 
-    if (needsKvWrite && env.POABM_KV) {
+    if (needsKvWrite && env.SONGDROP_KV) {
       const newMeta = {
         fileId,
         filePath,
         expiresAt: now + 45 * 60 * 1000
       };
-      context.waitUntil(env.POABM_KV.put(`meta_${msgId}`, JSON.stringify(newMeta)));
+      context.waitUntil(env.SONGDROP_KV.put(`meta_${msgId}`, JSON.stringify(newMeta)));
     }
 
     const audioMime = getAudioMime(filePath);
@@ -194,8 +194,8 @@ export async function onRequest(context) {
             }
             filePath = resolvedPath.replace(/^\/+/, "");
             tgFileUrl = `${tgServer}/file/bot${env.BOT_TOKEN}/${filePath}`;
-            if (env.POABM_KV) {
-              await env.POABM_KV.put(`meta_${msgId}`, JSON.stringify({ fileId, filePath, expiresAt: Date.now() + 2700000 })).catch(() => {});
+            if (env.SONGDROP_KV) {
+              await env.SONGDROP_KV.put(`meta_${msgId}`, JSON.stringify({ fileId, filePath, expiresAt: Date.now() + 2700000 })).catch(() => {});
             }
             res = await fetch(tgFileUrl, fetchOpts);
           }
@@ -434,8 +434,8 @@ async function pumpMultiChunks(fetchChunk, firstBody, nextOffset, actualEnd, chu
 }
 
 function handleUpstreamError(status, env, msgId, fileId) {
-  if (env.POABM_KV && status === 404) {
-    return env.POABM_KV.put(`meta_${msgId}`, JSON.stringify({ fileId, filePath: null, expiresAt: 0 }))
+  if (env.SONGDROP_KV && status === 404) {
+    return env.SONGDROP_KV.put(`meta_${msgId}`, JSON.stringify({ fileId, filePath: null, expiresAt: 0 }))
       .then(() => jsonResp({ ok: false, error: "Upstream audio path expired, please retry" }, 404));
   }
   return jsonResp({ ok: false, error: "Upstream audio fetch failed" }, status);

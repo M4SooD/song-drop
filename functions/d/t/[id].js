@@ -66,8 +66,8 @@ export async function onRequestGet(context) {
         }
       }
     }
-    if (!found && env && env.POABM_KV) {
-      const rawNew = await env.POABM_KV.get("new_tracks_list");
+    if (!found && env && env.SONGDROP_KV) {
+      const rawNew = await env.SONGDROP_KV.get("new_tracks_list");
       if (rawNew) {
         const newList = JSON.parse(rawNew);
         if (Array.isArray(newList)) {

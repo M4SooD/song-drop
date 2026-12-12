@@ -1,4 +1,4 @@
-// Cloudflare Pages Function: Cross-Device User Cloud Sync (POABM_KV)
+// Cloudflare Pages Function: Cross-Device User Cloud Sync (SONGDROP_KV)
 // Authenticated via Telegram WebApp initData HMAC-SHA256 OR verified 1-Tap session token.
 
 const ALLOWED_ORIGINS = new Set([
@@ -11,9 +11,16 @@ const ALLOWED_ORIGINS = new Set([
 
 const MAX_PAYLOAD_BYTES = 256 * 1024; // 256 KB safety cap per user
 
-function corsHeaders(request) {
+function corsHeaders(request, env) {
   const origin = request.headers.get('Origin') || '';
-  const allowOrigin = ALLOWED_ORIGINS.has(origin) ? origin : 'https://poabm-music.pages.dev';
+  const reqOrigin = (() => { try { return new URL(request.url).origin; } catch { return ''; } })();
+  const envOrigin = env?.APP_URL ? String(env.APP_URL).replace(/\/+$/, '') : '';
+  const fallback = envOrigin || reqOrigin || 'https://poabm-music.pages.dev';
+  const allowed =
+    (origin && ALLOWED_ORIGINS.has(origin)) ||
+    (origin && envOrigin && origin === envOrigin) ||
+    (origin && reqOrigin && origin === reqOrigin);
+  const allowOrigin = allowed ? origin : fallback;
   return {
     'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Methods': 'GET, PUT, OPTIONS',
@@ -22,13 +29,13 @@ function corsHeaders(request) {
   };
 }
 
-function jsonRes(request, body, status = 200) {
+function jsonRes(request, body, status = 200, env = null) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
-      ...corsHeaders(request),
+      ...corsHeaders(request, env),
     },
   });
 }
@@ -89,10 +96,10 @@ async function resolveAuthenticatedUserId(request, env) {
     if (user?.id) return String(user.id);
   }
   const authHeader = request.headers.get('Authorization') || '';
-  if (authHeader.startsWith('Bearer ') && env.POABM_KV) {
+  if (authHeader.startsWith('Bearer ') && env.SONGDROP_KV) {
     const token = authHeader.slice(7).trim();
     if (token.length >= 16) {
-      const raw = await env.POABM_KV.get(`user_session:${token}`);
+      const raw = await env.SONGDROP_KV.get(`user_session:${token}`);
       if (raw) {
         try {
           const parsed = JSON.parse(raw);
@@ -140,44 +147,44 @@ function validateSyncPayload(body) {
   };
 }
 
-export async function onRequestOptions({ request }) {
-  return new Response(null, { status: 204, headers: corsHeaders(request) });
+export async function onRequestOptions({ request, env }) {
+  return new Response(null, { status: 204, headers: corsHeaders(request, env) });
 }
 
 export async function onRequestGet({ request, env }) {
-  if (!env?.POABM_KV) return jsonRes(request, { ok: false, error: 'KV unavailable' }, 500);
+  if (!env?.SONGDROP_KV) return jsonRes(request, { ok: false, error: 'KV unavailable' }, 500, env);
   const userId = await resolveAuthenticatedUserId(request, env);
-  if (!userId) return jsonRes(request, { ok: false, error: 'Unauthorized' }, 401);
+  if (!userId) return jsonRes(request, { ok: false, error: 'Unauthorized' }, 401, env);
 
-  const raw = await env.POABM_KV.get(`user_sync:${userId}`);
-  if (!raw) return jsonRes(request, { ok: true, data: null });
+  const raw = await env.SONGDROP_KV.get(`user_sync:${userId}`);
+  if (!raw) return jsonRes(request, { ok: true, data: null }, 200, env);
   try {
-    return jsonRes(request, { ok: true, data: JSON.parse(raw) });
+    return jsonRes(request, { ok: true, data: JSON.parse(raw) }, 200, env);
   } catch {
-    return jsonRes(request, { ok: true, data: null });
+    return jsonRes(request, { ok: true, data: null }, 200, env);
   }
 }
 
 export async function onRequestPut({ request, env }) {
-  if (!env?.POABM_KV) return jsonRes(request, { ok: false, error: 'KV unavailable' }, 500);
+  if (!env?.SONGDROP_KV) return jsonRes(request, { ok: false, error: 'KV unavailable' }, 500, env);
   const userId = await resolveAuthenticatedUserId(request, env);
-  if (!userId) return jsonRes(request, { ok: false, error: 'Unauthorized' }, 401);
+  if (!userId) return jsonRes(request, { ok: false, error: 'Unauthorized' }, 401, env);
 
   const text = await request.text();
   if (text.length > MAX_PAYLOAD_BYTES) {
-    return jsonRes(request, { ok: false, error: 'Payload too large' }, 413);
+    return jsonRes(request, { ok: false, error: 'Payload too large' }, 413, env);
   }
   let parsed;
   try {
     parsed = JSON.parse(text);
   } catch {
-    return jsonRes(request, { ok: false, error: 'Invalid JSON' }, 400);
+    return jsonRes(request, { ok: false, error: 'Invalid JSON' }, 400, env);
   }
   const clean = validateSyncPayload(parsed);
   if (!clean) {
-    return jsonRes(request, { ok: false, error: 'Invalid sync schema' }, 400);
+    return jsonRes(request, { ok: false, error: 'Invalid sync schema' }, 400, env);
   }
 
-  await env.POABM_KV.put(`user_sync:${userId}`, JSON.stringify(clean));
-  return jsonRes(request, { ok: true, updatedAt: clean.updatedAt });
+  await env.SONGDROP_KV.put(`user_sync:${userId}`, JSON.stringify(clean));
+  return jsonRes(request, { ok: true, updatedAt: clean.updatedAt }, 200, env);
 }

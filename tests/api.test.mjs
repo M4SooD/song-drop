@@ -90,7 +90,7 @@ test("admin.js rejects unauthenticated requests and accepts valid secret", async
   const kv = createMemoryKv({
     catalog_overrides: JSON.stringify({ track_overrides: { "1": { hidden: true } }, hidden_playlists: [] })
   });
-  const env = { ADMIN_SECRET: "super-secret-123", BOT_TOKEN: "123:abc", ADMIN_USER_ID: "42", POABM_KV: kv };
+  const env = { ADMIN_SECRET: "super-secret-123", BOT_TOKEN: "123:abc", ADMIN_USER_ID: "42", SONGDROP_KV: kv };
 
   const unauth = await adminGet({ request: new Request("https://example.com/api/admin"), env });
   assert.equal(unauth.status, 401);
@@ -107,7 +107,7 @@ test("admin.js rejects unauthenticated requests and accepts valid secret", async
 
 test("admin.js verifies Telegram HMAC-SHA256 initData and rejects expired auth_date", async () => {
   const botToken = "999999:test_bot_token";
-  const env = { BOT_TOKEN: botToken, ADMIN_USER_ID: "777", POABM_KV: createMemoryKv() };
+  const env = { BOT_TOKEN: botToken, ADMIN_USER_ID: "777", SONGDROP_KV: createMemoryKv() };
   const nowSec = Math.floor(Date.now() / 1000);
 
   const validInitData = await signTelegramInitData({
@@ -226,7 +226,7 @@ test("d/t/[id].js renders dynamic OpenGraph tags from compact v3 catalog", async
   assert.match(html, /\?track=track_v_999/);
 });
 
-test("d/t/[id].js falls back to POABM_KV new_tracks_list for newly indexed tracks", async () => {
+test("d/t/[id].js falls back to SONGDROP_KV new_tracks_list for newly indexed tracks", async () => {
   const kv = createMemoryKv({
     new_tracks_list: JSON.stringify([
       { id: "track_v_2026", message_id: "v_2026", title: "Midnight Signal", artist: "Khruangbin", album: "A La Sala", cover_url: "https://cdn-images.dzcdn.net/images/cover/xyz/500x500.jpg" }
@@ -237,7 +237,7 @@ test("d/t/[id].js falls back to POABM_KV new_tracks_list for newly indexed track
     params: { id: "track_v_2026" },
     env: {
       ASSETS: { fetch: async () => new Response(JSON.stringify({ v: 3, t_rows: [] }), { status: 200 }) },
-      POABM_KV: kv
+      SONGDROP_KV: kv
     }
   });
   assert.equal(res.status, 200);
@@ -310,7 +310,7 @@ test("auth/telegram.js verifies Telegram Login Widget HMAC-SHA256 and rejects ta
 
 test("auth/telegram.js 1-tap bot deep-link flow starts, polls pending, and consumes completed token", async () => {
   const kv = createMemoryKv();
-  const env = { BOT_TOKEN: "999:tok", BOT_USERNAME: "TheSongDropBot", POABM_KV: kv };
+  const env = { BOT_TOKEN: "999:tok", BOT_USERNAME: "TheSongDropBot", SONGDROP_KV: kv };
 
   const startRes = await tgAuthPost({
     request: new Request("https://poabm-music.pages.dev/api/auth/telegram", {
@@ -346,7 +346,7 @@ test("auth/telegram.js 1-tap bot deep-link flow starts, polls pending, and consu
 test("user/sync.js rejects unauthenticated requests with 401 and invalid schemas with 400", async () => {
   const kv = createMemoryKv();
   await kv.put("user_session:valid_session_token_1234", JSON.stringify({ user_id: 777 }));
-  const env = { POABM_KV: kv };
+  const env = { SONGDROP_KV: kv };
 
   const unauthRes = await userSyncGet({
     request: new Request("https://poabm-music.pages.dev/api/user/sync"),
@@ -365,10 +365,10 @@ test("user/sync.js rejects unauthenticated requests with 401 and invalid schemas
   assert.equal(badSchemaRes.status, 400);
 });
 
-test("user/sync.js persists and retrieves per-user library & stamps in POABM_KV", async () => {
+test("user/sync.js persists and retrieves per-user library & stamps in SONGDROP_KV", async () => {
   const kv = createMemoryKv();
   await kv.put("user_session:valid_session_token_9999", JSON.stringify({ user_id: 888 }));
-  const env = { POABM_KV: kv };
+  const env = { SONGDROP_KV: kv };
   const headers = { Authorization: "Bearer valid_session_token_9999", "Content-Type": "application/json" };
 
   const putRes = await userSyncPut({

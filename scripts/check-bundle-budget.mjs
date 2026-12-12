@@ -2,7 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 
-const DIST_DIR = path.resolve('dist');
+const CANDIDATE_DIRS = [
+  path.resolve('.cloudflare/output/v1/workers/default/assets'),
+  path.resolve('dist/client'),
+  path.resolve('dist'),
+];
+const DIST_DIR =
+  CANDIDATE_DIRS.find((dir) => fs.existsSync(path.join(dir, 'index.html'))) ?? path.resolve('dist');
 const INDEX_HTML = path.join(DIST_DIR, 'index.html');
 const MAX_TOTAL_INITIAL_GZIP_KB = 120;
 const MAX_APP_CHUNK_GZIP_KB = 30;

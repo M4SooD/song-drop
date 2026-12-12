@@ -14,6 +14,9 @@
     "test:watch": "vitest",
     "test:api": "node --test tests/api.test.mjs",
     "budget": "node scripts/check-bundle-budget.mjs",
+    "cf:dev": "cf dev",
+    "cf:build": "cf build",
+    "cf:deploy": "cf deploy",
     "check": "npm run typecheck && npm run lint && npm run test && npm run test:api"
   },
   "dependencies": {
@@ -31,15 +34,17 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.2.4",
+    "@cloudflare/vite-plugin": "^2.0.3",
     "@tailwindcss/vite": "^4.1.13",
     "@testing-library/react": "^16.3.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.0.3",
+    "cf": "^1.1.0",
     "jsdom": "^27.0.0",
     "tailwindcss": "^4.1.13",
     "typescript": "^5.9.2",
-    "vite": "^6.3.6",
-    "vitest": "^3.2.4"
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2"
   }
 }

@@ -20,5 +20,5 @@
       "@shared/*": ["shared/*"]
     }
   },
-  "include": ["src", "shared", "tests/unit"]
+  "include": ["src", "shared", "worker", "tests/unit", "cloudflare.config.ts"]
 }

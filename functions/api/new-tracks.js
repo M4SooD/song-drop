@@ -3,11 +3,11 @@ export async function onRequestGet(context) {
   let tracks = [];
   let overrides = null;
 
-  if (env.POABM_KV) {
+  if (env.SONGDROP_KV) {
     try {
       const [rawTracks, rawOverrides] = await Promise.all([
-        env.POABM_KV.get("new_tracks_list"),
-        env.POABM_KV.get("catalog_overrides")
+        env.SONGDROP_KV.get("new_tracks_list"),
+        env.SONGDROP_KV.get("catalog_overrides")
       ]);
       if (rawTracks) tracks = JSON.parse(rawTracks);
       if (rawOverrides) overrides = JSON.parse(rawOverrides);

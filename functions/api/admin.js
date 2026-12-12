@@ -1,20 +1,25 @@
-function getAllowedOrigin(request) {
+function getAllowedOrigin(request, env) {
   const origin = request ? (request.headers.get("Origin") || "") : "";
-  if (!origin) return "https://poabm-music.pages.dev";
+  const reqOrigin = request ? (() => { try { return new URL(request.url).origin; } catch { return ""; } })() : "";
+  const envOrigin = env && env.APP_URL ? String(env.APP_URL).replace(/\/+$/, "") : "";
+  const fallback = envOrigin || reqOrigin || "https://poabm-music.pages.dev";
+  if (!origin) return fallback;
   if (
+    (envOrigin && origin === envOrigin) ||
+    (reqOrigin && origin === reqOrigin) ||
     origin === "https://poabm-music.pages.dev" ||
     /^https:\/\/[a-z0-9-]+\.poabm-music\.pages\.dev$/i.test(origin) ||
     /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)
   ) {
     return origin;
   }
-  return "https://poabm-music.pages.dev";
+  return fallback;
 }
 
 export async function onRequestOptions(context) {
   return new Response(null, {
     headers: {
-      "Access-Control-Allow-Origin": getAllowedOrigin(context && context.request),
+      "Access-Control-Allow-Origin": getAllowedOrigin(context && context.request, context && context.env),
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type, Authorization, x-admin-secret, x-telegram-init-data",
       "Vary": "Origin"
@@ -24,7 +29,7 @@ export async function onRequestOptions(context) {
 
 export async function onRequestGet(context) {
   const { request, env } = context;
-  const respond = (obj, status = 200) => jsonResp(obj, status, request);
+  const respond = (obj, status = 200) => jsonResp(obj, status, request, env);
   const auth = await checkAuth(request, env);
   if (!auth.ok) {
     return respond({ ok: false, error: auth.error }, 401);
@@ -33,11 +38,11 @@ export async function onRequestGet(context) {
   let overrides = { track_overrides: {}, hidden_playlists: [], custom_playlists: {} };
   let newTracks = [];
 
-  if (env.POABM_KV) {
+  if (env.SONGDROP_KV) {
     try {
       const [rawOverrides, rawNewTracks] = await Promise.all([
-        env.POABM_KV.get("catalog_overrides"),
-        env.POABM_KV.get("new_tracks_list")
+        env.SONGDROP_KV.get("catalog_overrides"),
+        env.SONGDROP_KV.get("new_tracks_list")
       ]);
       if (rawOverrides) {
         const parsed = JSON.parse(rawOverrides);
@@ -59,7 +64,7 @@ export async function onRequestGet(context) {
     admin: auth.admin,
     catalog_overrides: overrides,
     new_tracks: newTracks,
-    kv_bound: Boolean(env.POABM_KV),
+    kv_bound: Boolean(env.SONGDROP_KV),
     admin_user_id_configured: Boolean(env.ADMIN_USER_ID),
     admin_secret_configured: Boolean(env.ADMIN_SECRET)
   });
@@ -67,14 +72,14 @@ export async function onRequestGet(context) {
 
 export async function onRequestPost(context) {
   const { request, env } = context;
-  const respond = (obj, status = 200) => jsonResp(obj, status, request);
+  const respond = (obj, status = 200) => jsonResp(obj, status, request, env);
   const auth = await checkAuth(request, env);
   if (!auth.ok) {
     return respond({ ok: false, error: auth.error }, 401);
   }
 
-  if (!env.POABM_KV) {
-    return respond({ ok: false, error: "Workers KV (POABM_KV) is not bound" }, 500);
+  if (!env.SONGDROP_KV) {
+    return respond({ ok: false, error: "Workers KV (SONGDROP_KV) is not bound" }, 500);
   }
 
   let body;
@@ -87,7 +92,7 @@ export async function onRequestPost(context) {
   const action = body.action;
   let overrides = { track_overrides: {}, hidden_playlists: [], custom_playlists: {} };
   try {
-    const raw = await env.POABM_KV.get("catalog_overrides");
+    const raw = await env.SONGDROP_KV.get("catalog_overrides");
     if (raw) {
       const p = JSON.parse(raw);
       overrides.track_overrides = p.track_overrides || {};
@@ -116,7 +121,7 @@ export async function onRequestPost(context) {
       updated_at: Date.now()
     };
 
-    await env.POABM_KV.put("catalog_overrides", JSON.stringify(overrides));
+    await env.SONGDROP_KV.put("catalog_overrides", JSON.stringify(overrides));
     return respond({ ok: true, track_id, override: overrides.track_overrides[String(track_id)] });
   }
 
@@ -163,7 +168,7 @@ export async function onRequestPost(context) {
       updatedCount++;
     }
 
-    await env.POABM_KV.put("catalog_overrides", JSON.stringify(overrides));
+    await env.SONGDROP_KV.put("catalog_overrides", JSON.stringify(overrides));
     return respond({ ok: true, count: updatedCount, overrides: overrides.track_overrides });
   }
 
@@ -173,7 +178,7 @@ export async function onRequestPost(context) {
 
     if (overrides.track_overrides && overrides.track_overrides[String(track_id)]) {
       delete overrides.track_overrides[String(track_id)];
-      await env.POABM_KV.put("catalog_overrides", JSON.stringify(overrides));
+      await env.SONGDROP_KV.put("catalog_overrides", JSON.stringify(overrides));
     }
     return respond({ ok: true, track_id });
   }
@@ -189,7 +194,7 @@ export async function onRequestPost(context) {
       set.delete(playlist);
     }
     overrides.hidden_playlists = Array.from(set);
-    await env.POABM_KV.put("catalog_overrides", JSON.stringify(overrides));
+    await env.SONGDROP_KV.put("catalog_overrides", JSON.stringify(overrides));
     return respond({ ok: true, hidden_playlists: overrides.hidden_playlists });
   }
 
@@ -204,7 +209,7 @@ export async function onRequestPost(context) {
       cover: cover || "/assets/logo.png",
       updated_at: Date.now()
     };
-    await env.POABM_KV.put("catalog_overrides", JSON.stringify(overrides));
+    await env.SONGDROP_KV.put("catalog_overrides", JSON.stringify(overrides));
     return respond({ ok: true, custom_playlists: overrides.custom_playlists });
   }
 
@@ -212,7 +217,7 @@ export async function onRequestPost(context) {
     const { name } = body;
     if (overrides.custom_playlists && overrides.custom_playlists[name]) {
       delete overrides.custom_playlists[name];
-      await env.POABM_KV.put("catalog_overrides", JSON.stringify(overrides));
+      await env.SONGDROP_KV.put("catalog_overrides", JSON.stringify(overrides));
     }
     return respond({ ok: true });
   }
@@ -221,16 +226,16 @@ export async function onRequestPost(context) {
     const { track_id } = body;
     if (!track_id) return respond({ ok: false, error: "track_id required" }, 400);
 
-    const raw = await env.POABM_KV.get("new_tracks_list");
+    const raw = await env.SONGDROP_KV.get("new_tracks_list");
     let list = raw ? JSON.parse(raw) : [];
     const origLen = list.length;
     list = list.filter(t => String(t.message_id) !== String(track_id) && String(t.id) !== String(track_id));
-    await env.POABM_KV.put("new_tracks_list", JSON.stringify(list));
+    await env.SONGDROP_KV.put("new_tracks_list", JSON.stringify(list));
 
-    if (env.POABM_KV.delete) {
-      await env.POABM_KV.delete(`meta_${track_id}`).catch(() => {});
+    if (env.SONGDROP_KV.delete) {
+      await env.SONGDROP_KV.delete(`meta_${track_id}`).catch(() => {});
       if (String(track_id).startsWith("v_")) {
-        await env.POABM_KV.delete(`meta_${String(track_id).slice(2)}`).catch(() => {});
+        await env.SONGDROP_KV.delete(`meta_${String(track_id).slice(2)}`).catch(() => {});
       }
     }
     return respond({ ok: true, removed: origLen - list.length });
@@ -309,12 +314,12 @@ async function verifyInitData(initData, botToken) {
   }
 }
 
-function jsonResp(obj, status = 200, request = null) {
+function jsonResp(obj, status = 200, request = null, env = null) {
   return new Response(JSON.stringify(obj), {
     status,
     headers: {
       "Content-Type": "application/json",
-      "Access-Control-Allow-Origin": getAllowedOrigin(request),
+      "Access-Control-Allow-Origin": getAllowedOrigin(request, env),
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type, Authorization, x-admin-secret, x-telegram-init-data",
       "Vary": "Origin"

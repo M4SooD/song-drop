@@ -45,9 +45,9 @@ export async function onRequestPost(context) {
         if (text.startsWith("/start")) {
           const payload = text.slice(6).trim();
           // 1-Tap Web/PWA Telegram Connect handshake: /start auth_<token>
-          if (payload && /^auth_[a-f0-9]{16,64}$/.test(payload) && env.POABM_KV && msg.from && msg.from.id) {
+          if (payload && /^auth_[a-f0-9]{16,64}$/.test(payload) && env.SONGDROP_KV && msg.from && msg.from.id) {
             const authToken = payload.slice(5);
-            const existing = await env.POABM_KV.get(`auth_tok_${authToken}`);
+            const existing = await env.SONGDROP_KV.get(`auth_tok_${authToken}`);
             if (existing) {
               const tgUser = {
                 id: Number(msg.from.id),
@@ -57,7 +57,7 @@ export async function onRequestPost(context) {
                 photo_url: `${appUrl}/api/auth/telegram?avatar=${msg.from.id}`,
                 auth_date: Math.floor(Date.now() / 1000)
               };
-              await env.POABM_KV.put(
+              await env.SONGDROP_KV.put(
                 `auth_tok_${authToken}`,
                 JSON.stringify({ status: "ok", user: tgUser }),
                 { expirationTtl: 300 }
@@ -149,14 +149,14 @@ async function handleChannelOrVaultPost(env, post, tgApiBase, isEdit) {
   }
 
   // Admin management commands inside Vault only
-  if (!isEdit && isVault && env.POABM_KV && postText.startsWith("/")) {
-    if (await handleVaultCommand(env.POABM_KV, post, postText, tgApiBase)) {
+  if (!isEdit && isVault && env.SONGDROP_KV && postText.startsWith("/")) {
+    if (await handleVaultCommand(env.SONGDROP_KV, post, postText, tgApiBase)) {
       return;
     }
   }
 
   const audioMedia = post.audio || (post.document && (post.document.mime_type || "").startsWith("audio/") ? post.document : null);
-  if (!audioMedia || !env.POABM_KV) return;
+  if (!audioMedia || !env.SONGDROP_KV) return;
   if (!isMainChannel && !isVault) return;
 
   const msgKey = isVault ? `v_${post.message_id}` : post.message_id;
@@ -167,8 +167,8 @@ async function handleChannelOrVaultPost(env, post, tgApiBase, isEdit) {
     fileSize: audioMedia.file_size || null
   };
 
-  await env.POABM_KV.put(`meta_${msgKey}`, JSON.stringify(metaVal));
-  await recordNewTrackInKV(env.POABM_KV, { ...post, audio: audioMedia }, isVault);
+  await env.SONGDROP_KV.put(`meta_${msgKey}`, JSON.stringify(metaVal));
+  await recordNewTrackInKV(env.SONGDROP_KV, { ...post, audio: audioMedia }, isVault);
 }
 
 async function sendMsg(apiBase, chatId, text) {

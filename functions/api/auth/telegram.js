@@ -15,9 +15,9 @@ function jsonResp(data, status = 200, extraHeaders = {}) {
 
 async function resolveBotUsername(env) {
   if (env.BOT_USERNAME) return String(env.BOT_USERNAME).replace(/^@/, "").trim();
-  if (env.POABM_KV) {
+  if (env.SONGDROP_KV) {
     try {
-      const cached = await env.POABM_KV.get("bot_username_cache");
+      const cached = await env.SONGDROP_KV.get("bot_username_cache");
       if (cached) return cached;
     } catch (_) {}
   }
@@ -27,8 +27,8 @@ async function resolveBotUsername(env) {
     const res = await fetch(`${tgServer}/bot${env.BOT_TOKEN}/getMe`, { signal: AbortSignal.timeout(5000) });
     const data = await res.json();
     const uname = data && data.ok && data.result && data.result.username ? String(data.result.username) : "";
-    if (uname && env.POABM_KV) {
-      await env.POABM_KV.put("bot_username_cache", uname, { expirationTtl: 86400 }).catch(() => {});
+    if (uname && env.SONGDROP_KV) {
+      await env.SONGDROP_KV.put("bot_username_cache", uname, { expirationTtl: 86400 }).catch(() => {});
     }
     return uname;
   } catch (_) {
@@ -137,15 +137,15 @@ export async function onRequestGet({ request, env, waitUntil }) {
     if (!/^[a-f0-9]{16,64}$/.test(pollToken)) {
       return jsonResp({ ok: false, error: "Invalid token" }, 400);
     }
-    if (!env || !env.POABM_KV) {
+    if (!env || !env.SONGDROP_KV) {
       return jsonResp({ ok: false, error: "KV storage unavailable" }, 503);
     }
-    const raw = await env.POABM_KV.get(`auth_tok_${pollToken}`);
+    const raw = await env.SONGDROP_KV.get(`auth_tok_${pollToken}`);
     if (!raw) return jsonResp({ ok: true, status: "expired" }, 200);
     try {
       const parsed = JSON.parse(raw);
       if (parsed.status === "ok" && parsed.user) {
-        await env.POABM_KV.delete(`auth_tok_${pollToken}`).catch(() => {});
+        await env.SONGDROP_KV.delete(`auth_tok_${pollToken}`).catch(() => {});
         return jsonResp({ ok: true, status: "ok", user: parsed.user }, 200);
       }
       return jsonResp({ ok: true, status: "pending" }, 200);
@@ -171,7 +171,7 @@ export async function onRequestPost({ request, env }) {
     const body = await request.json();
     // 1-Tap Bot Deep-Link Auth flow (zero phone number entry)
     if (body && body.action === "start") {
-      if (!env.POABM_KV) {
+      if (!env.SONGDROP_KV) {
         return jsonResp({ ok: false, error: "KV storage unavailable" }, 503);
       }
       const botUsername = await resolveBotUsername(env);
@@ -181,7 +181,7 @@ export async function onRequestPost({ request, env }) {
       const bytes = new Uint8Array(16);
       crypto.getRandomValues(bytes);
       const token = Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
-      await env.POABM_KV.put(
+      await env.SONGDROP_KV.put(
         `auth_tok_${token}`,
         JSON.stringify({ status: "pending", createdAt: Date.now() }),
         { expirationTtl: 300 }

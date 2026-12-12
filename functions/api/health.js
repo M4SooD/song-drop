@@ -19,7 +19,7 @@ export async function onRequestGet(context) {
     bot_reachable: Boolean(botInfo),
     bot_username: botInfo ? `@${botInfo.username}` : null,
     vault_chat_configured: Boolean(env.VAULT_CHAT_ID),
-    kv_bound: Boolean(env.POABM_KV),
+    kv_bound: Boolean(env.SONGDROP_KV),
     r2_bound: Boolean(env.R2_BUCKET),
     admin_configured: Boolean(env.ADMIN_SECRET || env.ADMIN_USER_ID)
   }, null, 2), {

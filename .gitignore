@@ -1,5 +1,7 @@
 .env
 .dev.vars
+.secrets.env
+.cloudflare/
 .wrangler/
 node_modules/
 __pycache__/
