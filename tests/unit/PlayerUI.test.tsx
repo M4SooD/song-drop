@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { AddToPlaylistDialog } from '@/components/overlays/AddToPlaylistDialog';
 import { FullscreenPlayer } from '@/components/player/FullscreenPlayer';
 import { MiniPlayer } from '@/components/player/MiniPlayer';
 import { useLibraryStore } from '@/stores/libraryStore';
@@ -79,6 +80,7 @@ describe('MiniPlayer & FullscreenPlayer', () => {
       <QueryClientProvider client={qc}>
         <MemoryRouter>
           <FullscreenPlayer />
+          <AddToPlaylistDialog />
         </MemoryRouter>
       </QueryClientProvider>,
     );

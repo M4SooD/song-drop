@@ -313,6 +313,17 @@ export function VaultPage() {
                       alt={pl}
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handlePlayRoom(pl);
+                      }}
+                      aria-label={`Play ${pl}`}
+                      className="absolute bottom-2 right-2 inline-flex h-9 w-9 items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 shadow-xl opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all cursor-pointer"
+                    >
+                      <Play className="h-4 w-4 fill-current ml-0.5" aria-hidden="true" />
+                    </button>
                   </div>
                   <div className="px-0.5">
                     <div className="text-xs sm:text-sm font-bold text-white group-hover:text-amber-gold truncate">

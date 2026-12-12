@@ -19,6 +19,7 @@ export interface LibraryState {
   recordTrackSkip: (trackId: string) => void;
   createPersonalPlaylist: (name: string) => PersonalPlaylist;
   addTrackToPersonalPlaylist: (playlistId: string, trackId: string) => void;
+  removeTrackFromPersonalPlaylist: (playlistId: string, trackId: string) => void;
   deletePersonalPlaylist: (playlistId: string) => void;
 }
 
@@ -147,6 +148,20 @@ export const useLibraryStore = create<LibraryState>()(
           personalPlaylists: state.personalPlaylists.map((pl) =>
             pl.id === playlistId && !pl.trackIds.includes(trackId)
               ? { ...pl, trackIds: [...pl.trackIds, trackId], updatedAt: Date.now() }
+              : pl,
+          ),
+        }));
+      },
+
+      removeTrackFromPersonalPlaylist: (playlistId, trackId) => {
+        set((state) => ({
+          personalPlaylists: state.personalPlaylists.map((pl) =>
+            pl.id === playlistId
+              ? {
+                  ...pl,
+                  trackIds: pl.trackIds.filter((id) => id !== trackId),
+                  updatedAt: Date.now(),
+                }
               : pl,
           ),
         }));

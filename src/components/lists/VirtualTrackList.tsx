@@ -1,7 +1,7 @@
 import type { Track } from '@shared/types';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
-import { Heart, ListPlus, Play } from 'lucide-react';
-import { useRef } from 'react';
+import { Heart, ListPlus, Pause, Play, X } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { getTrackCoverUrl } from '@/data/homeContexts';
 import { triggerHaptic } from '@/services/telegram';
@@ -15,6 +15,7 @@ interface VirtualTrackListProps {
   sourcePlaylist?: string;
   emptyMessage?: string;
   onTrackSelect?: (track: Track, index: number) => void;
+  onRemoveTrack?: (track: Track) => void;
 }
 
 /**
@@ -27,22 +28,32 @@ export function VirtualTrackList({
   sourcePlaylist = '',
   emptyMessage = 'No tracks found.',
   onTrackSelect,
+  onRemoveTrack,
 }: VirtualTrackListProps) {
   const navigate = useNavigate();
   const listRef = useRef<HTMLDivElement | null>(null);
+  const [scrollMargin, setScrollMargin] = useState(0);
 
   const currentTrackId = usePlayerStore((s) => s.queue[s.currentIndex]?.id ?? null);
+  const isPlaying = usePlayerStore((s) => s.isPlaying);
   const playTracks = usePlayerStore((s) => s.playTracks);
+  const togglePlay = usePlayerStore((s) => s.togglePlay);
   const favorites = useLibraryStore((s) => s.favorites);
   const toggleFavorite = useLibraryStore((s) => s.toggleFavorite);
   const openAddToPlaylist = useUiStore((s) => s.openAddToPlaylist);
   const showToast = useUiStore((s) => s.showToast);
 
+  useLayoutEffect(() => {
+    if (listRef.current) {
+      setScrollMargin(listRef.current.offsetTop);
+    }
+  }, []);
+
   const virtualizer = useWindowVirtualizer({
     count: tracks.length,
     estimateSize: () => 64,
     overscan: 6,
-    scrollMargin: listRef.current?.offsetTop ?? 0,
+    scrollMargin,
   });
 
   if (!tracks.length) {
@@ -74,6 +85,10 @@ export function VirtualTrackList({
 
         const handlePlay = () => {
           triggerHaptic('light');
+          if (active) {
+            void togglePlay();
+            return;
+          }
           if (onTrackSelect) {
             onTrackSelect(track, vItem.index);
           } else {
@@ -121,9 +136,32 @@ export function VirtualTrackList({
                   alt={track.title}
                   className="h-full w-full object-cover"
                 />
-                <span className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity text-white">
-                  <Play className="h-4 w-4 fill-current ml-0.5" aria-hidden="true" />
+                <span
+                  className={`absolute inset-0 flex items-center justify-center bg-black/50 transition-opacity text-white ${
+                    active ? 'opacity-100 text-amber-gold' : 'opacity-0 group-hover:opacity-100'
+                  }`}
+                >
+                  {active && isPlaying ? (
+                    <Pause className="h-4 w-4 fill-current" aria-hidden="true" />
+                  ) : (
+                    <Play className="h-4 w-4 fill-current ml-0.5" aria-hidden="true" />
+                  )}
                 </span>
+                {onRemoveTrack && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      triggerHaptic('light');
+                      onRemoveTrack(track);
+                    }}
+                    aria-label={`Remove ${track.title}`}
+                    title="Remove from playlist"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-rose-500/15 hover:text-rose-400 transition-colors cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
               </div>
 
               <div className="min-w-0 flex-1">
@@ -133,6 +171,21 @@ export function VirtualTrackList({
                   }`}
                 >
                   {track.title}
+                  {onRemoveTrack && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        triggerHaptic('light');
+                        onRemoveTrack(track);
+                      }}
+                      aria-label={`Remove ${track.title}`}
+                      title="Remove from playlist"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-rose-500/15 hover:text-rose-400 transition-colors cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  )}
                 </div>
                 <div className="flex items-center gap-1.5 text-[11px] text-slate-400 truncate mt-0.5">
                   <button
@@ -148,7 +201,37 @@ export function VirtualTrackList({
                   {track.year && (
                     <span className="text-slate-500 flex-shrink-0">· {String(track.year)}</span>
                   )}
+                  {onRemoveTrack && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        triggerHaptic('light');
+                        onRemoveTrack(track);
+                      }}
+                      aria-label={`Remove ${track.title}`}
+                      title="Remove from playlist"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-rose-500/15 hover:text-rose-400 transition-colors cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  )}
                 </div>
+                {onRemoveTrack && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      triggerHaptic('light');
+                      onRemoveTrack(track);
+                    }}
+                    aria-label={`Remove ${track.title}`}
+                    title="Remove from playlist"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-rose-500/15 hover:text-rose-400 transition-colors cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
               </div>
 
               <span className="hidden sm:inline text-[11px] font-mono text-slate-500 flex-shrink-0">
@@ -185,6 +268,21 @@ export function VirtualTrackList({
                     aria-hidden="true"
                   />
                 </button>
+                {onRemoveTrack && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      triggerHaptic('light');
+                      onRemoveTrack(track);
+                    }}
+                    aria-label={`Remove ${track.title}`}
+                    title="Remove from playlist"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-rose-500/15 hover:text-rose-400 transition-colors cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
               </div>
             </div>
           </div>

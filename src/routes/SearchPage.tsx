@@ -1,13 +1,15 @@
-import type { SearchResultBundle } from '@shared/types';
-import { ArrowUpRight, Clock, Search, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import type { SearchResultBundle, VisualItem } from '@shared/types';
+import { ArrowUpRight, Clock, Play, Search, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { VirtualTrackList } from '@/components/lists/VirtualTrackList';
-import { useCatalog } from '@/hooks/useCatalog';
+import { useCatalog, useVisuals } from '@/hooks/useCatalog';
 import { searchInWorker } from '@/services/catalogClient';
 import { triggerHaptic } from '@/services/telegram';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { usePlayerStore } from '@/stores/playerStore';
+import { useUiStore } from '@/stores/uiStore';
+import { foldSearchText } from '@/workers/catalogEngine';
 
 export function SearchPage() {
   const navigate = useNavigate();
@@ -25,6 +27,25 @@ export function SearchPage() {
   const recordRecentSearch = useLibraryStore((s) => s.recordRecentSearch);
   const clearRecentSearches = useLibraryStore((s) => s.clearRecentSearches);
   const playTracks = usePlayerStore((s) => s.playTracks);
+  const openCinema = useUiStore((s) => s.openCinema);
+
+  const hasQuery = query.trim().length > 0;
+  const visualsQuery = useVisuals(hasQuery);
+
+  const matchingVisuals = useMemo<Array<VisualItem & { kind: 'live' | 'videos' }>>(() => {
+    const q = foldSearchText(query);
+    const data = visualsQuery.data;
+    if (!q || !data) return [];
+    const live = data.live
+      .filter((v) => foldSearchText(v.t).includes(q))
+      .slice(0, 6)
+      .map((v) => ({ ...v, kind: 'live' as const }));
+    const videos = data.videos
+      .filter((v) => foldSearchText(v.t).includes(q))
+      .slice(0, 6)
+      .map((v) => ({ ...v, kind: 'videos' as const }));
+    return [...live, ...videos].slice(0, 8);
+  }, [query, visualsQuery.data]);
 
   // Off-main-thread Web Worker search with crisp 110ms debounce
   useEffect(() => {
@@ -50,7 +71,6 @@ export function SearchPage() {
     };
   }, [query, catalog]);
 
-  const hasQuery = query.trim().length > 0;
   const genreEntries = catalog ? Object.entries(catalog.genres) : [];
 
   return (
@@ -162,6 +182,51 @@ export function SearchPage() {
                 </button>
               ))}
             </div>
+          )}
+
+          {/* Matching Screening Room Visuals */}
+          {matchingVisuals.length > 0 && (
+            <section className="space-y-2">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
+                  Screening Room Matches
+                </h2>
+                <span className="text-[10px] font-mono text-slate-500">
+                  {matchingVisuals.length} videos
+                </span>
+              </div>
+              <div className="flex gap-3 overflow-x-auto hide-scrollbar fade-edges-x pr-4">
+                {matchingVisuals.map((v, idx) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    onClick={() => {
+                      recordRecentSearch(query);
+                      triggerHaptic('light');
+                      openCinema(matchingVisuals, idx, v.kind);
+                    }}
+                    className="group w-52 flex-shrink-0 text-left space-y-1 cursor-pointer"
+                  >
+                    <div className="relative aspect-video overflow-hidden rounded-xl border border-white/10 bg-obsidian-800">
+                      <img
+                        loading="lazy"
+                        src={`https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/hqdefault.jpg`}
+                        alt={v.t}
+                        className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                      <span className="absolute inset-0 flex items-center justify-center bg-black/25">
+                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/65 text-white group-hover:bg-amber-gold group-hover:text-obsidian-950 transition-colors">
+                          <Play className="h-3.5 w-3.5 fill-current ml-0.5" aria-hidden="true" />
+                        </span>
+                      </span>
+                    </div>
+                    <div className="text-[11px] font-bold text-white group-hover:text-amber-gold line-clamp-1">
+                      {v.t}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </section>
           )}
 
           {/* Virtualized Track Matches */}

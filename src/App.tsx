@@ -16,6 +16,11 @@ const FullscreenPlayer = lazy(() =>
 const CinemaModal = lazy(() =>
   import('@/components/overlays/CinemaModal').then((m) => ({ default: m.CinemaModal })),
 );
+const AddToPlaylistDialog = lazy(() =>
+  import('@/components/overlays/AddToPlaylistDialog').then((m) => ({
+    default: m.AddToPlaylistDialog,
+  })),
+);
 const VaultPage = lazy(() => import('@/routes/VaultPage').then((m) => ({ default: m.VaultPage })));
 const SearchPage = lazy(() =>
   import('@/routes/SearchPage').then((m) => ({ default: m.SearchPage })),
@@ -42,6 +47,7 @@ export function App() {
   const hasActiveTrack = usePlayerStore((s) => s.currentIndex >= 0 && s.queue.length > 0);
   const fullscreenOpen = useUiStore((s) => s.fullscreenOpen);
   const cinemaOpen = useUiStore((s) => s.cinema.open);
+  const hasAddToPlaylist = useUiStore((s) => Boolean(s.addToPlaylistTrack));
 
   return (
     <AppShell>
@@ -73,6 +79,12 @@ export function App() {
       {cinemaOpen && (
         <Suspense fallback={null}>
           <CinemaModal />
+        </Suspense>
+      )}
+
+      {hasAddToPlaylist && (
+        <Suspense fallback={null}>
+          <AddToPlaylistDialog />
         </Suspense>
       )}
     </AppShell>

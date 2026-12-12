@@ -29,6 +29,7 @@ export function LibraryPage() {
   const { catalog } = useCatalog();
   const [activeTab, setActiveTab] = useState('liked');
   const [newPlName, setNewPlName] = useState('');
+  const [selectedPlId, setSelectedPlId] = useState<string | null>(null);
   const [openMenuPlId, setOpenMenuPlId] = useState<string | null>(null);
   const [offlineIds, setOfflineIds] = useState<string[]>([]);
   const [offlineBytes, setOfflineBytes] = useState(0);
@@ -37,6 +38,7 @@ export function LibraryPage() {
   const personalPlaylists = useLibraryStore((s) => s.personalPlaylists);
   const tasteProfile = useLibraryStore((s) => s.tasteProfile);
   const createPersonalPlaylist = useLibraryStore((s) => s.createPersonalPlaylist);
+  const removeTrackFromPersonalPlaylist = useLibraryStore((s) => s.removeTrackFromPersonalPlaylist);
   const deletePersonalPlaylist = useLibraryStore((s) => s.deletePersonalPlaylist);
   const playTracks = usePlayerStore((s) => s.playTracks);
   const showToast = useUiStore((s) => s.showToast);
@@ -174,10 +176,28 @@ export function LibraryPage() {
                   .map((id) => trackMap.get(id))
                   .filter((t): t is Track => Boolean(t));
                 const menuOpen = openMenuPlId === pl.id;
+                const isSelected = selectedPlId === pl.id;
                 return (
                   <div
                     key={pl.id}
-                    className="relative flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3.5"
+                    role="button"
+                    tabIndex={0}
+                    onClick={(e) => {
+                      if (!(e.target as HTMLElement).closest('button')) {
+                        setSelectedPlId(isSelected ? null : pl.id);
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedPlId(isSelected ? null : pl.id);
+                      }
+                    }}
+                    className={`relative flex items-center justify-between gap-3 rounded-2xl border p-3.5 cursor-pointer transition-colors ${
+                      isSelected
+                        ? 'border-amber-gold/45 bg-amber-gold/[0.08]'
+                        : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]'
+                    }`}
                   >
                     <div className="min-w-0 flex-1">
                       <h3 className="text-sm font-extrabold text-white truncate">{pl.name}</h3>
@@ -213,6 +233,7 @@ export function LibraryPage() {
                               type="button"
                               onClick={() => {
                                 deletePersonalPlaylist(pl.id);
+                                if (selectedPlId === pl.id) setSelectedPlId(null);
                                 setOpenMenuPlId(null);
                                 showToast(`Deleted "${pl.name}"`);
                               }}
@@ -230,6 +251,34 @@ export function LibraryPage() {
               })}
             </div>
           )}
+
+          {selectedPlId &&
+            (() => {
+              const selPl = personalPlaylists.find((p) => p.id === selectedPlId);
+              if (!selPl) return null;
+              const selTracks = selPl.trackIds
+                .map((id) => trackMap.get(id))
+                .filter((t): t is Track => Boolean(t));
+              return (
+                <div className="space-y-2.5 pt-2 border-t border-white/8">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-extrabold text-amber-gold">{selPl.name}</h3>
+                    <span className="text-[11px] font-mono text-slate-400">
+                      {selTracks.length} tracks
+                    </span>
+                  </div>
+                  <VirtualTrackList
+                    tracks={selTracks}
+                    sourceLabel={selPl.name}
+                    emptyMessage="This playlist is empty — tap + on any track to add it here."
+                    onRemoveTrack={(t) => {
+                      removeTrackFromPersonalPlaylist(selPl.id, t.id);
+                      showToast(`Removed "${t.title}"`);
+                    }}
+                  />
+                </div>
+              );
+            })()}
         </Tabs.Content>
 
         <Tabs.Content value="repeat" className="space-y-6">
