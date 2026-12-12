@@ -809,13 +809,10 @@ export function FullscreenPlayer() {
       {/* Main 2-Col Desktop / 2-Zone Ergonomic Mobile Listening Studio */}
       <div className="relative z-10 mx-auto grid w-full max-w-5xl flex-1 min-h-0 grid-cols-1 lg:grid-cols-2 lg:gap-10 px-5 py-3 sm:px-8 sm:py-5 items-center">
         {/* Left / Primary Stage */}
-        <div className="flex flex-col h-full lg:h-auto w-full max-w-md mx-auto">
-          {/* Upper Stage: Fluid Viewport-Proportional Artwork (fills space gracefully on every screen) */}
-          <div
-            data-artwork-stage="true"
-            className="flex-1 min-h-0 flex items-center justify-center py-2 lg:py-0 lg:mb-6"
-          >
-            <div className="relative w-[clamp(200px,min(78vw,38dvh),340px)] lg:w-[clamp(320px,38dvh,390px)] aspect-square select-none">
+        <div className="flex flex-col justify-center gap-[clamp(16px,3dvh,28px)] w-full max-w-md mx-auto my-auto">
+          {/* Upper Stage: Fluid Viewport-Proportional Artwork (tight cohesive sculpture across all heights) */}
+          <div data-artwork-stage="true" className="flex items-center justify-center">
+            <div className="relative w-[clamp(200px,min(84vw,42dvh),368px)] lg:w-[clamp(320px,38dvh,390px)] aspect-square select-none">
               {/* GPU-composited cover-tinted ambient shadow layer (animates opacity only) */}
               <div
                 aria-hidden="true"
