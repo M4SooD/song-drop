@@ -71,7 +71,12 @@ export function isGlobalTrack(track: Track): boolean {
 }
 
 export function getPrimaryArtistKey(artist: string): string {
-  return (artist || '').split(/[;,]/)[0]?.trim().toLowerCase() ?? '';
+  return (
+    (artist || '')
+      .split(/[;,]|(?:\s+(?:feat\.?|ft\.?|featuring|with)\s+)/i)[0]
+      ?.trim()
+      .toLowerCase() ?? ''
+  );
 }
 
 export function hydrateCompactCatalog(raw: CompactCatalogV3): HydratedCatalog {

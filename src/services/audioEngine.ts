@@ -10,6 +10,7 @@ class AudioEngine {
   private rampTimer: ReturnType<typeof setInterval> | null = null;
   private targetVolume = 1;
   private loadSeq = 0;
+  private activeObjectUrl: string | null = null;
 
   public getElement(): HTMLAudioElement {
     if (!this.el) {
@@ -28,9 +29,18 @@ class AudioEngine {
     const audio = this.getElement();
     const seq = ++this.loadSeq;
     const streamUrl = this.resolveStreamUrl(track);
-    const applySource = (url: string) => {
-      if (seq !== this.loadSeq) return;
-      if (audio.src !== new URL(url, window.location.origin).href) {
+    const applySource = (url: string, isObjectUrl = false) => {
+      if (seq !== this.loadSeq) {
+        if (isObjectUrl) URL.revokeObjectURL(url);
+        return;
+      }
+      if (this.activeObjectUrl && this.activeObjectUrl !== url) {
+        URL.revokeObjectURL(this.activeObjectUrl);
+        this.activeObjectUrl = null;
+      }
+      if (isObjectUrl) this.activeObjectUrl = url;
+      const targetHref = isObjectUrl ? url : new URL(url, window.location.origin).href;
+      if (audio.src !== targetHref) {
         audio.src = url;
         audio.load();
       }
@@ -48,6 +58,17 @@ class AudioEngine {
         .then(({ hasOfflineTrack }) => hasOfflineTrack(track.id))
         .then((offline) => {
           applySource(offline ? `/offline-audio/${encodeURIComponent(track.id)}` : streamUrl);
+        })
+        .catch(() => applySource(streamUrl));
+    } else if (typeof indexedDB !== 'undefined') {
+      void import('@/services/offlineVault')
+        .then(({ getOfflineTrackBlob }) => getOfflineTrackBlob(track.id))
+        .then((blob) => {
+          if (blob) {
+            applySource(URL.createObjectURL(blob), true);
+          } else {
+            applySource(streamUrl);
+          }
         })
         .catch(() => applySource(streamUrl));
     } else {

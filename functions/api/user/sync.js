@@ -79,7 +79,12 @@ async function verifyTelegramInitData(initData, botToken) {
       .map((b) => b.toString(16).padStart(2, '0'))
       .join('');
 
-    if (computed !== hash) return null;
+    if (computed.length !== hash.length) return null;
+    let diff = 0;
+    for (let i = 0; i < computed.length; i++) {
+      diff |= computed.charCodeAt(i) ^ hash.charCodeAt(i);
+    }
+    if (diff !== 0) return null;
     const userRaw = params.get('user');
     if (!userRaw) return null;
     const user = JSON.parse(userRaw);
@@ -171,7 +176,7 @@ export async function onRequestPut({ request, env }) {
   if (!userId) return jsonRes(request, { ok: false, error: 'Unauthorized' }, 401, env);
 
   const text = await request.text();
-  if (text.length > MAX_PAYLOAD_BYTES) {
+  if (new TextEncoder().encode(text).length > MAX_PAYLOAD_BYTES) {
     return jsonRes(request, { ok: false, error: 'Payload too large' }, 413, env);
   }
   let parsed;

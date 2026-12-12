@@ -447,7 +447,7 @@ export function HomePage() {
                         handlePlayRoomDirectly(pl);
                       }}
                       aria-label={`Play ${pl}`}
-                      className="absolute bottom-2.5 right-2.5 inline-flex h-10 w-10 items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 shadow-xl opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all cursor-pointer"
+                      className="absolute bottom-2.5 right-2.5 inline-flex h-10 w-10 items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 shadow-xl opacity-90 sm:opacity-0 sm:translate-y-1 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 transition-all cursor-pointer"
                     >
                       <Play className="h-4 w-4 fill-current ml-0.5" aria-hidden="true" />
                     </button>
@@ -731,7 +731,7 @@ export function HomePage() {
                       handlePlayRoomDirectly(pl);
                     }}
                     aria-label={`Play ${pl}`}
-                    className="absolute bottom-2 right-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 shadow-lg opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all cursor-pointer"
+                    className="absolute bottom-2 right-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 shadow-lg opacity-90 sm:opacity-0 sm:translate-y-1 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 transition-all cursor-pointer"
                   >
                     <Play className="h-3.5 w-3.5 fill-current ml-0.5" aria-hidden="true" />
                   </button>

@@ -31,7 +31,9 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
 
   const currentTrackId = usePlayerStore((s) => s.queue[s.currentIndex]?.id ?? null);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
-  const currentTime = usePlayerStore((s) => s.currentTime);
+  const currentTime = usePlayerStore((s) =>
+    blindTrack && !revealed && s.queue[s.currentIndex]?.id === blindTrack.id ? s.currentTime : 0,
+  );
   const playTracks = usePlayerStore((s) => s.playTracks);
 
   const isFav = useLibraryStore((s) => (blindTrack ? s.favorites.includes(blindTrack.id) : false));

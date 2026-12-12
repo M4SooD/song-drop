@@ -72,23 +72,30 @@ export default {
     const pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname;
     const waitUntil = (promise: Promise<unknown>) => ctx.waitUntil(promise);
 
-    const apiMod = API_ROUTES[pathname];
-    if (apiMod) {
-      return dispatchHandler(apiMod, { request, env, params: {}, waitUntil });
-    }
-
-    if (pathname.startsWith('/d/t/')) {
-      const id = pathname.slice('/d/t/'.length);
-      if (id && !id.includes('/')) {
-        return dispatchHandler(dropTrackHandler, {
-          request,
-          env,
-          params: { id },
-          waitUntil,
-        });
+    try {
+      const apiMod = API_ROUTES[pathname];
+      if (apiMod) {
+        return await dispatchHandler(apiMod, { request, env, params: {}, waitUntil });
       }
-    }
 
-    return env.ASSETS.fetch(request);
+      if (pathname.startsWith('/d/t/')) {
+        const id = pathname.slice('/d/t/'.length);
+        if (id && !id.includes('/')) {
+          return await dispatchHandler(dropTrackHandler, {
+            request,
+            env,
+            params: { id },
+            waitUntil,
+          });
+        }
+      }
+
+      return await env.ASSETS.fetch(request);
+    } catch {
+      return new Response(JSON.stringify({ ok: false, error: 'Internal server error' }), {
+        status: 500,
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      });
+    }
   },
 };

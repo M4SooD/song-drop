@@ -57,12 +57,13 @@ export function LibraryPage() {
     return map;
   }, [catalog]);
 
+  const dailyStamps = useLibraryStore((s) => s.dailyStamps);
   const likedTracks = useMemo(
     () => favorites.map((id) => trackMap.get(id)).filter((t): t is Track => Boolean(t)),
     [favorites, trackMap],
   );
 
-  // On Repeat: plays >= 2 weighted by 21-day half-life decay
+  // On Repeat: plays >= 2 weighted by 21-day half-life decay, penalized by skip ratio
   const onRepeatTracks = useMemo(() => {
     const now = Date.now();
     return Object.entries(tasteProfile.trackStats)
@@ -70,7 +71,8 @@ export function LibraryPage() {
       .map(([id, st]) => {
         const ageDays = Math.max(0, (now - st.lastPlayedAt) / DAY_MS);
         const decay = 0.5 ** (ageDays / 21);
-        return { track: trackMap.get(id), score: st.plays * decay };
+        const skipPenalty = 1 / (1 + (st.skips || 0) * 0.6);
+        return { track: trackMap.get(id), score: st.plays * decay * skipPenalty };
       })
       .filter((x): x is { track: Track; score: number } => Boolean(x.track))
       .sort((a, b) => b.score - a.score)
@@ -78,17 +80,27 @@ export function LibraryPage() {
       .map((x) => x.track);
   }, [tasteProfile.trackStats, trackMap]);
 
-  // Forgotten Gems: loved/played tracks untouched for > 14 days
+  // Forgotten Gems: loved/repeated tracks (zero skips) untouched for > 14 days
   const forgottenGems = useMemo(() => {
     const cutoff = Date.now() - 14 * DAY_MS;
+    const favSet = new Set(favorites);
     return Object.entries(tasteProfile.trackStats)
-      .filter(([, st]) => st.plays >= 1 && st.lastPlayedAt > 0 && st.lastPlayedAt < cutoff)
-      .map(([id, st]) => ({ track: trackMap.get(id), plays: st.plays }))
-      .filter((x): x is { track: Track; plays: number } => Boolean(x.track))
-      .sort((a, b) => b.plays - a.plays)
+      .filter(
+        ([id, st]) =>
+          (st.plays >= 2 || favSet.has(id)) &&
+          (st.skips || 0) === 0 &&
+          st.lastPlayedAt > 0 &&
+          st.lastPlayedAt < cutoff,
+      )
+      .map(([id, st]) => ({
+        track: trackMap.get(id),
+        score: st.plays + (favSet.has(id) ? 3 : 0),
+      }))
+      .filter((x): x is { track: Track; score: number } => Boolean(x.track))
+      .sort((a, b) => b.score - a.score)
       .slice(0, 40)
       .map((x) => x.track);
-  }, [tasteProfile.trackStats, trackMap]);
+  }, [tasteProfile.trackStats, favorites, trackMap]);
 
   const offlineTracks = useMemo(
     () => offlineIds.map((id) => trackMap.get(id)).filter((t): t is Track => Boolean(t)),
@@ -98,12 +110,12 @@ export function LibraryPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white">
+        <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
           Collector Library
         </h1>
         <p className="text-xs text-slate-400">
           {likedTracks.length} liked · {personalPlaylists.length} personal playlists ·{' '}
-          {tasteProfile.dailyStamps} daily stamps
+          {dailyStamps.length} daily stamps
         </p>
       </div>
 

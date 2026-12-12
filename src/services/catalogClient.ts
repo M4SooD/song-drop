@@ -32,6 +32,13 @@ function getWorker(): Worker | null {
         entry.resolve(msg.result);
       }
     };
+    workerInstance.onerror = () => {
+      for (const [, entry] of pendingRpc) {
+        entry.reject(new Error('Catalog worker error'));
+      }
+      pendingRpc.clear();
+      workerInstance = null;
+    };
   }
   return workerInstance;
 }
@@ -56,14 +63,22 @@ function callWorker<T>(req: WorkerRequestPayload): Promise<T> {
   });
 }
 
-async function getCatalogDb() {
-  return openDB(CATALOG_DB_NAME, 1, {
-    upgrade(db) {
-      if (!db.objectStoreNames.contains('kv')) {
-        db.createObjectStore('kv');
-      }
-    },
-  });
+let catalogDbPromise: ReturnType<typeof openDB> | null = null;
+
+function getCatalogDb() {
+  if (!catalogDbPromise) {
+    catalogDbPromise = openDB(CATALOG_DB_NAME, 1, {
+      upgrade(db) {
+        if (!db.objectStoreNames.contains('kv')) {
+          db.createObjectStore('kv');
+        }
+      },
+    }).catch((err) => {
+      catalogDbPromise = null;
+      throw err;
+    });
+  }
+  return catalogDbPromise;
 }
 
 export async function readCachedCatalog(): Promise<CompactCatalogV3 | null> {

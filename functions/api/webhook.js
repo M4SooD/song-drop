@@ -62,7 +62,8 @@ export async function onRequestPost(context) {
                 JSON.stringify({ status: "ok", user: tgUser }),
                 { expirationTtl: 300 }
               );
-              const displayName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ") || "Collector";
+              const rawDisplayName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ") || "Collector";
+              const displayName = rawDisplayName.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
               await fetch(`${tgApiBase}/sendMessage`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
