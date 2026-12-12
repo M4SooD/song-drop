@@ -391,7 +391,7 @@ export function HomePage() {
             </h2>
             <button
               type="button"
-              onClick={() => navigate('/vault')}
+              onClick={() => navigate('/vault?tab=rooms')}
               className="inline-flex items-center gap-1 py-1 text-xs font-semibold text-slate-400 hover:text-white transition-colors whitespace-nowrap cursor-pointer"
             >
               <span>All {allRoomCount} Rooms</span>
@@ -615,7 +615,7 @@ export function HomePage() {
             </div>
             <button
               type="button"
-              onClick={() => navigate('/vault')}
+              onClick={() => navigate('/vault?tab=visuals')}
               className="inline-flex items-center gap-1 py-1 text-xs font-semibold text-slate-400 hover:text-white transition-colors whitespace-nowrap cursor-pointer"
             >
               <span>{totalVisuals > 0 ? `All ${totalVisuals}` : 'All Visuals'}</span>
@@ -676,7 +676,7 @@ export function HomePage() {
           <h2 className="text-sm sm:text-base font-extrabold text-white tracking-tight">By Era</h2>
           <button
             type="button"
-            onClick={() => navigate('/vault')}
+            onClick={() => navigate('/vault?tab=eras')}
             className="inline-flex items-center gap-1 py-1 text-xs font-semibold text-slate-400 hover:text-white transition-colors cursor-pointer"
           >
             <span>All Eras</span>

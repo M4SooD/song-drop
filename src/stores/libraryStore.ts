@@ -7,10 +7,13 @@ export interface LibraryState {
   personalPlaylists: PersonalPlaylist[];
   dailyStamps: string[];
   recentPlaylists: string[];
+  recentSearches: string[];
   tasteProfile: TasteProfileV2;
 
   toggleFavorite: (trackId: string) => boolean;
   recordRecentPlaylist: (playlistName: string) => void;
+  recordRecentSearch: (query: string) => void;
+  clearRecentSearches: () => void;
   markDailyStamp: (dateKey: string) => boolean;
   recordTrackPlay: (trackId: string) => void;
   recordTrackSkip: (trackId: string) => void;
@@ -33,6 +36,7 @@ export const useLibraryStore = create<LibraryState>()(
       personalPlaylists: [],
       dailyStamps: [],
       recentPlaylists: [],
+      recentSearches: [],
       tasteProfile: DEFAULT_TASTE,
 
       toggleFavorite: (trackId) => {
@@ -54,6 +58,19 @@ export const useLibraryStore = create<LibraryState>()(
           ].slice(0, 12),
         }));
       },
+
+      recordRecentSearch: (query) => {
+        const clean = query.trim();
+        if (clean.length < 2) return;
+        set((state) => ({
+          recentSearches: [
+            clean,
+            ...state.recentSearches.filter((q) => q.toLowerCase() !== clean.toLowerCase()),
+          ].slice(0, 8),
+        }));
+      },
+
+      clearRecentSearches: () => set({ recentSearches: [] }),
 
       markDailyStamp: (dateKey) => {
         if (get().dailyStamps.includes(dateKey)) return false;

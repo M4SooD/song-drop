@@ -1,10 +1,14 @@
 import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router';
 import { AppShell } from '@/components/layout/AppShell';
-import { MiniPlayer } from '@/components/player/MiniPlayer';
 import { useGlobalShortcuts } from '@/hooks/useGlobalShortcuts';
 import { HomePage } from '@/routes/HomePage';
+import { usePlayerStore } from '@/stores/playerStore';
 import { useUiStore } from '@/stores/uiStore';
+
+const MiniPlayer = lazy(() =>
+  import('@/components/player/MiniPlayer').then((m) => ({ default: m.MiniPlayer })),
+);
 
 const FullscreenPlayer = lazy(() =>
   import('@/components/player/FullscreenPlayer').then((m) => ({ default: m.FullscreenPlayer })),
@@ -12,17 +16,21 @@ const FullscreenPlayer = lazy(() =>
 const CinemaModal = lazy(() =>
   import('@/components/overlays/CinemaModal').then((m) => ({ default: m.CinemaModal })),
 );
-const VaultPlaceholder = lazy(() =>
-  import('@/routes/LazyRouteStubs').then((m) => ({ default: m.VaultPlaceholder })),
+const VaultPage = lazy(() => import('@/routes/VaultPage').then((m) => ({ default: m.VaultPage })));
+const SearchPage = lazy(() =>
+  import('@/routes/SearchPage').then((m) => ({ default: m.SearchPage })),
 );
-const SearchPlaceholder = lazy(() =>
-  import('@/routes/LazyRouteStubs').then((m) => ({ default: m.SearchPlaceholder })),
+const LibraryPage = lazy(() =>
+  import('@/routes/LibraryPage').then((m) => ({ default: m.LibraryPage })),
 );
-const LibraryPlaceholder = lazy(() =>
-  import('@/routes/LazyRouteStubs').then((m) => ({ default: m.LibraryPlaceholder })),
+const PlaylistDetailPage = lazy(() =>
+  import('@/routes/DetailPages').then((m) => ({ default: m.PlaylistDetailPage })),
 );
-const DetailPlaceholder = lazy(() =>
-  import('@/routes/LazyRouteStubs').then((m) => ({ default: m.DetailPlaceholder })),
+const ArtistDetailPage = lazy(() =>
+  import('@/routes/DetailPages').then((m) => ({ default: m.ArtistDetailPage })),
+);
+const GenreDetailPage = lazy(() =>
+  import('@/routes/DetailPages').then((m) => ({ default: m.GenreDetailPage })),
 );
 
 function RouteFallback() {
@@ -31,6 +39,7 @@ function RouteFallback() {
 
 export function App() {
   useGlobalShortcuts();
+  const hasActiveTrack = usePlayerStore((s) => s.currentIndex >= 0 && s.queue.length > 0);
   const fullscreenOpen = useUiStore((s) => s.fullscreenOpen);
   const cinemaOpen = useUiStore((s) => s.cinema.open);
 
@@ -39,17 +48,21 @@ export function App() {
       <Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route path="/" element={<HomePage />} />
-          <Route path="/vault" element={<VaultPlaceholder />} />
-          <Route path="/search" element={<SearchPlaceholder />} />
-          <Route path="/library" element={<LibraryPlaceholder />} />
-          <Route path="/playlist/:name" element={<DetailPlaceholder kind="playlist" />} />
-          <Route path="/artist/:name" element={<DetailPlaceholder kind="artist" />} />
-          <Route path="/genre/:name" element={<DetailPlaceholder kind="genre" />} />
+          <Route path="/vault" element={<VaultPage />} />
+          <Route path="/search" element={<SearchPage />} />
+          <Route path="/library" element={<LibraryPage />} />
+          <Route path="/playlist/:name" element={<PlaylistDetailPage />} />
+          <Route path="/artist/:name" element={<ArtistDetailPage />} />
+          <Route path="/genre/:name" element={<GenreDetailPage />} />
           <Route path="*" element={<HomePage />} />
         </Routes>
       </Suspense>
 
-      <MiniPlayer />
+      {hasActiveTrack && (
+        <Suspense fallback={null}>
+          <MiniPlayer />
+        </Suspense>
+      )}
 
       {fullscreenOpen && (
         <Suspense fallback={null}>
