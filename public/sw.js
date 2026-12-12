@@ -1,4 +1,4 @@
-const CACHE_NAME = "the-song-drop-v77";
+const CACHE_NAME = "the-song-drop-v78";
 const MEDIA_CACHE = "the-song-drop-media-v1";
 const MAX_MEDIA_ENTRIES = 400;
 const PRECACHE = [
@@ -90,9 +90,70 @@ function staleWhileRevalidate(event, req) {
   );
 }
 
+async function readOfflineAudioBlob(trackId) {
+  return new Promise((resolve) => {
+    try {
+      const openReq = indexedDB.open("songdrop_audio_db", 1);
+      openReq.onerror = () => resolve(null);
+      openReq.onsuccess = () => {
+        const db = openReq.result;
+        if (!db.objectStoreNames.contains("tracks")) { resolve(null); return; }
+        const tx = db.transaction("tracks", "readonly");
+        const getReq = tx.objectStore("tracks").get(trackId);
+        getReq.onsuccess = () => resolve(getReq.result && getReq.result.blob ? getReq.result.blob : null);
+        getReq.onerror = () => resolve(null);
+      };
+    } catch (e) {
+      resolve(null);
+    }
+  });
+}
+
+async function serveOfflineAudioRange(req, trackId) {
+  const blob = await readOfflineAudioBlob(trackId);
+  if (!blob) return new Response("Offline track not found", { status: 404 });
+  const total = blob.size;
+  const contentType = blob.type || "audio/mpeg";
+  const rangeHeader = req.headers.get("Range");
+
+  if (!rangeHeader) {
+    return new Response(blob, {
+      status: 200,
+      headers: {
+        "Content-Type": contentType,
+        "Content-Length": String(total),
+        "Accept-Ranges": "bytes",
+      },
+    });
+  }
+
+  const m = rangeHeader.match(/bytes=(\d*)-(\d*)/);
+  const start = m && m[1] ? Number.parseInt(m[1], 10) : 0;
+  const end = m && m[2] ? Math.min(total - 1, Number.parseInt(m[2], 10)) : Math.min(total - 1, start + 524287);
+  if (Number.isNaN(start) || Number.isNaN(end) || start > end || start >= total) {
+    return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${total}` } });
+  }
+  const slice = blob.slice(start, end + 1);
+  return new Response(slice, {
+    status: 206,
+    headers: {
+      "Content-Type": contentType,
+      "Content-Length": String(slice.size),
+      "Content-Range": `bytes ${start}-${end}/${total}`,
+      "Accept-Ranges": "bytes",
+    },
+  });
+}
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
+  const reqUrl = new URL(req.url);
+  if (reqUrl.pathname.startsWith("/offline-audio/")) {
+    const trackId = decodeURIComponent(reqUrl.pathname.slice("/offline-audio/".length));
+    event.respondWith(serveOfflineAudioRange(req, trackId));
+    return;
+  }
 
   const url = new URL(req.url);
   // NEVER cache on localhost so local preview is always 100% fresh!

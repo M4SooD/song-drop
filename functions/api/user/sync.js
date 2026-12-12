@@ -1,0 +1,183 @@
+// Cloudflare Pages Function: Cross-Device User Cloud Sync (POABM_KV)
+// Authenticated via Telegram WebApp initData HMAC-SHA256 OR verified 1-Tap session token.
+
+const ALLOWED_ORIGINS = new Set([
+  'https://poabm-music.pages.dev',
+  'http://localhost:5173',
+  'http://localhost:8788',
+  'http://127.0.0.1:5173',
+  'http://127.0.0.1:8788',
+]);
+
+const MAX_PAYLOAD_BYTES = 256 * 1024; // 256 KB safety cap per user
+
+function corsHeaders(request) {
+  const origin = request.headers.get('Origin') || '';
+  const allowOrigin = ALLOWED_ORIGINS.has(origin) ? origin : 'https://poabm-music.pages.dev';
+  return {
+    'Access-Control-Allow-Origin': allowOrigin,
+    'Access-Control-Allow-Methods': 'GET, PUT, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Telegram-Init-Data, Authorization',
+    'Vary': 'Origin',
+  };
+}
+
+function jsonRes(request, body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      ...corsHeaders(request),
+    },
+  });
+}
+
+async function verifyTelegramInitData(initData, botToken) {
+  if (!initData || !botToken) return null;
+  try {
+    const params = new URLSearchParams(initData);
+    const hash = params.get('hash');
+    if (!hash) return null;
+    const authDate = Number.parseInt(params.get('auth_date') || '0', 10);
+    if (!authDate || Math.abs(Math.floor(Date.now() / 1000) - authDate) > 86400 * 7) {
+      return null;
+    }
+
+    const pairs = [];
+    for (const [k, v] of params.entries()) {
+      if (k !== 'hash') pairs.push(`${k}=${v}`);
+    }
+    pairs.sort();
+    const dataCheckString = pairs.join('\n');
+
+    const enc = new TextEncoder();
+    const secretKey = await crypto.subtle.importKey(
+      'raw',
+      enc.encode('WebAppData'),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['sign'],
+    );
+    const secretBytes = await crypto.subtle.sign('HMAC', secretKey, enc.encode(botToken));
+    const hmacKey = await crypto.subtle.importKey(
+      'raw',
+      secretBytes,
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['sign'],
+    );
+    const sig = await crypto.subtle.sign('HMAC', hmacKey, enc.encode(dataCheckString));
+    const computed = Array.from(new Uint8Array(sig))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+
+    if (computed !== hash) return null;
+    const userRaw = params.get('user');
+    if (!userRaw) return null;
+    const user = JSON.parse(userRaw);
+    return user && typeof user.id === 'number' ? user : null;
+  } catch {
+    return null;
+  }
+}
+
+async function resolveAuthenticatedUserId(request, env) {
+  const initData = request.headers.get('X-Telegram-Init-Data') || '';
+  if (initData && env.BOT_TOKEN) {
+    const user = await verifyTelegramInitData(initData, env.BOT_TOKEN);
+    if (user?.id) return String(user.id);
+  }
+  const authHeader = request.headers.get('Authorization') || '';
+  if (authHeader.startsWith('Bearer ') && env.POABM_KV) {
+    const token = authHeader.slice(7).trim();
+    if (token.length >= 16) {
+      const raw = await env.POABM_KV.get(`user_session:${token}`);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed?.user_id) return String(parsed.user_id);
+        } catch {
+          // ignore malformed session
+        }
+      }
+    }
+  }
+  return null;
+}
+
+function validateSyncPayload(body) {
+  if (!body || typeof body !== 'object') return null;
+  if (!Array.isArray(body.favorites) || !Array.isArray(body.personalPlaylists)) return null;
+  if (!Array.isArray(body.dailyStamps) || !Array.isArray(body.recentPlaylists)) return null;
+  return {
+    favorites: body.favorites.filter((id) => typeof id === 'string').slice(0, 5000),
+    personalPlaylists: body.personalPlaylists
+      .filter((p) => p && typeof p.id === 'string' && typeof p.name === 'string' && Array.isArray(p.trackIds))
+      .slice(0, 100)
+      .map((p) => ({
+        id: p.id.slice(0, 64),
+        name: p.name.slice(0, 100),
+        trackIds: p.trackIds.filter((id) => typeof id === 'string').slice(0, 1000),
+        createdAt: Number(p.createdAt) || Date.now(),
+        updatedAt: Number(p.updatedAt) || Date.now(),
+      })),
+    dailyStamps: body.dailyStamps.filter((d) => typeof d === 'string').slice(-365),
+    recentPlaylists: body.recentPlaylists.filter((p) => typeof p === 'string').slice(0, 12),
+    tasteProfile:
+      body.tasteProfile && typeof body.tasteProfile === 'object'
+        ? {
+            version: 2,
+            trackStats:
+              body.tasteProfile.trackStats && typeof body.tasteProfile.trackStats === 'object'
+                ? body.tasteProfile.trackStats
+                : {},
+            blindReveals: Number(body.tasteProfile.blindReveals) || 0,
+            dailyStamps: Number(body.tasteProfile.dailyStamps) || 0,
+          }
+        : { version: 2, trackStats: {}, blindReveals: 0, dailyStamps: 0 },
+    updatedAt: Date.now(),
+  };
+}
+
+export async function onRequestOptions({ request }) {
+  return new Response(null, { status: 204, headers: corsHeaders(request) });
+}
+
+export async function onRequestGet({ request, env }) {
+  if (!env?.POABM_KV) return jsonRes(request, { ok: false, error: 'KV unavailable' }, 500);
+  const userId = await resolveAuthenticatedUserId(request, env);
+  if (!userId) return jsonRes(request, { ok: false, error: 'Unauthorized' }, 401);
+
+  const raw = await env.POABM_KV.get(`user_sync:${userId}`);
+  if (!raw) return jsonRes(request, { ok: true, data: null });
+  try {
+    return jsonRes(request, { ok: true, data: JSON.parse(raw) });
+  } catch {
+    return jsonRes(request, { ok: true, data: null });
+  }
+}
+
+export async function onRequestPut({ request, env }) {
+  if (!env?.POABM_KV) return jsonRes(request, { ok: false, error: 'KV unavailable' }, 500);
+  const userId = await resolveAuthenticatedUserId(request, env);
+  if (!userId) return jsonRes(request, { ok: false, error: 'Unauthorized' }, 401);
+
+  const text = await request.text();
+  if (text.length > MAX_PAYLOAD_BYTES) {
+    return jsonRes(request, { ok: false, error: 'Payload too large' }, 413);
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return jsonRes(request, { ok: false, error: 'Invalid JSON' }, 400);
+  }
+  const clean = validateSyncPayload(parsed);
+  if (!clean) {
+    return jsonRes(request, { ok: false, error: 'Invalid sync schema' }, 400);
+  }
+
+  await env.POABM_KV.put(`user_sync:${userId}`, JSON.stringify(clean));
+  return jsonRes(request, { ok: true, updatedAt: clean.updatedAt });
+}

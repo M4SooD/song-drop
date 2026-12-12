@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@theme {
+  --color-obsidian-950: #07080c;
+  --color-obsidian-900: #0b0d14;
+  --color-obsidian-800: #121520;
+  --color-obsidian-700: #1a1e2e;
+  --color-amber-gold: #f6b856;
+  --color-amber-soft: #e4c08a;
+  --color-matte-ivory: #efece1;
+  --color-ivory-bright: #f8f4ec;
+  --font-sans: "Plus Jakarta Sans", "Vazirmatn", system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background-color: var(--color-obsidian-950);
+  color: var(--color-ivory-bright);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+.hide-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.fade-edges-x {
+  mask-image: linear-gradient(to right, #000 0%, #000 92%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 92%, transparent 100%);
+}
+
+.home-defer-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+}
+
+@keyframes vinylSlowSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-vinyl-spin {
+  animation: vinylSlowSpin 6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-vinyl-spin {
+    animation: none;
+  }
+}

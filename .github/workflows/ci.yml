@@ -2,12 +2,12 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, feat/react-ts-v2 ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, feat/react-ts-v2 ]
 
 jobs:
-  test:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -17,6 +17,22 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: "npm"
 
-      - name: Run Edge API & PWA tests
-        run: node --test tests/api.test.mjs
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript strict typecheck
+        run: npm run typecheck
+
+      - name: Biome lint & format check
+        run: npm run lint
+
+      - name: Unit & component tests (Vitest)
+        run: npm run test
+
+      - name: Production build & bundle budget gate
+        run: npm run build && npm run budget
+
+      - name: Edge API & PWA invariant tests
+        run: npm run test:api
