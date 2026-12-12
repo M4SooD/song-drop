@@ -3,7 +3,9 @@ import * as Slider from '@radix-ui/react-slider';
 import * as Tabs from '@radix-ui/react-tabs';
 import type { Track } from '@shared/types';
 import {
+  CheckCircle2,
   ChevronDown,
+  Download,
   Heart,
   ListMusic,
   ListPlus,
@@ -27,6 +29,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { getPrimaryRoom, getTrackCoverUrl } from '@/data/homeContexts';
 import { useCatalog, useTrackLyrics } from '@/hooks/useCatalog';
+import { downloadTrackOffline, hasOfflineTrack } from '@/services/offlineVault';
 import { triggerHaptic } from '@/services/telegram';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { usePlayerStore } from '@/stores/playerStore';
@@ -87,6 +90,22 @@ export function FullscreenPlayer() {
   const dismissTouchYRef = useRef<number | null>(null);
   const [scrubPreview, setScrubPreview] = useState<number | null>(null);
   const [sleepCountdown, setSleepCountdown] = useState('');
+  const [isOfflineSaved, setIsOfflineSaved] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
+
+  useEffect(() => {
+    if (!track) {
+      setIsOfflineSaved(false);
+      return;
+    }
+    let cancelled = false;
+    void hasOfflineTrack(track.id).then((saved) => {
+      if (!cancelled) setIsOfflineSaved(saved);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [track]);
 
   // Live mm:ss sleep timer badge
   useEffect(() => {
@@ -333,6 +352,43 @@ export function FullscreenPlayer() {
               )}
             </div>
             <div className="flex items-center gap-1.5 flex-shrink-0">
+              <button
+                type="button"
+                disabled={isDownloading}
+                onClick={async () => {
+                  if (isOfflineSaved) {
+                    showToast('Already saved in Offline Sanctuary');
+                    return;
+                  }
+                  setIsDownloading(true);
+                  triggerHaptic('light');
+                  try {
+                    await downloadTrackOffline(track.id, track.message_id);
+                    setIsOfflineSaved(true);
+                    triggerHaptic('success');
+                    showToast('Saved for Offline Playback');
+                  } catch {
+                    showToast('Offline download failed');
+                  } finally {
+                    setIsDownloading(false);
+                  }
+                }}
+                aria-label={isOfflineSaved ? 'Saved offline' : 'Download for offline'}
+                title={isOfflineSaved ? 'Saved Offline' : 'Download for Offline'}
+                className={`inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 transition-colors cursor-pointer ${
+                  isOfflineSaved
+                    ? 'text-emerald-400 border-emerald-400/30'
+                    : 'text-slate-300 hover:bg-white/15 hover:text-amber-gold'
+                }`}
+              >
+                {isDownloading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : isOfflineSaved ? (
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
               <button
                 type="button"
                 onClick={() => {

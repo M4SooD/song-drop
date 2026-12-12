@@ -25,15 +25,30 @@ class AudioEngine {
 
   public loadTrack(track: Track, autoPlay = true): void {
     const audio = this.getElement();
-    const url = this.resolveStreamUrl(track);
-    if (audio.src !== new URL(url, window.location.origin).href) {
-      audio.src = url;
-      audio.load();
-    }
-    audio.volume = this.targetVolume;
-    this.updateMediaSession(track);
-    if (autoPlay) {
-      void Promise.resolve(audio.play()).catch(() => {});
+    const streamUrl = this.resolveStreamUrl(track);
+    const applySource = (url: string) => {
+      if (audio.src !== new URL(url, window.location.origin).href) {
+        audio.src = url;
+        audio.load();
+      }
+      audio.volume = this.targetVolume;
+      this.updateMediaSession(track);
+      if (autoPlay) {
+        void Promise.resolve(audio.play()).catch(() => {});
+      }
+    };
+
+    const swReady =
+      typeof navigator !== 'undefined' && Boolean(navigator.serviceWorker?.controller);
+    if (swReady) {
+      void import('@/services/offlineVault')
+        .then(({ hasOfflineTrack }) => hasOfflineTrack(track.id))
+        .then((offline) => {
+          applySource(offline ? `/offline-audio/${encodeURIComponent(track.id)}` : streamUrl);
+        })
+        .catch(() => applySource(streamUrl));
+    } else {
+      applySource(streamUrl);
     }
   }
 

@@ -41,6 +41,23 @@ export async function getOfflineTrackBlob(id: string): Promise<Blob | null> {
   }
 }
 
+export async function hasOfflineTrack(id: string): Promise<boolean> {
+  try {
+    const db = await getOfflineDb();
+    const key = await db.getKey(STORE_NAME, id);
+    return key !== undefined;
+  } catch {
+    return false;
+  }
+}
+
+export async function downloadTrackOffline(id: string, messageId: string | number): Promise<void> {
+  const res = await fetch(`/api/stream?msg_id=${encodeURIComponent(String(messageId))}`);
+  if (!res.ok) throw new Error(`Download failed (${res.status})`);
+  const blob = await res.blob();
+  await saveOfflineTrack(id, blob);
+}
+
 export async function deleteOfflineTrack(id: string): Promise<void> {
   const db = await getOfflineDb();
   await db.delete(STORE_NAME, id);

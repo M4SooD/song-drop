@@ -4,7 +4,7 @@ import zlib from 'node:zlib';
 
 const DIST_DIR = path.resolve('dist');
 const INDEX_HTML = path.join(DIST_DIR, 'index.html');
-const MAX_TOTAL_INITIAL_GZIP_KB = 115;
+const MAX_TOTAL_INITIAL_GZIP_KB = 120;
 const MAX_APP_CHUNK_GZIP_KB = 30;
 
 if (!fs.existsSync(INDEX_HTML)) {

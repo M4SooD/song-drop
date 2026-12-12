@@ -10,6 +10,16 @@ import '@/styles/index.css';
 initTelegramBridge();
 initAudioBridge();
 
+if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+  if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+    void navigator.serviceWorker.getRegistrations().then((regs) => {
+      for (const reg of regs) void reg.unregister();
+    });
+  } else {
+    void navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+}
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {

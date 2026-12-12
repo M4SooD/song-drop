@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router';
 import { AppShell } from '@/components/layout/AppShell';
+import { useDeepLinkTrack } from '@/hooks/useDeepLinkTrack';
 import { useGlobalShortcuts } from '@/hooks/useGlobalShortcuts';
 import { HomePage } from '@/routes/HomePage';
 import { usePlayerStore } from '@/stores/playerStore';
@@ -50,6 +51,7 @@ function RouteFallback() {
 
 export function App() {
   useGlobalShortcuts();
+  useDeepLinkTrack();
   const hasActiveTrack = usePlayerStore((s) => s.currentIndex >= 0 && s.queue.length > 0);
   const fullscreenOpen = useUiStore((s) => s.fullscreenOpen);
   const cinemaOpen = useUiStore((s) => s.cinema.open);
