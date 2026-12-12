@@ -11,6 +11,7 @@ import { useUiStore } from '@/stores/uiStore';
 export function useGlobalShortcuts(): void {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -21,21 +22,26 @@ export function useGlobalShortcuts(): void {
       ) {
         return;
       }
-      if (useUiStore.getState().cinema.open) return;
+      const ui = useUiStore.getState();
+      if (ui.cinema.open || ui.profileSheetOpen || ui.addToPlaylistTrack) return;
 
       const player = usePlayerStore.getState();
       if (!player.queue.length) return;
 
-      if (e.code === 'Space') {
+      const onInteractive = Boolean(
+        target?.closest('button, a, [role="button"], [role="slider"], [role="tab"]'),
+      );
+
+      if (e.code === 'Space' && !onInteractive) {
         e.preventDefault();
         void player.togglePlay();
-      } else if (e.key === 'ArrowRight') {
+      } else if (e.key === 'ArrowRight' && !onInteractive) {
         e.preventDefault();
         player.seek(Math.min(player.duration || 0, player.currentTime + 5));
-      } else if (e.key === 'ArrowLeft') {
+      } else if (e.key === 'ArrowLeft' && !onInteractive) {
         e.preventDefault();
         player.seek(Math.max(0, player.currentTime - 5));
-      } else if (e.key === 'm' || e.key === 'M') {
+      } else if ((e.key === 'm' || e.key === 'M') && !onInteractive) {
         e.preventDefault();
         player.setVolume(player.volume > 0 ? 0 : 1);
       }

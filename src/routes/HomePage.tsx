@@ -71,7 +71,7 @@ export function HomePage() {
 
   const [activeContext, setActiveContext] = useState<HomeContextKey>('auto');
   const [cinemaTab, setCinemaTab] = useState<'live' | 'videos'>('live');
-  const [cinemaSeed, setCinemaSeed] = useState(0);
+  const [cinemaSeed, setCinemaSeed] = useState(() => Math.floor(Date.now() / 86_400_000));
   const [cinemaVisible, setCinemaVisible] = useState(false);
   const cinemaRef = useRef<HTMLDivElement | null>(null);
 
@@ -88,8 +88,9 @@ export function HomePage() {
 
   // Lazy IntersectionObserver for Screening Room visuals.json
   useEffect(() => {
+    if (isLoading || cinemaVisible) return;
     const el = cinemaRef.current;
-    if (!el || cinemaVisible) return;
+    if (!el) return;
     if (typeof IntersectionObserver === 'undefined') {
       setCinemaVisible(true);
       return;
@@ -105,7 +106,7 @@ export function HomePage() {
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [cinemaVisible]);
+  }, [cinemaVisible, isLoading]);
 
   const visualsQuery = useVisuals(cinemaVisible);
 
@@ -629,44 +630,51 @@ export function HomePage() {
           {...cinemaDrag.dragHandlers}
           className="flex gap-3 overflow-x-auto hide-scrollbar fade-edges-x pr-5 min-h-[176px]"
         >
-          {cinemaItems.map((v, idx) => (
-            <button
-              type="button"
-              key={v.id}
-              onClick={() => {
-                triggerHaptic('light');
-                openCinema(cinemaItems, idx, cinemaTab);
-              }}
-              className="group w-60 sm:w-64 flex-shrink-0 space-y-1.5 text-left cursor-pointer"
-            >
-              <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/10 bg-obsidian-800">
-                <img
-                  loading="lazy"
-                  decoding="async"
-                  width={480}
-                  height={270}
-                  src={`https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/hqdefault.jpg`}
-                  alt={v.t}
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/20" />
-                <div className="absolute top-2 inset-x-2 flex items-center justify-between text-[9px] font-mono font-bold text-white">
-                  <span className="rounded-full bg-black/65 px-2 py-0.5 tracking-widest">
-                    {cinemaTab === 'videos' ? 'FILM' : 'LIVE'}
-                  </span>
-                  {v.d && <span className="rounded-full bg-black/65 px-2 py-0.5">{v.d}</span>}
+          {cinemaItems.length === 0
+            ? ['sk-a', 'sk-b', 'sk-c', 'sk-d'].map((skKey) => (
+                <div key={skKey} className="w-60 sm:w-64 flex-shrink-0 space-y-2 animate-pulse">
+                  <div className="aspect-video rounded-2xl border border-white/8 bg-white/[0.04]" />
+                  <div className="h-3 w-3/4 rounded bg-white/[0.06]" />
                 </div>
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/60 border border-white/20 text-white group-hover:bg-amber-gold group-hover:text-obsidian-950 transition-colors">
-                    <Play className="h-4 w-4 fill-current ml-0.5" aria-hidden="true" />
-                  </span>
-                </div>
-              </div>
-              <div className="text-xs font-bold text-white group-hover:text-amber-gold line-clamp-1 px-0.5 transition-colors">
-                {v.t}
-              </div>
-            </button>
-          ))}
+              ))
+            : cinemaItems.map((v, idx) => (
+                <button
+                  type="button"
+                  key={v.id}
+                  onClick={() => {
+                    triggerHaptic('light');
+                    openCinema(cinemaItems, idx, cinemaTab);
+                  }}
+                  className="group w-60 sm:w-64 flex-shrink-0 space-y-1.5 text-left cursor-pointer"
+                >
+                  <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/10 bg-obsidian-800">
+                    <img
+                      loading="lazy"
+                      decoding="async"
+                      width={480}
+                      height={270}
+                      src={`https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/hqdefault.jpg`}
+                      alt={v.t}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/20" />
+                    <div className="absolute top-2 inset-x-2 flex items-center justify-between text-[9px] font-mono font-bold text-white">
+                      <span className="rounded-full bg-black/65 px-2 py-0.5 tracking-widest">
+                        {cinemaTab === 'videos' ? 'FILM' : 'LIVE'}
+                      </span>
+                      {v.d && <span className="rounded-full bg-black/65 px-2 py-0.5">{v.d}</span>}
+                    </div>
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/60 border border-white/20 text-white group-hover:bg-amber-gold group-hover:text-obsidian-950 transition-colors">
+                        <Play className="h-4 w-4 fill-current ml-0.5" aria-hidden="true" />
+                      </span>
+                    </div>
+                  </div>
+                  <div className="text-xs font-bold text-white group-hover:text-amber-gold line-clamp-1 px-0.5 transition-colors">
+                    {v.t}
+                  </div>
+                </button>
+              ))}
         </div>
       </section>
 

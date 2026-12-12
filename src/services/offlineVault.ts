@@ -10,14 +10,22 @@ interface OfflineTrackRecord {
   savedAt: number;
 }
 
-async function getOfflineDb() {
-  return openDB(OFFLINE_DB_NAME, 1, {
-    upgrade(db) {
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME, { keyPath: 'id' });
-      }
-    },
-  });
+let offlineDbPromise: ReturnType<typeof openDB> | null = null;
+
+function getOfflineDb() {
+  if (!offlineDbPromise) {
+    offlineDbPromise = openDB(OFFLINE_DB_NAME, 1, {
+      upgrade(db) {
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+        }
+      },
+    }).catch((err) => {
+      offlineDbPromise = null;
+      throw err;
+    });
+  }
+  return offlineDbPromise;
 }
 
 export async function saveOfflineTrack(id: string, blob: Blob): Promise<void> {
@@ -76,8 +84,16 @@ export async function listOfflineTrackIds(): Promise<string[]> {
 export async function getOfflineUsageBytes(): Promise<number> {
   try {
     const db = await getOfflineDb();
-    const all = (await db.getAll(STORE_NAME)) as OfflineTrackRecord[];
-    return all.reduce((sum, item) => sum + (item.size || item.blob?.size || 0), 0);
+    const tx = db.transaction(STORE_NAME, 'readonly');
+    let total = 0;
+    let cursor = await tx.store.openCursor();
+    while (cursor) {
+      const rec = cursor.value as OfflineTrackRecord;
+      total += rec.size || rec.blob?.size || 0;
+      cursor = await cursor.continue();
+    }
+    await tx.done;
+    return total;
   } catch {
     return 0;
   }

@@ -119,7 +119,7 @@ export function ProfilePassportSheet() {
       const res = await syncWithCloud();
       if (res.ok) {
         triggerHaptic('success');
-        showToast('Library synced to Cloudflare KV');
+        showToast('Passport synced across devices');
       } else {
         showToast('Connect Telegram to enable Cloud Sync');
       }
@@ -339,17 +339,19 @@ export function ProfilePassportSheet() {
             />
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setOpen(false);
-              navigate('/admin');
-            }}
-            className="flex w-full items-center justify-center gap-1.5 py-1 text-[11px] font-semibold text-slate-500 hover:text-slate-300 cursor-pointer"
-          >
-            <Shield className="h-3 w-3" aria-hidden="true" />
-            <span>Curator Console</span>
-          </button>
+          {user && (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                navigate('/admin');
+              }}
+              className="flex w-full items-center justify-center gap-1.5 py-1 text-[11px] font-semibold text-slate-400/70 hover:text-slate-200 cursor-pointer"
+            >
+              <Shield className="h-3 w-3" aria-hidden="true" />
+              <span>Curator Console</span>
+            </button>
+          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

@@ -44,7 +44,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Subtle Ambient Top Glow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 h-80 opacity-25 blur-3xl transition-colors duration-700"
+        className="pointer-events-none fixed inset-x-0 top-0 h-80 opacity-30"
         style={{
           background:
             'radial-gradient(ellipse 70% 50% at 50% -10%, rgba(246, 184, 86, 0.22), transparent 70%)',
@@ -76,7 +76,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-amber-gold/15 text-amber-gold border border-amber-gold/25">
                   <Disc3 className="h-4 w-4" aria-hidden="true" />
                 </span>
-                <span className="text-sm font-black tracking-tight text-ivory-bright">
+                <span className="text-sm font-extrabold tracking-tight text-ivory-bright">
                   The Song Drop
                 </span>
               </NavLink>
@@ -105,16 +105,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
 
-          {/* Right Actions: Profile Passport + Mobile Search */}
+          {/* Right Actions: Profile Passport */}
           <div className="flex items-center gap-2">
-            <NavLink
-              to="/search"
-              aria-label="Search vault"
-              onClick={() => triggerHaptic('light')}
-              className="md:hidden inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:text-white"
-            >
-              <Search className="h-4 w-4" aria-hidden="true" />
-            </NavLink>
             <button
               type="button"
               onClick={() => {

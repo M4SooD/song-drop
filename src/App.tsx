@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react';
-import { Route, Routes } from 'react-router';
+import { Component, type ErrorInfo, lazy, type ReactNode, Suspense, useEffect } from 'react';
+import { Route, Routes, useLocation } from 'react-router';
 import { AppShell } from '@/components/layout/AppShell';
 import { useDeepLinkTrack } from '@/hooks/useDeepLinkTrack';
 import { useGlobalShortcuts } from '@/hooks/useGlobalShortcuts';
@@ -49,6 +49,47 @@ function RouteFallback() {
   return <div className="h-48 rounded-3xl bg-white/5 animate-pulse" />;
 }
 
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (pathname) window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
+class RouteErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true };
+  }
+
+  componentDidCatch(_error: Error, _info: ErrorInfo): void {
+    // Handled by fallback UI
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="rounded-3xl border border-white/10 bg-obsidian-900/90 p-8 text-center space-y-3">
+          <p className="text-sm font-bold text-white">Connection hiccup while loading this view.</p>
+          <button
+            type="button"
+            onClick={() => {
+              this.setState({ hasError: false });
+              window.location.reload();
+            }}
+            className="inline-flex items-center rounded-full bg-matte-ivory px-4 py-2 text-xs font-extrabold text-obsidian-950 hover:bg-amber-gold transition-colors cursor-pointer"
+          >
+            Reload View
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export function App() {
   useGlobalShortcuts();
   useDeepLinkTrack();
@@ -59,20 +100,25 @@ export function App() {
   const profileSheetOpen = useUiStore((s) => s.profileSheetOpen);
 
   return (
-    <AppShell>
-      <Suspense fallback={<RouteFallback />}>
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/vault" element={<VaultPage />} />
-          <Route path="/search" element={<SearchPage />} />
-          <Route path="/library" element={<LibraryPage />} />
-          <Route path="/playlist/:name" element={<PlaylistDetailPage />} />
-          <Route path="/artist/:name" element={<ArtistDetailPage />} />
-          <Route path="/genre/:name" element={<GenreDetailPage />} />
-          <Route path="/admin" element={<AdminPage />} />
-          <Route path="*" element={<HomePage />} />
-        </Routes>
-      </Suspense>
+    <>
+      <ScrollToTop />
+      <AppShell>
+        <RouteErrorBoundary>
+          <Suspense fallback={<RouteFallback />}>
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/vault" element={<VaultPage />} />
+              <Route path="/search" element={<SearchPage />} />
+              <Route path="/library" element={<LibraryPage />} />
+              <Route path="/playlist/:name" element={<PlaylistDetailPage />} />
+              <Route path="/artist/:name" element={<ArtistDetailPage />} />
+              <Route path="/genre/:name" element={<GenreDetailPage />} />
+              <Route path="/admin" element={<AdminPage />} />
+              <Route path="*" element={<HomePage />} />
+            </Routes>
+          </Suspense>
+        </RouteErrorBoundary>
+      </AppShell>
 
       {hasActiveTrack && (
         <Suspense fallback={null}>
@@ -103,6 +149,6 @@ export function App() {
           <ProfilePassportSheet />
         </Suspense>
       )}
-    </AppShell>
+    </>
   );
 }

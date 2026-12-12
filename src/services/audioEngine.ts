@@ -7,8 +7,9 @@ import type { Track } from '@shared/types';
  */
 class AudioEngine {
   private el: HTMLAudioElement | null = null;
-  private rampRaf: number | null = null;
+  private rampTimer: ReturnType<typeof setInterval> | null = null;
   private targetVolume = 1;
+  private loadSeq = 0;
 
   public getElement(): HTMLAudioElement {
     if (!this.el) {
@@ -25,8 +26,10 @@ class AudioEngine {
 
   public loadTrack(track: Track, autoPlay = true): void {
     const audio = this.getElement();
+    const seq = ++this.loadSeq;
     const streamUrl = this.resolveStreamUrl(track);
     const applySource = (url: string) => {
+      if (seq !== this.loadSeq) return;
       if (audio.src !== new URL(url, window.location.origin).href) {
         audio.src = url;
         audio.load();
@@ -63,29 +66,30 @@ class AudioEngine {
    */
   public rampVolume(to: number, durationMs = 120): Promise<void> {
     const audio = this.getElement();
-    if (this.rampRaf !== null) {
-      cancelAnimationFrame(this.rampRaf);
-      this.rampRaf = null;
+    if (this.rampTimer !== null) {
+      clearInterval(this.rampTimer);
+      this.rampTimer = null;
     }
     const startVol = audio.volume;
     const clampedTo = Math.max(0, Math.min(1, to));
-    if (durationMs <= 0 || Math.abs(startVol - clampedTo) < 0.005) {
+    const isHidden = typeof document !== 'undefined' && document.hidden;
+    if (isHidden || durationMs <= 0 || Math.abs(startVol - clampedTo) < 0.005) {
       audio.volume = clampedTo;
       return Promise.resolve();
     }
     return new Promise((resolve) => {
       const startTs = performance.now();
-      const tick = (now: number) => {
-        const progress = Math.min(1, (now - startTs) / durationMs);
+      this.rampTimer = setInterval(() => {
+        const progress = Math.min(1, (performance.now() - startTs) / durationMs);
         audio.volume = startVol + (clampedTo - startVol) * progress;
-        if (progress < 1) {
-          this.rampRaf = requestAnimationFrame(tick);
-        } else {
-          this.rampRaf = null;
+        if (progress >= 1) {
+          if (this.rampTimer !== null) {
+            clearInterval(this.rampTimer);
+            this.rampTimer = null;
+          }
           resolve();
         }
-      };
-      this.rampRaf = requestAnimationFrame(tick);
+      }, 16);
     });
   }
 

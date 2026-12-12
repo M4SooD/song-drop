@@ -91,7 +91,8 @@ export function FullscreenPlayer() {
   const [scrubPreview, setScrubPreview] = useState<number | null>(null);
   const [sleepCountdown, setSleepCountdown] = useState('');
   const [isOfflineSaved, setIsOfflineSaved] = useState(false);
-  const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadingTrackId, setDownloadingTrackId] = useState<string | null>(null);
+  const isDownloading = Boolean(track && downloadingTrackId === track.id);
 
   useEffect(() => {
     if (!track) {
@@ -217,7 +218,7 @@ export function FullscreenPlayer() {
             }
           : undefined
       }
-      className="fixed inset-0 z-50 flex flex-col bg-obsidian-950/98 text-ivory-bright backdrop-blur-2xl overflow-y-auto transition-transform duration-200"
+      className="fixed inset-0 z-[60] flex flex-col bg-obsidian-950/98 text-ivory-bright overflow-y-auto transition-transform duration-200"
     >
       {/* Top Studio Bar */}
       <div className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-6 border-b border-white/8 flex-shrink-0">
@@ -360,17 +361,23 @@ export function FullscreenPlayer() {
                     showToast('Already saved in Offline Sanctuary');
                     return;
                   }
-                  setIsDownloading(true);
+                  const targetId = track.id;
+                  setDownloadingTrackId(targetId);
                   triggerHaptic('light');
                   try {
-                    await downloadTrackOffline(track.id, track.message_id);
-                    setIsOfflineSaved(true);
+                    await downloadTrackOffline(targetId, track.message_id);
+                    if (
+                      usePlayerStore.getState().queue[usePlayerStore.getState().currentIndex]
+                        ?.id === targetId
+                    ) {
+                      setIsOfflineSaved(true);
+                    }
                     triggerHaptic('success');
                     showToast('Saved for Offline Playback');
                   } catch {
                     showToast('Offline download failed');
                   } finally {
-                    setIsDownloading(false);
+                    setDownloadingTrackId((cur) => (cur === targetId ? null : cur));
                   }
                 }}
                 aria-label={isOfflineSaved ? 'Saved offline' : 'Download for offline'}
@@ -571,21 +578,33 @@ export function FullscreenPlayer() {
           <Tabs.List className="grid grid-cols-3 border-b border-white/8 p-1.5 gap-1">
             <Tabs.Trigger
               value="lyrics"
-              className="inline-flex items-center justify-center gap-1.5 rounded-2xl py-2 text-xs font-bold text-slate-400 data-[state=active]:bg-white/10 data-[state=active]:text-white transition-colors cursor-pointer"
+              className={`inline-flex items-center justify-center gap-1.5 rounded-2xl py-2 text-xs font-bold transition-colors cursor-pointer ${
+                fullscreenTab === 'lyrics'
+                  ? 'bg-white/12 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-white'
+              }`}
             >
               <Mic2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Lyrics</span>
             </Tabs.Trigger>
             <Tabs.Trigger
               value="queue"
-              className="inline-flex items-center justify-center gap-1.5 rounded-2xl py-2 text-xs font-bold text-slate-400 data-[state=active]:bg-white/10 data-[state=active]:text-white transition-colors cursor-pointer"
+              className={`inline-flex items-center justify-center gap-1.5 rounded-2xl py-2 text-xs font-bold transition-colors cursor-pointer ${
+                fullscreenTab === 'queue'
+                  ? 'bg-white/12 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-white'
+              }`}
             >
               <ListMusic className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Up Next</span>
             </Tabs.Trigger>
             <Tabs.Trigger
               value="echoes"
-              className="inline-flex items-center justify-center gap-1.5 rounded-2xl py-2 text-xs font-bold text-slate-400 data-[state=active]:bg-white/10 data-[state=active]:text-white transition-colors cursor-pointer"
+              className={`inline-flex items-center justify-center gap-1.5 rounded-2xl py-2 text-xs font-bold transition-colors cursor-pointer ${
+                fullscreenTab === 'echoes'
+                  ? 'bg-white/12 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-white'
+              }`}
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Echoes</span>
@@ -594,7 +613,11 @@ export function FullscreenPlayer() {
 
           {/* Synced Lyrics Panel */}
           <Tabs.Content value="lyrics" className="flex-1 overflow-y-auto p-4 space-y-3">
-            {lyricsQuery.isLoading ? (
+            {isBlindMasked ? (
+              <div className="flex h-full items-center justify-center text-center text-xs text-slate-400 px-4">
+                Blind Listen active — lyrics stay sealed until reveal.
+              </div>
+            ) : lyricsQuery.isLoading ? (
               <div className="flex h-full items-center justify-center text-xs text-slate-400">
                 Loading lyrics…
               </div>
@@ -667,50 +690,58 @@ export function FullscreenPlayer() {
 
           {/* Echoes 2.0 Panel */}
           <Tabs.Content value="echoes" className="flex-1 overflow-y-auto p-3 space-y-2">
-            {echoesTracks.length > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic('medium');
-                  playTracks([track, ...artistSpacedShuffle(echoesTracks)], 0, {
-                    sourceLabel: `Echoes · ${track.artist}`,
-                  });
-                  showToast('Echoes Radio started');
-                }}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-gold/15 border border-amber-gold/30 py-2 text-xs font-bold text-amber-gold hover:bg-amber-gold/25 transition-colors cursor-pointer"
-              >
-                <Radio className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Start Radio from this Track</span>
-              </button>
+            {isBlindMasked ? (
+              <div className="flex h-full items-center justify-center text-center text-xs text-slate-400 px-4">
+                Blind Listen active — Echoes reveal after the track unmasks.
+              </div>
+            ) : (
+              <>
+                {echoesTracks.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('medium');
+                      playTracks([track, ...artistSpacedShuffle(echoesTracks)], 0, {
+                        sourceLabel: `Echoes · ${track.artist}`,
+                      });
+                      showToast('Echoes Radio started');
+                    }}
+                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-gold/15 border border-amber-gold/30 py-2 text-xs font-bold text-amber-gold hover:bg-amber-gold/25 transition-colors cursor-pointer"
+                  >
+                    <Radio className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Start Radio from this Track</span>
+                  </button>
+                )}
+                {echoesTracks.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() =>
+                      playTracks([item, ...echoesTracks.filter((x) => x.id !== item.id)], 0, {
+                        sourceLabel: 'Echoes',
+                      })
+                    }
+                    className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-white/5 transition-colors cursor-pointer"
+                  >
+                    <img
+                      loading="lazy"
+                      src={getTrackCoverUrl(item)}
+                      width={36}
+                      height={36}
+                      alt={item.title}
+                      className="h-9 w-9 rounded-lg object-cover flex-shrink-0"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-bold text-white truncate">{item.title}</div>
+                      <div className="text-[10px] text-slate-400 truncate">{item.artist}</div>
+                    </div>
+                    <span className="text-[10px] font-mono text-slate-500">
+                      {item.duration_formatted}
+                    </span>
+                  </button>
+                ))}
+              </>
             )}
-            {echoesTracks.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() =>
-                  playTracks([item, ...echoesTracks.filter((x) => x.id !== item.id)], 0, {
-                    sourceLabel: 'Echoes',
-                  })
-                }
-                className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-white/5 transition-colors cursor-pointer"
-              >
-                <img
-                  loading="lazy"
-                  src={getTrackCoverUrl(item)}
-                  width={36}
-                  height={36}
-                  alt={item.title}
-                  className="h-9 w-9 rounded-lg object-cover flex-shrink-0"
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="text-xs font-bold text-white truncate">{item.title}</div>
-                  <div className="text-[10px] text-slate-400 truncate">{item.artist}</div>
-                </div>
-                <span className="text-[10px] font-mono text-slate-500">
-                  {item.duration_formatted}
-                </span>
-              </button>
-            ))}
           </Tabs.Content>
         </Tabs.Root>
       </div>

@@ -49,9 +49,9 @@ export function MiniPlayer() {
           openFullscreen();
         }
       }}
-      className="fixed inset-x-2 sm:inset-x-4 bottom-[66px] md:bottom-4 z-40 mx-auto max-w-4xl overflow-hidden rounded-2xl border border-white/12 bg-obsidian-900/94 shadow-2xl backdrop-blur-xl"
+      className="fixed inset-x-2 sm:inset-x-4 bottom-[calc(66px+env(safe-area-inset-bottom))] md:bottom-4 z-40 mx-auto max-w-4xl overflow-hidden rounded-2xl border border-white/12 bg-obsidian-900/94 shadow-2xl backdrop-blur-xl"
     >
-      {/* Seekable Top Progress Bar */}
+      {/* Seekable Top Progress Bar (compositor-only scaleX) */}
       <div
         role="slider"
         tabIndex={0}
@@ -68,11 +68,11 @@ export function MiniPlayer() {
           if (e.key === 'ArrowRight') seek(Math.min(duration, currentTime + 5));
           if (e.key === 'ArrowLeft') seek(Math.max(0, currentTime - 5));
         }}
-        className="h-1.5 w-full cursor-pointer bg-white/8 hover:h-2 transition-all"
+        className="h-1.5 w-full cursor-pointer bg-white/8"
       >
         <div
-          className="h-full bg-gradient-to-r from-amber-gold to-amber-soft transition-[width] duration-200"
-          style={{ width: `${pct}%` }}
+          className="h-full w-full origin-left bg-gradient-to-r from-amber-gold to-amber-soft transition-transform duration-200 will-change-transform"
+          style={{ transform: `scaleX(${Math.max(0, Math.min(1, pct / 100))})` }}
         />
       </div>
 
@@ -101,11 +101,22 @@ export function MiniPlayer() {
             height={44}
             decoding="async"
             alt={displayTitle}
+            onError={(e) => {
+              const img = e.currentTarget;
+              if (!img.dataset.fallback) {
+                img.dataset.fallback = '1';
+                img.src = '/assets/logo.png?v=5';
+              }
+            }}
             className="h-11 w-11 rounded-xl object-cover flex-shrink-0 border border-white/10 bg-obsidian-800"
           />
           <div className="min-w-0 flex-1">
-            <div className="text-xs sm:text-sm font-bold text-white truncate">{displayTitle}</div>
-            <div className="text-[11px] text-slate-400 truncate">{displayArtist}</div>
+            <div dir="auto" className="text-xs sm:text-sm font-bold text-white truncate">
+              {displayTitle}
+            </div>
+            <div dir="auto" className="text-[11px] text-slate-400 truncate">
+              {displayArtist}
+            </div>
           </div>
         </div>
 

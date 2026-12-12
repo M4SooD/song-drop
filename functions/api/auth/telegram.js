@@ -146,7 +146,20 @@ export async function onRequestGet({ request, env, waitUntil }) {
       const parsed = JSON.parse(raw);
       if (parsed.status === "ok" && parsed.user) {
         await env.SONGDROP_KV.delete(`auth_tok_${pollToken}`).catch(() => {});
-        return jsonResp({ ok: true, status: "ok", user: parsed.user }, 200);
+        const randBytes = new Uint8Array(24);
+        crypto.getRandomValues(randBytes);
+        const sessionToken = Array.from(randBytes)
+          .map((b) => b.toString(16).padStart(2, "0"))
+          .join("");
+        await env.SONGDROP_KV.put(
+          `user_session:${sessionToken}`,
+          JSON.stringify({ user: parsed.user, createdAt: Date.now() }),
+          { expirationTtl: 2592000 }
+        ).catch(() => {});
+        return jsonResp(
+          { ok: true, status: "ok", user: parsed.user, session_token: sessionToken },
+          200
+        );
       }
       return jsonResp({ ok: true, status: "pending" }, 200);
     } catch (_) {

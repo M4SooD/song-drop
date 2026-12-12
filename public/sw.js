@@ -1,10 +1,9 @@
-const CACHE_NAME = "the-song-drop-v78";
+const CACHE_NAME = "the-song-drop-v79";
 const MEDIA_CACHE = "the-song-drop-media-v1";
 const MAX_MEDIA_ENTRIES = 400;
 const PRECACHE = [
   "/",
   "/manifest.json",
-  "/assets/app.css?v=3",
   "/assets/fonts/fonts.css",
   "/assets/fonts/pjs-1.woff2",
   "/assets/fonts/pjs-2.woff2",
@@ -19,8 +18,7 @@ const PRECACHE = [
   "/assets/icon-512.png?v=5",
   "/assets/icon-512-maskable.png?v=6",
   "/assets/apple-touch-icon.png?v=5",
-  "/assets/telegram-web-app.js",
-  "/assets/icons.min.js?v=1"
+  "/assets/telegram-web-app.js"
 ];
 
 self.addEventListener("install", (event) => {
@@ -90,19 +88,40 @@ function staleWhileRevalidate(event, req) {
   );
 }
 
+let offlineDbPromise = null;
+
+function openOfflineAudioDb() {
+  if (!offlineDbPromise) {
+    offlineDbPromise = new Promise((resolve) => {
+      try {
+        const openReq = indexedDB.open("songdrop_audio_db", 1);
+        openReq.onerror = () => {
+          offlineDbPromise = null;
+          resolve(null);
+        };
+        openReq.onsuccess = () => {
+          const db = openReq.result;
+          db.onclose = () => { offlineDbPromise = null; };
+          resolve(db);
+        };
+      } catch (e) {
+        offlineDbPromise = null;
+        resolve(null);
+      }
+    });
+  }
+  return offlineDbPromise;
+}
+
 async function readOfflineAudioBlob(trackId) {
+  const db = await openOfflineAudioDb();
+  if (!db || !db.objectStoreNames.contains("tracks")) return null;
   return new Promise((resolve) => {
     try {
-      const openReq = indexedDB.open("songdrop_audio_db", 1);
-      openReq.onerror = () => resolve(null);
-      openReq.onsuccess = () => {
-        const db = openReq.result;
-        if (!db.objectStoreNames.contains("tracks")) { resolve(null); return; }
-        const tx = db.transaction("tracks", "readonly");
-        const getReq = tx.objectStore("tracks").get(trackId);
-        getReq.onsuccess = () => resolve(getReq.result && getReq.result.blob ? getReq.result.blob : null);
-        getReq.onerror = () => resolve(null);
-      };
+      const tx = db.transaction("tracks", "readonly");
+      const getReq = tx.objectStore("tracks").get(trackId);
+      getReq.onsuccess = () => resolve(getReq.result && getReq.result.blob ? getReq.result.blob : null);
+      getReq.onerror = () => resolve(null);
     } catch (e) {
       resolve(null);
     }
@@ -175,8 +194,9 @@ self.addEventListener("fetch", (event) => {
   // Never intercept other API calls (protects iOS/Safari <audio> streaming & admin mutations)
   if (url.pathname.startsWith("/api/")) return;
 
-  // Stale-While-Revalidate for catalog.json, visuals.json, static assets, and root icons
+  // Stale-While-Revalidate for boot.json, catalog.json, visuals.json, static assets, and root icons
   if (
+    url.pathname === "/data/boot.json" ||
     url.pathname === "/data/catalog.json" ||
     url.pathname === "/data/visuals.json" ||
     url.pathname.startsWith("/assets/") ||

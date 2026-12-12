@@ -6,6 +6,7 @@ let bridgeInitialized = false;
 let stallWatchdogTimer: ReturnType<typeof setTimeout> | null = null;
 let sleepCheckTimer: ReturnType<typeof setInterval> | null = null;
 let lastRecordedPlayId: string | null = null;
+let lastWarmedMsgId: string | null = null;
 
 function clearStallWatchdog(): void {
   if (stallWatchdogTimer !== null) {
@@ -69,10 +70,40 @@ export function initAudioBridge(): void {
   });
 
   audio.addEventListener('timeupdate', () => {
-    const dur = Number.isFinite(audio.duration)
-      ? audio.duration
-      : usePlayerStore.getState().duration;
-    usePlayerStore.getState().setProgress(audio.currentTime || 0, dur);
+    const state = usePlayerStore.getState();
+    const pos = audio.currentTime || 0;
+    const dur = Number.isFinite(audio.duration) ? audio.duration : state.duration;
+    state.setProgress(pos, dur);
+
+    // Update lock-screen position scrubber
+    if (
+      'mediaSession' in navigator &&
+      typeof navigator.mediaSession.setPositionState === 'function'
+    ) {
+      if (Number.isFinite(dur) && dur > 0 && pos <= dur) {
+        try {
+          navigator.mediaSession.setPositionState({
+            duration: dur,
+            playbackRate: audio.playbackRate || 1,
+            position: pos,
+          });
+        } catch {
+          // Ignore invalid MediaSession state
+        }
+      }
+    }
+
+    // Gapless-feel next-track pre-warming (?warm=1 warms Telegram file_path in KV)
+    if (pos > 12 || (dur > 0 && dur - pos < 25)) {
+      const nextItem = state.queue[state.currentIndex + 1];
+      const nextMsgId = nextItem ? String(nextItem.message_id) : null;
+      if (nextMsgId && nextMsgId !== lastWarmedMsgId) {
+        lastWarmedMsgId = nextMsgId;
+        void fetch(`/api/stream?msg_id=${encodeURIComponent(nextMsgId)}&warm=1`, {
+          priority: 'low',
+        } as RequestInit).catch(() => {});
+      }
+    }
   });
 
   audio.addEventListener('loadedmetadata', () => {
@@ -83,6 +114,7 @@ export function initAudioBridge(): void {
 
   audio.addEventListener('ended', () => {
     clearStallWatchdog();
+    lastRecordedPlayId = null;
     usePlayerStore.getState().nextTrack();
   });
 
@@ -91,14 +123,18 @@ export function initAudioBridge(): void {
     usePlayerStore.getState().setPlaybackFlags({ isPlaying: false, isBuffering: false });
   });
 
-  // Lock-screen & headset MediaSession controls
+  // Lock-screen & headset MediaSession controls (explicit play/pause to avoid AirPods inversion)
   if ('mediaSession' in navigator) {
     try {
       navigator.mediaSession.setActionHandler('play', () => {
-        void usePlayerStore.getState().togglePlay();
+        if (audio.paused) {
+          void audioEngine.playWithFade(100).catch(() => {});
+        }
       });
       navigator.mediaSession.setActionHandler('pause', () => {
-        void usePlayerStore.getState().togglePlay();
+        if (!audio.paused) {
+          void audioEngine.pauseWithFade(120).catch(() => {});
+        }
       });
       navigator.mediaSession.setActionHandler('previoustrack', () => {
         usePlayerStore.getState().prevTrack();
