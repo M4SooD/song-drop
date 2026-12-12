@@ -36,6 +36,7 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
 
   const isFav = useLibraryStore((s) => (blindTrack ? s.favorites.includes(blindTrack.id) : false));
   const toggleFavorite = useLibraryStore((s) => s.toggleFavorite);
+  const recordBlindReveal = useLibraryStore((s) => s.recordBlindReveal);
 
   const isSpinningBlind = Boolean(blindTrack && !revealed && currentTrackId === blindTrack.id);
   const elapsed = isSpinningBlind ? Math.min(30, currentTime) : 0;
@@ -198,6 +199,7 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
                 e.stopPropagation();
                 setRevealed(true);
                 setBlindMaskedTrackId(null);
+                recordBlindReveal();
                 triggerHaptic('success');
               }}
               className="rounded-full border border-white/12 bg-white/10 hover:bg-white/20 px-3.5 py-2 text-xs font-semibold text-slate-100 transition-colors cursor-pointer"
@@ -241,10 +243,10 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
         </div>
 
         {isSpinningBlind && !revealed && (
-          <div className="absolute inset-x-0 bottom-0 h-0.5 bg-white/5">
+          <div className="absolute inset-x-0 bottom-0 h-0.5 bg-white/5 overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-amber-gold to-[#e07a38] transition-all duration-500"
-              style={{ width: `${progressPct}%` }}
+              className="h-full w-full origin-left bg-gradient-to-r from-amber-gold to-[#e07a38] transition-transform duration-500 will-change-transform"
+              style={{ transform: `scaleX(${Math.max(0, Math.min(1, progressPct / 100))})` }}
             />
           </div>
         )}

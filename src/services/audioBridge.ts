@@ -1,12 +1,16 @@
 import { audioEngine } from '@/services/audioEngine';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { usePlayerStore } from '@/stores/playerStore';
+import { useUiStore } from '@/stores/uiStore';
 
 let bridgeInitialized = false;
 let stallWatchdogTimer: ReturnType<typeof setTimeout> | null = null;
 let sleepCheckTimer: ReturnType<typeof setInterval> | null = null;
 let lastRecordedPlayId: string | null = null;
 let lastWarmedMsgId: string | null = null;
+let trackedId: string | null = null;
+let lastTickPos = 0;
+let accumulatedSec = 0;
 
 function clearStallWatchdog(): void {
   if (stallWatchdogTimer !== null) {
@@ -30,9 +34,10 @@ export function initAudioBridge(): void {
     const state = usePlayerStore.getState();
     state.setPlaybackFlags({ isPlaying: true, isBuffering: false });
     const cur = state.queue[state.currentIndex];
-    if (cur && cur.id !== lastRecordedPlayId) {
-      lastRecordedPlayId = cur.id;
-      useLibraryStore.getState().recordTrackPlay(cur.id);
+    if (cur && cur.id !== trackedId) {
+      trackedId = cur.id;
+      accumulatedSec = 0;
+      lastTickPos = audio.currentTime || 0;
     }
   });
 
@@ -75,6 +80,48 @@ export function initAudioBridge(): void {
     const dur = Number.isFinite(audio.duration) ? audio.duration : state.duration;
     state.setProgress(pos, dur);
 
+    // Track true continuous playback seconds (immune to seek-cheating, survives route navigation)
+    const cur = state.queue[state.currentIndex];
+    if (cur) {
+      if (cur.id !== trackedId) {
+        trackedId = cur.id;
+        accumulatedSec = 0;
+        lastTickPos = pos;
+      } else {
+        const delta = pos - lastTickPos;
+        if (delta > 0 && delta < 3) accumulatedSec += delta;
+        lastTickPos = pos;
+      }
+
+      // Record a real play after >= 30s (or >= 50% of tracks shorter than 60s)
+      const playThreshold = dur > 0 && dur < 60 ? dur * 0.5 : 30;
+      if (accumulatedSec >= playThreshold && cur.id !== lastRecordedPlayId) {
+        lastRecordedPlayId = cur.id;
+        useLibraryStore.getState().recordTrackPlay(cur.id);
+      }
+
+      // Global Blind Listen 30s auto-reveal (never strands MiniPlayer masked on route navigation)
+      const ui = useUiStore.getState();
+      if (ui.blindMaskedTrackId === cur.id && accumulatedSec >= 30) {
+        ui.setBlindMaskedTrackId(null);
+        useLibraryStore.getState().recordBlindReveal();
+        ui.showToast('Unmarked Pressing revealed!');
+      }
+
+      // Global Daily Pressing Stamp (survives browsing Vault/Library while listening)
+      if (state.sourceLabel === 'Daily Pressing') {
+        const stampTarget = dur > 0 ? dur * 0.75 : 45;
+        if (accumulatedSec >= stampTarget) {
+          const todayKey = new Date().toISOString().slice(0, 10);
+          const lib = useLibraryStore.getState();
+          if (!lib.dailyStamps.includes(todayKey)) {
+            lib.markDailyStamp(todayKey);
+            ui.showToast('Daily Pressing stamped in your Passport!');
+          }
+        }
+      }
+    }
+
     // Update lock-screen position scrubber
     if (
       'mediaSession' in navigator &&
@@ -115,7 +162,8 @@ export function initAudioBridge(): void {
   audio.addEventListener('ended', () => {
     clearStallWatchdog();
     lastRecordedPlayId = null;
-    usePlayerStore.getState().nextTrack();
+    accumulatedSec = 0;
+    usePlayerStore.getState().nextTrack(true);
   });
 
   audio.addEventListener('error', () => {

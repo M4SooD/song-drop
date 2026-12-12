@@ -164,14 +164,14 @@ export function ProfilePassportSheet() {
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[90] bg-black/75 backdrop-blur-md" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-[95] w-[94vw] max-w-md max-h-[90vh] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-3xl border border-amber-gold/25 bg-obsidian-950 p-5 text-ivory-bright shadow-2xl space-y-5">
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-[95] w-[94vw] max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] -translate-x-1/2 -translate-y-1/2 rounded-3xl border border-amber-gold/25 bg-obsidian-950 p-5 text-ivory-bright shadow-2xl space-y-5">
           {/* Header */}
           <div className="flex items-center justify-between">
             <div>
               <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-gold">
                 VINYL PASSPORT · {serialNum}
               </span>
-              <Dialog.Title className="text-base font-black text-white mt-0.5">
+              <Dialog.Title className="text-base font-extrabold text-white mt-0.5">
                 Collector Profile
               </Dialog.Title>
             </div>

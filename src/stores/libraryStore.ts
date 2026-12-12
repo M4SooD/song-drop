@@ -17,6 +17,7 @@ export interface LibraryState {
   markDailyStamp: (dateKey: string) => boolean;
   recordTrackPlay: (trackId: string) => void;
   recordTrackSkip: (trackId: string) => void;
+  recordBlindReveal: () => void;
   createPersonalPlaylist: (name: string) => PersonalPlaylist;
   addTrackToPersonalPlaylist: (playlistId: string, trackId: string) => void;
   removeTrackFromPersonalPlaylist: (playlistId: string, trackId: string) => void;
@@ -128,6 +129,15 @@ export const useLibraryStore = create<LibraryState>()(
             },
           };
         });
+      },
+
+      recordBlindReveal: () => {
+        set((state) => ({
+          tasteProfile: {
+            ...state.tasteProfile,
+            blindReveals: (state.tasteProfile.blindReveals || 0) + 1,
+          },
+        }));
       },
 
       createPersonalPlaylist: (name) => {

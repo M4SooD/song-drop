@@ -1,6 +1,7 @@
 import type { RepeatMode, Track } from '@shared/types';
 import { create } from 'zustand';
 import { audioEngine } from '@/services/audioEngine';
+import { useLibraryStore } from '@/stores/libraryStore';
 import { artistSpacedShuffle } from '@/workers/catalogEngine';
 
 export interface PlayerState {
@@ -24,7 +25,7 @@ export interface PlayerState {
     meta?: { sourceLabel?: string; sourcePlaylist?: string },
   ) => void;
   togglePlay: () => Promise<void>;
-  nextTrack: () => void;
+  nextTrack: (isAutoEnded?: boolean) => void;
   prevTrack: () => void;
   toggleShuffle: () => void;
   cycleRepeat: () => void;
@@ -91,10 +92,20 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     }
   },
 
-  nextTrack: () => {
-    const { queue, currentIndex, repeatMode } = get();
+  nextTrack: (isAutoEnded = false) => {
+    const { queue, currentIndex, repeatMode, currentTime, duration } = get();
     if (!queue.length) return;
-    if (repeatMode === 'one') {
+    const cur = queue[currentIndex];
+    if (
+      !isAutoEnded &&
+      cur &&
+      currentTime > 1 &&
+      currentTime < 20 &&
+      (duration <= 0 || currentTime / duration < 0.25)
+    ) {
+      useLibraryStore.getState().recordTrackSkip(cur.id);
+    }
+    if (isAutoEnded && repeatMode === 'one') {
       audioEngine.seek(0);
       void audioEngine.playWithFade(80);
       return;

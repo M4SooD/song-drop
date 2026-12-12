@@ -34,12 +34,7 @@ import { triggerHaptic } from '@/services/telegram';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { usePlayerStore } from '@/stores/playerStore';
 import { type FullscreenPanelTab, useUiStore } from '@/stores/uiStore';
-import {
-  artistSpacedShuffle,
-  formatDuration,
-  isPersianTrack,
-  sampleRandomTracks,
-} from '@/workers/catalogEngine';
+import { artistSpacedShuffle, computeEchoesTracks, formatDuration } from '@/workers/catalogEngine';
 
 const SLEEP_OPTIONS = [15, 30, 45, 60];
 
@@ -81,7 +76,13 @@ export function FullscreenPlayer() {
   const setSleepTimer = usePlayerStore((s) => s.setSleepTimer);
 
   const favorites = useLibraryStore((s) => s.favorites);
+  const trackStats = useLibraryStore((s) => s.tasteProfile.trackStats);
   const toggleFavorite = useLibraryStore((s) => s.toggleFavorite);
+
+  // Mobile in-place panel switch (zero scrolling inside Now Playing, 100% native scroll inside Lyrics/Queue/Echoes)
+  const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
+  const activeLyricRef = useRef<HTMLButtonElement | null>(null);
+  const userLyricScrollUntilRef = useRef(0);
 
   // Tactile horizontal artwork swipe-to-skip & vertical swipe-down to dismiss
   const [swipeX, setSwipeX] = useState(0);
@@ -137,28 +138,21 @@ export function FullscreenPlayer() {
     return active;
   }, [lyricsQuery.data?.synced, currentTime]);
 
-  // Echoes 2.0: 20 curated sonic matches with strict bidirectional Persian quarantine
+  // Auto-center active synced lyric line (pauses 4s on manual user scroll)
+  useEffect(() => {
+    if (activeLyricIdx < 0) return;
+    if (Date.now() < userLyricScrollUntilRef.current) return;
+    const el = activeLyricRef.current;
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [activeLyricIdx]);
+
+  // Echoes 3.0: Sub-filter + Room + Era-proximity + Taste-weighted Sonic Graph
   const echoesTracks = useMemo<Track[]>(() => {
     if (!catalog || !track) return [];
-    const curIsPersian = isPersianTrack(track);
-    const curRooms = new Set(track.playlists);
-    const curGenres = new Set(track.genres);
-    const candidates = catalog.tracks.filter(
-      (t) => !t.hidden && t.id !== track.id && isPersianTrack(t) === curIsPersian,
-    );
-    const scored = candidates
-      .map((t) => {
-        let score = 0;
-        for (const p of t.playlists) if (curRooms.has(p)) score += 3;
-        for (const g of t.genres) if (curGenres.has(g)) score += 2;
-        return { track: t, score };
-      })
-      .filter((x) => x.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 60)
-      .map((x) => x.track);
-    return sampleRandomTracks(scored.length ? scored : candidates, 20);
-  }, [catalog, track]);
+    return computeEchoesTracks(track, catalog.tracks, trackStats, 20);
+  }, [catalog, track, trackStats]);
 
   // Escape key dismiss
   useEffect(() => {
@@ -218,17 +212,40 @@ export function FullscreenPlayer() {
             }
           : undefined
       }
-      className="fixed inset-0 z-[60] flex flex-col bg-obsidian-950/98 text-ivory-bright overflow-y-auto transition-transform duration-200"
+      className="fixed inset-0 z-[60] flex flex-col h-[100dvh] overflow-hidden bg-obsidian-950 text-ivory-bright transition-transform duration-200"
     >
+      {/* Cover-Driven Ambient Stage Glow (100% opaque base, zero background bleed-through) */}
+      {!isBlindMasked && (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          <img
+            src={displayCover}
+            alt=""
+            aria-hidden="true"
+            className="h-full w-full scale-125 object-cover opacity-[0.16] blur-3xl transition-opacity duration-700"
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(ellipse 85% 65% at 50% 25%, rgba(7,8,12,0.45), rgba(7,8,12,0.96) 75%)',
+            }}
+          />
+        </div>
+      )}
+
       {/* Top Studio Bar */}
-      <div className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-6 border-b border-white/8 flex-shrink-0">
+      <div className="relative z-10 flex items-center justify-between gap-3 px-4 py-3 sm:px-6 border-b border-white/8 flex-shrink-0">
         <button
           type="button"
           onClick={() => {
             triggerHaptic('light');
-            closeFullscreen();
+            if (mobilePanelOpen) {
+              setMobilePanelOpen(false);
+            } else {
+              closeFullscreen();
+            }
           }}
-          aria-label="Collapse player"
+          aria-label={mobilePanelOpen ? 'Back to player' : 'Collapse player'}
           className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white cursor-pointer"
         >
           <ChevronDown className="h-5 w-5" aria-hidden="true" />
@@ -271,10 +288,14 @@ export function FullscreenPlayer() {
         </button>
       </div>
 
-      {/* Main 2-Col Desktop / 1-Col Mobile Listening Studio */}
-      <div className="mx-auto grid w-full max-w-5xl flex-1 grid-cols-1 lg:grid-cols-2 gap-6 p-5 sm:p-8 items-center">
-        {/* Left Stage: Artwork + Controls */}
-        <div className="flex flex-col items-center space-y-5 w-full max-w-md mx-auto">
+      {/* Main 2-Col Desktop / In-Place Mobile Listening Studio (Zero nested player scroll) */}
+      <div className="relative z-10 mx-auto grid w-full max-w-5xl flex-1 min-h-0 grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-8 px-5 py-3 sm:px-8 sm:py-6 items-center">
+        {/* Left Stage: Artwork + Controls (hidden on mobile when Lyrics/Queue/Echoes view is active) */}
+        <div
+          className={`${
+            mobilePanelOpen ? 'hidden lg:flex' : 'flex'
+          } flex-col items-center justify-between lg:justify-center h-full lg:h-auto space-y-3 sm:space-y-5 w-full max-w-md mx-auto`}
+        >
           {/* Swipeable Artwork Sleeve with Subtle Tilt */}
           <div
             onTouchStart={(e) => {
@@ -301,22 +322,20 @@ export function FullscreenPlayer() {
               setSwipeX(0);
               touchStartRef.current = null;
             }}
-            className="relative w-64 h-64 sm:w-80 sm:h-80 select-none"
+            className="relative w-56 h-56 sm:w-72 sm:h-72 lg:w-80 lg:h-80 select-none flex-shrink-0"
           >
-            <div
-              aria-hidden="true"
-              className={`absolute -inset-4 rounded-3xl blur-3xl transition-opacity duration-700 ${
-                isPlaying ? 'opacity-40' : 'opacity-20'
-              }`}
-              style={{
-                background: 'radial-gradient(circle, rgba(246,184,86,0.5), transparent 70%)',
-              }}
-            />
             <img
               src={displayCover}
               width={500}
               height={500}
               alt={displayTitle}
+              onError={(e) => {
+                const img = e.currentTarget;
+                if (!img.dataset.fallback) {
+                  img.dataset.fallback = '1';
+                  img.src = '/assets/logo.png?v=5';
+                }
+              }}
               className={`relative z-10 h-full w-full rounded-3xl object-cover border border-white/12 shadow-2xl transition-transform duration-300 ${
                 isPlaying ? 'scale-100' : 'scale-95 opacity-90'
               }`}
@@ -567,13 +586,39 @@ export function FullscreenPlayer() {
               <Slider.Thumb className="block h-3 w-3 rounded-full bg-matte-ivory focus:outline-none" />
             </Slider.Root>
           </div>
+          {/* Mobile Bottom In-Place Switcher (Lyrics · Up Next · Echoes — zero scroll in player) */}
+          <div className="grid lg:hidden w-full grid-cols-3 gap-2 pt-1 pb-[env(safe-area-inset-bottom)]">
+            {(
+              [
+                { key: 'lyrics', label: 'Lyrics', icon: Mic2 },
+                { key: 'queue', label: 'Up Next', icon: ListMusic },
+                { key: 'echoes', label: 'Echoes', icon: Sparkles },
+              ] as const
+            ).map(({ key, label, icon: Icon }) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => {
+                  triggerHaptic('light');
+                  setFullscreenTab(key);
+                  setMobilePanelOpen(true);
+                }}
+                className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-white/10 bg-white/[0.05] py-2.5 text-xs font-bold text-slate-200 hover:bg-white/10 hover:text-amber-gold transition-colors cursor-pointer"
+              >
+                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* Right Stage: Companion Tabs (Lyrics / Up Next / Echoes) */}
+        {/* Right Stage: Companion Tabs (Desktop always visible; Mobile full-height in-place with 100% native scroll) */}
         <Tabs.Root
           value={fullscreenTab}
           onValueChange={(v) => setFullscreenTab(v as FullscreenPanelTab)}
-          className="flex h-[360px] lg:h-[520px] flex-col rounded-3xl border border-white/10 bg-obsidian-900/75 overflow-hidden"
+          className={`${
+            mobilePanelOpen ? 'flex h-full min-h-0' : 'hidden lg:flex lg:h-[540px]'
+          } flex-col rounded-3xl border border-white/10 bg-obsidian-900/80 overflow-hidden`}
         >
           <Tabs.List className="grid grid-cols-3 border-b border-white/8 p-1.5 gap-1">
             <Tabs.Trigger
@@ -611,8 +656,17 @@ export function FullscreenPlayer() {
             </Tabs.Trigger>
           </Tabs.List>
 
-          {/* Synced Lyrics Panel */}
-          <Tabs.Content value="lyrics" className="flex-1 overflow-y-auto p-4 space-y-3">
+          {/* Synced Lyrics Panel (100% native touch scroll + auto-center active line) */}
+          <Tabs.Content
+            value="lyrics"
+            onWheel={() => {
+              userLyricScrollUntilRef.current = Date.now() + 4000;
+            }}
+            onTouchStart={() => {
+              userLyricScrollUntilRef.current = Date.now() + 4000;
+            }}
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] p-4 space-y-3"
+          >
             {isBlindMasked ? (
               <div className="flex h-full items-center justify-center text-center text-xs text-slate-400 px-4">
                 Blind Listen active — lyrics stay sealed until reveal.
@@ -624,15 +678,17 @@ export function FullscreenPlayer() {
             ) : lyricsQuery.data?.synced.length ? (
               lyricsQuery.data.synced.map((line, i) => (
                 <button
-                  key={`${line.time}-${line.text}`}
+                  key={`${line.time}-${line.text.slice(0, 16)}`}
+                  ref={i === activeLyricIdx ? activeLyricRef : null}
                   type="button"
+                  dir="auto"
                   onClick={() => {
                     triggerHaptic('selection');
                     seek(line.time);
                   }}
-                  className={`block w-full text-left text-sm sm:text-base font-bold leading-relaxed transition-all cursor-pointer ${
+                  className={`block w-full text-left text-sm sm:text-base font-bold leading-relaxed transition-colors cursor-pointer ${
                     i === activeLyricIdx
-                      ? 'text-amber-gold scale-[1.01] origin-left'
+                      ? 'text-amber-gold'
                       : 'text-slate-400/75 hover:text-slate-200'
                   }`}
                 >
@@ -650,8 +706,11 @@ export function FullscreenPlayer() {
             )}
           </Tabs.Content>
 
-          {/* Up Next Queue Panel */}
-          <Tabs.Content value="queue" className="flex-1 overflow-y-auto p-3 space-y-1.5">
+          {/* Up Next Queue Panel (100% native touch scroll) */}
+          <Tabs.Content
+            value="queue"
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] p-3 space-y-1.5"
+          >
             {queue.slice(Math.max(0, currentIndex), currentIndex + 40).map((item, offset) => {
               const absIdx = Math.max(0, currentIndex) + offset;
               const isCur = absIdx === currentIndex;
@@ -688,8 +747,11 @@ export function FullscreenPlayer() {
             })}
           </Tabs.Content>
 
-          {/* Echoes 2.0 Panel */}
-          <Tabs.Content value="echoes" className="flex-1 overflow-y-auto p-3 space-y-2">
+          {/* Echoes 3.0 Panel (100% native touch scroll) */}
+          <Tabs.Content
+            value="echoes"
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] p-3 space-y-2"
+          >
             {isBlindMasked ? (
               <div className="flex h-full items-center justify-center text-center text-xs text-slate-400 px-4">
                 Blind Listen active — Echoes reveal after the track unmasks.

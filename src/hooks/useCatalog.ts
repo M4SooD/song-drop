@@ -55,15 +55,19 @@ export interface LyricsResult {
 
 function parseLrc(lrc: string): ParsedLyricLine[] {
   const out: ParsedLyricLine[] = [];
+  const tagRe = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g;
   for (const line of lrc.split('\n')) {
-    const match = line.match(/\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]\s*(.*)/);
-    if (!match) continue;
-    const min = Number(match[1] ?? 0);
-    const sec = Number(match[2] ?? 0);
-    const msRaw = match[3] ?? '0';
-    const ms = Number(msRaw.padEnd(3, '0'));
-    const text = (match[4] ?? '').trim();
-    if (text) out.push({ time: min * 60 + sec + ms / 1000, text });
+    const matches = [...line.matchAll(tagRe)];
+    if (!matches.length) continue;
+    const text = line.replace(tagRe, '').trim();
+    if (!text) continue;
+    for (const match of matches) {
+      const min = Number(match[1] ?? 0);
+      const sec = Number(match[2] ?? 0);
+      const msRaw = match[3] ?? '0';
+      const ms = Number(msRaw.padEnd(3, '0').slice(0, 3));
+      out.push({ time: min * 60 + sec + ms / 1000, text });
+    }
   }
   return out.sort((a, b) => a.time - b.time);
 }

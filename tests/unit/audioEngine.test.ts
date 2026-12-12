@@ -81,6 +81,14 @@ describe('audioEngine & audioBridge', () => {
     audio.dispatchEvent(new Event('playing'));
     expect(usePlayerStore.getState().isPlaying).toBe(true);
     expect(usePlayerStore.getState().isBuffering).toBe(false);
+    // Instant play should NOT pollute On Repeat stats before 30s real listening
+    expect(useLibraryStore.getState().tasteProfile.trackStats.track_99?.plays).toBeUndefined();
+
+    // Simulate 31s of continuous playback in 2s ticks -> records 1 real play
+    for (let sec = 2; sec <= 32; sec += 2) {
+      audio.currentTime = sec;
+      audio.dispatchEvent(new Event('timeupdate'));
+    }
     expect(useLibraryStore.getState().tasteProfile.trackStats.track_99?.plays).toBe(1);
 
     audio.dispatchEvent(new Event('pause'));

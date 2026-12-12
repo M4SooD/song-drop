@@ -78,7 +78,7 @@ export function AddToPlaylistDialog() {
           </form>
 
           {personalPlaylists.length > 0 && (
-            <div className="max-h-48 overflow-y-auto space-y-1.5">
+            <div className="max-h-48 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] space-y-1.5">
               {personalPlaylists.map((pl) => {
                 const alreadyIn = pl.trackIds.includes(track.id);
                 return (

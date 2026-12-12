@@ -265,7 +265,7 @@ export function HomePage() {
                       className="h-11 w-11 sm:h-12 sm:w-12 rounded-xl object-cover flex-shrink-0 bg-obsidian-800"
                     />
                     <div className="min-w-0 flex-1">
-                      <h4 className="text-[11px] sm:text-xs font-bold text-white group-hover:text-amber-gold truncate">
+                      <h4 className="text-[11px] sm:text-xs font-bold text-white group-hover:text-amber-gold leading-tight line-clamp-2">
                         {pl}
                       </h4>
                       <p className="text-[10px] text-slate-400 truncate mt-0.5">{count} tracks</p>
