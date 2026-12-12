@@ -18,11 +18,9 @@ import {
 function MiniProgressBar() {
   const currentTime = usePlayerStore((s) => s.currentTime);
   const duration = usePlayerStore((s) => s.duration);
-  const bufferedEnd = usePlayerStore((s) => s.bufferedEnd);
   const seek = usePlayerStore((s) => s.seek);
 
   const playRatio = duration > 0 ? Math.max(0, Math.min(1, currentTime / duration)) : 0;
-  const bufRatio = duration > 0 ? Math.max(playRatio, Math.min(1, bufferedEnd / duration)) : 0;
 
   return (
     <div
@@ -43,14 +41,6 @@ function MiniProgressBar() {
       }}
       className="relative h-1 w-full cursor-pointer bg-white/10 overflow-hidden"
     >
-      {/* Buffered range bar tinted with cover accent */}
-      <div
-        className="absolute inset-0 origin-left transition-transform duration-300 will-change-transform"
-        style={{
-          background: 'var(--player-accent-buffered)',
-          transform: `scaleX(${bufRatio})`,
-        }}
-      />
       {/* Played progress bar tinted with cover accent */}
       <div
         className="absolute inset-0 origin-left transition-transform duration-200 will-change-transform"

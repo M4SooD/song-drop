@@ -165,9 +165,20 @@ export function artistSpacedShuffle(tracks: Track[]): Track[] {
   return arr;
 }
 
+const STRUCTURAL_ROOMS = new Set([
+  'Grand Odysseys',
+  'Sonic Epics (7+ Min)',
+  'One-Take & Studio Sessions',
+  'Reimagined',
+  'Cover Versions',
+  'Duets & Broken Hearts',
+  'Soundtracks',
+]);
+
 /**
- * Echoes 3.0 — Sub-filter + Room + Era-proximity + Taste-weighted Sonic Graph.
- * Enforces strict bidirectional Persian quarantine and max 1 track per primary artist.
+ * Echoes 3.1 — Genre-first + Mood-Room + Sub-filter + Era-proximity Sonic Graph.
+ * Down-weights structural/format rooms (e.g. Grand Odysseys) so a 7-min dance-punk track
+ * never matches metal or psytrance purely for being >7 minutes long.
  */
 export function computeEchoesTracks(
   seed: Track,
@@ -188,29 +199,41 @@ export function computeEchoesTracks(
     const isPersian = !isGlobalTrack(t);
     if (isPersian !== seedIsPersian) continue;
 
-    let score = 0;
+    let genreMatches = 0;
+    for (const g of t.genres) {
+      if (seedGenres.has(g)) genreMatches++;
+    }
+
+    let moodRoomScore = 0;
+    let structuralMatch = false;
     const tSubfilters = t.playlist_subfilters ?? {};
     for (const p of t.playlists) {
-      if (isEraPlaylist(p)) continue;
-      if (seedRooms.has(p)) {
-        score += 3;
+      if (isEraPlaylist(p) || !seedRooms.has(p)) continue;
+      if (STRUCTURAL_ROOMS.has(p)) {
+        structuralMatch = true;
+        moodRoomScore += 0.5;
+      } else {
+        moodRoomScore += 3.5;
         if (seedSubfilters[p] && tSubfilters[p] && seedSubfilters[p] === tSubfilters[p]) {
-          score += 5;
+          moodRoomScore += 4.5;
         }
       }
     }
-    for (const g of t.genres) {
-      if (seedGenres.has(g)) score += 2;
-    }
+
+    // Require at least 1 shared genre OR 1 shared mood room (never match solely on structural room)
+    if (genreMatches === 0 && moodRoomScore < 3.5) continue;
+
+    let score = genreMatches * 4 + moodRoomScore;
+    if (structuralMatch && genreMatches > 0) score += 1;
+
     const tYear = Number(t.year) || 0;
-    if (seedYear > 0 && tYear > 0 && Math.abs(seedYear - tYear) <= 4) {
+    if (seedYear > 0 && tYear > 0 && Math.abs(seedYear - tYear) <= 5) {
       score += 1.5;
     }
-    if (score <= 0) continue;
 
     const stat = trackStats[t.id];
     if (stat?.skips) score -= stat.skips * 3;
-    if (!stat || stat.plays === 0) score += 1.5;
+    if (!stat || stat.plays === 0) score += 1.2;
 
     if (score > 0) scored.push({ track: t, score });
   }
@@ -240,7 +263,7 @@ export function computeEchoesTracks(
 }
 
 /**
- * Partial Fisher-Yates O(k) random sampling — zero O(n log n) sort blocking on click.
+ * Partial Fisher-Yates O(k) random sampling + artist-spaced anti-clumping pass.
  */
 export function sampleRandomTracks(pool: Track[], count: number): Track[] {
   if (pool.length <= count) return artistSpacedShuffle(pool);
@@ -256,7 +279,7 @@ export function sampleRandomTracks(pool: Track[], count: number): Track[] {
       copy[j] = tmp;
     }
   }
-  return copy.slice(0, limit);
+  return artistSpacedShuffle(copy.slice(0, limit));
 }
 
 /**

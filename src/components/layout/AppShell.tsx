@@ -41,13 +41,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-obsidian-950 text-ivory-bright relative">
-      {/* Subtle App-Wide Dynamic Ambient Top Glow (responds smoothly to active track palette) */}
+      {/* App-Wide Dynamic Ambient Top Glow (visibly tints Home & all views with active cover palette) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 h-96 opacity-45"
+        className="pointer-events-none fixed inset-x-0 top-0 h-[520px] transition-opacity duration-700"
         style={{
           background:
-            'radial-gradient(ellipse 75% 55% at 50% -12%, rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.28), transparent 72%)',
+            'radial-gradient(ellipse 90% 65% at 50% -10%, rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.24) 0%, rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.08) 45%, transparent 76%)',
         }}
       />
 

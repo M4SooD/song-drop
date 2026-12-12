@@ -40,7 +40,13 @@ import {
   getCachedCoverAccent,
   resetCoverAccentToDefault,
 } from '@/utils/coverColor';
-import { artistSpacedShuffle, computeEchoesTracks, formatDuration } from '@/workers/catalogEngine';
+import {
+  artistSpacedShuffle,
+  computeEchoesTracks,
+  formatDuration,
+  isEraPlaylist,
+  isPersianTrack,
+} from '@/workers/catalogEngine';
 
 const SLEEP_OPTIONS = [15, 30, 45, 60];
 const FALLBACK_COVER = '/assets/logo.png?v=5';
@@ -62,13 +68,11 @@ function findActiveLyricIndex(lines: ParsedLyricLine[], time: number): number {
 function PlayerScrubber({ fallbackDuration }: { fallbackDuration: number }) {
   const currentTime = usePlayerStore((s) => s.currentTime);
   const duration = usePlayerStore((s) => s.duration);
-  const bufferedEnd = usePlayerStore((s) => s.bufferedEnd);
   const seek = usePlayerStore((s) => s.seek);
 
   const [scrubPreview, setScrubPreview] = useState<number | null>(null);
   const displayTime = scrubPreview ?? currentTime;
   const maxDur = duration > 0 ? duration : fallbackDuration || 1;
-  const bufRatio = maxDur > 0 ? Math.max(0, Math.min(1, bufferedEnd / maxDur)) : 0;
 
   return (
     <div className="relative w-full space-y-1.5 pt-1" data-no-dismiss="true">
@@ -97,13 +101,6 @@ function PlayerScrubber({ fallbackDuration }: { fallbackDuration: number }) {
         }}
       >
         <Slider.Track className="relative h-1.5 grow rounded-full bg-white/12 overflow-hidden">
-          <div
-            className="absolute inset-0 origin-left transition-transform duration-300 will-change-transform"
-            style={{
-              background: 'var(--player-accent-buffered)',
-              transform: `scaleX(${bufRatio})`,
-            }}
-          />
           <Slider.Range
             className="absolute h-full rounded-full"
             style={{ background: 'var(--player-accent)' }}
@@ -422,10 +419,14 @@ const CompanionTabs = memo(function CompanionTabs({
                 type="button"
                 onClick={() => {
                   triggerHaptic('medium');
-                  playTracks([track, ...artistSpacedShuffle(echoesTracks)], 0, {
+                  const radioQueue = artistSpacedShuffle(echoesTracks);
+                  const firstNext = radioQueue[0];
+                  playTracks([track, ...radioQueue], radioQueue.length > 0 ? 1 : 0, {
                     sourceLabel: `Echoes · ${track.artist}`,
                   });
-                  showToast('Echoes Radio started');
+                  showToast(
+                    firstNext ? `Echoes Radio · ${firstNext.title}` : 'Echoes Radio started',
+                  );
                   onSelectTrack();
                 }}
                 style={{
@@ -528,9 +529,19 @@ export function FullscreenPlayer() {
   const trackStats = useLibraryStore((s) => s.tasteProfile.trackStats);
   const toggleFavorite = useLibraryStore((s) => s.toggleFavorite);
 
-  // Centered floating glass modal on mobile (< lg)
+  // Centered floating glass modal on mobile (< lg) + springy close animation
   const [mobileModalOpen, setMobileModalOpen] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
   const [sleepCountdown, setSleepCountdown] = useState('');
+
+  const handleAnimatedClose = () => {
+    if (isClosing) return;
+    setIsClosing(true);
+    setTimeout(() => {
+      setIsClosing(false);
+      closeFullscreen();
+    }, 220);
+  };
   const [isOfflineSaved, setIsOfflineSaved] = useState(false);
   const [downloadingTrackId, setDownloadingTrackId] = useState<string | null>(null);
   const isDownloading = Boolean(track && downloadingTrackId === track.id);
@@ -611,7 +622,11 @@ export function FullscreenPlayer() {
     if (!fullscreenOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !mobileModalOpen && !sleepModalOpen && !addToPlaylistTrack) {
-        closeFullscreen();
+        setIsClosing(true);
+        setTimeout(() => {
+          setIsClosing(false);
+          closeFullscreen();
+        }, 220);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -625,6 +640,10 @@ export function FullscreenPlayer() {
   const displayCover = isBlindMasked ? FALLBACK_COVER : getTrackCoverUrl(track);
   const primaryArtist = track.artist.split(/[;,]/)[0]?.trim() || track.artist;
   const roomName = getPrimaryRoom(track);
+  const trackRooms = track.playlists.filter((p) => !isEraPlaylist(p)).slice(0, 2);
+  const primaryGenre = track.genres[0] ?? '';
+  const trackIsPersian = isPersianTrack(track);
+  const eraPl = !trackIsPersian ? track.playlists.find((p) => isEraPlaylist(p)) : undefined;
 
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     if (mobileModalOpen) return;
@@ -700,7 +719,7 @@ export function FullscreenPlayer() {
       const velocity = g.dy / dt;
       if (g.dy > 110 || (g.dy > 45 && velocity > 0.55)) {
         triggerHaptic('light');
-        closeFullscreen();
+        handleAnimatedClose();
       } else if (rootRef.current) {
         rootRef.current.style.transition =
           'transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 250ms ease';
@@ -719,21 +738,17 @@ export function FullscreenPlayer() {
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
-      className="player-enter-spring fixed inset-0 z-[60] flex flex-col h-[100dvh] overflow-hidden bg-obsidian-950 text-ivory-bright pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
+      className={`${
+        isClosing ? 'player-exit-spring' : 'player-enter-spring'
+      } fixed inset-0 z-[60] flex flex-col h-[100dvh] overflow-hidden bg-obsidian-950 text-ivory-bright pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]`}
     >
-      {/* Living Dual-Orb Cover-Driven Ambient Backdrop (< 0.5ms GPU, pauses cleanly when audio pauses) */}
+      {/* Seamless Full-Bleed Cover-Driven Ambient Halo (zero box seam, radiates organically behind artwork) */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <div
-          className="player-orb-a absolute -top-24 -left-24 h-[62vh] w-[75vw] rounded-full opacity-90"
+          className="player-halo-breathe absolute inset-0"
           style={{
-            background: 'radial-gradient(circle, var(--player-accent-glow) 0%, transparent 68%)',
-            animationPlayState: isPlaying ? 'running' : 'paused',
-          }}
-        />
-        <div
-          className="player-orb-b absolute -bottom-24 -right-24 h-[58vh] w-[70vw] rounded-full opacity-80"
-          style={{
-            background: 'radial-gradient(circle, var(--player-accent-glow-2) 0%, transparent 70%)',
+            background:
+              'radial-gradient(ellipse 95% 65% at 50% 34%, rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.30) 0%, rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.10) 42%, transparent 74%)',
             animationPlayState: isPlaying ? 'running' : 'paused',
           }}
         />
@@ -745,7 +760,7 @@ export function FullscreenPlayer() {
           type="button"
           onClick={() => {
             triggerHaptic('light');
-            closeFullscreen();
+            handleAnimatedClose();
           }}
           aria-label="Collapse player"
           className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
@@ -754,29 +769,11 @@ export function FullscreenPlayer() {
         </button>
 
         <div className="text-center min-w-0">
-          {roomName && !isBlindMasked ? (
-            <button
-              type="button"
-              onClick={() => {
-                closeFullscreen();
-                navigate(`/playlist/${encodeURIComponent(roomName)}`);
-              }}
-              style={{ color: 'var(--player-accent)' }}
-              className="text-[10px] font-mono font-bold uppercase tracking-widest hover:text-white truncate transition-colors cursor-pointer"
-            >
-              {sourceLabel || roomName}
-              {track.year ? ` · ${track.year}` : ''}
-            </button>
-          ) : (
-            <div
-              style={{ color: 'var(--player-accent)' }}
-              className="text-[10px] font-mono font-bold uppercase tracking-widest truncate"
-            >
-              {isBlindMasked ? 'UNMARKED PRESSING' : sourceLabel || 'Now Playing'}
-            </div>
-          )}
-          <div dir="auto" className="text-xs font-semibold text-slate-400 truncate">
-            {isBlindMasked ? 'Blind Listen' : track.album || 'The Song Drop'}
+          <div
+            style={{ color: 'var(--player-accent)' }}
+            className="text-[10px] font-mono font-bold uppercase tracking-[0.18em] truncate"
+          >
+            {isBlindMasked ? 'UNMARKED PRESSING' : sourceLabel || roomName || 'NOW PLAYING'}
           </div>
         </div>
 
@@ -950,7 +947,72 @@ export function FullscreenPlayer() {
               </div>
             </div>
 
-            {/* Isolated 4Hz Scrubber with Cover-Accent Buffered Bar */}
+            {/* Track Metadata Pills: Listening Room(s) · Year · Genre */}
+            {!isBlindMasked && (trackRooms.length > 0 || track.year || primaryGenre) && (
+              <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar">
+                {trackRooms.map((rm) => (
+                  <button
+                    key={rm}
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      closeFullscreen();
+                      navigate(`/playlist/${encodeURIComponent(rm)}`);
+                    }}
+                    style={{
+                      borderColor: 'rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.34)',
+                      background: 'rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.12)',
+                      color: 'var(--player-accent)',
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-bold whitespace-nowrap hover:brightness-115 transition-all cursor-pointer"
+                  >
+                    <span>{rm}</span>
+                    <span aria-hidden="true" className="opacity-70">
+                      ↗
+                    </span>
+                  </button>
+                ))}
+                {track.year &&
+                  (eraPl ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic('light');
+                        closeFullscreen();
+                        navigate(`/playlist/${encodeURIComponent(eraPl)}`);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[10px] font-mono font-bold text-slate-200 whitespace-nowrap hover:bg-white/12 transition-colors cursor-pointer"
+                    >
+                      <span>{track.year}</span>
+                      <span aria-hidden="true" className="opacity-60">
+                        ↗
+                      </span>
+                    </button>
+                  ) : (
+                    <span className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-mono font-bold text-slate-300 whitespace-nowrap">
+                      {track.year}
+                    </span>
+                  ))}
+                {primaryGenre && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      closeFullscreen();
+                      navigate(`/genre/${encodeURIComponent(primaryGenre)}`);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[10px] font-bold text-slate-300 whitespace-nowrap hover:bg-white/12 hover:text-white transition-colors cursor-pointer"
+                  >
+                    <span>{primaryGenre}</span>
+                    <span aria-hidden="true" className="opacity-60">
+                      ↗
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Isolated 4Hz Scrubber */}
             <PlayerScrubber fallbackDuration={track.duration || 1} />
 
             {/* Transport Controls */}
@@ -1159,29 +1221,12 @@ export function FullscreenPlayer() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 flex-shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic('light');
-                    void togglePlay();
-                  }}
-                  aria-label={isPlaying ? 'Pause' : 'Play'}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 cursor-pointer"
-                >
-                  {isPlaying ? (
-                    <Pause className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                  ) : (
-                    <Play className="h-3.5 w-3.5 fill-current ml-0.5" aria-hidden="true" />
-                  )}
-                </button>
-                <Dialog.Close
-                  aria-label="Close panel"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white cursor-pointer"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </Dialog.Close>
-              </div>
+              <Dialog.Close
+                aria-label="Close panel"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white cursor-pointer flex-shrink-0"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </Dialog.Close>
             </div>
 
             <CompanionTabs

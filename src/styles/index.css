@@ -115,7 +115,7 @@ body {
 @keyframes playerEnterSpring {
   from {
     opacity: 0;
-    transform: translate3d(0, 36px, 0) scale(0.97);
+    transform: translate3d(0, 44px, 0) scale(0.97);
   }
   to {
     opacity: 1;
@@ -123,14 +123,29 @@ body {
   }
 }
 
+@keyframes playerExitSpring {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 48px, 0) scale(0.96);
+  }
+}
+
 .player-enter-spring {
   animation: playerEnterSpring 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-@keyframes modalPopSpring {
+.player-exit-spring {
+  animation: playerExitSpring 230ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+@keyframes modalPopIn {
   from {
     opacity: 0;
-    transform: translate3d(-50%, -46%, 0) scale(0.95);
+    transform: translate3d(-50%, -46%, 0) scale(0.94);
   }
   to {
     opacity: 1;
@@ -138,36 +153,39 @@ body {
   }
 }
 
-.modal-pop-spring {
-  animation: modalPopSpring 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+@keyframes modalPopOut {
+  from {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(-50%, -46%, 0) scale(0.94);
+  }
 }
 
-@keyframes orbDriftA {
+.modal-pop-spring[data-state="open"] {
+  animation: modalPopIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.modal-pop-spring[data-state="closed"] {
+  animation: modalPopOut 190ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+@keyframes haloBreathe {
   0%,
   100% {
-    transform: translate3d(-6%, -4%, 0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.88;
   }
   50% {
-    transform: translate3d(8%, 6%, 0) scale(1.1);
+    transform: translate3d(0, -1.5%, 0) scale(1.07);
+    opacity: 1;
   }
 }
 
-@keyframes orbDriftB {
-  0%,
-  100% {
-    transform: translate3d(6%, 5%, 0) scale(1.06);
-  }
-  50% {
-    transform: translate3d(-7%, -5%, 0) scale(0.96);
-  }
-}
-
-.player-orb-a {
-  animation: orbDriftA 22s ease-in-out infinite;
-}
-
-.player-orb-b {
-  animation: orbDriftB 26s ease-in-out infinite;
+.player-halo-breathe {
+  animation: haloBreathe 14s ease-in-out infinite;
 }
 
 @keyframes miniEqBounce {
