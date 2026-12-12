@@ -1,4 +1,4 @@
-import { ArrowLeft, Compass, Disc3, Home, Library, Search } from 'lucide-react';
+import { ArrowLeft, Compass, Disc3, Home, Library, Search, User } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router';
@@ -20,6 +20,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const isRootRoute = ROOT_PATHS.has(location.pathname);
   const toastMessage = useUiStore((s) => s.toastMessage);
+  const setProfileSheetOpen = useUiStore((s) => s.setProfileSheetOpen);
   const hasActiveTrack = usePlayerStore((s) => s.currentIndex >= 0 && s.queue.length > 0);
 
   // Sync Telegram Mini App native BackButton with React Router
@@ -104,15 +105,29 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
 
-          {/* Compact Search shortcut on mobile */}
-          <NavLink
-            to="/search"
-            aria-label="Search vault"
-            onClick={() => triggerHaptic('light')}
-            className="md:hidden inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:text-white"
-          >
-            <Search className="h-4 w-4" aria-hidden="true" />
-          </NavLink>
+          {/* Right Actions: Profile Passport + Mobile Search */}
+          <div className="flex items-center gap-2">
+            <NavLink
+              to="/search"
+              aria-label="Search vault"
+              onClick={() => triggerHaptic('light')}
+              className="md:hidden inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:text-white"
+            >
+              <Search className="h-4 w-4" aria-hidden="true" />
+            </NavLink>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('light');
+                setProfileSheetOpen(true);
+              }}
+              aria-label="Open Collector Profile"
+              title="Vinyl Passport"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-amber-gold/30 bg-amber-gold/10 text-amber-gold hover:bg-amber-gold/20 transition-colors cursor-pointer"
+            >
+              <User className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </header>
 

@@ -14,6 +14,7 @@ interface UiState {
   fullscreenOpen: boolean;
   fullscreenTab: FullscreenPanelTab;
   sleepModalOpen: boolean;
+  profileSheetOpen: boolean;
   addToPlaylistTrack: Track | null;
   toastMessage: string | null;
   blindMaskedTrackId: string | null;
@@ -23,6 +24,7 @@ interface UiState {
   closeFullscreen: () => void;
   setFullscreenTab: (tab: FullscreenPanelTab) => void;
   setSleepModalOpen: (open: boolean) => void;
+  setProfileSheetOpen: (open: boolean) => void;
   openAddToPlaylist: (track: Track) => void;
   closeAddToPlaylist: () => void;
   showToast: (msg: string) => void;
@@ -39,6 +41,7 @@ export const useUiStore = create<UiState>((set) => ({
   fullscreenOpen: false,
   fullscreenTab: 'lyrics',
   sleepModalOpen: false,
+  profileSheetOpen: false,
   addToPlaylistTrack: null,
   toastMessage: null,
   blindMaskedTrackId: null,
@@ -49,6 +52,7 @@ export const useUiStore = create<UiState>((set) => ({
   closeFullscreen: () => set({ fullscreenOpen: false }),
   setFullscreenTab: (tab) => set({ fullscreenTab: tab }),
   setSleepModalOpen: (open) => set({ sleepModalOpen: open }),
+  setProfileSheetOpen: (open) => set({ profileSheetOpen: open }),
   openAddToPlaylist: (track) => set({ addToPlaylistTrack: track }),
   closeAddToPlaylist: () => set({ addToPlaylistTrack: null }),
   showToast: (msg) => {

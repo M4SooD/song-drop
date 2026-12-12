@@ -9,6 +9,7 @@ import { onRequestGet as adminGet, onRequestPost as adminPost } from "../functio
 import { onRequestPost as sendTrackPost } from "../functions/api/send-track.js";
 import { onRequestGet as dropTrackGet } from "../functions/d/t/[id].js";
 import { onRequestGet as tgAuthGet, onRequestPost as tgAuthPost } from "../functions/api/auth/telegram.js";
+import { onRequestGet as userSyncGet, onRequestPut as userSyncPut } from "../functions/api/user/sync.js";
 
 function createMemoryKv(initial = {}) {
   const store = new Map(Object.entries(initial));
@@ -340,4 +341,60 @@ test("auth/telegram.js 1-tap bot deep-link flow starts, polls pending, and consu
   const doneBody = await pollDone.json();
   assert.equal(doneBody.status, "ok");
   assert.equal(doneBody.user.username, "m4sood");
+});
+
+test("user/sync.js rejects unauthenticated requests with 401 and invalid schemas with 400", async () => {
+  const kv = createMemoryKv();
+  await kv.put("user_session:valid_session_token_1234", JSON.stringify({ user_id: 777 }));
+  const env = { POABM_KV: kv };
+
+  const unauthRes = await userSyncGet({
+    request: new Request("https://poabm-music.pages.dev/api/user/sync"),
+    env
+  });
+  assert.equal(unauthRes.status, 401);
+
+  const badSchemaRes = await userSyncPut({
+    request: new Request("https://poabm-music.pages.dev/api/user/sync", {
+      method: "PUT",
+      headers: { Authorization: "Bearer valid_session_token_1234", "Content-Type": "application/json" },
+      body: JSON.stringify({ favorites: "not-an-array" })
+    }),
+    env
+  });
+  assert.equal(badSchemaRes.status, 400);
+});
+
+test("user/sync.js persists and retrieves per-user library & stamps in POABM_KV", async () => {
+  const kv = createMemoryKv();
+  await kv.put("user_session:valid_session_token_9999", JSON.stringify({ user_id: 888 }));
+  const env = { POABM_KV: kv };
+  const headers = { Authorization: "Bearer valid_session_token_9999", "Content-Type": "application/json" };
+
+  const putRes = await userSyncPut({
+    request: new Request("https://poabm-music.pages.dev/api/user/sync", {
+      method: "PUT",
+      headers,
+      body: JSON.stringify({
+        favorites: ["track_1", "track_2"],
+        personalPlaylists: [{ id: "pl_1", name: "Night Vinyl", trackIds: ["track_1"], createdAt: 1, updatedAt: 2 }],
+        dailyStamps: ["2026-12-12"],
+        recentPlaylists: ["Jupiter Jazz"],
+        tasteProfile: { version: 2, trackStats: { track_1: { plays: 3, lastPlayedAt: 100, skips: 0 } }, blindReveals: 1, dailyStamps: 1 }
+      })
+    }),
+    env
+  });
+  assert.equal(putRes.status, 200);
+
+  const getRes = await userSyncGet({
+    request: new Request("https://poabm-music.pages.dev/api/user/sync", { headers }),
+    env
+  });
+  assert.equal(getRes.status, 200);
+  const body = await getRes.json();
+  assert.equal(body.ok, true);
+  assert.deepEqual(body.data.favorites, ["track_1", "track_2"]);
+  assert.deepEqual(body.data.dailyStamps, ["2026-12-12"]);
+  assert.equal(body.data.personalPlaylists[0].name, "Night Vinyl");
 });

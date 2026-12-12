@@ -21,6 +21,12 @@ const AddToPlaylistDialog = lazy(() =>
     default: m.AddToPlaylistDialog,
   })),
 );
+const ProfilePassportSheet = lazy(() =>
+  import('@/components/overlays/ProfilePassportSheet').then((m) => ({
+    default: m.ProfilePassportSheet,
+  })),
+);
+const AdminPage = lazy(() => import('@/routes/AdminPage').then((m) => ({ default: m.AdminPage })));
 const VaultPage = lazy(() => import('@/routes/VaultPage').then((m) => ({ default: m.VaultPage })));
 const SearchPage = lazy(() =>
   import('@/routes/SearchPage').then((m) => ({ default: m.SearchPage })),
@@ -48,6 +54,7 @@ export function App() {
   const fullscreenOpen = useUiStore((s) => s.fullscreenOpen);
   const cinemaOpen = useUiStore((s) => s.cinema.open);
   const hasAddToPlaylist = useUiStore((s) => Boolean(s.addToPlaylistTrack));
+  const profileSheetOpen = useUiStore((s) => s.profileSheetOpen);
 
   return (
     <AppShell>
@@ -60,6 +67,7 @@ export function App() {
           <Route path="/playlist/:name" element={<PlaylistDetailPage />} />
           <Route path="/artist/:name" element={<ArtistDetailPage />} />
           <Route path="/genre/:name" element={<GenreDetailPage />} />
+          <Route path="/admin" element={<AdminPage />} />
           <Route path="*" element={<HomePage />} />
         </Routes>
       </Suspense>
@@ -85,6 +93,12 @@ export function App() {
       {hasAddToPlaylist && (
         <Suspense fallback={null}>
           <AddToPlaylistDialog />
+        </Suspense>
+      )}
+
+      {profileSheetOpen && (
+        <Suspense fallback={null}>
+          <ProfilePassportSheet />
         </Suspense>
       )}
     </AppShell>
