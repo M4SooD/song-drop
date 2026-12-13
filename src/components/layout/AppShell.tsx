@@ -87,7 +87,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <span className="relative inline-flex h-8 w-8 flex-shrink-0 items-center justify-center">
                   <span
                     aria-hidden="true"
-                    className={`pointer-events-none absolute -inset-1 rounded-full bg-amber-gold/25 blur-md transition-opacity duration-700 ${
+                    style={{
+                      background: 'rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.28)',
+                    }}
+                    className={`pointer-events-none absolute -inset-1 rounded-full blur-md transition-opacity duration-700 ${
                       isPlaying ? 'opacity-100' : 'opacity-0 group-hover:opacity-60'
                     }`}
                   />
@@ -101,7 +104,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                   />
                 </span>
                 <span className="text-[15px] tracking-[-0.025em] leading-none">
-                  <span className="font-medium text-amber-soft/85">The </span>
+                  <span
+                    style={{ color: 'var(--player-accent)' }}
+                    className="font-medium opacity-90 transition-colors duration-500"
+                  >
+                    The{' '}
+                  </span>
                   <span className="font-extrabold text-ivory-bright group-hover:text-white transition-colors">
                     Song Drop
                   </span>
