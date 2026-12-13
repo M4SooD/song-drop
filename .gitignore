@@ -30,3 +30,5 @@ LAUNCH_ROADMAP.md
 README_DEPLOY.md
 *.ipynb
 *.bak.json
+playwright-report/
+test-results/

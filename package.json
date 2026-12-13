@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:api": "node --test tests/api.test.mjs",
+    "test:e2e": "playwright test",
     "budget": "node scripts/check-bundle-budget.mjs",
     "cf:dev": "cf dev",
     "cf:build": "cf build",
@@ -35,6 +36,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.2.4",
     "@cloudflare/vite-plugin": "^2.0.3",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/vite": "^4.1.13",
     "@testing-library/react": "^16.3.0",
     "@types/react": "^19.2.0",

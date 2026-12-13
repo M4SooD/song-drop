@@ -36,3 +36,9 @@ jobs:
 
       - name: Edge API & PWA invariant tests
         run: npm run test:api
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-End browser tests (Playwright — Mobile & Desktop)
+        run: npm run test:e2e

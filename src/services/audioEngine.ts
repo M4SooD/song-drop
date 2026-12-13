@@ -9,10 +9,23 @@ import { useUiStore } from '@/stores/uiStore';
 class AudioEngine {
   private el: HTMLAudioElement | null = null;
   private rampTimer: ReturnType<typeof setInterval> | null = null;
+  private rampResolve: (() => void) | null = null;
   private rampSeq = 0;
   private targetVolume = 1;
   private loadSeq = 0;
   private activeObjectUrl: string | null = null;
+
+  private cancelRamp(): void {
+    if (this.rampTimer !== null) {
+      clearInterval(this.rampTimer);
+      this.rampTimer = null;
+    }
+    if (this.rampResolve) {
+      const done = this.rampResolve;
+      this.rampResolve = null;
+      done();
+    }
+  }
 
   public getElement(): HTMLAudioElement {
     if (!this.el) {
@@ -30,12 +43,9 @@ class AudioEngine {
   public loadTrack(track: Track, autoPlay = true): void {
     const audio = this.getElement();
     const seq = ++this.loadSeq;
-    // Cancel any in-flight pause/sleep fade so it cannot pause the newly loaded track
+    // Cancel & resolve any in-flight pause/sleep fade so it cannot pause the newly loaded track
     this.rampSeq++;
-    if (this.rampTimer !== null) {
-      clearInterval(this.rampTimer);
-      this.rampTimer = null;
-    }
+    this.cancelRamp();
     const streamUrl = this.resolveStreamUrl(track);
     const applySource = (url: string, isObjectUrl = false) => {
       if (seq !== this.loadSeq) {
@@ -96,10 +106,7 @@ class AudioEngine {
    */
   public rampVolume(to: number, durationMs = 120): Promise<void> {
     const audio = this.getElement();
-    if (this.rampTimer !== null) {
-      clearInterval(this.rampTimer);
-      this.rampTimer = null;
-    }
+    this.cancelRamp();
     const startVol = audio.volume;
     const clampedTo = Math.max(0, Math.min(1, to));
     const isHidden = typeof document !== 'undefined' && document.hidden;
@@ -108,16 +115,13 @@ class AudioEngine {
       return Promise.resolve();
     }
     return new Promise((resolve) => {
+      this.rampResolve = resolve;
       const startTs = performance.now();
       this.rampTimer = setInterval(() => {
         const progress = Math.min(1, (performance.now() - startTs) / durationMs);
         audio.volume = startVol + (clampedTo - startVol) * progress;
         if (progress >= 1) {
-          if (this.rampTimer !== null) {
-            clearInterval(this.rampTimer);
-            this.rampTimer = null;
-          }
-          resolve();
+          this.cancelRamp();
         }
       }, 16);
     });
