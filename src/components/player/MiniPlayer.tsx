@@ -16,7 +16,7 @@ import { formatArtistList } from '@/workers/catalogEngine';
  * Isolated 4Hz progress + buffered bar leaf component so MiniPlayer artwork,
  * text, and transport buttons stay at 0 re-renders/sec during playback.
  */
-function MiniProgressBar() {
+function MiniProgressBar({ locked = false }: { locked?: boolean }) {
   const currentTime = usePlayerStore((s) => s.currentTime);
   const duration = usePlayerStore((s) => s.duration);
   const seek = usePlayerStore((s) => s.seek);
@@ -26,21 +26,26 @@ function MiniProgressBar() {
   return (
     <div
       role="slider"
-      tabIndex={0}
-      aria-label="Seek audio position"
+      tabIndex={locked ? -1 : 0}
+      aria-label={locked ? 'Seeking locked during Blind Listen' : 'Seek audio position'}
+      aria-disabled={locked}
       aria-valuemin={0}
       aria-valuemax={Math.round(duration || 0)}
       aria-valuenow={Math.round(currentTime || 0)}
       onClick={(e) => {
+        if (locked) return;
         const rect = e.currentTarget.getBoundingClientRect();
         const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
         if (duration > 0) seek(ratio * duration);
       }}
       onKeyDown={(e) => {
+        if (locked) return;
         if (e.key === 'ArrowRight') seek(Math.min(duration, currentTime + 5));
         if (e.key === 'ArrowLeft') seek(Math.max(0, currentTime - 5));
       }}
-      className="relative h-1 w-full cursor-pointer bg-white/10 overflow-hidden before:content-[''] before:absolute before:-inset-y-2 before:inset-x-0"
+      className={`relative h-1 w-full bg-white/10 overflow-hidden before:content-[''] before:absolute before:-inset-y-2 before:inset-x-0 ${
+        locked ? 'cursor-default' : 'cursor-pointer'
+      }`}
     >
       {/* Played progress bar tinted with cover accent */}
       <div
@@ -158,7 +163,7 @@ export function MiniPlayer() {
       }}
       className="fixed inset-x-2 sm:inset-x-4 bottom-[calc(66px+env(safe-area-inset-bottom))] md:bottom-4 z-40 mx-auto max-w-4xl overflow-hidden rounded-2xl border bg-obsidian-900/95 shadow-[0_14px_40px_rgba(0,0,0,0.65)] backdrop-blur-xl will-change-transform"
     >
-      <MiniProgressBar />
+      <MiniProgressBar locked={isBlindMasked} />
 
       <div className="flex items-center justify-between gap-3 px-3 py-2">
         <button

@@ -134,18 +134,24 @@ function MarqueeTitle({ text }: { text: string }) {
 /**
  * Isolated 4Hz scrubber leaf component with zero CLS floating preview and touch-dismiss guard.
  */
-function PlayerScrubber({ fallbackDuration }: { fallbackDuration: number }) {
+function PlayerScrubber({
+  fallbackDuration,
+  locked = false,
+}: {
+  fallbackDuration: number;
+  locked?: boolean;
+}) {
   const currentTime = usePlayerStore((s) => s.currentTime);
   const duration = usePlayerStore((s) => s.duration);
   const seek = usePlayerStore((s) => s.seek);
 
   const [scrubPreview, setScrubPreview] = useState<number | null>(null);
-  const displayTime = scrubPreview ?? currentTime;
+  const displayTime = locked ? currentTime : (scrubPreview ?? currentTime);
   const maxDur = duration > 0 ? duration : fallbackDuration || 1;
 
   return (
     <div className="relative w-full space-y-1.5 pt-1" data-no-dismiss="true">
-      {scrubPreview !== null && (
+      {!locked && scrubPreview !== null && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 rounded-full border border-white/12 bg-obsidian-900/95 px-2.5 py-0.5 text-[11px] font-mono font-bold tabular-nums shadow-lg"
@@ -156,15 +162,20 @@ function PlayerScrubber({ fallbackDuration }: { fallbackDuration: number }) {
       )}
       <Slider.Root
         data-no-dismiss="true"
-        className="relative flex h-6 w-full touch-none select-none items-center cursor-pointer"
+        disabled={locked}
+        className={`relative flex h-6 w-full touch-none select-none items-center ${
+          locked ? 'cursor-not-allowed opacity-75' : 'cursor-pointer'
+        }`}
         value={[Math.min(maxDur, Math.max(0, displayTime))]}
         max={maxDur}
         step={0.5}
-        aria-label="Audio progress"
+        aria-label={locked ? 'Seeking locked during Blind Listen' : 'Audio progress'}
         onValueChange={(vals) => {
+          if (locked) return;
           if (typeof vals[0] === 'number') setScrubPreview(vals[0]);
         }}
         onValueCommit={(vals) => {
+          if (locked) return;
           if (typeof vals[0] === 'number') seek(vals[0]);
           setScrubPreview(null);
         }}
@@ -175,7 +186,9 @@ function PlayerScrubber({ fallbackDuration }: { fallbackDuration: number }) {
             style={{ background: 'var(--player-accent)' }}
           />
         </Slider.Track>
-        <Slider.Thumb className="block h-3.5 w-3.5 rounded-full bg-ivory-bright shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 transition-transform hover:scale-125" />
+        {!locked && (
+          <Slider.Thumb className="block h-3.5 w-3.5 rounded-full bg-ivory-bright shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 transition-transform hover:scale-125" />
+        )}
       </Slider.Root>
       <div className="flex justify-between text-[11px] font-mono tabular-nums text-slate-400">
         <span>{formatDuration(displayTime)}</span>
@@ -1571,8 +1584,8 @@ export function FullscreenPlayer() {
               </div>
             )}
 
-            {/* Isolated 4Hz Scrubber */}
-            <PlayerScrubber fallbackDuration={track.duration || 1} />
+            {/* Isolated 4Hz Scrubber (locked while Blind Listen is masked) */}
+            <PlayerScrubber fallbackDuration={track.duration || 1} locked={isBlindMasked} />
 
             {/* Transport Controls */}
             <div className="flex w-full items-center justify-between pt-0.5">

@@ -121,20 +121,30 @@ describe('Integration — Full Player Lifecycle (audioBridge + audioEngine + Sto
     expect(usePlayerStore.getState().repeatMode).toBe('off');
   });
 
-  it('tracks real listening seconds via audioBridge, records replays, and stamps Daily Pressing at 75%', () => {
+  it('enforces 90% real continuous listening for Daily Pressing stamp (anti-seek-cheat) and records replays', () => {
     const audio = audioEngine.getElement();
     usePlayerStore.getState().playTracks([TRACK_A, TRACK_B], 0, {
       sourceLabel: 'Daily Pressing',
       sourcePlaylist: 'Midnight Drive',
     });
 
-    // Simulate continuous 2s ticks up to 32s -> records 1 play on TRACK_A
-    for (let s = 0; s <= 32; s += 2) {
+    const todayKey = new Date().toISOString().slice(0, 10);
+
+    // Seeking straight to 98% (39s / 40s) MUST NOT stamp Daily Pressing
+    simulateTimeUpdate(audio, 2, 40);
+    simulateTimeUpdate(audio, 39, 40);
+    expect(useLibraryStore.getState().dailyStamps).not.toContain(todayKey);
+
+    // Reset back to 0 and listen continuously up to 85% (34s / 40s) -> still MUST NOT stamp
+    simulateTimeUpdate(audio, 0, 40);
+    for (let s = 2; s <= 34; s += 2) {
       simulateTimeUpdate(audio, s, 40);
     }
     expect(useLibraryStore.getState().tasteProfile.trackStats.tr_a?.plays).toBe(1);
-    // 32s / 40s = 80% >= 75% -> Daily Pressing stamped + toast shown
-    const todayKey = new Date().toISOString().slice(0, 10);
+    expect(useLibraryStore.getState().dailyStamps).not.toContain(todayKey);
+
+    // Continue listening to 90% (36s / 40s) -> NOW stamps Daily Pressing!
+    simulateTimeUpdate(audio, 36, 40);
     expect(useLibraryStore.getState().dailyStamps).toContain(todayKey);
     expect(useUiStore.getState().toastMessage).toContain('Daily Pressing stamped');
 
@@ -151,7 +161,7 @@ describe('Integration — Full Player Lifecycle (audioBridge + audioEngine + Sto
     expect(useLibraryStore.getState().tasteProfile.trackStats.tr_a?.plays).toBe(2);
   });
 
-  it('auto-reveals Blind Listen at 30s via audioBridge with ZERO toast and refreshes MediaSession', () => {
+  it('locks seeking while Blind Listen is masked and auto-reveals at 30s with ZERO toast', () => {
     const audio = audioEngine.getElement();
     const mediaSpy = vi.spyOn(audioEngine, 'updateMediaSession');
 
@@ -160,6 +170,12 @@ describe('Integration — Full Player Lifecycle (audioBridge + audioEngine + Sto
       sourceLabel: 'Blind Listen',
       sourcePlaylist: 'Midnight Drive',
     });
+
+    // Attempting to seek forward during Blind Listen is blocked
+    usePlayerStore.setState({ currentTime: 5 });
+    usePlayerStore.getState().seek(45);
+    expect(usePlayerStore.getState().currentTime).toBe(5);
+    expect(useUiStore.getState().blindMaskedTrackId).toBe(TRACK_A.id);
 
     for (let s = 0; s <= 30; s += 2) {
       simulateTimeUpdate(audio, s, 200);

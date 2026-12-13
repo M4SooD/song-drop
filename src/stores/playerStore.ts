@@ -237,6 +237,10 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   seek: (seconds) => {
+    const { queue, currentIndex } = get();
+    const cur = queue[currentIndex];
+    // Lock seeking while Blind Listen is masked (blocks UI, keyboard, and lock-screen MediaSession)
+    if (cur && useUiStore.getState().blindMaskedTrackId === cur.id) return;
     audioEngine.seek(seconds);
     set({ currentTime: seconds });
   },

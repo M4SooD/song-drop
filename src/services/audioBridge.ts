@@ -137,9 +137,9 @@ export function initAudioBridge(): void {
         useLibraryStore.getState().recordBlindReveal();
       }
 
-      // Global Daily Pressing Stamp (survives browsing Vault/Library while listening)
+      // Global Daily Pressing Stamp — requires 90% real continuous listening (immune to seeking)
       if (state.sourceLabel === 'Daily Pressing') {
-        const stampTarget = dur > 0 ? dur * 0.75 : 45;
+        const stampTarget = dur > 0 ? dur * 0.9 : 54;
         if (accumulatedSec >= stampTarget) {
           const todayKey = new Date().toISOString().slice(0, 10);
           const lib = useLibraryStore.getState();
