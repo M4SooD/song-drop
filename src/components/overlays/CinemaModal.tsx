@@ -1,6 +1,8 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { Maximize2, Pause, Play, Settings2, Shuffle, SkipBack, SkipForward, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
+import { useCatalog } from '@/hooks/useCatalog';
 import { audioEngine } from '@/services/audioEngine';
 import { triggerHaptic } from '@/services/telegram';
 import { usePlayerStore } from '@/stores/playerStore';
@@ -98,6 +100,8 @@ function loadYouTubeIframeApi(): Promise<YTNamespace> {
  * - Custom Obsidian controls (`controls: 0`), quality selector, shuffle toggle, clickable genre filter, auto-advance
  */
 export function CinemaModal() {
+  const navigate = useNavigate();
+  const { catalog } = useCatalog();
   const cinema = useUiStore((s) => s.cinema);
   const closeCinema = useUiStore((s) => s.closeCinema);
   const stepCinema = useUiStore((s) => s.stepCinema);
@@ -109,6 +113,15 @@ export function CinemaModal() {
   const current = cinema.items[cinema.index] ?? null;
   const total = cinema.items.length;
   const hasMultiple = total > 1;
+
+  // Audio-Vault Bridge: match the screening's artist to our 8,942-track catalog
+  const matchedArtist = useMemo(() => {
+    if (!current?.t || !catalog?.all_artists?.length) return null;
+    const prefix = (current.t.split(/\s[-–:|]\s/)[0] ?? '').trim().toLowerCase();
+    if (!prefix || prefix.length < 2) return null;
+    const exact = catalog.all_artists.find((a) => a.name.toLowerCase() === prefix);
+    return exact?.name ?? null;
+  }, [current?.t, catalog?.all_artists]);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -530,8 +543,24 @@ export function CinemaModal() {
                 </span>
               </div>
 
-              {/* Right: Clickable Genre Pill, Quality Selector, Fullscreen & Reel Counter */}
+              {/* Right: Spin Artist Bridge, Clickable Genre Pill, Quality Selector, Fullscreen & Reel Counter */}
               <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+                {matchedArtist && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      closeCinema();
+                      navigate(`/artist/${encodeURIComponent(matchedArtist)}`);
+                    }}
+                    title={`Explore ${matchedArtist} in Vault`}
+                    className="hidden sm:inline-flex items-center gap-1 rounded-full border border-white/12 bg-white/[0.05] px-2.5 py-1 text-[10px] font-bold text-ivory-bright hover:border-amber-gold/45 hover:text-amber-gold transition-colors cursor-pointer max-w-[130px] truncate"
+                  >
+                    <span className="truncate">{matchedArtist}</span>
+                    <span aria-hidden="true">↗</span>
+                  </button>
+                )}
+
                 {current.g && (
                   <button
                     type="button"

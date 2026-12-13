@@ -1,5 +1,25 @@
 import { Pause, Play } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { getPlaylistCoverThumbUrl, getPlaylistCoverUrl } from '@/data/homeContexts';
+import { triggerHaptic } from '@/services/telegram';
+
+type CoverArtistMap = Record<string, string | readonly string[]>;
+let cachedCoverArtists: CoverArtistMap | null = null;
+let coverArtistsPromise: Promise<CoverArtistMap> | null = null;
+
+function loadCoverArtists(): Promise<CoverArtistMap> {
+  if (cachedCoverArtists) return Promise.resolve(cachedCoverArtists);
+  if (!coverArtistsPromise) {
+    coverArtistsPromise = import('@/data/playlistCoverArtists')
+      .then((m) => {
+        cachedCoverArtists = m.PLAYLIST_COVER_ARTISTS;
+        return cachedCoverArtists;
+      })
+      .catch(() => ({}));
+  }
+  return coverArtistsPromise;
+}
 
 interface RoomCardProps {
   name: string;
@@ -14,9 +34,9 @@ interface RoomCardProps {
 
 /**
  * Boutique Full-Bleed Option A Room Card.
- * - Zero nested interactive elements (WCAG 4.1.2 stretched-button sibling pattern).
+ * - Zero nested interactive elements (WCAG 4.1.2 stretched-button scoped to the sleeve box).
  * - Top-right frosted glass Play/Pause trigger so bottom-left cover typography is NEVER covered.
- * - Live Active Spinning state (amber border, frosted SPINNING + EQ pill, Pause toggle).
+ * - Restores clickable "Feat. <Artist>" credit beneath the cover art.
  */
 export function RoomCard({
   name,
@@ -28,12 +48,28 @@ export function RoomCard({
   onOpen,
   onPlay,
 }: RoomCardProps) {
+  const navigate = useNavigate();
   const thumbUrl = getPlaylistCoverThumbUrl(cover);
   const fullUrl = getPlaylistCoverUrl(cover);
+  const [artistMap, setArtistMap] = useState<CoverArtistMap | null>(() => cachedCoverArtists);
+
+  useEffect(() => {
+    if (artistMap) return;
+    let alive = true;
+    void loadCoverArtists().then((map) => {
+      if (alive) setArtistMap(map);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [artistMap]);
+
+  const rawFeat = artistMap?.[name];
+  const featuredArtists = !rawFeat ? [] : typeof rawFeat === 'string' ? [rawFeat] : rawFeat;
 
   return (
     <article
-      className={`group relative flex-shrink-0 text-left ${
+      className={`group flex-shrink-0 text-left space-y-1.5 ${
         compact ? 'w-28 sm:w-32' : 'w-36 sm:w-44'
       }`}
     >
@@ -85,6 +121,14 @@ export function RoomCard({
           </div>
         )}
 
+        {/* Full-sleeve open button (scoped strictly to sleeve box so Feat. link below stays independent) */}
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-label={`Open ${name} (${count} tracks)`}
+          className="absolute inset-0 z-10 rounded-2xl cursor-pointer focus-visible:outline-none"
+        />
+
         {/* Top-right frosted glass Play/Pause button (never overlaps bottom-left cover typography!) */}
         <button
           type="button"
@@ -106,13 +150,29 @@ export function RoomCard({
         </button>
       </div>
 
-      {/* Full-card primary open button (pure gallery sleeve — title is already baked into Option A artwork) */}
-      <button
-        type="button"
-        onClick={onOpen}
-        aria-label={`Open ${name} (${count} tracks)`}
-        className="absolute inset-0 z-10 rounded-2xl cursor-pointer focus-visible:outline-none"
-      />
+      {/* Editorial "Feat. <Artist>" clickable cover credit (fixed 15px height for zero CLS) */}
+      <div className="h-[15px] px-0.5 text-[11px] leading-tight truncate text-slate-400">
+        {featuredArtists.length > 0 && (
+          <>
+            <span className="text-slate-500 font-medium mr-1">Feat.</span>
+            {featuredArtists.map((artist, i) => (
+              <span key={artist}>
+                {i > 0 && <span className="text-slate-500 mx-0.5">&amp;</span>}
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('light');
+                    navigate(`/artist/${encodeURIComponent(artist)}`);
+                  }}
+                  className="font-semibold text-slate-300 hover:text-amber-gold transition-colors cursor-pointer"
+                >
+                  {artist}
+                </button>
+              </span>
+            ))}
+          </>
+        )}
+      </div>
     </article>
   );
 }

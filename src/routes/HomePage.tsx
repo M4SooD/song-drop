@@ -702,7 +702,17 @@ export function HomePage() {
             <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Jump Back In
             </h2>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
+            <div
+              className={`grid gap-2 sm:gap-2.5 ${
+                jumpBackRooms.length === 1
+                  ? 'grid-cols-1 max-w-sm'
+                  : jumpBackRooms.length === 2
+                    ? 'grid-cols-2'
+                    : jumpBackRooms.length === 3
+                      ? 'grid-cols-2 sm:grid-cols-3'
+                      : 'grid-cols-2 sm:grid-cols-4'
+              }`}
+            >
               {jumpBackRooms.map((pl) => {
                 const cfg = catalog.playlist_config[pl];
                 const count = catalog.playlists[pl] ?? 0;

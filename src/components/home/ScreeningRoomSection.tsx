@@ -20,6 +20,25 @@ function getVisualArtistKey(title: string): string {
   return raw.trim().toLowerCase().slice(0, 22);
 }
 
+function readSeenCinema(tab: 'live' | 'videos'): Set<string> {
+  try {
+    const raw = localStorage.getItem(`sd_seen_cinema_${tab}`);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? new Set(parsed.map(String)) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function writeSeenCinema(tab: 'live' | 'videos', ids: Set<string>): void {
+  try {
+    localStorage.setItem(`sd_seen_cinema_${tab}`, JSON.stringify([...ids].slice(-260)));
+  } catch {
+    // Ignore private browsing quota error
+  }
+}
+
 export function ScreeningRoomSection() {
   const navigate = useNavigate();
   const openCinema = useUiStore((s) => s.openCinema);
@@ -27,7 +46,7 @@ export function ScreeningRoomSection() {
 
   const [cinemaTab, setCinemaTab] = useState<'live' | 'videos'>('live');
   const [cinemaGenre, setCinemaGenre] = useState<string>('All');
-  const [cinemaSeed, setCinemaSeed] = useState(() => Math.floor(Date.now() / 86_400_000));
+  const [cinemaSeed, setCinemaSeed] = useState(() => Math.floor(Math.random() * 10_000));
 
   const visualsQuery = useVisuals(true);
 
@@ -42,14 +61,17 @@ export function ScreeningRoomSection() {
   const cinemaItems = useMemo(() => {
     const pool = cinemaFullPool;
     if (!pool.length) return [];
-    const len = pool.length;
+    const seenHistory = readSeenCinema(cinemaTab);
+    const unseen = pool.filter((v) => !seenHistory.has(v.id));
+    const sourcePool = unseen.length >= 6 ? unseen : pool;
+    const len = sourcePool.length;
     const step = len > 7 ? 7 : 1;
     const start = (cinemaSeed * 11) % len;
     const picked: typeof pool = [];
     const seenArtists = new Set<string>();
     const seenIds = new Set<string>();
     for (let i = 0; i < len && picked.length < 6; i++) {
-      const item = pool[(start + i * step) % len];
+      const item = sourcePool[(start + i * step) % len];
       if (!item || seenIds.has(item.id)) continue;
       const aKey = getVisualArtistKey(item.t);
       if (aKey && seenArtists.has(aKey)) continue;
@@ -59,14 +81,23 @@ export function ScreeningRoomSection() {
     }
     if (picked.length < 6) {
       for (let i = 0; i < len && picked.length < 6; i++) {
-        const item = pool[(start + i) % len];
+        const item = sourcePool[(start + i) % len];
         if (!item || seenIds.has(item.id)) continue;
         seenIds.add(item.id);
         picked.push(item);
       }
     }
     return picked;
-  }, [cinemaFullPool, cinemaSeed]);
+  }, [cinemaFullPool, cinemaSeed, cinemaTab]);
+
+  // Persist shown screening IDs so every visit surfaces fresh, unseen videos
+  useEffect(() => {
+    if (!cinemaItems.length) return;
+    const seen = readSeenCinema(cinemaTab);
+    const nextSeen = seen.size >= Math.max(0, cinemaFullPool.length - 6) ? new Set<string>() : seen;
+    for (const v of cinemaItems) nextSeen.add(v.id);
+    writeSeenCinema(cinemaTab, nextSeen);
+  }, [cinemaItems, cinemaTab, cinemaFullPool.length]);
 
   const totalVisuals =
     (visualsQuery.data?.live.length ?? 0) + (visualsQuery.data?.videos.length ?? 0);
@@ -173,13 +204,14 @@ export function ScreeningRoomSection() {
         })}
       </div>
 
+      {/* Mobile Horizontal Rail · Desktop 3x2 Boutique Cinema Wall */}
       <div
         ref={cinemaDrag.ref}
         {...cinemaDrag.dragHandlers}
-        className="flex gap-3 overflow-x-auto hide-scrollbar fade-edges-x pr-5 min-h-[176px] cursor-grab active:cursor-grabbing overscroll-x-contain"
+        className="flex gap-3 overflow-x-auto hide-scrollbar fade-edges-x pr-5 min-h-[176px] cursor-grab active:cursor-grabbing overscroll-x-contain md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:pr-0 md:cursor-auto [mask-image:none] md:[mask-image:none]"
       >
         {visualsQuery.isError ? (
-          <div className="flex w-full items-center justify-between rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-5 text-xs text-slate-400">
+          <div className="md:col-span-3 flex w-full items-center justify-between rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-5 text-xs text-slate-400">
             <span>Could not load Screening Room archive.</span>
             <button
               type="button"
@@ -190,8 +222,11 @@ export function ScreeningRoomSection() {
             </button>
           </div>
         ) : cinemaItems.length === 0 ? (
-          ['sk-a', 'sk-b', 'sk-c', 'sk-d'].map((skKey) => (
-            <div key={skKey} className="w-60 sm:w-64 flex-shrink-0 space-y-2 animate-pulse">
+          ['sk-a', 'sk-b', 'sk-c', 'sk-d', 'sk-e', 'sk-f'].map((skKey) => (
+            <div
+              key={skKey}
+              className="w-60 sm:w-64 md:w-full flex-shrink-0 space-y-2 animate-pulse"
+            >
               <div className="aspect-video rounded-2xl border border-white/8 bg-white/[0.04]" />
               <div className="h-3 w-3/4 rounded bg-white/[0.06]" />
             </div>
@@ -206,7 +241,7 @@ export function ScreeningRoomSection() {
                 const fullIdx = cinemaFullPool.findIndex((x) => x.id === v.id);
                 openCinema(cinemaFullPool, Math.max(fullIdx, 0), cinemaTab);
               }}
-              className="group w-60 sm:w-64 flex-shrink-0 space-y-1.5 text-left cursor-pointer"
+              className="group w-60 sm:w-64 md:w-full flex-shrink-0 space-y-1.5 text-left cursor-pointer"
             >
               <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/10 bg-obsidian-800 shadow-lg">
                 <img
