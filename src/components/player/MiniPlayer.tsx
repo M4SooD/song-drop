@@ -76,8 +76,19 @@ export function MiniPlayer() {
 
   const isBlindMasked = Boolean(track && blindMaskedTrackId === track.id);
 
+  // Clean up any pending rAF on unmount
+  useEffect(
+    () => () => {
+      if (rafId.current) cancelAnimationFrame(rafId.current);
+    },
+    [],
+  );
+
   // Sync dynamic cover accent immediately from cache (or reset for Blind Listen)
   useEffect(() => {
+    if (thumbRef.current) {
+      delete thumbRef.current.dataset.fallback;
+    }
     if (!track || isBlindMasked) {
       resetCoverAccentToDefault();
       return;
@@ -98,11 +109,23 @@ export function MiniPlayer() {
     : formatArtistList(track.artist);
   const displayCover = isBlindMasked ? '/assets/logo.png?v=5' : getTrackCoverUrl(track);
 
+  const resetTouchLift = () => {
+    touchStartY.current = null;
+    if (rafId.current) {
+      cancelAnimationFrame(rafId.current);
+      rafId.current = null;
+    }
+    if (barRef.current) {
+      barRef.current.style.transition = 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)';
+      barRef.current.style.transform = 'translate3d(0, 0, 0)';
+    }
+  };
+
   return (
     <div
       ref={barRef}
       onTouchStart={(e) => {
-        if ((e.target as HTMLElement).closest('button')) return;
+        if ((e.target as HTMLElement).closest('button, [role="slider"]')) return;
         touchStartY.current = e.touches[0]?.clientY ?? null;
         if (barRef.current) barRef.current.style.transition = 'none';
       }}
@@ -123,20 +146,13 @@ export function MiniPlayer() {
       onTouchEnd={(e) => {
         const endY = e.changedTouches[0]?.clientY ?? null;
         const startY = touchStartY.current;
-        touchStartY.current = null;
-        if (rafId.current) {
-          cancelAnimationFrame(rafId.current);
-          rafId.current = null;
-        }
-        if (barRef.current) {
-          barRef.current.style.transition = 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)';
-          barRef.current.style.transform = 'translate3d(0, 0, 0)';
-        }
+        resetTouchLift();
         if (startY !== null && endY !== null && startY - endY > 34) {
           triggerHaptic('light');
           openFullscreen();
         }
       }}
+      onTouchCancel={resetTouchLift}
       style={{
         borderColor: 'rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.24)',
       }}
@@ -144,26 +160,16 @@ export function MiniPlayer() {
     >
       <MiniProgressBar />
 
-      <div
-        role="button"
-        tabIndex={0}
-        aria-label={`Open fullscreen player for ${displayTitle}`}
-        onClick={(e) => {
-          if (!(e.target as HTMLElement).closest('button')) {
+      <div className="flex items-center justify-between gap-3 px-3 py-2">
+        <button
+          type="button"
+          aria-label={`Open fullscreen player for ${displayTitle}`}
+          onClick={() => {
             triggerHaptic('light');
             openFullscreen();
-          }
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            triggerHaptic('light');
-            openFullscreen();
-          }
-        }}
-        className="flex items-center justify-between gap-3 px-3 py-2 cursor-pointer"
-      >
-        <div className="flex items-center gap-3 min-w-0 flex-1">
+          }}
+          className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60"
+        >
           <div className="relative h-11 w-11 rounded-xl overflow-hidden flex-shrink-0 border border-white/10 bg-obsidian-800">
             <img
               ref={thumbRef}
@@ -214,7 +220,7 @@ export function MiniPlayer() {
               {displayArtist}
             </div>
           </div>
-        </div>
+        </button>
 
         <div className="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
           <button

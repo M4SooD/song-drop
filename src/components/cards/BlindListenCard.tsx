@@ -3,6 +3,7 @@ import { Heart, Play, RefreshCw } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { getPrimaryRoom, getTrackCoverUrl } from '@/data/homeContexts';
+import { audioEngine } from '@/services/audioEngine';
 import { triggerHaptic } from '@/services/telegram';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { usePlayerStore } from '@/stores/playerStore';
@@ -45,19 +46,20 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
   const remaining = Math.max(0, 30 - Math.floor(elapsed));
   const progressPct = Math.min(100, (elapsed / 30) * 100);
 
-  // Auto-reveal at 30s & sync leak-free mask in MiniPlayer/FullscreenPlayer
+  // Auto-reveal at 30s without clobbering an active blind mask when navigating back to Home
   useEffect(() => {
     if (isSpinningBlind && blindTrack) {
-      setBlindMaskedTrackId(blindTrack.id);
       if (elapsed >= 30) {
         setRevealed(true);
-        setBlindMaskedTrackId(null);
+        if (useUiStore.getState().blindMaskedTrackId === blindTrack.id) {
+          setBlindMaskedTrackId(null);
+          audioEngine.updateMediaSession(blindTrack, false);
+          recordBlindReveal();
+        }
         triggerHaptic('success');
       }
-    } else {
-      setBlindMaskedTrackId(null);
     }
-  }, [isSpinningBlind, blindTrack, elapsed, setBlindMaskedTrackId]);
+  }, [isSpinningBlind, blindTrack, elapsed, setBlindMaskedTrackId, recordBlindReveal]);
 
   if (!blindTrack) return null;
 
@@ -72,6 +74,7 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
 
   const handlePlayBlind = () => {
     triggerHaptic('medium');
+    setBlindMaskedTrackId(blindTrack.id);
     const followUpPool = room
       ? globalPool.filter((t) => t.id !== blindTrack.id && t.playlists.includes(room))
       : globalPool.filter((t) => t.id !== blindTrack.id);

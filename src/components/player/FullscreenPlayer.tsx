@@ -876,12 +876,16 @@ export function FullscreenPlayer() {
   useEffect(
     () => () => {
       if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
     },
     [],
   );
 
-  // Sync dynamic cover color on track change
+  // Sync dynamic cover color on track change & clear stale image fallback flag
   useEffect(() => {
+    if (artworkRef.current) {
+      delete artworkRef.current.dataset.fallback;
+    }
     if (!track || isBlindMasked) {
       resetCoverAccentToDefault();
       return;
@@ -939,24 +943,35 @@ export function FullscreenPlayer() {
   const lyricsQuery = useTrackLyrics(track, fullscreenOpen && !isBlindMasked);
   const hasSyncedLyrics = Boolean(lyricsQuery.data?.synced.length);
 
-  // Compute Echoes 3.1 (reusing locked list while auditioning tracks inside Echoes)
+  // Compute Echoes 3.1 only when Echoes panel is active and not already session-locked
+  const isEchoesVisible = fullscreenTab === 'echoes';
   const computedEchoes = useMemo<Track[]>(() => {
-    if (!catalog || !track) return [];
+    if (!catalog || !track || lockedEchoes || !isEchoesVisible) return [];
     return computeEchoesTracks(track, catalog.tracks, trackStats, 20);
-  }, [catalog, track, trackStats]);
+  }, [catalog, track, trackStats, lockedEchoes, isEchoesVisible]);
 
   const echoesTracks = lockedEchoes?.tracks ?? computedEchoes;
   const activeSeedId = lockedEchoes?.seedId ?? track?.id ?? '';
   const radioActive = Boolean(activeSeedId && radioActiveSeedId === activeSeedId);
 
-  // Lock background page scroll & hide outer scrollbar while FullscreenPlayer is open
+  // Lock background page scroll & block wheel leakage via native non-passive listener
   useEffect(() => {
     if (!fullscreenOpen || typeof document === 'undefined') return;
     const prevHtmlOverflow = document.documentElement.style.overflow;
     const prevBodyOverflow = document.body.style.overflow;
     document.documentElement.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
+
+    const rootEl = rootRef.current;
+    const handleNativeWheel = (e: WheelEvent) => {
+      if (!(e.target as HTMLElement | null)?.closest('[data-native-scroll]')) {
+        e.preventDefault();
+      }
+    };
+    rootEl?.addEventListener('wheel', handleNativeWheel, { passive: false });
+
     return () => {
+      rootEl?.removeEventListener('wheel', handleNativeWheel);
       document.documentElement.style.overflow = prevHtmlOverflow;
       document.body.style.overflow = prevBodyOverflow;
     };
@@ -1118,20 +1133,34 @@ export function FullscreenPlayer() {
     }
   };
 
+  const handleTouchCancel = () => {
+    gestureRef.current = null;
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    if (artworkRef.current) {
+      artworkRef.current.style.transition = 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)';
+      artworkRef.current.style.transform = '';
+    }
+    if (rootRef.current) {
+      rootRef.current.style.transition =
+        'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease';
+      rootRef.current.style.transform = '';
+      rootRef.current.style.opacity = '';
+    }
+  };
+
   return (
     <div
       ref={rootRef}
       role="dialog"
       aria-modal="true"
       aria-label="Fullscreen Listening Studio"
-      onWheel={(e) => {
-        if (!(e.target as HTMLElement).closest('[data-native-scroll]')) {
-          e.preventDefault();
-        }
-      }}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchCancel}
       className={`${
         isClosing ? 'player-exit-spring' : 'player-enter-spring'
       } fixed inset-0 z-[60] flex flex-col h-[100dvh] overflow-hidden overscroll-contain bg-obsidian-950 text-ivory-bright pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]`}
@@ -1148,8 +1177,8 @@ export function FullscreenPlayer() {
         />
       </div>
 
-      {/* Upgraded Boutique Top Studio Bar (dead-center 3-col grid + Download utility moved here) */}
-      <div className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-2.5 sm:px-6 border-b border-white/8 flex-shrink-0">
+      {/* Upgraded Boutique Top Studio Bar (symmetric minmax(0,1fr) 3-col grid + Download utility) */}
+      <div className="relative z-10 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-2.5 sm:px-6 border-b border-white/8 flex-shrink-0">
         <div className="flex items-center justify-start">
           <button
             type="button"
@@ -1182,13 +1211,13 @@ export function FullscreenPlayer() {
               {sourceLabel || primaryRoom}
             </button>
           ) : (
-            <div className="text-xs font-extrabold text-ivory-bright truncate mt-0.5">
+            <div className="block max-w-full text-xs font-extrabold text-ivory-bright truncate mt-0.5">
               {isBlindMasked ? 'Blind Listen' : sourceLabel || 'The Song Drop'}
             </div>
           )}
           {!isBlindMasked && activeSubfilter && (
             <div
-              className="text-[10px] font-medium truncate opacity-85"
+              className="block max-w-full text-[10px] font-medium truncate opacity-85"
               style={{ color: 'var(--player-accent)' }}
             >
               {activeSubfilter}
@@ -1287,20 +1316,21 @@ export function FullscreenPlayer() {
                 }}
               />
 
-              {/* Signature 1: Pure-CSS "Sleeve & Vinyl Peek" disc sliding out subtly while playing */}
-              {!isBlindMasked && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-3 right-0 w-[92%] rounded-full border border-white/10 shadow-2xl transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                  style={{
-                    transform: isPlaying
+              {/* Signature 1: Pure-CSS "Sleeve & Vinyl Peek" disc blooming in unison with cover reveal */}
+              <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-y-3 right-0 w-[92%] rounded-full border border-white/10 shadow-2xl transition-[transform,opacity] duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  isBlindMasked ? 'opacity-0' : 'opacity-100'
+                }`}
+                style={{
+                  transform:
+                    !isBlindMasked && isPlaying
                       ? 'translate3d(16px, 0, 0) rotate(24deg)'
                       : 'translate3d(0px, 0, 0) rotate(0deg)',
-                    background:
-                      'radial-gradient(circle at 50% 50%, var(--player-accent) 0%, var(--player-accent) 16%, #121318 17%, #0c0d12 24%, #14161e 25%, #0b0c11 42%, #151720 43%, #0a0b10 66%, #161822 67%, #090a0e 100%)',
-                  }}
-                />
-              )}
+                  background:
+                    'radial-gradient(circle at 50% 50%, var(--player-accent) 0%, var(--player-accent) 16%, #121318 17%, #0c0d12 24%, #14161e 25%, #0b0c11 42%, #151720 43%, #0a0b10 66%, #161822 67%, #090a0e 100%)',
+                }}
+              />
 
               {/* Real Album Cover (pre-rendered underneath during Blind Listen for silky 1.1s bloom reveal) */}
               <img

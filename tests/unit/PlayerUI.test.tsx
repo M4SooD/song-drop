@@ -104,4 +104,47 @@ describe('MiniPlayer & FullscreenPlayer', () => {
     expect(screen.getByText('Blind Listen')).toBeTruthy();
     expect(screen.queryByText('Hyperballad')).toBeNull();
   });
+
+  it('renders comma-separated individual clickable artists and keeps MiniPlayer buttons non-nested', () => {
+    const collabTrack: Track = { ...TRACK, id: 't_collab', artist: 'Seu Jorge; Beck' };
+    usePlayerStore.setState({
+      queue: [collabTrack],
+      originalQueue: [collabTrack],
+      currentIndex: 0,
+    });
+    useUiStore.setState({ fullscreenOpen: true, blindMaskedTrackId: null });
+
+    const { container } = render(<MiniPlayer />);
+    expect(screen.getByText('Seu Jorge, Beck')).toBeTruthy();
+    // Ensure zero nested <button> inside <button>
+    expect(container.querySelector('button button')).toBeNull();
+
+    cleanup();
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <FullscreenPlayer />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole('button', { name: 'Seu Jorge' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Beck' })).toBeTruthy();
+  });
+
+  it('pre-renders album cover at opacity-0 behind Blind Listen Wax Seal for smooth crossfade', () => {
+    useUiStore.setState({ fullscreenOpen: true, blindMaskedTrackId: 't_studio_1' });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <FullscreenPlayer />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const coverImg = screen.getByAltText('Blind Listen');
+    expect(coverImg.className).toContain('opacity-0');
+    expect(screen.getByText('TEST PRESSING')).toBeTruthy();
+  });
 });

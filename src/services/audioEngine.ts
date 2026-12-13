@@ -1,4 +1,5 @@
 import type { Track } from '@shared/types';
+import { useUiStore } from '@/stores/uiStore';
 
 /**
  * iOS-Safe Singleton HTMLAudioElement Engine.
@@ -8,6 +9,7 @@ import type { Track } from '@shared/types';
 class AudioEngine {
   private el: HTMLAudioElement | null = null;
   private rampTimer: ReturnType<typeof setInterval> | null = null;
+  private rampSeq = 0;
   private targetVolume = 1;
   private loadSeq = 0;
   private activeObjectUrl: string | null = null;
@@ -28,6 +30,12 @@ class AudioEngine {
   public loadTrack(track: Track, autoPlay = true): void {
     const audio = this.getElement();
     const seq = ++this.loadSeq;
+    // Cancel any in-flight pause/sleep fade so it cannot pause the newly loaded track
+    this.rampSeq++;
+    if (this.rampTimer !== null) {
+      clearInterval(this.rampTimer);
+      this.rampTimer = null;
+    }
     const streamUrl = this.resolveStreamUrl(track);
     const applySource = (url: string, isObjectUrl = false) => {
       if (seq !== this.loadSeq) {
@@ -45,7 +53,8 @@ class AudioEngine {
         audio.load();
       }
       audio.volume = this.targetVolume;
-      this.updateMediaSession(track);
+      const isBlindMasked = useUiStore.getState().blindMaskedTrackId === track.id;
+      this.updateMediaSession(track, isBlindMasked);
       if (autoPlay) {
         void Promise.resolve(audio.play()).catch(() => {});
       }
@@ -124,7 +133,10 @@ class AudioEngine {
   public async pauseWithFade(durationMs = 120): Promise<void> {
     const audio = this.getElement();
     if (audio.paused) return;
+    const seq = ++this.rampSeq;
     await this.rampVolume(0, durationMs);
+    // Abort pause if a new track was loaded or another fade superseded us mid-ramp
+    if (seq !== this.rampSeq) return;
     audio.pause();
     audio.volume = this.targetVolume;
   }
@@ -136,15 +148,24 @@ class AudioEngine {
     audio.currentTime = Math.max(0, Math.min(dur, seconds));
   }
 
-  private updateMediaSession(track: Track): void {
+  public updateMediaSession(track: Track, masked = false): void {
     if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
     try {
+      if (masked) {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: 'Blind Listen',
+          artist: 'Unmarked Pressing',
+          album: 'The Song Drop',
+          artwork: [{ src: '/assets/icon-512.png?v=5', sizes: '512x512', type: 'image/png' }],
+        });
+        return;
+      }
       const cover = track.cover_url
         ? `/api/cover?url=${encodeURIComponent(track.cover_url)}`
         : '/assets/icon-512.png?v=5';
       navigator.mediaSession.metadata = new MediaMetadata({
         title: track.title,
-        artist: track.artist,
+        artist: track.artist.replace(/;/g, ', '),
         album: track.album || 'The Song Drop',
         artwork: [{ src: cover, sizes: '512x512', type: 'image/jpeg' }],
       });

@@ -82,11 +82,15 @@ export function initAudioBridge(): void {
       const state = usePlayerStore.getState();
       const cur = state.queue[state.currentIndex];
       if (!cur || audio.paused || audio.readyState >= 3) return;
+      const stalledTrackId = cur.id;
       const resumeAt = audio.currentTime || 0;
       audio.load();
       audio.addEventListener(
         'loadedmetadata',
         () => {
+          const latest = usePlayerStore.getState();
+          const latestCur = latest.queue[latest.currentIndex];
+          if (!latestCur || latestCur.id !== stalledTrackId || !latest.isPlaying) return;
           if (resumeAt > 1 && Number.isFinite(audio.duration) && resumeAt < audio.duration - 1) {
             audio.currentTime = resumeAt;
           }
@@ -109,6 +113,7 @@ export function initAudioBridge(): void {
     if (cur) {
       if (cur.id !== trackedId) {
         trackedId = cur.id;
+        lastRecordedPlayId = null;
         accumulatedSec = 0;
         lastTickPos = pos;
       } else {
@@ -128,6 +133,7 @@ export function initAudioBridge(): void {
       const ui = useUiStore.getState();
       if (ui.blindMaskedTrackId === cur.id && accumulatedSec >= 30) {
         ui.setBlindMaskedTrackId(null);
+        audioEngine.updateMediaSession(cur, false);
         useLibraryStore.getState().recordBlindReveal();
       }
 
