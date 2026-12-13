@@ -17,6 +17,26 @@ class AudioEngine {
   private offlineIds = new Set<string>();
   private offlineSynced = false;
   private warmedMsgIds = new Set<string>();
+  private wantPlay = false;
+
+  public wantsPlay(): boolean {
+    return this.wantPlay;
+  }
+
+  /**
+   * Synchronously prime the HTMLAudioElement inside a user click/tap gesture
+   * before any async import/fetch so mobile Safari/Chrome never rejects play() with NotAllowedError.
+   */
+  public unlockGesture(): void {
+    const audio = this.getElement();
+    if (audio.paused && !audio.src) {
+      try {
+        audio.load();
+      } catch {
+        // Ignore in JSDOM
+      }
+    }
+  }
 
   /**
    * Silently pre-warm Cloudflare KV + first 512 KB Edge Cache chunk for a track
@@ -85,6 +105,7 @@ class AudioEngine {
   public loadTrack(track: Track, autoPlay = true): void {
     const audio = this.getElement();
     const seq = ++this.loadSeq;
+    this.wantPlay = autoPlay;
     // Cancel & resolve any in-flight pause/sleep fade so it cannot pause the newly loaded track
     this.rampSeq++;
     this.cancelRamp();
@@ -107,7 +128,22 @@ class AudioEngine {
       const isBlindMasked = useUiStore.getState().blindMaskedTrackId === track.id;
       this.updateMediaSession(track, isBlindMasked);
       if (autoPlay) {
-        void Promise.resolve(audio.play()).catch(() => {});
+        const playPromise = Promise.resolve(audio.play());
+        playPromise.catch((err: unknown) => {
+          if (seq !== this.loadSeq || !this.wantPlay) return;
+          const name = err instanceof Error ? err.name : '';
+          if (name === 'NotAllowedError') {
+            this.wantPlay = false;
+            return;
+          }
+          // Transient AbortError during src swap / cold stream — auto-resume on canplay!
+          const onReady = () => {
+            if (seq === this.loadSeq && this.wantPlay && audio.paused) {
+              void Promise.resolve(audio.play()).catch(() => {});
+            }
+          };
+          audio.addEventListener('canplay', onReady, { once: true });
+        });
       }
     };
 
@@ -173,6 +209,7 @@ class AudioEngine {
 
   public async playWithFade(durationMs = 100): Promise<void> {
     const audio = this.getElement();
+    this.wantPlay = true;
     audio.volume = Math.min(audio.volume, 0.15);
     await audio.play();
     await this.rampVolume(this.targetVolume, durationMs);
@@ -180,6 +217,7 @@ class AudioEngine {
 
   public async pauseWithFade(durationMs = 120): Promise<void> {
     const audio = this.getElement();
+    this.wantPlay = false;
     if (audio.paused) return;
     const seq = ++this.rampSeq;
     await this.rampVolume(0, durationMs);

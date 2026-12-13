@@ -46,10 +46,8 @@ export default defineConfig({
           if (
             id.includes('/node_modules/@tanstack/react-query/') ||
             id.includes('/node_modules/zustand/') ||
-            id.includes('/node_modules/idb/') ||
             id.includes('\\node_modules\\@tanstack\\react-query\\') ||
-            id.includes('\\node_modules\\zustand\\') ||
-            id.includes('\\node_modules\\idb\\')
+            id.includes('\\node_modules\\zustand\\')
           ) {
             return 'vendor-data';
           }

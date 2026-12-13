@@ -61,11 +61,16 @@ export function initAudioBridge(): void {
 
   audio.addEventListener('pause', () => {
     clearStallWatchdog();
+    // Ignore transient browser pause events fired during src swap while track is still loading
+    if (audioEngine.wantsPlay() && audio.readyState < 2) return;
     usePlayerStore.getState().setPlaybackFlags({ isPlaying: false, isBuffering: false });
   });
 
   audio.addEventListener('canplay', () => {
     clearStallWatchdog();
+    if (audioEngine.wantsPlay() && audio.paused) {
+      void Promise.resolve(audio.play()).catch(() => {});
+    }
     usePlayerStore.getState().setPlaybackFlags({ isBuffering: false });
     syncBuffered(audio);
   });

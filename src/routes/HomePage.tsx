@@ -16,6 +16,7 @@ import {
 } from '@/data/homeContexts';
 import { useCatalog, useVisuals } from '@/hooks/useCatalog';
 import { useDragScroll } from '@/hooks/useDragScroll';
+import { audioEngine } from '@/services/audioEngine';
 import type { buildHeroSession as BuildHeroSessionFn } from '@/services/heroSessionEngine';
 import { triggerHaptic } from '@/services/telegram';
 import { useLibraryStore } from '@/stores/libraryStore';
@@ -96,17 +97,14 @@ export function HomePage() {
   const showToast = useUiStore((s) => s.showToast);
   const openCinema = useUiStore((s) => s.openCinema);
 
-  // Preload heroSessionEngine on idle so Spin Session executes 100% synchronously on tap
+  // Preload heroSessionEngine immediately on mount so Spin Session executes 100% synchronously on tap
   useEffect(() => {
     if (cachedBuildHeroSession) return;
-    const t = setTimeout(() => {
-      void import('@/services/heroSessionEngine')
-        .then((m) => {
-          cachedBuildHeroSession = m.buildHeroSession;
-        })
-        .catch(() => {});
-    }, 500);
-    return () => clearTimeout(t);
+    void import('@/services/heroSessionEngine')
+      .then((m) => {
+        cachedBuildHeroSession = m.buildHeroSession;
+      })
+      .catch(() => {});
   }, []);
 
   // Idle-warm the 1st focal cover thumb (~12KB WebP) of all 7 mood tabs for instant 0ms mood switches
@@ -254,6 +252,8 @@ export function HomePage() {
       showToast(`Spinning ${spec.title}`);
       return;
     }
+    // Prime <audio> synchronously inside user gesture before async import fallback
+    audioEngine.unlockGesture();
     void import('@/services/heroSessionEngine').then(({ buildHeroSession }) => {
       cachedBuildHeroSession = buildHeroSession;
       const queue = buildHeroSession(catalog, activeContext, snap);
@@ -364,74 +364,40 @@ export function HomePage() {
           }}
         >
           <div className="relative z-10 p-5 sm:p-7">
-            <div className="flex items-start sm:items-center justify-between gap-4 sm:gap-6">
-              {/* Left Editorial Copy + Stable Single Primary CTA (zero blink / zero height jump on mood switch) */}
-              <div className="min-w-0 flex-1 space-y-2.5">
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      className="inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.22em] transition-colors duration-300"
-                      style={{ color: heroTheme.accent }}
-                    >
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${isHeroPlaying ? 'animate-pulse' : ''}`}
-                        style={{ background: heroTheme.accent }}
-                      />
-                      <span>{isHeroPlaying ? `${spec.eyebrow} · Spinning` : spec.eyebrow}</span>
-                    </span>
-                    {isHeroPlaying && (
-                      <span aria-hidden="true" className="inline-flex items-end gap-[2.5px] h-3">
-                        {[0, 140, 280].map((delay) => (
-                          <span
-                            key={delay}
-                            className="mini-eq-bar w-[2px] h-full rounded-full"
-                            style={{ background: heroTheme.accent, animationDelay: `${delay}ms` }}
-                          />
-                        ))}
-                      </span>
-                    )}
-                  </div>
-
-                  <h1 className="text-[25px] sm:text-[34px] font-black tracking-[-0.03em] text-ivory-bright leading-[1.08]">
-                    {spec.title}
-                  </h1>
-
-                  <p className="text-[13px] sm:text-sm text-slate-300/80 max-w-[34ch] sm:max-w-md min-h-[40px] sm:min-h-[44px] font-medium leading-relaxed line-clamp-2">
-                    {spec.sub}
-                  </p>
-                </div>
-
-                <div className="pt-1 flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={!catalog}
-                    onClick={handlePlayHero}
-                    aria-label={isHeroPlaying ? 'Pause current session' : 'Play current session'}
-                    className={`inline-flex items-center gap-2 rounded-full bg-matte-ivory px-5 py-2.5 text-[13px] font-extrabold text-obsidian-950 shadow-[0_10px_28px_rgba(0,0,0,0.55)] hover:bg-white active:scale-95 transition-all cursor-pointer disabled:opacity-60 ${
-                      isHeroPlaying ? 'ring-2 ring-amber-gold/55' : ''
-                    }`}
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start sm:items-center gap-x-4 gap-y-3.5 sm:gap-x-6 sm:gap-y-3">
+              {/* Left Editorial Copy */}
+              <div className="min-w-0 space-y-2">
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className="inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.22em] transition-colors duration-300"
+                    style={{ color: heroTheme.accent }}
                   >
-                    {isHeroPlaying ? (
-                      <Pause className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                    ) : (
-                      <Play className="h-3.5 w-3.5 fill-current ml-0.5" aria-hidden="true" />
-                    )}
-                    <span>{isHeroPlaying ? 'Pause Session' : 'Spin Session'}</span>
-                  </button>
-
-                  {isHeroSessionLoaded && catalog && (
-                    <button
-                      type="button"
-                      onClick={spinFreshHeroSession}
-                      aria-label="Spin a fresh mix for this session"
-                      title="Fresh Mix"
-                      className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.06] px-3 py-2 text-[11px] font-bold text-slate-200 hover:bg-white/[0.12] hover:text-white active:scale-95 transition-all cursor-pointer"
-                    >
-                      <RefreshCw className="h-3 w-3" aria-hidden="true" />
-                      <span>Fresh Mix</span>
-                    </button>
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${isHeroPlaying ? 'animate-pulse' : ''}`}
+                      style={{ background: heroTheme.accent }}
+                    />
+                    <span>{isHeroPlaying ? `${spec.eyebrow} · Spinning` : spec.eyebrow}</span>
+                  </span>
+                  {isHeroPlaying && (
+                    <span aria-hidden="true" className="inline-flex items-end gap-[2.5px] h-3">
+                      {[0, 140, 280].map((delay) => (
+                        <span
+                          key={delay}
+                          className="mini-eq-bar w-[2px] h-full rounded-full"
+                          style={{ background: heroTheme.accent, animationDelay: `${delay}ms` }}
+                        />
+                      ))}
+                    </span>
                   )}
                 </div>
+
+                <h1 className="text-[25px] sm:text-[34px] font-black tracking-[-0.03em] text-ivory-bright leading-[1.08]">
+                  {spec.title}
+                </h1>
+
+                <p className="text-[13px] sm:text-sm text-slate-300/80 max-w-[34ch] sm:max-w-md min-h-[40px] sm:min-h-[44px] font-medium leading-relaxed line-clamp-2">
+                  {spec.sub}
+                </p>
               </div>
 
               {/* Mobile Compact Intact Vinyl Sleeve + Clearly Visible Peeking Disc */}
@@ -486,7 +452,7 @@ export function HomePage() {
               {/* Desktop / Tablet 3-Sleeve Floating Stack + Peeking Spinning Vinyl Disc */}
               <div
                 aria-hidden="true"
-                className="hidden sm:flex items-center justify-end relative w-48 h-36 flex-shrink-0 select-none pointer-events-none"
+                className="hidden sm:flex sm:row-span-2 items-center justify-end relative w-48 h-36 flex-shrink-0 select-none pointer-events-none"
               >
                 {catalog && heroPreviewRooms.length > 0 ? (
                   <>
@@ -595,6 +561,41 @@ export function HomePage() {
                   </>
                 ) : (
                   <div className="h-28 w-28 rounded-2xl border border-white/10 bg-white/[0.04] animate-pulse" />
+                )}
+              </div>
+              {/* Full-Width Single-Line CTA Row on Mobile, Left-Column Aligned on Desktop */}
+              <div className="col-span-2 sm:col-span-1 flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={!catalog}
+                  onClick={handlePlayHero}
+                  aria-label={isHeroPlaying ? 'Pause current session' : 'Play current session'}
+                  className={`inline-flex items-center gap-2 whitespace-nowrap flex-shrink-0 rounded-full bg-matte-ivory px-4 py-2 sm:px-5 sm:py-2.5 text-[12.5px] sm:text-[13px] font-extrabold text-obsidian-950 shadow-[0_10px_28px_rgba(0,0,0,0.55)] hover:bg-white active:scale-95 transition-all cursor-pointer disabled:opacity-60 ${
+                    isHeroPlaying ? 'ring-2 ring-amber-gold/55' : ''
+                  }`}
+                >
+                  {isHeroPlaying ? (
+                    <Pause className="h-3.5 w-3.5 fill-current flex-shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Play
+                      className="h-3.5 w-3.5 fill-current ml-0.5 flex-shrink-0"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>{isHeroPlaying ? 'Pause Session' : 'Spin Session'}</span>
+                </button>
+
+                {isHeroSessionLoaded && catalog && (
+                  <button
+                    type="button"
+                    onClick={spinFreshHeroSession}
+                    aria-label="Spin a fresh mix for this session"
+                    title="Fresh Mix"
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 rounded-full border border-white/12 bg-white/[0.06] px-3.5 py-2 text-[11.5px] font-bold text-slate-200 hover:bg-white/[0.12] hover:text-white active:scale-95 transition-all cursor-pointer"
+                  >
+                    <RefreshCw className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
+                    <span>Fresh Mix</span>
+                  </button>
                 )}
               </div>
             </div>

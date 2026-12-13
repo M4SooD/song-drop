@@ -1,12 +1,30 @@
 import type { CompactCatalogV3, HydratedCatalog, SearchResultBundle } from '@shared/types';
-import { openDB } from 'idb';
 import type { WorkerRequest, WorkerResponse } from '@/workers/catalog.worker';
 import { hydrateCompactCatalog, searchCatalog } from '@/workers/catalogEngine';
 
 const CATALOG_DB_NAME = 'songdrop_catalog_db';
 const CATALOG_CACHE_KEY = 'catalog_v14';
+const CATALOG_CACHED_FLAG = 'sd_cat_v14';
 export const BOOT_CATALOG_URL = '/data/boot.json?v=1';
 export const FULL_CATALOG_URL = '/data/catalog.json?v=14';
+
+function hasCachedCatalogFlag(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(CATALOG_CACHED_FLAG) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markCachedCatalogFlag(): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(CATALOG_CACHED_FLAG, '1');
+    }
+  } catch {
+    // Ignore private browsing storage error
+  }
+}
 
 let workerInstance: Worker | null = null;
 let rpcSeq = 0;
@@ -65,20 +83,24 @@ function callWorker<T>(req: WorkerRequestPayload): Promise<T> {
   });
 }
 
-let catalogDbPromise: ReturnType<typeof openDB> | null = null;
+let catalogDbPromise: Promise<import('idb').IDBPDatabase> | null = null;
 
 function getCatalogDb() {
   if (!catalogDbPromise) {
-    catalogDbPromise = openDB(CATALOG_DB_NAME, 1, {
-      upgrade(db) {
-        if (!db.objectStoreNames.contains('kv')) {
-          db.createObjectStore('kv');
-        }
-      },
-    }).catch((err) => {
-      catalogDbPromise = null;
-      throw err;
-    });
+    catalogDbPromise = import('idb')
+      .then(({ openDB }) =>
+        openDB(CATALOG_DB_NAME, 1, {
+          upgrade(db) {
+            if (!db.objectStoreNames.contains('kv')) {
+              db.createObjectStore('kv');
+            }
+          },
+        }),
+      )
+      .catch((err) => {
+        catalogDbPromise = null;
+        throw err;
+      });
   }
   return catalogDbPromise;
 }
@@ -129,13 +151,20 @@ export async function searchInWorker(
 }
 
 export async function fetchBootCatalog(): Promise<HydratedCatalog> {
-  // Start boot.json fetch immediately in parallel with IndexedDB check (zero sequential IDB stall on cold boot!)
+  // Cold visit fast-path: skip Web Worker boot & IndexedDB completely — hydrate 32-track boot.json in <0.5ms!
+  if (!hasCachedCatalogFlag()) {
+    const res = await fetch(BOOT_CATALOG_URL);
+    if (!res.ok) throw new Error(`Failed to fetch boot catalog (${res.status})`);
+    const raw = (await res.json()) as CompactCatalogV3;
+    return hydrateCompactCatalog(raw);
+  }
+
+  // Repeat visit: hydrate cached full catalog in Worker, with boot.json running in parallel as fallback
   const bootFetchPromise = fetch(BOOT_CATALOG_URL).then(async (res) => {
     if (!res.ok) throw new Error(`Failed to fetch boot catalog (${res.status})`);
     return (await res.json()) as CompactCatalogV3;
   });
 
-  // On repeat visits, hydrate cached full catalog entirely inside the Worker
   try {
     const cachedHydrated = await callWorker<HydratedCatalog | null>({
       type: 'read_cached_and_hydrate',
@@ -154,23 +183,25 @@ export async function fetchBootCatalog(): Promise<HydratedCatalog> {
   }
 
   const raw = await bootFetchPromise;
-  return hydrateInWorker(raw);
+  return hydrateCompactCatalog(raw);
 }
 
 export async function fetchFullCatalog(): Promise<HydratedCatalog> {
   // Perform fetch + JSON.parse + hydration + IndexedDB write 100% off the main thread in the Worker
   try {
-    return await callWorker<HydratedCatalog>({
+    const hydrated = await callWorker<HydratedCatalog>({
       type: 'fetch_and_hydrate',
       url: FULL_CATALOG_URL,
       cacheKey: CATALOG_CACHE_KEY,
     });
+    markCachedCatalogFlag();
+    return hydrated;
   } catch {
     const res = await fetch(FULL_CATALOG_URL, { priority: 'low' } as RequestInit);
     if (!res.ok) throw new Error(`Failed to fetch full catalog (${res.status})`);
     const raw = (await res.json()) as CompactCatalogV3;
     const hydrated = await hydrateInWorker(raw);
-    void writeCachedCatalog(raw);
+    void writeCachedCatalog(raw).then(() => markCachedCatalogFlag());
     return hydrated;
   }
 }

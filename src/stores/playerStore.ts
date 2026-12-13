@@ -86,6 +86,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       currentTime: 0,
       duration: chosen.duration || 0,
       bufferedEnd: 0,
+      isBuffering: true,
     });
     if (typeof window !== 'undefined') {
       audioEngine.loadTrack(chosen, true);
