@@ -97,11 +97,11 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     const { queue, currentIndex, isPlaying } = get();
     if (!queue[currentIndex]) return;
     if (isPlaying) {
-      await audioEngine.pauseWithFade(120);
       set({ isPlaying: false });
+      await audioEngine.pauseWithFade(100);
     } else {
-      await audioEngine.playWithFade(100);
       set({ isPlaying: true });
+      await audioEngine.playWithFade(100);
     }
   },
 

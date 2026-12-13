@@ -1378,9 +1378,8 @@ export function FullscreenPlayer() {
         const clamped = Math.max(-96, Math.min(96, dx * 0.65));
         artworkRef.current.style.transform = `translate3d(${clamped}px, 0, 0) rotate(${(clamped / 24).toFixed(1)}deg)`;
       } else if (g.axis === 'y' && dy > 0 && rootRef.current) {
-        const clampedY = Math.min(280, dy);
+        const clampedY = Math.min(340, dy);
         rootRef.current.style.transform = `translate3d(0, ${clampedY}px, 0)`;
-        rootRef.current.style.opacity = String(Math.max(0.55, 1 - clampedY / 520));
       }
     });
   };
@@ -1412,18 +1411,14 @@ export function FullscreenPlayer() {
       if (g.dy > 110 || (g.dy > 45 && velocity > 0.55)) {
         triggerHaptic('light');
         if (rootRef.current) {
-          rootRef.current.style.transition =
-            'transform 220ms cubic-bezier(0.4, 0, 1, 1), opacity 200ms ease';
+          rootRef.current.style.transition = 'transform 220ms cubic-bezier(0.32, 0.72, 0, 1)';
           rootRef.current.style.transform = 'translate3d(0, 100%, 0)';
-          rootRef.current.style.opacity = '0';
         }
         if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
         closeTimerRef.current = setTimeout(() => closeFullscreen(), 220);
       } else if (rootRef.current) {
-        rootRef.current.style.transition =
-          'transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 250ms ease';
+        rootRef.current.style.transition = 'transform 300ms cubic-bezier(0.22, 1, 0.36, 1)';
         rootRef.current.style.transform = '';
-        rootRef.current.style.opacity = '';
       }
     }
   };

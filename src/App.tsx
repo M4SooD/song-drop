@@ -64,9 +64,9 @@ function FullscreenFallback() {
       role="status"
       aria-live="polite"
       aria-label="Loading player"
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-obsidian-950/95 backdrop-blur-2xl"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-obsidian-950"
     >
-      <div className="h-10 w-10 rounded-full border-2 border-amber-gold/30 border-t-amber-gold animate-spin" />
+      <div className="h-9 w-9 rounded-full border-2 border-amber-gold/30 border-t-amber-gold animate-spin" />
     </div>
   );
 }
@@ -78,13 +78,13 @@ function useIdleWarmPlayer(hasActiveTrack: boolean) {
       audioEngine.syncOfflineIds();
       void import('@/components/player/MiniPlayer').catch(() => {});
       void import('@/services/heroSessionEngine').catch(() => {});
+      void import('@/components/player/FullscreenPlayer').catch(() => {});
     }, 650);
     return () => clearTimeout(t);
   }, []);
 
   useEffect(() => {
     if (!hasActiveTrack) return;
-    // Warm FullscreenPlayer immediately once a track is active so tapping MiniPlayer opens in <50ms
     void import('@/components/player/FullscreenPlayer').catch(() => {});
   }, [hasActiveTrack]);
 }

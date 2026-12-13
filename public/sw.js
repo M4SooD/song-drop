@@ -1,4 +1,4 @@
-const CACHE_NAME = "the-song-drop-v104";
+const CACHE_NAME = "the-song-drop-v105";
 const MEDIA_CACHE = "the-song-drop-media-v1";
 const MAX_MEDIA_ENTRIES = 400;
 // Lean precache (~35 KB): fonts, icons & chunks cache lazily on first demand via SWR
@@ -197,7 +197,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Instant Stale-While-Revalidate for repeat-visit navigations ("/") with background refresh
+  // Fast Network-First (600ms timeout) for navigations ("/") so fresh deploys appear on 1st refresh while staying instant on slow/offline networks
   event.respondWith(
     caches.open(CACHE_NAME).then((cache) =>
       cache.match(req.mode === "navigate" ? "/" : req).then((cached) => {
@@ -208,14 +208,19 @@ self.addEventListener("fetch", (event) => {
               cache.put(cacheKey, res.clone()).catch(() => {});
             }
             return res;
-          })
-          .catch(() => cached || (req.mode === "navigate" ? cache.match("/") : new Response("", { status: 503 })));
+          });
 
-        if (cached) {
-          event.waitUntil(fetchAndCache.catch(() => {}));
-          return cached;
+        const fallback = () => cached || (req.mode === "navigate" ? cache.match("/") : new Response("", { status: 503 }));
+
+        if (!cached) {
+          return fetchAndCache.catch(fallback);
         }
-        return fetchAndCache;
+
+        event.waitUntil(fetchAndCache.catch(() => {}));
+        return Promise.race([
+          fetchAndCache.catch(fallback),
+          new Promise((resolve) => setTimeout(() => resolve(cached), 600))
+        ]);
       })
     )
   );
