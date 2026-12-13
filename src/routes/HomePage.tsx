@@ -320,41 +320,43 @@ export function HomePage() {
         >
           <div className="relative z-10 p-5 sm:p-7">
             <div className="flex items-start sm:items-center justify-between gap-4 sm:gap-6">
-              {/* Left Editorial Copy + Single Primary CTA */}
-              <div key={activeContext} className="hero-swap-in min-w-0 flex-1 space-y-2.5">
-                <div className="flex items-center gap-2.5">
-                  <span
-                    className="inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.22em]"
-                    style={{ color: heroTheme.accent }}
-                  >
+              {/* Left Editorial Copy + Stable Single Primary CTA (zero height jump on mood switch) */}
+              <div className="min-w-0 flex-1 space-y-2.5">
+                <div key={activeContext} className="hero-swap-in space-y-2">
+                  <div className="flex items-center gap-2.5">
                     <span
-                      className={`h-1.5 w-1.5 rounded-full ${isHeroPlaying ? 'animate-pulse' : ''}`}
-                      style={{ background: heroTheme.accent }}
-                    />
-                    <span>{isHeroPlaying ? `${spec.eyebrow} · Spinning` : spec.eyebrow}</span>
-                  </span>
-                  {isHeroPlaying && (
-                    <span aria-hidden="true" className="inline-flex items-end gap-[2.5px] h-3">
-                      {[0, 140, 280].map((delay) => (
-                        <span
-                          key={delay}
-                          className="mini-eq-bar w-[2px] h-full rounded-full"
-                          style={{ background: heroTheme.accent, animationDelay: `${delay}ms` }}
-                        />
-                      ))}
+                      className="inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.22em] transition-colors duration-500"
+                      style={{ color: heroTheme.accent }}
+                    >
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full transition-colors duration-500 ${isHeroPlaying ? 'animate-pulse' : ''}`}
+                        style={{ background: heroTheme.accent }}
+                      />
+                      <span>{isHeroPlaying ? `${spec.eyebrow} · Spinning` : spec.eyebrow}</span>
                     </span>
-                  )}
+                    {isHeroPlaying && (
+                      <span aria-hidden="true" className="inline-flex items-end gap-[2.5px] h-3">
+                        {[0, 140, 280].map((delay) => (
+                          <span
+                            key={delay}
+                            className="mini-eq-bar w-[2px] h-full rounded-full"
+                            style={{ background: heroTheme.accent, animationDelay: `${delay}ms` }}
+                          />
+                        ))}
+                      </span>
+                    )}
+                  </div>
+
+                  <h1 className="text-[25px] sm:text-[34px] font-black tracking-[-0.03em] text-ivory-bright leading-[1.08]">
+                    {spec.title}
+                  </h1>
+
+                  <p className="text-[13px] sm:text-sm text-slate-300/80 max-w-[34ch] sm:max-w-md min-h-[40px] sm:min-h-[44px] font-medium leading-relaxed line-clamp-2">
+                    {spec.sub}
+                  </p>
                 </div>
 
-                <h1 className="text-[25px] sm:text-[34px] font-black tracking-[-0.03em] text-ivory-bright leading-[1.08]">
-                  {spec.title}
-                </h1>
-
-                <p className="text-[13px] sm:text-sm text-slate-300/80 max-w-[34ch] sm:max-w-md font-medium leading-relaxed">
-                  {spec.sub}
-                </p>
-
-                <div className="pt-1.5 flex items-center gap-2">
+                <div className="pt-1 flex items-center gap-2">
                   <button
                     type="button"
                     disabled={!catalog}
@@ -580,6 +582,11 @@ export function HomePage() {
                       </button>
                     </span>
                   ))}
+                  {stageRooms.length > 2 && (
+                    <span className="font-mono text-[10px] text-slate-500 flex-shrink-0 pl-0.5">
+                      +{stageRooms.length - 2} rooms
+                    </span>
+                  )}
                 </div>
               </div>
             )}
@@ -615,7 +622,7 @@ export function HomePage() {
             <div
               ref={roomsDrag.ref}
               {...roomsDrag.dragHandlers}
-              className="flex gap-3 overflow-x-auto hide-scrollbar fade-edges-x pr-8 min-h-[206px] cursor-grab active:cursor-grabbing overscroll-x-contain"
+              className="flex gap-3 overflow-x-auto hide-scrollbar fade-edges-x pr-8 cursor-grab active:cursor-grabbing overscroll-x-contain"
             >
               {stageRooms.map((pl, idx) => (
                 <RoomCard

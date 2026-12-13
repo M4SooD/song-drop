@@ -106,23 +106,13 @@ export function RoomCard({
         </button>
       </div>
 
-      {/* Stretched primary open button (sits below z-20 Play trigger via ::after) */}
+      {/* Full-card primary open button (pure gallery sleeve — title is already baked into Option A artwork) */}
       <button
         type="button"
         onClick={onOpen}
         aria-label={`Open ${name} (${count} tracks)`}
-        className="mt-1.5 block w-full px-0.5 text-left cursor-pointer after:content-[''] after:absolute after:inset-0 after:z-10 rounded-xl focus-visible:outline-none"
-      >
-        <div
-          dir="auto"
-          className={`text-xs font-bold truncate transition-colors ${
-            isSpinning ? 'text-amber-gold' : 'text-white group-hover:text-amber-gold'
-          }`}
-        >
-          {name}
-        </div>
-        <div className="text-[10px] text-slate-400 mt-0.5 tabular-nums">{count} tracks</div>
-      </button>
+        className="absolute inset-0 z-10 rounded-2xl cursor-pointer focus-visible:outline-none"
+      />
     </article>
   );
 }
