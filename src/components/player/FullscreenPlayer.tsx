@@ -57,6 +57,53 @@ import {
   splitTrackArtists,
 } from '@/workers/catalogEngine';
 
+/** Isolated 4Hz Daily Pressing Stamp badge on FullscreenPlayer artwork (0Hz parent re-renders) */
+function PlayerDailyStampBadge({
+  trackId,
+  fallbackDur,
+  onClick,
+}: {
+  trackId: string;
+  fallbackDur: number;
+  onClick: (isStamped: boolean) => void;
+}) {
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const isStamped = useLibraryStore((s) => s.dailyStamps.includes(todayKey));
+  const pct = usePlayerStore((s) => {
+    if (isStamped || s.queue[s.currentIndex]?.id !== trackId) return 0;
+    const dur = s.duration > 10 ? s.duration : fallbackDur || 180;
+    return Math.min(99, Math.floor((s.currentTime / dur) * 100));
+  });
+
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick(isStamped);
+      }}
+      aria-label={
+        isStamped
+          ? 'Daily Pressing stamped — open Vinyl Passport'
+          : 'Listen to 90% of today’s pressing to stamp your Passport'
+      }
+      className={`absolute right-3 bottom-3 z-10 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[10.5px] font-extrabold uppercase tracking-wider backdrop-blur-xl shadow-lg transition-all active:scale-95 cursor-pointer ${
+        isStamped
+          ? 'border-amber-gold/55 bg-obsidian-950/85 text-amber-gold hover:bg-obsidian-900'
+          : pct > 0
+            ? 'border-amber-gold/35 bg-obsidian-950/80 text-amber-soft tabular-nums hover:bg-obsidian-900'
+            : 'border-white/20 bg-obsidian-950/75 text-ivory-bright hover:bg-obsidian-900'
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        className={`h-1.5 w-1.5 rounded-full ${isStamped ? 'bg-amber-gold' : 'bg-amber-soft animate-pulse'}`}
+      />
+      <span>{isStamped ? '✓ Stamped' : pct > 0 ? `Pressing · ${pct}%` : 'Daily Stamp'}</span>
+    </button>
+  );
+}
+
 const SLEEP_OPTIONS = [15, 30, 45, 60];
 const FALLBACK_COVER = '/assets/logo.png?v=6';
 
@@ -1631,6 +1678,21 @@ export function FullscreenPlayer() {
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Next Blind</span>
                 </button>
+              ) : !isBlindMasked &&
+                (sourceLabel === 'The Daily Pressing' || sourceLabel === 'Daily Pressing') ? (
+                <PlayerDailyStampBadge
+                  trackId={track.id}
+                  fallbackDur={track.duration}
+                  onClick={(isStamped) => {
+                    triggerHaptic('light');
+                    if (isStamped) {
+                      closeFullscreen();
+                      useUiStore.getState().setProfileSheetOpen(true);
+                    } else {
+                      showToast('Listen to 90% of today’s pressing to stamp your Passport');
+                    }
+                  }}
+                />
               ) : null}
 
               {/* Smoothly dissolving Test Pressing Wax Seal overlay during Blind Listen & reveal */}

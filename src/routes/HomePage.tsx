@@ -133,6 +133,15 @@ export function HomePage() {
 
   const activeContext = useUiStore((s) => s.homeContext);
   const setActiveContext = useUiStore((s) => s.setHomeContext);
+
+  // Smoothly scroll Curated Rooms carousel back to the start whenever the user switches Mood Tabs
+  useEffect(() => {
+    if (!activeContext) return;
+    const el = roomsDrag.ref.current;
+    if (el && el.scrollLeft > 0) {
+      el.scrollTo({ left: 0, behavior: 'smooth' });
+    }
+  }, [activeContext, roomsDrag.ref]);
   const [cinemaTab, setCinemaTab] = useState<'live' | 'videos'>('live');
   const [cinemaSeed, setCinemaSeed] = useState(() => Math.floor(Date.now() / 86_400_000));
   const [cinemaVisible, setCinemaVisible] = useState(false);
@@ -367,7 +376,7 @@ export function HomePage() {
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start sm:items-center gap-x-4 gap-y-3.5 sm:gap-x-6 sm:gap-y-3">
               {/* Left Editorial Copy */}
               <div className="min-w-0 space-y-2">
-                <div className="flex items-center gap-2.5 h-4 whitespace-nowrap">
+                <div className="flex items-center gap-2.5 h-4 overflow-hidden whitespace-nowrap">
                   <span
                     className="inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.22em] transition-colors duration-300"
                     style={{ color: heroTheme.accent }}
@@ -580,7 +589,7 @@ export function HomePage() {
                   disabled={!catalog}
                   onClick={handlePlayHero}
                   aria-label={isHeroPlaying ? 'Pause current session' : 'Play current session'}
-                  className={`inline-flex items-center gap-2 whitespace-nowrap flex-shrink-0 rounded-full bg-matte-ivory px-4 py-2 sm:px-5 sm:py-2.5 text-[12.5px] sm:text-[13px] font-extrabold text-obsidian-950 shadow-[0_10px_28px_rgba(0,0,0,0.55)] hover:bg-white active:scale-95 transition-all cursor-pointer disabled:opacity-60 ${
+                  className={`inline-flex min-w-[146px] justify-center items-center gap-2 whitespace-nowrap flex-shrink-0 rounded-full bg-matte-ivory px-4 py-2 sm:px-5 sm:py-2.5 text-[12.5px] sm:text-[13px] font-extrabold text-obsidian-950 shadow-[0_10px_28px_rgba(0,0,0,0.55)] hover:bg-white active:scale-95 transition-all cursor-pointer disabled:opacity-60 ${
                     isHeroPlaying ? 'ring-2 ring-amber-gold/55' : ''
                   }`}
                 >
