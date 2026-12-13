@@ -4,11 +4,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { getPrimaryRoom, getTrackCoverUrl } from '@/data/homeContexts';
 import { audioEngine } from '@/services/audioEngine';
+import { buildBlindQueue, markBlindTrackSeen } from '@/services/blindListenEngine';
 import { triggerHaptic } from '@/services/telegram';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { usePlayerStore } from '@/stores/playerStore';
 import { useUiStore } from '@/stores/uiStore';
-import { isGlobalTrack, sampleRandomTracks } from '@/workers/catalogEngine';
+import { isGlobalTrack } from '@/workers/catalogEngine';
 
 export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
   const navigate = useNavigate();
@@ -74,12 +75,11 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
 
   const handlePlayBlind = () => {
     triggerHaptic('medium');
+    markBlindTrackSeen(blindTrack.id);
     setBlindMaskedTrackId(blindTrack.id);
-    const followUpPool = room
-      ? globalPool.filter((t) => t.id !== blindTrack.id && t.playlists.includes(room))
-      : globalPool.filter((t) => t.id !== blindTrack.id);
-    const followUp = sampleRandomTracks(followUpPool, 12);
-    playTracks([blindTrack, ...followUp], 0, { sourceLabel: 'Blind Listen', sourcePlaylist: room });
+    const trackStats = useLibraryStore.getState().tasteProfile.trackStats;
+    const blindQueue = buildBlindQueue(blindTrack, catalog.tracks, trackStats);
+    playTracks(blindQueue, 0, { sourceLabel: 'Blind Listen', sourcePlaylist: room });
   };
 
   const handleDrawAnother = () => {

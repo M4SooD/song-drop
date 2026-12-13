@@ -30,6 +30,12 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'rea
 import { useNavigate } from 'react-router';
 import { getPrimaryRoom, getTrackCoverUrl } from '@/data/homeContexts';
 import { type ParsedLyricLine, useCatalog, useTrackLyrics } from '@/hooks/useCatalog';
+import { audioEngine } from '@/services/audioEngine';
+import {
+  buildBlindQueue,
+  markBlindTrackSeen,
+  pickMatchingBlindTrack,
+} from '@/services/blindListenEngine';
 import { downloadTrackOffline, hasOfflineTrack } from '@/services/offlineVault';
 import { triggerHaptic } from '@/services/telegram';
 import { useLibraryStore } from '@/stores/libraryStore';
@@ -191,14 +197,54 @@ function BlindCountdownSubtitle() {
 }
 
 /**
- * Signature 2: "Test Pressing Wax Seal" sleeve for Blind Listen with live hairline 30s SVG ring.
+ * Signature 2: "Test Pressing Wax Seal" sleeve for Blind Listen.
+ * Drives the 30s SVG ring directly at 60/120fps via rAF reading live HTMLAudioElement.currentTime
+ * (zero CSS transition stutter, zero React re-renders per frame); only the integer countdown updates at 1Hz.
  */
 function TestPressingSealSleeve({ isPlaying }: { isPlaying: boolean }) {
   const sec = usePlayerStore((s) => Math.min(30, Math.floor(s.currentTime)));
   const rem = Math.max(0, 30 - sec);
+  const ringRef = useRef<SVGCircleElement | null>(null);
   const r = 52;
   const circ = 2 * Math.PI * r;
-  const dashOffset = circ * (1 - sec / 30);
+
+  useEffect(() => {
+    let lastAudioPos = -1;
+    let anchorWallMs = performance.now();
+
+    const syncRing = () => {
+      const el = ringRef.current;
+      if (!el) return;
+      const audio = audioEngine.getElement();
+      const audioPos = audio.currentTime;
+      const basePos = audioPos > 0 ? audioPos : usePlayerStore.getState().currentTime;
+      const now = performance.now();
+
+      // Anchor wall-clock micro-interpolation to live audio.currentTime so the ring glides at
+      // 60/120fps even on browsers where audio.currentTime only ticks every 30-100ms.
+      if (Math.abs(basePos - lastAudioPos) > 0.001) {
+        lastAudioPos = basePos;
+        anchorWallMs = now;
+      }
+      const driftSec = isPlaying && !audio.paused ? Math.min(0.22, (now - anchorWallMs) / 1000) : 0;
+      const smoothPos = basePos + driftSec;
+      const progress = Math.max(0, Math.min(1, smoothPos / 30));
+      el.style.strokeDashoffset = String(circ * (1 - progress));
+    };
+
+    syncRing();
+    if (!isPlaying) return undefined;
+
+    let rafId = 0;
+    const tick = () => {
+      syncRing();
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [isPlaying, circ]);
+
+  const initialDashOffset = circ * (1 - sec / 30);
 
   return (
     <div
@@ -224,6 +270,7 @@ function TestPressingSealSleeve({ isPlaying }: { isPlaying: boolean }) {
           strokeWidth="2.5"
         />
         <circle
+          ref={ringRef}
           cx="60"
           cy="60"
           r={r}
@@ -232,8 +279,7 @@ function TestPressingSealSleeve({ isPlaying }: { isPlaying: boolean }) {
           strokeWidth="3"
           strokeLinecap="round"
           strokeDasharray={circ}
-          strokeDashoffset={dashOffset}
-          style={{ transition: 'stroke-dashoffset 800ms linear' }}
+          strokeDashoffset={initialDashOffset}
         />
       </svg>
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
@@ -1439,9 +1485,31 @@ export function FullscreenPlayer() {
               </div>
             </div>
 
-            {/* Refined Single-Row Non-Stretching Metadata Pills: Current Room · Year · Genre */}
+            {/* Refined Single-Row Non-Stretching Metadata Pills: Current Room · Year · Genre (+ Next Blind on reveal) */}
             {!isBlindMasked && (primaryRoom || track.year || primaryGenre) && (
               <div className="flex w-full items-center gap-1.5 min-w-0 overflow-hidden">
+                {sourceLabel === 'Blind Listen' && catalog?.tracks.length ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextMatch = pickMatchingBlindTrack(track, catalog.tracks, trackStats);
+                      if (!nextMatch) return;
+                      triggerHaptic('medium');
+                      markBlindTrackSeen(track.id);
+                      markBlindTrackSeen(nextMatch.id);
+                      useUiStore.getState().setBlindMaskedTrackId(nextMatch.id);
+                      const nextQueue = buildBlindQueue(nextMatch, catalog.tracks, trackStats);
+                      playTracks(nextQueue, 0, {
+                        sourceLabel: 'Blind Listen',
+                        sourcePlaylist: getPrimaryRoom(nextMatch),
+                      });
+                    }}
+                    className="inline-flex w-fit flex-shrink-0 items-center gap-1 rounded-full border border-amber-gold/45 bg-amber-gold/15 px-2.5 py-1 text-[10px] font-bold text-amber-gold hover:bg-amber-gold/25 transition-colors cursor-pointer"
+                  >
+                    <Sparkles className="h-3 w-3" aria-hidden="true" />
+                    <span>Next Blind</span>
+                  </button>
+                ) : null}
                 {primaryRoom && (
                   <button
                     type="button"

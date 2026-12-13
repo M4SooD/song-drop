@@ -1,5 +1,7 @@
 import type { HydratedCatalog, Track, VisualsCatalog } from '@shared/types';
 import { useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { registerBlindCatalogProvider } from '@/services/blindListenEngine';
 import { fetchBootCatalog, fetchFullCatalog } from '@/services/catalogClient';
 
 export function useCatalog(): {
@@ -22,6 +24,13 @@ export function useCatalog(): {
 
   const catalog = fullQuery.data ?? bootQuery.data;
   const isFullReady = Boolean(catalog && !catalog.is_boot);
+
+  useEffect(() => {
+    if (catalog?.tracks.length) {
+      const tracks = catalog.tracks;
+      registerBlindCatalogProvider(() => tracks);
+    }
+  }, [catalog]);
 
   return {
     catalog,
