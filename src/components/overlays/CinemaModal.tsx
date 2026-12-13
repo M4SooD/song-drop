@@ -1,5 +1,15 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { Maximize2, Pause, Play, Settings2, Shuffle, SkipBack, SkipForward, X } from 'lucide-react';
+import {
+  Maximize2,
+  Pause,
+  Play,
+  Shuffle,
+  SkipBack,
+  SkipForward,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useCatalog } from '@/hooks/useCatalog';
@@ -12,16 +22,15 @@ import { formatDuration } from '@/workers/catalogEngine';
 interface YTPlayerInstance {
   playVideo: () => void;
   pauseVideo: () => void;
+  mute: () => void;
+  unMute: () => void;
+  isMuted: () => boolean;
   seekTo: (seconds: number, allowSeekAhead: boolean) => void;
   loadVideoById: (videoId: string) => void;
   getCurrentTime: () => number;
   getDuration: () => number;
-  getPlayerState: () => number;
-  getAvailableQualityLevels?: () => string[];
-  getPlaybackQuality?: () => string;
-  setPlaybackQuality?: (q: string) => void;
-  setPlaybackQualityRange?: (min: string, max?: string) => void;
   getIframe?: () => HTMLIFrameElement;
+  unloadModule?: (moduleName: string) => void;
   destroy: () => void;
 }
 
@@ -29,8 +38,8 @@ interface YTNamespace {
   Player: new (
     el: HTMLElement | string,
     opts: {
-      width?: string | number;
-      height?: string | number;
+      width?: number;
+      height?: number;
       videoId: string;
       playerVars?: Record<string, string | number>;
       events?: {
@@ -39,7 +48,6 @@ interface YTNamespace {
       };
     },
   ) => YTPlayerInstance;
-  PlayerState?: { ENDED: number; PLAYING: number; PAUSED: number; BUFFERING: number };
 }
 
 declare global {
@@ -48,20 +56,6 @@ declare global {
     onYouTubeIframeAPIReady?: () => void;
   }
 }
-
-const QUALITY_LABELS: Record<string, string> = {
-  auto: 'Auto',
-  highres: '4K',
-  hd2160: '2160p',
-  hd1440: '1440p',
-  hd1080: '1080p',
-  hd720: '720p',
-  large: '480p',
-  medium: '360p',
-  small: '240p',
-};
-
-const DEFAULT_QUALITIES = ['auto', 'hd1080', 'hd720', 'large', 'medium'];
 
 let ytApiPromise: Promise<YTNamespace> | null = null;
 
@@ -95,9 +89,9 @@ function loadYouTubeIframeApi(): Promise<YTNamespace> {
 /**
  * In-App Obsidian Cinema Screening Room Modal.
  * Guardrails:
- * - Uncropped native 16:9 YouTube IFrame (zero transform: scale on video or ancestors)
- * - Zero YouTube channel names, zero External button
- * - Custom Obsidian controls (`controls: 0`), quality selector, shuffle toggle, clickable genre filter, auto-advance
+ * - Uncropped native 16:9 YouTube IFrame sized with exact numeric CSS pixels + .cinema-stage CSS
+ * - Click shield prevents YouTube hover/tap chrome; custom Obsidian controls bar below
+ * - Zero YouTube channel names, zero External button, Shuffle toggle, clickable Genre + Artist bridge
  */
 export function CinemaModal() {
   const navigate = useNavigate();
@@ -130,11 +124,9 @@ export function CinemaModal() {
 
   const [playerReady, setPlayerReady] = useState(false);
   const [isPlaying, setIsPlaying] = useState(true);
+  const [isMuted, setIsMuted] = useState(false);
   const [curTime, setCurTime] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [qualities, setQualities] = useState<string[]>(DEFAULT_QUALITIES);
-  const [selectedQuality, setSelectedQuality] = useState<string>('auto');
-  const [qualityOpen, setQualityOpen] = useState(false);
   const [apiFallback, setApiFallback] = useState(false);
 
   // Bulletproof audio mutual exclusion: pause playing OR buffering audio when Screening Room opens
@@ -147,11 +139,10 @@ export function CinemaModal() {
     }
   }, [cinema.open, setPlaybackFlags]);
 
-  // Initialize YT.Player once when modal opens, and reuse it seamlessly across video changes
+  // Initialize YT.Player with exact measured CSS pixel dimensions so mobile DPR=3 never shrinks video!
   useEffect(() => {
     if (!cinema.open || !current?.id) return;
     let cancelled = false;
-    setQualityOpen(false);
     setCurTime(0);
 
     if (playerRef.current && loadedVideoIdRef.current !== current.id) {
@@ -162,7 +153,7 @@ export function CinemaModal() {
         playerRef.current.loadVideoById(current.id);
         setPlayerReady(true);
       } catch {
-        // Recreate below if player was detached
+        // Recreate below if detached
       }
       return;
     }
@@ -177,20 +168,23 @@ export function CinemaModal() {
         if (cancelled || !mountRef.current) return;
         mountRef.current.innerHTML = '';
         const hostDiv = document.createElement('div');
-        hostDiv.style.width = '100%';
-        hostDiv.style.height = '100%';
         mountRef.current.appendChild(hostDiv);
+
+        const rect = stageRef.current?.getBoundingClientRect();
+        const pxW = Math.max(320, Math.round(rect?.width || 640));
+        const pxH = Math.max(180, Math.round(rect?.height || Math.round((pxW * 9) / 16)));
 
         loadedVideoIdRef.current = current.id;
         const player = new YT.Player(hostDiv, {
-          width: '100%',
-          height: '100%',
+          width: pxW,
+          height: pxH,
           videoId: current.id,
           playerVars: {
             autoplay: 1,
             controls: 0,
             rel: 0,
             iv_load_policy: 3,
+            cc_load_policy: 0,
             playsinline: 1,
             fs: 0,
             disablekb: 1,
@@ -202,21 +196,16 @@ export function CinemaModal() {
               const iframe = e.target.getIframe?.();
               if (iframe) {
                 iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
-                iframe.style.width = '100%';
-                iframe.style.height = '100%';
-                iframe.style.display = 'block';
+              }
+              try {
+                e.target.unloadModule?.('captions');
+                e.target.unloadModule?.('cc');
+              } catch {
+                // Ignore
               }
               setPlayerReady(true);
               const d = e.target.getDuration?.() || 0;
               if (d > 0) setDuration(d);
-              const avail = e.target.getAvailableQualityLevels?.() ?? [];
-              if (avail.length > 0) {
-                const filtered = [
-                  'auto',
-                  ...avail.filter((q) => q !== 'auto' && QUALITY_LABELS[q]),
-                ];
-                setQualities(filtered);
-              }
               e.target.playVideo();
             },
             onStateChange: (e) => {
@@ -227,14 +216,9 @@ export function CinemaModal() {
                 setPlayerReady(true);
                 const d = e.target.getDuration?.() || 0;
                 if (d > 0) setDuration(d);
-                const avail = e.target.getAvailableQualityLevels?.() ?? [];
-                if (avail.length > 0) {
-                  setQualities(['auto', ...avail.filter((q) => q !== 'auto' && QUALITY_LABELS[q])]);
-                }
               } else if (st === 2) {
                 setIsPlaying(false);
               } else if (st === 0) {
-                // Auto-advance seamlessly to the next screening!
                 useUiStore.getState().stepCinema(1);
               }
             },
@@ -335,22 +319,16 @@ export function CinemaModal() {
     }
   };
 
-  const handleSelectQuality = (q: string) => {
-    setSelectedQuality(q);
-    setQualityOpen(false);
-    triggerHaptic('selection');
+  const handleToggleMute = () => {
     const p = playerRef.current;
     if (!p) return;
-    try {
-      if (q === 'auto') {
-        p.setPlaybackQualityRange?.('small', 'highres');
-      } else {
-        p.setPlaybackQualityRange?.(q, q);
-        p.setPlaybackQuality?.(q);
-      }
-      showToast(`Video quality: ${QUALITY_LABELS[q] ?? q}`);
-    } catch {
-      // Ignore unsupported quality
+    triggerHaptic('light');
+    if (p.isMuted?.()) {
+      p.unMute();
+      setIsMuted(false);
+    } else {
+      p.mute();
+      setIsMuted(true);
     }
   };
 
@@ -374,9 +352,8 @@ export function CinemaModal() {
     >
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[90] bg-black/90 backdrop-blur-lg" />
-        {/* Non-scaled flex wrapper so YouTube iframe ALWAYS measures exact 100% mobile width (zero tiny-box bug!) */}
         <div className="fixed inset-0 z-[95] flex items-center justify-center p-2.5 sm:p-4 pointer-events-none">
-          <Dialog.Content className="pointer-events-auto relative w-full max-w-3xl overflow-visible rounded-[24px] border border-white/12 bg-obsidian-950 text-ivory-bright shadow-[0_32px_90px_rgba(0,0,0,0.92)] focus:outline-none">
+          <Dialog.Content className="pointer-events-auto relative w-full max-w-3xl overflow-hidden rounded-[24px] border border-white/12 bg-obsidian-950 text-ivory-bright shadow-[0_32px_90px_rgba(0,0,0,0.92)] focus:outline-none">
             {/* Header */}
             <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] px-4 py-3 sm:px-5">
               <div className="min-w-0">
@@ -404,10 +381,13 @@ export function CinemaModal() {
               </Dialog.Close>
             </div>
 
-            {/* Native Uncropped 16:9 Video Stage (absolute inset-0 ensures 100% size on iOS/Android) */}
-            <div ref={stageRef} className="relative w-full aspect-video bg-black overflow-hidden">
+            {/* Native Uncropped 16:9 Video Stage (.cinema-stage enforces 100% iframe fill + click shield) */}
+            <div
+              ref={stageRef}
+              className="cinema-stage relative w-full aspect-video bg-black overflow-hidden"
+            >
               {!playerReady && (
-                <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-obsidian-950">
+                <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-obsidian-950">
                   <img
                     src={posterUrl}
                     alt=""
@@ -425,10 +405,18 @@ export function CinemaModal() {
                   referrerPolicy="strict-origin-when-cross-origin"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   allowFullScreen
-                  className="absolute inset-0 h-full w-full border-0"
                 />
               ) : (
-                <div ref={mountRef} className="absolute inset-0 h-full w-full" />
+                <>
+                  <div ref={mountRef} className="absolute inset-0 h-full w-full" />
+                  {/* Transparent click shield: tap anywhere on video to Play/Pause without triggering YouTube hover menus */}
+                  <button
+                    type="button"
+                    onClick={handleTogglePlay}
+                    aria-label={isPlaying ? 'Pause video' : 'Play video'}
+                    className="absolute inset-0 z-10 h-full w-full cursor-pointer bg-transparent focus:outline-none"
+                  />
+                </>
               )}
             </div>
 
@@ -543,7 +531,7 @@ export function CinemaModal() {
                 </span>
               </div>
 
-              {/* Right: Spin Artist Bridge, Clickable Genre Pill, Quality Selector, Fullscreen & Reel Counter */}
+              {/* Right: Artist Bridge, Clickable Genre Pill, Mute, Fullscreen & Reel Counter */}
               <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
                 {matchedArtist && (
                   <button
@@ -580,7 +568,7 @@ export function CinemaModal() {
                         ? 'Show all genres'
                         : `Filter by ${current.g}`
                     }
-                    className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-bold transition-colors cursor-pointer max-w-[110px] sm:max-w-none truncate ${
+                    className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-bold transition-colors cursor-pointer max-w-[115px] sm:max-w-none truncate ${
                       cinema.activeGenre === current.g
                         ? 'border-amber-gold/55 bg-amber-gold/20 text-amber-gold'
                         : 'border-white/12 bg-white/[0.05] text-amber-soft/90 hover:border-amber-gold/40 hover:text-amber-gold'
@@ -591,51 +579,18 @@ export function CinemaModal() {
                 )}
 
                 {!apiFallback && (
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        triggerHaptic('light');
-                        setQualityOpen((o) => !o);
-                      }}
-                      aria-label="Video quality"
-                      aria-expanded={qualityOpen}
-                      className="inline-flex h-8 items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] px-2.5 text-[10.5px] font-mono font-bold text-slate-200 hover:bg-white/15 hover:text-white transition-colors cursor-pointer"
-                    >
-                      <Settings2 className="h-3 w-3 text-amber-soft" aria-hidden="true" />
-                      <span>{QUALITY_LABELS[selectedQuality] ?? selectedQuality}</span>
-                    </button>
-
-                    {qualityOpen && (
-                      <div
-                        role="menu"
-                        className="absolute right-0 bottom-10 z-30 min-w-[104px] rounded-2xl border border-white/14 bg-obsidian-900/98 p-1.5 shadow-2xl backdrop-blur-xl space-y-0.5"
-                      >
-                        {qualities.map((q) => {
-                          const active = selectedQuality === q;
-                          return (
-                            <button
-                              key={q}
-                              type="button"
-                              role="menuitemradio"
-                              aria-checked={active}
-                              onClick={() => handleSelectQuality(q)}
-                              className={`flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-[11px] font-mono font-bold transition-colors cursor-pointer ${
-                                active
-                                  ? 'bg-amber-gold/20 text-amber-gold'
-                                  : 'text-slate-300 hover:bg-white/10 hover:text-white'
-                              }`}
-                            >
-                              <span>{QUALITY_LABELS[q] ?? q}</span>
-                              {active && (
-                                <span className="h-1.5 w-1.5 rounded-full bg-amber-gold" />
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
+                  <button
+                    type="button"
+                    onClick={handleToggleMute}
+                    aria-label={isMuted ? 'Unmute video' : 'Mute video'}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-slate-300 hover:bg-white/15 hover:text-white transition-colors cursor-pointer"
+                  >
+                    {isMuted ? (
+                      <VolumeX className="h-3.5 w-3.5 text-amber-gold" aria-hidden="true" />
+                    ) : (
+                      <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
                     )}
-                  </div>
+                  </button>
                 )}
 
                 <button

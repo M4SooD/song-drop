@@ -101,6 +101,15 @@ body {
   contain-intrinsic-size: auto 240px;
 }
 
+.cinema-stage iframe {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  border: 0 !important;
+  pointer-events: none;
+}
+
 @keyframes vinylSlowSpin {
   from {
     transform: rotate(0deg);
