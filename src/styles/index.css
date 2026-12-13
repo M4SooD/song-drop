@@ -48,6 +48,11 @@ html {
   scrollbar-gutter: stable;
 }
 
+:focus-visible {
+  outline: 2px solid rgba(246, 184, 86, 0.72);
+  outline-offset: 2px;
+}
+
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
@@ -256,14 +261,33 @@ body {
   animation: toastSlideUp 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes heroSwapIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.hero-swap-in {
+  animation: heroSwapIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-vinyl-spin {
+  .animate-vinyl-spin,
+  .mini-eq-bar,
+  .player-halo-breathe,
+  .title-marquee-active {
     animation: none;
   }
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms;
+    animation-iteration-count: 1;
     transition-duration: 0.01ms;
     scroll-behavior: auto;
   }

@@ -1,8 +1,10 @@
-import { ArrowLeft, Compass, Disc3, Home, Library, Search, User } from 'lucide-react';
+import { ArrowLeft, Compass, Home, Library, Search, User } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useEffect } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { getTelegramWebApp, triggerHaptic } from '@/services/telegram';
+import { useAuthStore } from '@/stores/authStore';
+import { useLibraryStore } from '@/stores/libraryStore';
 import { usePlayerStore } from '@/stores/playerStore';
 import { useUiStore } from '@/stores/uiStore';
 
@@ -22,6 +24,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const toastMessage = useUiStore((s) => s.toastMessage);
   const setProfileSheetOpen = useUiStore((s) => s.setProfileSheetOpen);
   const hasActiveTrack = usePlayerStore((s) => s.currentIndex >= 0 && s.queue.length > 0);
+  const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const authUser = useAuthStore((s) => s.user);
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const isDailyStamped = useLibraryStore((s) => s.dailyStamps.includes(todayKey));
+  const [avatarFailed, setAvatarFailed] = useState(false);
 
   // Sync Telegram Mini App native BackButton with React Router
   useEffect(() => {
@@ -41,10 +48,17 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-obsidian-950 text-ivory-bright relative">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[90] focus:rounded-full focus:bg-amber-gold focus:px-4 focus:py-2 focus:text-xs focus:font-extrabold focus:text-obsidian-950"
+      >
+        Skip to content
+      </a>
+
       {/* App-Wide Dynamic Ambient Top Glow (visibly tints Home & all views with active cover palette) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 h-[520px] transition-opacity duration-700"
+        className="pointer-events-none fixed inset-x-0 top-0 h-[520px]"
         style={{
           background:
             'radial-gradient(ellipse 90% 65% at 50% -10%, rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.24) 0%, rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.08) 45%, transparent 76%)',
@@ -63,23 +77,41 @@ export function AppShell({ children }: { children: ReactNode }) {
                   navigate(-1);
                 }}
                 aria-label="Go back"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-200 transition-colors hover:bg-white/10 hover:text-white"
+                className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-200 transition-colors hover:bg-white/10 hover:text-white cursor-pointer before:content-[''] before:absolute before:-inset-1"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               </button>
             ) : (
-              <NavLink
+              <Link
                 to="/"
-                className="flex items-center gap-2.5 text-white no-underline group"
+                className="flex items-center gap-2.5 text-white no-underline group rounded-xl focus-visible:outline-none"
                 onClick={() => triggerHaptic('light')}
               >
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-amber-gold/15 text-amber-gold border border-amber-gold/25">
-                  <Disc3 className="h-4 w-4" aria-hidden="true" />
+                <span
+                  className={`relative inline-flex h-8 w-8 flex-shrink-0 items-center justify-center overflow-hidden rounded-[10px] ring-1 transition-all duration-500 ${
+                    isPlaying
+                      ? 'ring-amber-gold/55 shadow-[0_0_16px_rgba(246,184,86,0.30)]'
+                      : 'ring-white/15 shadow-md group-hover:ring-amber-gold/40'
+                  }`}
+                >
+                  <img
+                    src="/assets/logo-64.webp?v=6"
+                    width={32}
+                    height={32}
+                    alt="The Song Drop"
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                  />
                 </span>
-                <span className="text-sm font-extrabold tracking-tight text-ivory-bright">
-                  The Song Drop
+                <span className="flex flex-col leading-none">
+                  <span className="text-[8.5px] font-mono font-bold uppercase tracking-[0.28em] text-amber-soft/85">
+                    THE
+                  </span>
+                  <span className="text-[13.5px] font-extrabold tracking-tight text-ivory-bright group-hover:text-white transition-colors mt-0.5">
+                    Song Drop
+                  </span>
                 </span>
-              </NavLink>
+              </Link>
             )}
           </div>
 
@@ -105,7 +137,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
 
-          {/* Right Actions: Profile Passport */}
+          {/* Right Actions: Profile Passport (shows live Telegram avatar when connected) */}
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -115,9 +147,26 @@ export function AppShell({ children }: { children: ReactNode }) {
               }}
               aria-label="Open Collector Profile"
               title="Vinyl Passport"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-amber-gold/30 bg-amber-gold/10 text-amber-gold hover:bg-amber-gold/20 transition-colors cursor-pointer"
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-amber-gold/35 bg-amber-gold/10 text-amber-gold hover:bg-amber-gold/20 transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-1"
             >
-              <User className="h-4 w-4" aria-hidden="true" />
+              {authUser && !avatarFailed ? (
+                <img
+                  src={`/api/auth/telegram?avatar=${encodeURIComponent(String(authUser.id))}`}
+                  width={36}
+                  height={36}
+                  alt={authUser.first_name || 'Collector'}
+                  onError={() => setAvatarFailed(true)}
+                  className="h-full w-full rounded-full object-cover"
+                />
+              ) : (
+                <User className="h-4 w-4" aria-hidden="true" />
+              )}
+              {!isDailyStamped && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-amber-gold ring-2 ring-obsidian-950"
+                />
+              )}
             </button>
           </div>
         </div>
@@ -125,6 +174,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Main Content Area */}
       <main
+        id="main-content"
         className={`relative z-10 mx-auto max-w-5xl px-4 pt-5 sm:px-6 ${
           hasActiveTrack ? 'pb-40 md:pb-28' : 'pb-24 md:pb-14'
         }`}
@@ -172,7 +222,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             className="h-2 w-2 rounded-full flex-shrink-0"
             style={{ background: 'var(--player-accent)' }}
           />
-          <span className="truncate">{toastMessage}</span>
+          <span dir="auto" className="truncate">
+            {toastMessage}
+          </span>
         </div>
       )}
     </div>

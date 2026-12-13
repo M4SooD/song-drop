@@ -1,5 +1,6 @@
 import type { Track, VisualItem } from '@shared/types';
 import { create } from 'zustand';
+import type { HomeContextKey } from '@/data/homeContexts';
 
 export type FullscreenPanelTab = 'lyrics' | 'queue' | 'echoes';
 
@@ -18,6 +19,7 @@ interface UiState {
   addToPlaylistTrack: Track | null;
   toastMessage: string | null;
   blindMaskedTrackId: string | null;
+  homeContext: HomeContextKey;
   cinema: CinemaState;
 
   openFullscreen: (tab?: FullscreenPanelTab) => void;
@@ -29,6 +31,7 @@ interface UiState {
   closeAddToPlaylist: () => void;
   showToast: (msg: string) => void;
   setBlindMaskedTrackId: (id: string | null) => void;
+  setHomeContext: (ctx: HomeContextKey) => void;
   openCinema: (items: VisualItem[], index: number, category: 'live' | 'videos') => void;
   stepCinema: (delta: number) => void;
   shuffleCinema: () => void;
@@ -45,6 +48,7 @@ export const useUiStore = create<UiState>((set) => ({
   addToPlaylistTrack: null,
   toastMessage: null,
   blindMaskedTrackId: null,
+  homeContext: 'auto',
   cinema: { open: false, items: [], index: 0, category: 'live' },
 
   openFullscreen: (tab) =>
@@ -64,6 +68,7 @@ export const useUiStore = create<UiState>((set) => ({
     }, 2600);
   },
   setBlindMaskedTrackId: (id) => set({ blindMaskedTrackId: id }),
+  setHomeContext: (homeContext) => set({ homeContext }),
   openCinema: (items, index, category) => set({ cinema: { open: true, items, index, category } }),
   stepCinema: (delta) =>
     set((s) => {
