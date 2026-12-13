@@ -25,7 +25,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { getPrimaryRoom, getTrackCoverUrl } from '@/data/homeContexts';
 import { type ParsedLyricLine, useCatalog, useTrackLyrics } from '@/hooks/useCatalog';
@@ -62,8 +62,62 @@ function findActiveLyricIndex(lines: ParsedLyricLine[], time: number): number {
 }
 
 /**
- * Isolated 4Hz scrubber leaf component with real HTMLAudioElement.buffered bar
- * tinted with cover accent, zero CLS floating preview, and touch-dismiss guard.
+ * Smooth GPU marquee for overflowing track titles (static when title fits).
+ */
+function MarqueeTitle({ text }: { text: string }) {
+  const outerRef = useRef<HTMLDivElement | null>(null);
+  const innerRef = useRef<HTMLSpanElement | null>(null);
+  const [overflowPx, setOverflowPx] = useState(0);
+
+  useLayoutEffect(() => {
+    if (!text) {
+      setOverflowPx(0);
+      return;
+    }
+    const outer = outerRef.current;
+    const inner = innerRef.current;
+    if (!outer || !inner) return;
+    const measure = () => {
+      const diff = Math.ceil(inner.scrollWidth - outer.clientWidth);
+      setOverflowPx(diff > 6 ? diff + 12 : 0);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(outer);
+    return () => ro.disconnect();
+  }, [text]);
+
+  const durSec = Math.max(8, Math.min(18, 6 + overflowPx / 28));
+
+  return (
+    <div
+      ref={outerRef}
+      dir="auto"
+      className={`overflow-hidden whitespace-nowrap ${overflowPx > 0 ? 'title-marquee-mask' : ''}`}
+    >
+      <span
+        ref={innerRef}
+        className={`text-lg sm:text-xl font-extrabold tracking-tight text-white ${
+          overflowPx > 0 ? 'title-marquee-active' : 'block truncate'
+        }`}
+        style={
+          overflowPx > 0
+            ? ({
+                '--marquee-dist': `${overflowPx}px`,
+                '--marquee-dur': `${durSec.toFixed(1)}s`,
+              } as React.CSSProperties)
+            : undefined
+        }
+      >
+        {text}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Isolated 4Hz scrubber leaf component with zero CLS floating preview and touch-dismiss guard.
  */
 function PlayerScrubber({ fallbackDuration }: { fallbackDuration: number }) {
   const currentTime = usePlayerStore((s) => s.currentTime);
@@ -217,16 +271,16 @@ const SyncedLyricsBody = memo(function SyncedLyricsBody({
                 isActive
                   ? {
                       textShadow:
-                        '0 0 26px rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.42)',
+                        '0 0 28px rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.45)',
                     }
                   : undefined
               }
-              className={`block w-full text-left font-extrabold tracking-tight leading-[1.35] transition-all duration-300 cursor-pointer ${
+              className={`block w-full text-left text-[20px] sm:text-[23px] font-extrabold tracking-tight leading-[1.38] origin-left transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform cursor-pointer ${
                 isActive
-                  ? 'text-[21px] sm:text-[24px] text-ivory-bright opacity-100'
+                  ? 'text-ivory-bright opacity-100 scale-100'
                   : isAdjacent
-                    ? 'text-[17px] sm:text-[19px] text-ivory-bright/85 opacity-55 hover:opacity-85'
-                    : 'text-[16px] sm:text-[18px] text-ivory-bright/70 opacity-30 hover:opacity-75'
+                    ? 'text-ivory-bright/90 opacity-45 scale-[0.93] hover:opacity-80'
+                    : 'text-ivory-bright/80 opacity-[0.22] scale-[0.89] hover:opacity-65'
               }`}
             >
               {line.text}
@@ -617,6 +671,19 @@ export function FullscreenPlayer() {
     return computeEchoesTracks(track, catalog.tracks, trackStats, 20);
   }, [catalog, track, trackStats]);
 
+  // Lock background page scroll & hide outer scrollbar while FullscreenPlayer is open
+  useEffect(() => {
+    if (!fullscreenOpen || typeof document === 'undefined') return;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+    };
+  }, [fullscreenOpen]);
+
   // Escape key dismiss (respecting nested dialogs)
   useEffect(() => {
     if (!fullscreenOpen) return;
@@ -640,7 +707,7 @@ export function FullscreenPlayer() {
   const displayCover = isBlindMasked ? FALLBACK_COVER : getTrackCoverUrl(track);
   const primaryArtist = track.artist.split(/[;,]/)[0]?.trim() || track.artist;
   const roomName = getPrimaryRoom(track);
-  const trackRooms = track.playlists.filter((p) => !isEraPlaylist(p)).slice(0, 2);
+  const primaryRoom = track.playlists.find((p) => !isEraPlaylist(p)) ?? '';
   const primaryGenre = track.genres[0] ?? '';
   const trackIsPersian = isPersianTrack(track);
   const eraPl = !trackIsPersian ? track.playlists.find((p) => isEraPlaylist(p)) : undefined;
@@ -850,12 +917,7 @@ export function FullscreenPlayer() {
             {/* Track Meta + Quick Actions */}
             <div className="flex w-full items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <h2
-                  dir="auto"
-                  className="text-lg sm:text-xl font-extrabold tracking-tight text-white truncate"
-                >
-                  {displayTitle}
-                </h2>
+                <MarqueeTitle text={displayTitle} />
                 {isBlindMasked ? (
                   <BlindCountdownSubtitle />
                 ) : (
@@ -947,31 +1009,30 @@ export function FullscreenPlayer() {
               </div>
             </div>
 
-            {/* Track Metadata Pills: Listening Room(s) · Year · Genre */}
-            {!isBlindMasked && (trackRooms.length > 0 || track.year || primaryGenre) && (
-              <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar">
-                {trackRooms.map((rm) => (
+            {/* Single-Row Non-Scrolling Metadata Pills: Primary Room · Year · Genre */}
+            {!isBlindMasked && (primaryRoom || track.year || primaryGenre) && (
+              <div className="flex w-full items-center gap-1.5 min-w-0 overflow-hidden">
+                {primaryRoom && (
                   <button
-                    key={rm}
                     type="button"
                     onClick={() => {
                       triggerHaptic('light');
                       closeFullscreen();
-                      navigate(`/playlist/${encodeURIComponent(rm)}`);
+                      navigate(`/playlist/${encodeURIComponent(primaryRoom)}`);
                     }}
                     style={{
                       borderColor: 'rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.34)',
-                      background: 'rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.12)',
+                      background: 'rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.13)',
                       color: 'var(--player-accent)',
                     }}
-                    className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-bold whitespace-nowrap hover:brightness-115 transition-all cursor-pointer"
+                    className="inline-flex items-center gap-1 min-w-0 max-w-[46%] rounded-full border px-2.5 py-1 text-[10px] font-bold hover:brightness-115 transition-all cursor-pointer"
                   >
-                    <span>{rm}</span>
-                    <span aria-hidden="true" className="opacity-70">
+                    <span className="truncate">{primaryRoom}</span>
+                    <span aria-hidden="true" className="opacity-70 flex-shrink-0">
                       ↗
                     </span>
                   </button>
-                ))}
+                )}
                 {track.year &&
                   (eraPl ? (
                     <button
@@ -981,7 +1042,7 @@ export function FullscreenPlayer() {
                         closeFullscreen();
                         navigate(`/playlist/${encodeURIComponent(eraPl)}`);
                       }}
-                      className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[10px] font-mono font-bold text-slate-200 whitespace-nowrap hover:bg-white/12 transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 flex-shrink-0 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-1 text-[10px] font-mono font-bold text-slate-200 hover:bg-white/14 transition-colors cursor-pointer"
                     >
                       <span>{track.year}</span>
                       <span aria-hidden="true" className="opacity-60">
@@ -989,7 +1050,7 @@ export function FullscreenPlayer() {
                       </span>
                     </button>
                   ) : (
-                    <span className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-mono font-bold text-slate-300 whitespace-nowrap">
+                    <span className="inline-flex items-center flex-shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-mono font-bold text-slate-300">
                       {track.year}
                     </span>
                   ))}
@@ -1001,10 +1062,10 @@ export function FullscreenPlayer() {
                       closeFullscreen();
                       navigate(`/genre/${encodeURIComponent(primaryGenre)}`);
                     }}
-                    className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[10px] font-bold text-slate-300 whitespace-nowrap hover:bg-white/12 hover:text-white transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 min-w-0 flex-1 max-w-[42%] rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-1 text-[10px] font-bold text-slate-200 hover:bg-white/14 hover:text-white transition-colors cursor-pointer"
                   >
-                    <span>{primaryGenre}</span>
-                    <span aria-hidden="true" className="opacity-60">
+                    <span className="truncate">{primaryGenre}</span>
+                    <span aria-hidden="true" className="opacity-60 flex-shrink-0">
                       ↗
                     </span>
                   </button>
@@ -1239,7 +1300,7 @@ export function FullscreenPlayer() {
               syncedLines={lyricsQuery.data?.synced ?? []}
               plainLyrics={lyricsQuery.data?.plain ?? null}
               sourceLabel={sourceLabel}
-              onSelectTrack={() => setMobileModalOpen(false)}
+              onSelectTrack={() => {}}
             />
           </Dialog.Content>
         </Dialog.Portal>
