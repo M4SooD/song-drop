@@ -367,7 +367,7 @@ export function HomePage() {
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start sm:items-center gap-x-4 gap-y-3.5 sm:gap-x-6 sm:gap-y-3">
               {/* Left Editorial Copy */}
               <div className="min-w-0 space-y-2">
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2.5 h-4 whitespace-nowrap">
                   <span
                     className="inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.22em] transition-colors duration-300"
                     style={{ color: heroTheme.accent }}
@@ -408,17 +408,22 @@ export function HomePage() {
                 {catalog && heroPreviewRooms[0] ? (
                   <>
                     <div
-                      className={`absolute right-0 top-1.5 h-[72px] w-[72px] rounded-full border border-white/25 shadow-xl transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                        isHeroPlaying ? 'animate-vinyl-spin' : ''
-                      }`}
+                      className="absolute right-0 top-1.5 h-[72px] w-[72px] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
                       style={{
                         transform: isHeroPlaying
                           ? 'translate3d(2px, 0, 0)'
                           : 'translate3d(-4px, 0, 0)',
-                        background:
-                          'radial-gradient(circle,#f6b856 0%,#f6b856 18%,#1b1e29 19%,#0d0f16 36%,#232736 37%,#0d0f16 64%,#232736 65%,#0a0c12 100%)',
                       }}
-                    />
+                    >
+                      <div
+                        className="h-full w-full rounded-full border border-white/25 shadow-xl animate-vinyl-spin"
+                        style={{
+                          animationPlayState: isHeroPlaying ? 'running' : 'paused',
+                          background:
+                            'radial-gradient(circle,#f6b856 0%,#f6b856 18%,#1b1e29 19%,#0d0f16 36%,#232736 37%,#0d0f16 64%,#232736 65%,#0a0c12 100%)',
+                        }}
+                      />
+                    </div>
                     <div className="relative z-10 h-[82px] w-[82px] overflow-hidden rounded-xl border border-white/22 bg-obsidian-800 shadow-[0_14px_32px_rgba(0,0,0,0.85)]">
                       <img
                         key={heroPreviewRooms[0]}
@@ -521,17 +526,22 @@ export function HomePage() {
                     )}
 
                     <div
-                      className={`absolute right-0 top-5 h-24 w-24 rounded-full border border-white/15 shadow-2xl transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                        isHeroPlaying ? 'animate-vinyl-spin' : ''
-                      }`}
+                      className="absolute right-0 top-5 h-24 w-24 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
                       style={{
                         transform: isHeroPlaying
                           ? 'translate3d(18px, 0, 0)'
                           : 'translate3d(4px, 0, 0)',
-                        background:
-                          'radial-gradient(circle,#f6b856 0%,#f6b856 17%,#12141c 18%,#090a0e 36%,#171923 37%,#090a0e 66%,#171923 67%,#07080c 100%)',
                       }}
-                    />
+                    >
+                      <div
+                        className="h-full w-full rounded-full border border-white/15 shadow-2xl animate-vinyl-spin"
+                        style={{
+                          animationPlayState: isHeroPlaying ? 'running' : 'paused',
+                          background:
+                            'radial-gradient(circle,#f6b856 0%,#f6b856 17%,#12141c 18%,#090a0e 36%,#171923 37%,#090a0e 66%,#171923 67%,#07080c 100%)',
+                        }}
+                      />
+                    </div>
 
                     {heroPreviewRooms[0] && (
                       <div className="relative z-10 h-28 w-28 overflow-hidden rounded-2xl border border-white/22 bg-obsidian-800 shadow-[0_18px_42px_rgba(0,0,0,0.85)]">
