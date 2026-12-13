@@ -351,7 +351,7 @@ export function CinemaModal() {
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[90] bg-black/90 backdrop-blur-lg" />
+        <Dialog.Overlay className="fixed inset-0 z-[90] bg-black/92 sm:backdrop-blur-md" />
         <div className="fixed inset-0 z-[95] flex items-center justify-center p-2.5 sm:p-4 pointer-events-none">
           <Dialog.Content className="pointer-events-auto relative w-full max-w-3xl overflow-hidden rounded-[24px] border border-white/12 bg-obsidian-950 text-ivory-bright shadow-[0_32px_90px_rgba(0,0,0,0.92)] focus:outline-none">
             {/* Header */}
@@ -381,10 +381,10 @@ export function CinemaModal() {
               </Dialog.Close>
             </div>
 
-            {/* Native Uncropped 16:9 Video Stage (.cinema-stage enforces 100% iframe fill + click shield) */}
+            {/* Native Uncropped 16:9 Video Stage (classic pb-[56.25%] h-0 + isolation for zero mobile/DPR bugs) */}
             <div
               ref={stageRef}
-              className="cinema-stage relative w-full aspect-video bg-black overflow-hidden"
+              className="cinema-stage relative w-full h-0 pb-[56.25%] bg-black overflow-hidden isolate"
             >
               {!playerReady && (
                 <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-obsidian-950">

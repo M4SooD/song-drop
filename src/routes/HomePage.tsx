@@ -375,7 +375,10 @@ export function HomePage() {
                       className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${isHeroPlaying ? 'animate-pulse' : ''}`}
                       style={{ background: heroTheme.accent }}
                     />
-                    <span>{isHeroPlaying ? `${spec.eyebrow} · Spinning` : spec.eyebrow}</span>
+                    <span>
+                      {spec.eyebrow}
+                      {isHeroPlaying && <span className="hidden sm:inline"> · Spinning</span>}
+                    </span>
                   </span>
                   {isHeroPlaying && (
                     <span aria-hidden="true" className="inline-flex items-end gap-[2.5px] h-3">
