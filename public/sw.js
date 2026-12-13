@@ -1,24 +1,12 @@
-const CACHE_NAME = "the-song-drop-v99";
+const CACHE_NAME = "the-song-drop-v100";
 const MEDIA_CACHE = "the-song-drop-media-v1";
 const MAX_MEDIA_ENTRIES = 400;
+// Lean precache (~35 KB): fonts, icons & chunks cache lazily on first demand via SWR
 const PRECACHE = [
   "/",
   "/manifest.json",
   "/assets/fonts/fonts.css",
-  "/assets/fonts/pjs-1.woff2",
-  "/assets/fonts/pjs-2.woff2",
-  "/assets/fonts/pjs-3.woff2",
-  "/assets/fonts/pjs-4.woff2",
-  "/assets/fonts/vazir-1.woff2",
-  "/assets/fonts/vazir-2.woff2",
-  "/assets/fonts/vazir-3.woff2",
   "/assets/logo-64.webp?v=6",
-  "/assets/logo.png?v=6",
-  "/assets/logo.svg",
-  "/assets/icon-192.png?v=6",
-  "/assets/icon-512.png?v=6",
-  "/assets/icon-512-maskable.png?v=7",
-  "/assets/apple-touch-icon.png?v=6",
   "/assets/telegram-web-app.js"
 ];
 
@@ -209,28 +197,26 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first with 2.5s timeout fallback to cache (and "/" fallback for offline navigation)
+  // Instant Stale-While-Revalidate for repeat-visit navigations ("/") with background refresh
   event.respondWith(
-    caches.match(req).then((cached) => {
-      const fetchAndCache = fetch(req).then((res) => {
-        if (res && res.ok && (url.pathname === "/" || url.pathname.endsWith(".html") || url.pathname.endsWith(".json"))) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.match(req.mode === "navigate" ? "/" : req).then((cached) => {
+        const fetchAndCache = fetch(req)
+          .then((res) => {
+            if (res && res.ok && (req.mode === "navigate" || url.pathname === "/" || url.pathname.endsWith(".html") || url.pathname.endsWith(".json"))) {
+              const cacheKey = req.mode === "navigate" ? "/" : req;
+              cache.put(cacheKey, res.clone()).catch(() => {});
+            }
+            return res;
+          })
+          .catch(() => cached || (req.mode === "navigate" ? cache.match("/") : new Response("", { status: 503 })));
+
+        if (cached) {
+          event.waitUntil(fetchAndCache.catch(() => {}));
+          return cached;
         }
-        return res;
-      });
-
-      const offlineFallback = () => cached || (req.mode === "navigate" ? caches.match("/") : new Response("", { status: 503 }));
-
-      if (!cached) {
-        return fetchAndCache.catch(offlineFallback);
-      }
-
-      event.waitUntil(fetchAndCache.catch(() => {}));
-      return Promise.race([
-        fetchAndCache.catch(offlineFallback),
-        new Promise((resolve) => setTimeout(() => resolve(cached), 2500))
-      ]);
-    })
+        return fetchAndCache;
+      })
+    )
   );
 });

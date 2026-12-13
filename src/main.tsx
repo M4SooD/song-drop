@@ -16,7 +16,14 @@ if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
       for (const reg of regs) void reg.unregister();
     });
   } else {
-    void navigator.serviceWorker.register('/sw.js').catch(() => {});
+    const registerSw = () => {
+      void navigator.serviceWorker.register('/sw.js').catch(() => {});
+    };
+    if (document.readyState === 'complete') {
+      registerSw();
+    } else {
+      window.addEventListener('load', registerSw, { once: true });
+    }
   }
 }
 

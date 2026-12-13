@@ -196,7 +196,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </nav>
 
-      {/* Global Floating Editorial Toast (bottom-anchored, cover-accent dot, spring slide-up) */}
+      {/* Global Floating Editorial Toast (pointer-events-none, floats cleanly above MiniPlayer) */}
       {toastMessage && (
         <div
           role="status"
@@ -204,7 +204,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           style={{
             borderColor: 'rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.35)',
           }}
-          className="toast-pop-spring fixed left-1/2 bottom-[calc(80px+env(safe-area-inset-bottom))] md:bottom-6 z-[250] inline-flex max-w-[90vw] items-center gap-2.5 rounded-full border bg-obsidian-900/94 px-4 py-2.5 text-xs font-bold text-ivory-bright shadow-[0_14px_40px_rgba(0,0,0,0.7)] backdrop-blur-xl"
+          className={`toast-pop-spring pointer-events-none fixed left-1/2 ${
+            hasActiveTrack
+              ? 'bottom-[calc(142px+env(safe-area-inset-bottom))] md:bottom-[92px]'
+              : 'bottom-[calc(80px+env(safe-area-inset-bottom))] md:bottom-6'
+          } z-[250] inline-flex max-w-[90vw] items-center gap-2.5 rounded-full border bg-obsidian-900/94 px-4 py-2.5 text-xs font-bold text-ivory-bright shadow-[0_14px_40px_rgba(0,0,0,0.7)] backdrop-blur-xl`}
         >
           <span
             aria-hidden="true"

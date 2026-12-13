@@ -169,32 +169,13 @@ export function initAudioBridge(): void {
       }
     }
 
-    // Gapless-feel next-track pre-warming (?warm=1 warms KV + data-saver-safe 256KB Range preload)
-    if (pos > 12 || (dur > 0 && dur - pos < 25)) {
+    // Gapless-feel next-track pre-warming (?warm=1 warms KV + 512KB Cloudflare Edge Cache with 0 audio bytes to client)
+    if (pos > 5 || (dur > 0 && dur - pos < 25)) {
       const nextItem = state.queue[state.currentIndex + 1];
       const nextMsgId = nextItem ? String(nextItem.message_id) : null;
       if (nextMsgId && nextMsgId !== lastWarmedMsgId) {
         lastWarmedMsgId = nextMsgId;
-        const streamUrl = `/api/stream?msg_id=${encodeURIComponent(nextMsgId)}`;
-        void fetch(`${streamUrl}&warm=1`, {
-          priority: 'low',
-        } as RequestInit).catch(() => {});
-
-        const conn = (
-          navigator as Navigator & {
-            connection?: { saveData?: boolean; effectiveType?: string };
-          }
-        ).connection;
-        const isConstrained =
-          Boolean(conn?.saveData) ||
-          conn?.effectiveType === '2g' ||
-          conn?.effectiveType === 'slow-2g';
-        if (!isConstrained) {
-          void fetch(streamUrl, {
-            headers: { Range: 'bytes=0-262143' },
-            priority: 'low',
-          } as RequestInit).catch(() => {});
-        }
+        audioEngine.warmStream(nextItem);
       }
     }
   });

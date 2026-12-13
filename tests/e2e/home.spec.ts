@@ -58,8 +58,9 @@ test.describe('Home E2E — Header Logo, Vinyl Stage Hero, Curated Rooms, Daily 
     // 1. Logo Option 1 loads cleanly in header
     const logoImg = page.locator('header img[alt="The Song Drop"]');
     await expect(logoImg).toBeVisible();
-    const logoWidth = await logoImg.evaluate((el: HTMLImageElement) => el.naturalWidth);
-    expect(logoWidth).toBeGreaterThan(0);
+    await expect
+      .poll(() => logoImg.evaluate((el: HTMLImageElement) => el.naturalWidth))
+      .toBeGreaterThan(0);
 
     // 2. Zero horizontal overflow
     const overflow = await page.evaluate(() => ({

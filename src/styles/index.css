@@ -37,10 +37,6 @@
   --player-accent-buffered: rgba(246, 184, 86, 0.32);
   --player-accent-glow: rgba(246, 184, 86, 0.36);
   --player-accent-glow-2: rgba(228, 192, 138, 0.24);
-  transition:
-    --accent-r 700ms ease-out,
-    --accent-g 700ms ease-out,
-    --accent-b 700ms ease-out;
 }
 
 html {

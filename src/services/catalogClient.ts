@@ -45,6 +45,8 @@ function getWorker(): Worker | null {
 
 type WorkerRequestPayload =
   | { type: 'hydrate'; payload: CompactCatalogV3 }
+  | { type: 'fetch_and_hydrate'; url: string; cacheKey?: string }
+  | { type: 'read_cached_and_hydrate'; cacheKey: string }
   | { type: 'search'; query: string; limit?: number };
 
 function callWorker<T>(req: WorkerRequestPayload): Promise<T> {
@@ -127,22 +129,48 @@ export async function searchInWorker(
 }
 
 export async function fetchBootCatalog(): Promise<HydratedCatalog> {
-  const cached = await readCachedCatalog();
-  if (cached) {
-    return hydrateInWorker(cached);
+  // Start boot.json fetch immediately in parallel with IndexedDB check (zero sequential IDB stall on cold boot!)
+  const bootFetchPromise = fetch(BOOT_CATALOG_URL).then(async (res) => {
+    if (!res.ok) throw new Error(`Failed to fetch boot catalog (${res.status})`);
+    return (await res.json()) as CompactCatalogV3;
+  });
+
+  // On repeat visits, hydrate cached full catalog entirely inside the Worker
+  try {
+    const cachedHydrated = await callWorker<HydratedCatalog | null>({
+      type: 'read_cached_and_hydrate',
+      cacheKey: CATALOG_CACHE_KEY,
+    });
+    if (cachedHydrated) {
+      bootFetchPromise.catch(() => {});
+      return cachedHydrated;
+    }
+  } catch {
+    const cached = await readCachedCatalog();
+    if (cached) {
+      bootFetchPromise.catch(() => {});
+      return hydrateInWorker(cached);
+    }
   }
-  const res = await fetch(BOOT_CATALOG_URL);
-  if (!res.ok) throw new Error(`Failed to fetch boot catalog (${res.status})`);
-  const raw = (await res.json()) as CompactCatalogV3;
+
+  const raw = await bootFetchPromise;
   return hydrateInWorker(raw);
 }
 
 export async function fetchFullCatalog(): Promise<HydratedCatalog> {
-  // Low priority so above-the-fold cover art & /api/stream always jump ahead on mobile/VPN
-  const res = await fetch(FULL_CATALOG_URL, { priority: 'low' } as RequestInit);
-  if (!res.ok) throw new Error(`Failed to fetch full catalog (${res.status})`);
-  const raw = (await res.json()) as CompactCatalogV3;
-  const hydrated = await hydrateInWorker(raw);
-  void writeCachedCatalog(raw);
-  return hydrated;
+  // Perform fetch + JSON.parse + hydration + IndexedDB write 100% off the main thread in the Worker
+  try {
+    return await callWorker<HydratedCatalog>({
+      type: 'fetch_and_hydrate',
+      url: FULL_CATALOG_URL,
+      cacheKey: CATALOG_CACHE_KEY,
+    });
+  } catch {
+    const res = await fetch(FULL_CATALOG_URL, { priority: 'low' } as RequestInit);
+    if (!res.ok) throw new Error(`Failed to fetch full catalog (${res.status})`);
+    const raw = (await res.json()) as CompactCatalogV3;
+    const hydrated = await hydrateInWorker(raw);
+    void writeCachedCatalog(raw);
+    return hydrated;
+  }
 }

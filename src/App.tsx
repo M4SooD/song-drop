@@ -58,8 +58,21 @@ function ScrollToTop() {
   return null;
 }
 
-/** Idle-warm MiniPlayer chunk & offline index right after first paint for 0ms first-play response */
-function useIdleWarmPlayer() {
+function FullscreenFallback() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-label="Loading player"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-obsidian-950/95 backdrop-blur-2xl"
+    >
+      <div className="h-10 w-10 rounded-full border-2 border-amber-gold/30 border-t-amber-gold animate-spin" />
+    </div>
+  );
+}
+
+/** Idle-warm MiniPlayer, Hero engine, and FullscreenPlayer chunks right after first paint */
+function useIdleWarmPlayer(hasActiveTrack: boolean) {
   useEffect(() => {
     const t = setTimeout(() => {
       audioEngine.syncOfflineIds();
@@ -68,6 +81,12 @@ function useIdleWarmPlayer() {
     }, 650);
     return () => clearTimeout(t);
   }, []);
+
+  useEffect(() => {
+    if (!hasActiveTrack) return;
+    // Warm FullscreenPlayer immediately once a track is active so tapping MiniPlayer opens in <50ms
+    void import('@/components/player/FullscreenPlayer').catch(() => {});
+  }, [hasActiveTrack]);
 }
 
 class RouteErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
@@ -106,8 +125,8 @@ class RouteErrorBoundary extends Component<{ children: ReactNode }, { hasError: 
 export function App() {
   useGlobalShortcuts();
   useDeepLinkTrack();
-  useIdleWarmPlayer();
   const hasActiveTrack = usePlayerStore((s) => s.currentIndex >= 0 && s.queue.length > 0);
+  useIdleWarmPlayer(hasActiveTrack);
   const fullscreenOpen = useUiStore((s) => s.fullscreenOpen);
   const cinemaOpen = useUiStore((s) => s.cinema.open);
   const hasAddToPlaylist = useUiStore((s) => Boolean(s.addToPlaylistTrack));
@@ -141,9 +160,11 @@ export function App() {
       )}
 
       {fullscreenOpen && (
-        <Suspense fallback={null}>
-          <FullscreenPlayer />
-        </Suspense>
+        <RouteErrorBoundary>
+          <Suspense fallback={<FullscreenFallback />}>
+            <FullscreenPlayer />
+          </Suspense>
+        </RouteErrorBoundary>
       )}
 
       {cinemaOpen && (

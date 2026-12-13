@@ -16,6 +16,24 @@ class AudioEngine {
   private activeObjectUrl: string | null = null;
   private offlineIds = new Set<string>();
   private offlineSynced = false;
+  private warmedMsgIds = new Set<string>();
+
+  /**
+   * Silently pre-warm Cloudflare KV + first 512 KB Edge Cache chunk for a track
+   * (zero audio bandwidth to client — returns tiny JSON while Edge caches in waitUntil).
+   */
+  public warmStream(track: Track | null | undefined): void {
+    if (!track || typeof fetch === 'undefined') return;
+    if (this.offlineIds.has(track.id)) return;
+    const msgId = String(track.message_id);
+    if (this.warmedMsgIds.has(msgId)) return;
+    this.warmedMsgIds.add(msgId);
+    void fetch(`/api/stream?msg_id=${encodeURIComponent(msgId)}&warm=1`, {
+      priority: 'low',
+    } as RequestInit).catch(() => {
+      this.warmedMsgIds.delete(msgId);
+    });
+  }
 
   /**
    * Warm in-memory offline track index once in the background so loadTrack() stays
@@ -84,7 +102,6 @@ class AudioEngine {
       const targetHref = isObjectUrl ? url : new URL(url, window.location.origin).href;
       if (audio.src !== targetHref) {
         audio.src = url;
-        audio.load();
       }
       audio.volume = this.targetVolume;
       const isBlindMasked = useUiStore.getState().blindMaskedTrackId === track.id;
@@ -187,13 +204,13 @@ class AudioEngine {
           title: 'Blind Listen',
           artist: 'Unmarked Pressing',
           album: 'The Song Drop',
-          artwork: [{ src: '/assets/icon-512.png?v=5', sizes: '512x512', type: 'image/png' }],
+          artwork: [{ src: '/assets/icon-512.png?v=6', sizes: '512x512', type: 'image/png' }],
         });
         return;
       }
       const cover = track.cover_url
         ? `/api/cover?url=${encodeURIComponent(track.cover_url)}`
-        : '/assets/icon-512.png?v=5';
+        : '/assets/icon-512.png?v=6';
       navigator.mediaSession.metadata = new MediaMetadata({
         title: track.title,
         artist: track.artist.replace(/;/g, ', '),

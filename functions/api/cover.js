@@ -81,19 +81,23 @@ export async function onRequestGet(context) {
       return new Response("Invalid content type", { status: 502 });
     }
 
-    const body = await upstream.arrayBuffer();
     const respHeaders = new Headers({
       "Content-Type": contentType,
       "Cache-Control": "public, max-age=2592000, s-maxage=2592000, immutable",
       "Access-Control-Allow-Origin": "*",
       "X-Cover-Cache": "MISS"
     });
+    const contentLength = upstream.headers.get("Content-Length");
+    if (contentLength) respHeaders.set("Content-Length", contentLength);
 
-    const resp = new Response(body, { status: 200, headers: respHeaders });
-    if (edgeCache) {
-      context.waitUntil(edgeCache.put(cacheKey, resp.clone()).catch(() => {}));
+    if (edgeCache && upstream.body) {
+      const [resBody, cacheBody] = upstream.body.tee();
+      context.waitUntil(
+        edgeCache.put(cacheKey, new Response(cacheBody, { status: 200, headers: respHeaders })).catch(() => {})
+      );
+      return new Response(resBody, { status: 200, headers: respHeaders });
     }
-    return resp;
+    return new Response(upstream.body, { status: 200, headers: respHeaders });
   } catch (e) {
     return new Response("Cover fetch failed", { status: 502 });
   }

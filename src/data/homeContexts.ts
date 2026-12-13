@@ -231,13 +231,13 @@ export function getEraSortKey(name: string): number {
 }
 
 export function getPlaylistCoverUrl(coverPath?: string): string {
-  if (!coverPath) return '/assets/logo.png?v=5';
+  if (!coverPath) return '/assets/logo.png?v=6';
   if (coverPath.startsWith('http')) return `/api/cover?url=${encodeURIComponent(coverPath)}`;
   return coverPath.includes('?') ? coverPath : `${coverPath}?${COVER_VERSION}`;
 }
 
 export function getPlaylistCoverThumbUrl(coverPath?: string): string {
-  if (!coverPath) return '/assets/logo.png?v=5';
+  if (!coverPath) return '/assets/logo.png?v=6';
   const match = coverPath.match(/^\/assets\/covers\/([^/?]+)\.(jpg|jpeg|png)$/i);
   if (match?.[1]) {
     return `/assets/covers/thumb/${match[1]}.webp?${COVER_VERSION}`;
@@ -246,7 +246,7 @@ export function getPlaylistCoverThumbUrl(coverPath?: string): string {
 }
 
 export function getTrackCoverUrl(track: Track | null | undefined): string {
-  if (!track?.cover_url) return '/assets/logo.png?v=5';
+  if (!track?.cover_url) return '/assets/logo.png?v=6';
   if (track.cover_url.startsWith('http')) {
     return `/api/cover?url=${encodeURIComponent(track.cover_url)}`;
   }

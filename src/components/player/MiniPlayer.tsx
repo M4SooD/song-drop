@@ -112,7 +112,7 @@ export function MiniPlayer() {
   const displayArtist = isBlindMasked
     ? 'Unmarked Pressing · Spinning…'
     : formatArtistList(track.artist);
-  const displayCover = isBlindMasked ? '/assets/logo.png?v=5' : getTrackCoverUrl(track);
+  const displayCover = isBlindMasked ? '/assets/logo.png?v=6' : getTrackCoverUrl(track);
 
   const resetTouchLift = () => {
     touchStartY.current = null;
@@ -130,7 +130,7 @@ export function MiniPlayer() {
     <div
       ref={barRef}
       onTouchStart={(e) => {
-        if ((e.target as HTMLElement).closest('button, [role="slider"]')) return;
+        if ((e.target as HTMLElement).closest('[data-mini-transport], [role="slider"]')) return;
         touchStartY.current = e.touches[0]?.clientY ?? null;
         if (barRef.current) barRef.current.style.transition = 'none';
       }}
@@ -192,7 +192,7 @@ export function MiniPlayer() {
                 const img = e.currentTarget;
                 if (!img.dataset.fallback) {
                   img.dataset.fallback = '1';
-                  img.src = '/assets/logo.png?v=5';
+                  img.src = '/assets/logo.png?v=6';
                 }
               }}
               className="h-full w-full object-cover"
@@ -227,7 +227,7 @@ export function MiniPlayer() {
           </div>
         </button>
 
-        <div className="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
+        <div data-mini-transport="1" className="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
           <button
             type="button"
             onClick={(e) => {

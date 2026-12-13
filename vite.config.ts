@@ -21,6 +21,15 @@ export default defineConfig({
     outDir: 'dist',
     target: 'es2022',
     sourcemap: false,
+    modulePreload: {
+      // Only preload critical initial-route bundles in <head> so lazy player/modal chunks never saturate cold boot
+      resolveDependencies(_filename, deps) {
+        return deps.filter(
+          (dep) =>
+            dep.endsWith('.css') || dep.includes('vendor-react') || dep.includes('vendor-data'),
+        );
+      },
+    },
     rollupOptions: {
       output: {
         manualChunks(id) {

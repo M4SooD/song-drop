@@ -1,8 +1,9 @@
 import type { HydratedCatalog } from '@shared/types';
 import { Heart, Pause, Play } from 'lucide-react';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { getPrimaryRoom, getTrackCoverUrl, resolveTrackEraPlaylist } from '@/data/homeContexts';
+import { audioEngine } from '@/services/audioEngine';
 import { triggerHaptic } from '@/services/telegram';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { usePlayerStore } from '@/stores/playerStore';
@@ -109,6 +110,15 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
 
   const isThisTrackActive = Boolean(track && currentTrackId === track.id);
   const isThisTrackPlaying = isThisTrackActive && isPlaying;
+
+  // Idle-warm today's Daily Pressing into Cloudflare Edge Cache (0 audio bytes to user)
+  useEffect(() => {
+    if (!track) return;
+    const t = setTimeout(() => {
+      audioEngine.warmStream(track);
+    }, 1400);
+    return () => clearTimeout(t);
+  }, [track]);
 
   if (!pick || !track) return null;
 

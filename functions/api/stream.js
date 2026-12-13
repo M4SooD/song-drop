@@ -32,10 +32,10 @@ export async function onRequest(context) {
     const rMatch = rawRange.match(/bytes=(\d+)-(\d*)/);
     if (rMatch) {
       const rStart = parseInt(rMatch[1], 10);
-      const capSize = rStart === 0 ? 262144 : 524288;
+      const capSize = 524288; // 512 KB initial & seek chunk so ID3v2 + embedded cover never starves canplay
       const rEnd = rMatch[2] !== "" ? parseInt(rMatch[2], 10) : (rStart + capSize - 1);
       if (rEnd >= rStart && (rEnd - rStart + 1) <= 1048576) {
-        boundedCacheReq = new Request(`https://stream-cache.internal/v1/${msgId}?r=${rStart}-${rEnd}`, { method: "GET" });
+        boundedCacheReq = new Request(`https://stream-cache.internal/v2/${msgId}?r=${rStart}-${rEnd}`, { method: "GET" });
         try {
           const cachedHit = await edgeCache.match(boundedCacheReq);
           if (cachedHit) {
@@ -155,15 +155,43 @@ export async function onRequest(context) {
       const newMeta = {
         fileId,
         filePath,
-        expiresAt: now + 45 * 60 * 1000
+        expiresAt: now + 55 * 60 * 1000
       };
-      context.waitUntil(env.SONGDROP_KV.put(`meta_${msgId}`, JSON.stringify(newMeta)));
+      // Await KV write so concurrent browser Range probes immediately hit KV instead of repeating forwardMessage
+      await env.SONGDROP_KV.put(`meta_${msgId}`, JSON.stringify(newMeta)).catch(() => {});
     }
 
     const audioMime = getAudioMime(filePath);
     let tgFileUrl = `${tgServer}/file/bot${env.BOT_TOKEN}/${filePath}`;
 
     if (isWarm) {
+      // Also pre-populate the first 512 KB chunk into Cloudflare Edge Cache in the background
+      if (edgeCache) {
+        const warmCacheReq = new Request(`https://stream-cache.internal/v2/${msgId}?r=0-524287`, { method: "GET" });
+        context.waitUntil(
+          (async () => {
+            try {
+              const existing = await edgeCache.match(warmCacheReq);
+              if (existing) return;
+              const up = await fetch(tgFileUrl, {
+                headers: { "Range": "bytes=0-524287" },
+                signal: AbortSignal.timeout(8000)
+              });
+              if ((up.status === 206 || up.status === 200) && up.body) {
+                const wh = new Headers({
+                  "Content-Type": audioMime,
+                  "Accept-Ranges": "bytes",
+                  "Cache-Control": "public, max-age=3600",
+                  "Access-Control-Allow-Origin": "*",
+                  "Access-Control-Expose-Headers": "Content-Range, Content-Length, Accept-Ranges, Content-Disposition"
+                });
+                copyRangeHeaders(up.headers, wh);
+                await edgeCache.put(warmCacheReq, new Response(up.body, { status: 200, headers: wh }));
+              }
+            } catch (_) {}
+          })()
+        );
+      }
       return jsonResp({ ok: true, warmed: true });
     }
 
@@ -217,7 +245,7 @@ export async function onRequest(context) {
 
         // Case A: Open-ended Range (e.g. Chrome bytes=0-) or small bounded Range (<= 1MB)
         const INTERNAL_CHUNK = 1048576; // 1 MB
-        const CHROME_CAP = start === 0 ? 262144 : 524288; // 256 KB on initial start for 2x faster first-byte playback, 512 KB on seeks
+        const CHROME_CAP = 524288; // 512 KB initial & seek chunk so ID3v2 + cover never forces a 2nd hop before canplay
 
         if (reqEnd === null) {
           const cappedEnd = start + CHROME_CAP - 1;
@@ -266,12 +294,29 @@ export async function onRequest(context) {
         }
 
         // Case C: Large Bounded Range (e.g. iOS AVPlayer asking for bytes=0-8230912)
-        // Return exact requested range headers, but stream internally in fast 1MB chunks!
+        // Check & populate Edge Cache for the first 1MB slice so iOS starts playing instantly!
         const firstEnd = start + INTERNAL_CHUNK - 1;
-        const firstRes = await fetchWithSelfHeal({
-          method: request.method === "HEAD" ? "HEAD" : "GET",
-          headers: { "Range": `bytes=${start}-${firstEnd}` }
-        });
+        const firstChunkCacheReq = (edgeCache && request.method === "GET" && !isDownload)
+          ? new Request(`https://stream-cache.internal/v2/${msgId}?r=${start}-${firstEnd}`, { method: "GET" })
+          : null;
+        let firstRes = null;
+        let firstFromCache = false;
+        if (firstChunkCacheReq) {
+          try {
+            const hit = await edgeCache.match(firstChunkCacheReq);
+            if (hit) {
+              firstRes = hit;
+              firstFromCache = true;
+              respHeaders.set("X-Stream-Cache", "HIT-HEAD");
+            }
+          } catch (_) {}
+        }
+        if (!firstRes) {
+          firstRes = await fetchWithSelfHeal({
+            method: request.method === "HEAD" ? "HEAD" : "GET",
+            headers: { "Range": `bytes=${start}-${firstEnd}` }
+          });
+        }
         if (!firstRes.ok && firstRes.status !== 206) {
           return handleUpstreamError(firstRes.status, env, msgId, fileId);
         }
@@ -285,6 +330,22 @@ export async function onRequest(context) {
             headers: respHeaders
           });
         }
+
+        let firstBodyForStream = firstRes.body;
+        if (firstChunkCacheReq && !firstFromCache && firstRes.body) {
+          const [resBody, cacheBody] = firstRes.body.tee();
+          firstBodyForStream = resBody;
+          const chunkHeaders = new Headers({
+            "Content-Type": audioMime,
+            "Accept-Ranges": "bytes",
+            "Cache-Control": "public, max-age=3600"
+          });
+          copyRangeHeaders(firstRes.headers, chunkHeaders);
+          context.waitUntil(
+            edgeCache.put(firstChunkCacheReq, new Response(cacheBody, { status: 200, headers: chunkHeaders })).catch(() => {})
+          );
+        }
+
         const totalSize = parseInt(crMatch[1], 10);
         const actualEnd = Math.min(reqEnd, totalSize - 1);
         const expectedLen = actualEnd - start + 1;
@@ -297,7 +358,7 @@ export async function onRequest(context) {
         }
 
         if (actualEnd <= firstEnd) {
-          return new Response(firstRes.body, { status: 206, headers: respHeaders });
+          return new Response(firstBodyForStream, { status: 206, headers: respHeaders });
         }
 
         // Use FixedLengthStream when available so Cloudflare preserves Content-Length (critical for iOS AVPlayer)
@@ -305,7 +366,7 @@ export async function onRequest(context) {
           const { readable, writable } = new FixedLengthStream(expectedLen);
           const writer = writable.getWriter();
           context.waitUntil(
-            pumpMultiChunks(fetchWithSelfHeal, firstRes.body, firstEnd + 1, actualEnd, INTERNAL_CHUNK, writer, expectedLen)
+            pumpMultiChunks(fetchWithSelfHeal, firstBodyForStream, firstEnd + 1, actualEnd, INTERNAL_CHUNK, writer, expectedLen)
           );
           return new Response(readable, { status: 206, headers: respHeaders });
         }
@@ -315,7 +376,7 @@ export async function onRequest(context) {
         const stream = new ReadableStream({
           async start(controller) {
             try {
-              const r0 = firstRes.body.getReader();
+              const r0 = firstBodyForStream.getReader();
               while (!cancelled) {
                 const { done, value } = await r0.read();
                 if (done) break;

@@ -58,7 +58,7 @@ import {
 } from '@/workers/catalogEngine';
 
 const SLEEP_OPTIONS = [15, 30, 45, 60];
-const FALLBACK_COVER = '/assets/logo.png?v=5';
+const FALLBACK_COVER = '/assets/logo.png?v=6';
 
 function findActiveLyricIndex(lines: ParsedLyricLine[], time: number): number {
   if (!lines.length) return -1;
@@ -967,6 +967,20 @@ export function FullscreenPlayer() {
 
   const [mobileModalOpen, setMobileModalOpen] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(min-width: 1024px)').matches
+      : false,
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mql = window.matchMedia('(min-width: 1024px)');
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    setIsDesktop(mql.matches);
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, []);
   const [blindRevealTrackId, setBlindRevealTrackId] = useState<string | null>(null);
   const [sleepCountdown, setSleepCountdown] = useState('');
   const [isOfflineSaved, setIsOfflineSaved] = useState(false);
@@ -1926,23 +1940,25 @@ export function FullscreenPlayer() {
           </div>
         </div>
 
-        {/* Desktop Right Stage: Companion Tabs */}
-        <div className="hidden lg:flex lg:h-[min(600px,calc(100dvh-116px))] flex-col rounded-3xl border border-white/10 bg-obsidian-900/75 backdrop-blur-xl overflow-hidden shadow-2xl">
-          <CompanionTabs
-            track={track}
-            isBlindMasked={isBlindMasked}
-            fullscreenTab={fullscreenTab}
-            setFullscreenTab={setFullscreenTab}
-            echoesTracks={echoesTracks}
-            radioActive={radioActive}
-            onStartRadio={handleStartRadio}
-            onSelectEchoesTrack={handleSelectEchoesTrack}
-            lyricsLoading={lyricsQuery.isLoading}
-            syncedLines={lyricsQuery.data?.synced ?? []}
-            plainLyrics={lyricsQuery.data?.plain ?? null}
-            sourceLabel={sourceLabel}
-          />
-        </div>
+        {/* Desktop Right Stage: Companion Tabs (mounted ONLY on lg+ so mobile saves 40+ rows & 4Hz lyrics) */}
+        {isDesktop && (
+          <div className="hidden lg:flex lg:h-[min(600px,calc(100dvh-116px))] flex-col rounded-3xl border border-white/10 bg-obsidian-900/75 backdrop-blur-xl overflow-hidden shadow-2xl">
+            <CompanionTabs
+              track={track}
+              isBlindMasked={isBlindMasked}
+              fullscreenTab={fullscreenTab}
+              setFullscreenTab={setFullscreenTab}
+              echoesTracks={echoesTracks}
+              radioActive={radioActive}
+              onStartRadio={handleStartRadio}
+              onSelectEchoesTrack={handleSelectEchoesTrack}
+              lyricsLoading={lyricsQuery.isLoading}
+              syncedLines={lyricsQuery.data?.synced ?? []}
+              plainLyrics={lyricsQuery.data?.plain ?? null}
+              sourceLabel={sourceLabel}
+            />
+          </div>
+        )}
       </div>
 
       {/* Mobile Centered Floating Glass Modal for Lyrics / Up Next / Echoes */}
