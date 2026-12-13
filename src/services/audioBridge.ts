@@ -124,12 +124,11 @@ export function initAudioBridge(): void {
         useLibraryStore.getState().recordTrackPlay(cur.id);
       }
 
-      // Global Blind Listen 30s auto-reveal (never strands MiniPlayer masked on route navigation)
+      // Global Blind Listen 30s auto-reveal (smooth visual crossfade, no jarring toast)
       const ui = useUiStore.getState();
       if (ui.blindMaskedTrackId === cur.id && accumulatedSec >= 30) {
         ui.setBlindMaskedTrackId(null);
         useLibraryStore.getState().recordBlindReveal();
-        ui.showToast('Unmarked Pressing revealed!');
       }
 
       // Global Daily Pressing Stamp (survives browsing Vault/Library while listening)

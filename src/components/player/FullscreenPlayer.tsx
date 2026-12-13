@@ -821,6 +821,7 @@ export function FullscreenPlayer() {
 
   const [mobileModalOpen, setMobileModalOpen] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
+  const [blindRevealTrackId, setBlindRevealTrackId] = useState<string | null>(null);
   const [sleepCountdown, setSleepCountdown] = useState('');
   const [isOfflineSaved, setIsOfflineSaved] = useState(false);
   const [downloadingTrackId, setDownloadingTrackId] = useState<string | null>(null);
@@ -848,6 +849,19 @@ export function FullscreenPlayer() {
   const rafRef = useRef<number | null>(null);
 
   const isBlindMasked = Boolean(track && blindMaskedTrackId === track.id);
+
+  // Track smooth 1.1s crossfade reveal when Blind Listen unmasks on the current track
+  useEffect(() => {
+    if (isBlindMasked && track) {
+      setBlindRevealTrackId(track.id);
+    } else if (blindRevealTrackId && track && blindRevealTrackId === track.id) {
+      const t = setTimeout(() => setBlindRevealTrackId(null), 1200);
+      return () => clearTimeout(t);
+    } else if (!track || (blindRevealTrackId && blindRevealTrackId !== track.id)) {
+      setBlindRevealTrackId(null);
+    }
+    return undefined;
+  }, [isBlindMasked, track, blindRevealTrackId]);
 
   const handleAnimatedClose = () => {
     if (isClosing) return;
@@ -1150,8 +1164,8 @@ export function FullscreenPlayer() {
           </button>
         </div>
 
-        {/* Center: Editorial Collector Context Stamp */}
-        <div className="text-center min-w-0 max-w-[54vw] sm:max-w-xs">
+        {/* Center: Optically Dead-Center Editorial Collector Context Stamp */}
+        <div className="flex flex-col items-center text-center min-w-0 max-w-[52vw] sm:max-w-xs">
           <div className="text-[9px] font-mono font-bold uppercase tracking-[0.22em] text-slate-400">
             {isBlindMasked ? 'UNMARKED PRESSING' : 'PLAYING FROM'}
           </div>
@@ -1163,14 +1177,9 @@ export function FullscreenPlayer() {
                 closeFullscreen();
                 navigate(`/playlist/${encodeURIComponent(primaryRoom)}`);
               }}
-              className="inline-flex items-center justify-center gap-1.5 max-w-full text-xs font-extrabold text-ivory-bright hover:text-white transition-colors cursor-pointer mt-0.5"
+              className="block max-w-full text-xs font-extrabold text-ivory-bright hover:text-white truncate transition-colors cursor-pointer mt-0.5"
             >
-              <span
-                aria-hidden="true"
-                className="h-1.5 w-1.5 rounded-full flex-shrink-0"
-                style={{ background: 'var(--player-accent)' }}
-              />
-              <span className="truncate">{sourceLabel || primaryRoom}</span>
+              {sourceLabel || primaryRoom}
             </button>
           ) : (
             <div className="text-xs font-extrabold text-ivory-bright truncate mt-0.5">
@@ -1179,7 +1188,7 @@ export function FullscreenPlayer() {
           )}
           {!isBlindMasked && activeSubfilter && (
             <div
-              className="text-[10px] font-medium truncate opacity-80"
+              className="text-[10px] font-medium truncate opacity-85"
               style={{ color: 'var(--player-accent)' }}
             >
               {activeSubfilter}
@@ -1293,29 +1302,45 @@ export function FullscreenPlayer() {
                 />
               )}
 
-              {isBlindMasked ? (
-                <TestPressingSealSleeve isPlaying={isPlaying} />
-              ) : (
-                <img
-                  ref={artworkRef}
-                  src={displayCover}
-                  width={500}
-                  height={500}
-                  alt={displayTitle}
-                  onLoad={(e) => {
+              {/* Real Album Cover (pre-rendered underneath during Blind Listen for silky 1.1s bloom reveal) */}
+              <img
+                ref={artworkRef}
+                src={getTrackCoverUrl(track)}
+                width={500}
+                height={500}
+                alt={displayTitle}
+                onLoad={(e) => {
+                  if (!isBlindMasked) {
                     applyCoverAccentToRoot(extractCoverAccentFromImage(track.id, e.currentTarget));
-                  }}
-                  onError={(e) => {
-                    const img = e.currentTarget;
-                    if (!img.dataset.fallback) {
-                      img.dataset.fallback = '1';
-                      img.src = FALLBACK_COVER;
-                    }
-                  }}
-                  className={`relative z-10 h-full w-full rounded-[26px] object-cover border border-white/14 shadow-[0_24px_60px_rgba(0,0,0,0.75)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    isPlaying ? 'scale-100' : 'scale-[0.92] opacity-90'
+                  }
+                }}
+                onError={(e) => {
+                  const img = e.currentTarget;
+                  if (!img.dataset.fallback) {
+                    img.dataset.fallback = '1';
+                    img.src = FALLBACK_COVER;
+                  }
+                }}
+                className={`relative z-10 h-full w-full rounded-[26px] object-cover border border-white/14 shadow-[0_24px_60px_rgba(0,0,0,0.75)] transition-[transform,opacity] duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  isBlindMasked
+                    ? 'opacity-0 scale-105'
+                    : isPlaying
+                      ? 'opacity-100 scale-100'
+                      : 'opacity-90 scale-[0.92]'
+                }`}
+              />
+
+              {/* Smoothly dissolving Test Pressing Wax Seal overlay during Blind Listen & reveal */}
+              {(isBlindMasked || blindRevealTrackId === track.id) && (
+                <div
+                  className={`absolute inset-0 z-20 transition-[transform,opacity] duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    isBlindMasked
+                      ? 'opacity-100 scale-100'
+                      : 'opacity-0 scale-95 pointer-events-none'
                   }`}
-                />
+                >
+                  <TestPressingSealSleeve isPlaying={isPlaying} />
+                </div>
               )}
             </div>
           </div>
