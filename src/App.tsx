@@ -4,6 +4,7 @@ import { AppShell } from '@/components/layout/AppShell';
 import { useDeepLinkTrack } from '@/hooks/useDeepLinkTrack';
 import { useGlobalShortcuts } from '@/hooks/useGlobalShortcuts';
 import { HomePage } from '@/routes/HomePage';
+import { audioEngine } from '@/services/audioEngine';
 import { usePlayerStore } from '@/stores/playerStore';
 import { useUiStore } from '@/stores/uiStore';
 
@@ -57,6 +58,18 @@ function ScrollToTop() {
   return null;
 }
 
+/** Idle-warm MiniPlayer chunk & offline index right after first paint for 0ms first-play response */
+function useIdleWarmPlayer() {
+  useEffect(() => {
+    const t = setTimeout(() => {
+      audioEngine.syncOfflineIds();
+      void import('@/components/player/MiniPlayer').catch(() => {});
+      void import('@/services/heroSessionEngine').catch(() => {});
+    }, 650);
+    return () => clearTimeout(t);
+  }, []);
+}
+
 class RouteErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
   state = { hasError: false };
 
@@ -93,6 +106,7 @@ class RouteErrorBoundary extends Component<{ children: ReactNode }, { hasError: 
 export function App() {
   useGlobalShortcuts();
   useDeepLinkTrack();
+  useIdleWarmPlayer();
   const hasActiveTrack = usePlayerStore((s) => s.currentIndex >= 0 && s.queue.length > 0);
   const fullscreenOpen = useUiStore((s) => s.fullscreenOpen);
   const cinemaOpen = useUiStore((s) => s.cinema.open);

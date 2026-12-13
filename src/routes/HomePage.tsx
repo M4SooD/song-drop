@@ -16,6 +16,7 @@ import {
 } from '@/data/homeContexts';
 import { useCatalog, useVisuals } from '@/hooks/useCatalog';
 import { useDragScroll } from '@/hooks/useDragScroll';
+import type { buildHeroSession as BuildHeroSessionFn } from '@/services/heroSessionEngine';
 import { triggerHaptic } from '@/services/telegram';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { usePlayerStore } from '@/stores/playerStore';
@@ -87,11 +88,45 @@ function pickTopFreshTracks(tracks: Track[], limit = 32): Track[] {
   return top.map((x) => x.track);
 }
 
+let cachedBuildHeroSession: typeof BuildHeroSessionFn | null = null;
+
 export function HomePage() {
   const navigate = useNavigate();
   const { catalog, isLoading } = useCatalog();
   const showToast = useUiStore((s) => s.showToast);
   const openCinema = useUiStore((s) => s.openCinema);
+
+  // Preload heroSessionEngine on idle so Spin Session executes 100% synchronously on tap
+  useEffect(() => {
+    if (cachedBuildHeroSession) return;
+    const t = setTimeout(() => {
+      void import('@/services/heroSessionEngine')
+        .then((m) => {
+          cachedBuildHeroSession = m.buildHeroSession;
+        })
+        .catch(() => {});
+    }, 500);
+    return () => clearTimeout(t);
+  }, []);
+
+  // Idle-warm the 1st focal cover thumb (~12KB WebP) of all 7 mood tabs for instant 0ms mood switches
+  useEffect(() => {
+    if (!catalog) return;
+    const t = setTimeout(() => {
+      for (const pill of STAGE_PILLS) {
+        const firstRoom = getActiveContextSpec(pill.key).rooms.find(
+          (r) => (catalog.playlists[r] ?? 0) > 0,
+        );
+        const cover = firstRoom ? catalog.playlist_config[firstRoom]?.cover : undefined;
+        if (cover) {
+          const img = new Image();
+          img.decoding = 'async';
+          img.src = getPlaylistCoverThumbUrl(cover);
+        }
+      }
+    }, 1200);
+    return () => clearTimeout(t);
+  }, [catalog]);
 
   const pillsDrag = useDragScroll<HTMLDivElement>();
   const roomsDrag = useDragScroll<HTMLDivElement>();
@@ -206,12 +241,22 @@ export function HomePage() {
     if (!catalog) return;
     triggerHaptic('medium');
     const lib = useLibraryStore.getState();
+    const snap = {
+      favorites: lib.favorites,
+      recentPlaylists: lib.recentPlaylists,
+      trackStats: lib.tasteProfile.trackStats,
+    };
+    // Synchronous fast-path when preloaded (preserves mobile Safari/Chrome autoplay gesture token!)
+    if (cachedBuildHeroSession) {
+      const queue = cachedBuildHeroSession(catalog, activeContext, snap);
+      if (!queue.length) return;
+      playTracks(queue, 0, { sourceLabel: spec.title });
+      showToast(`Spinning ${spec.title}`);
+      return;
+    }
     void import('@/services/heroSessionEngine').then(({ buildHeroSession }) => {
-      const queue = buildHeroSession(catalog, activeContext, {
-        favorites: lib.favorites,
-        recentPlaylists: lib.recentPlaylists,
-        trackStats: lib.tasteProfile.trackStats,
-      });
+      cachedBuildHeroSession = buildHeroSession;
+      const queue = buildHeroSession(catalog, activeContext, snap);
       if (!queue.length) return;
       playTracks(queue, 0, { sourceLabel: spec.title });
       showToast(`Spinning ${spec.title}`);
@@ -320,16 +365,16 @@ export function HomePage() {
         >
           <div className="relative z-10 p-5 sm:p-7">
             <div className="flex items-start sm:items-center justify-between gap-4 sm:gap-6">
-              {/* Left Editorial Copy + Stable Single Primary CTA (zero height jump on mood switch) */}
+              {/* Left Editorial Copy + Stable Single Primary CTA (zero blink / zero height jump on mood switch) */}
               <div className="min-w-0 flex-1 space-y-2.5">
-                <div key={activeContext} className="hero-swap-in space-y-2">
+                <div className="space-y-2">
                   <div className="flex items-center gap-2.5">
                     <span
-                      className="inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.22em] transition-colors duration-500"
+                      className="inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.22em] transition-colors duration-300"
                       style={{ color: heroTheme.accent }}
                     >
                       <span
-                        className={`h-1.5 w-1.5 rounded-full transition-colors duration-500 ${isHeroPlaying ? 'animate-pulse' : ''}`}
+                        className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${isHeroPlaying ? 'animate-pulse' : ''}`}
                         style={{ background: heroTheme.accent }}
                       />
                       <span>{isHeroPlaying ? `${spec.eyebrow} · Spinning` : spec.eyebrow}</span>
@@ -410,6 +455,7 @@ export function HomePage() {
                     />
                     <div className="relative z-10 h-[82px] w-[82px] overflow-hidden rounded-xl border border-white/22 bg-obsidian-800 shadow-[0_14px_32px_rgba(0,0,0,0.85)]">
                       <img
+                        key={heroPreviewRooms[0]}
                         src={getPlaylistCoverThumbUrl(
                           catalog.playlist_config[heroPreviewRooms[0]]?.cover,
                         )}
@@ -1013,56 +1059,20 @@ export function HomePage() {
             <div
               ref={erasDrag.ref}
               {...erasDrag.dragHandlers}
-              className="flex gap-3 overflow-x-auto hide-scrollbar fade-edges-x pr-5 py-1"
+              className="flex gap-3 overflow-x-auto hide-scrollbar fade-edges-x pr-8 py-1 cursor-grab active:cursor-grabbing overscroll-x-contain"
             >
-              {eraPlaylists.map((pl) => {
-                const cfg = catalog.playlist_config[pl];
-                const count = catalog.playlists[pl] ?? 0;
-                return (
-                  <div
-                    key={pl}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => navigate(`/playlist/${encodeURIComponent(pl)}`)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        navigate(`/playlist/${encodeURIComponent(pl)}`);
-                      }
-                    }}
-                    className="group w-28 sm:w-32 flex-shrink-0 cursor-pointer space-y-1.5 text-left"
-                  >
-                    <div className="relative aspect-square overflow-hidden rounded-2xl border border-white/10 bg-obsidian-800">
-                      <img
-                        loading="lazy"
-                        decoding="async"
-                        width={400}
-                        height={400}
-                        src={getPlaylistCoverThumbUrl(cfg?.cover)}
-                        alt={pl}
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handlePlayRoomDirectly(pl);
-                        }}
-                        aria-label={`Play ${pl}`}
-                        className="absolute bottom-2 right-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 shadow-lg opacity-90 sm:opacity-0 sm:translate-y-1 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 transition-all cursor-pointer"
-                      >
-                        <Play className="h-3.5 w-3.5 fill-current ml-0.5" aria-hidden="true" />
-                      </button>
-                    </div>
-                    <div className="px-0.5">
-                      <div className="text-xs font-bold text-white group-hover:text-amber-gold truncate transition-colors">
-                        {pl}
-                      </div>
-                      <div className="text-[10px] text-slate-400">{count} tracks</div>
-                    </div>
-                  </div>
-                );
-              })}
+              {eraPlaylists.map((pl) => (
+                <RoomCard
+                  key={pl}
+                  name={pl}
+                  count={catalog.playlists[pl] ?? 0}
+                  cover={catalog.playlist_config[pl]?.cover}
+                  isSpinning={isPlaying && sourcePlaylist === pl}
+                  compact
+                  onOpen={() => navigate(`/playlist/${encodeURIComponent(pl)}`)}
+                  onPlay={() => handlePlayRoomDirectly(pl)}
+                />
+              ))}
             </div>
           </section>
 

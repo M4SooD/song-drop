@@ -138,7 +138,8 @@ export async function fetchBootCatalog(): Promise<HydratedCatalog> {
 }
 
 export async function fetchFullCatalog(): Promise<HydratedCatalog> {
-  const res = await fetch(FULL_CATALOG_URL);
+  // Low priority so above-the-fold cover art & /api/stream always jump ahead on mobile/VPN
+  const res = await fetch(FULL_CATALOG_URL, { priority: 'low' } as RequestInit);
   if (!res.ok) throw new Error(`Failed to fetch full catalog (${res.status})`);
   const raw = (await res.json()) as CompactCatalogV3;
   const hydrated = await hydrateInWorker(raw);

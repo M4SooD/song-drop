@@ -14,6 +14,30 @@ class AudioEngine {
   private targetVolume = 1;
   private loadSeq = 0;
   private activeObjectUrl: string | null = null;
+  private offlineIds = new Set<string>();
+  private offlineSynced = false;
+
+  /**
+   * Warm in-memory offline track index once in the background so loadTrack() stays
+   * 100% synchronous (0ms) for streamed tracks, preserving iOS/Android user-gesture autoplay.
+   */
+  public syncOfflineIds(): void {
+    if (this.offlineSynced || typeof indexedDB === 'undefined') return;
+    this.offlineSynced = true;
+    void import('@/services/offlineVault')
+      .then(({ listOfflineTrackIds }) => listOfflineTrackIds())
+      .then((ids) => {
+        this.offlineIds = new Set(ids);
+      })
+      .catch(() => {
+        this.offlineSynced = false;
+      });
+  }
+
+  public markOfflineTrack(trackId: string, saved: boolean): void {
+    if (saved) this.offlineIds.add(trackId);
+    else this.offlineIds.delete(trackId);
+  }
 
   private cancelRamp(): void {
     if (this.rampTimer !== null) {
@@ -30,7 +54,7 @@ class AudioEngine {
   public getElement(): HTMLAudioElement {
     if (!this.el) {
       this.el = new Audio();
-      this.el.preload = 'metadata';
+      this.el.preload = 'auto';
       this.el.crossOrigin = 'anonymous';
     }
     return this.el;
@@ -70,15 +94,17 @@ class AudioEngine {
       }
     };
 
+    // Synchronous 0ms fast-path for non-offline tracks (preserves mobile user-gesture autoplay!)
+    if (!this.offlineIds.has(track.id)) {
+      this.syncOfflineIds();
+      applySource(streamUrl);
+      return;
+    }
+
     const swReady =
       typeof navigator !== 'undefined' && Boolean(navigator.serviceWorker?.controller);
     if (swReady) {
-      void import('@/services/offlineVault')
-        .then(({ hasOfflineTrack }) => hasOfflineTrack(track.id))
-        .then((offline) => {
-          applySource(offline ? `/offline-audio/${encodeURIComponent(track.id)}` : streamUrl);
-        })
-        .catch(() => applySource(streamUrl));
+      applySource(`/offline-audio/${encodeURIComponent(track.id)}`);
     } else if (typeof indexedDB !== 'undefined') {
       void import('@/services/offlineVault')
         .then(({ getOfflineTrackBlob }) => getOfflineTrackBlob(track.id))
@@ -86,6 +112,7 @@ class AudioEngine {
           if (blob) {
             applySource(URL.createObjectURL(blob), true);
           } else {
+            this.offlineIds.delete(track.id);
             applySource(streamUrl);
           }
         })

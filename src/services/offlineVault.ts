@@ -1,4 +1,5 @@
 import { openDB } from 'idb';
+import { audioEngine } from '@/services/audioEngine';
 
 const OFFLINE_DB_NAME = 'songdrop_audio_db';
 const STORE_NAME = 'tracks';
@@ -37,6 +38,7 @@ export async function saveOfflineTrack(id: string, blob: Blob): Promise<void> {
     savedAt: Date.now(),
   };
   await db.put(STORE_NAME, record);
+  audioEngine.markOfflineTrack(id, true);
 }
 
 export async function getOfflineTrackBlob(id: string): Promise<Blob | null> {
@@ -69,6 +71,7 @@ export async function downloadTrackOffline(id: string, messageId: string | numbe
 export async function deleteOfflineTrack(id: string): Promise<void> {
   const db = await getOfflineDb();
   await db.delete(STORE_NAME, id);
+  audioEngine.markOfflineTrack(id, false);
 }
 
 export async function listOfflineTrackIds(): Promise<string[]> {

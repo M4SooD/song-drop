@@ -1,10 +1,41 @@
 import type { HydratedCatalog, TasteProfileV2, Track } from '@shared/types';
-import {
-  getActiveContextSpec,
-  getAdjacentMoodRooms,
-  type HomeContextKey,
-} from '@/data/homeContexts';
+import { getActiveContextSpec, HOME_CONTEXTS, type HomeContextKey } from '@/data/homeContexts';
 import { getPrimaryArtistKey, isEraPlaylist, isPersianPlaylist } from '@/workers/catalogEngine';
+
+const ADJACENT_MOODS: Record<Exclude<HomeContextKey, 'auto'>, Exclude<HomeContextKey, 'auto'>[]> = {
+  focus: ['coffee', 'jazz'],
+  coffee: ['focus', 'jazz'],
+  drive: ['groove', 'guitar'],
+  groove: ['drive', 'coffee'],
+  jazz: ['coffee', 'focus'],
+  guitar: ['drive', 'groove'],
+};
+
+const TIME_SLOT_ADJACENT_MOODS: Record<string, Exclude<HomeContextKey, 'auto'>[]> = {
+  morning: ['coffee', 'jazz'],
+  afternoon: ['groove', 'guitar'],
+  golden: ['coffee', 'groove'],
+  evening: ['jazz', 'drive'],
+  latenight: ['focus', 'drive'],
+};
+
+function getAdjacentMoodRooms(ctx: HomeContextKey, slotKey?: string): string[] {
+  const keys =
+    ctx === 'auto'
+      ? (TIME_SLOT_ADJACENT_MOODS[slotKey ?? 'afternoon'] ?? ['coffee', 'groove'])
+      : (ADJACENT_MOODS[ctx] ?? ['coffee', 'jazz']);
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const k of keys) {
+    for (const r of HOME_CONTEXTS[k].rooms) {
+      if (!seen.has(r)) {
+        seen.add(r);
+        out.push(r);
+      }
+    }
+  }
+  return out;
+}
 
 export interface HeroLibrarySnapshot {
   favorites: string[];
