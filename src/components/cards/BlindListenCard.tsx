@@ -240,8 +240,9 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
             </div>
 
             <div className="min-w-0 flex-1">
-              <span className="block whitespace-nowrap truncate text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-amber-soft/85">
-                TEST PRESSING · {yr}
+              <span className="block whitespace-nowrap truncate text-[10px] leading-none font-mono font-bold uppercase tracking-[0.14em] text-amber-soft/85">
+                <span className="sm:hidden">BLIND</span>
+                <span className="hidden sm:inline">TEST PRESSING</span> · {yr}
               </span>
               <h3
                 dir="auto"

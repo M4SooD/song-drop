@@ -391,16 +391,20 @@ export function CinemaModal() {
       setIsTheaterFs(false);
       return;
     }
-    if (box?.requestFullscreen) {
+    const isMobileViewport = typeof window !== 'undefined' && window.innerWidth < 768;
+    if (!isMobileViewport && box?.requestFullscreen) {
       void box
         .requestFullscreen()
-        .then(() => bumpFsControls())
+        .then(() => {
+          if (!document.fullscreenElement) setIsTheaterFs(true);
+          bumpFsControls();
+        })
         .catch(() => {
           setIsTheaterFs(true);
           bumpFsControls();
         });
     } else {
-      // iOS Safari fallback: edge-to-edge Obsidian Theater Fullscreen with full controls!
+      // Mobile / iOS Safari / Telegram WebView: instant edge-to-edge Obsidian Theater Fullscreen with full controls!
       setIsTheaterFs(true);
       bumpFsControls();
     }
