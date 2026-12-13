@@ -1,18 +1,5 @@
 import type { Track } from '@shared/types';
-import {
-  ChevronRight,
-  Clock,
-  Coffee,
-  Disc3,
-  Flame,
-  Headphones,
-  Heart,
-  Moon,
-  Pause,
-  Play,
-  Radio,
-  RefreshCw,
-} from 'lucide-react';
+import { ChevronRight, Heart, Pause, Play, RefreshCw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { BlindListenCard } from '@/components/cards/BlindListenCard';
@@ -28,30 +15,24 @@ import {
 } from '@/data/homeContexts';
 import { useCatalog, useVisuals } from '@/hooks/useCatalog';
 import { useDragScroll } from '@/hooks/useDragScroll';
+import { buildHeroSession } from '@/services/heroSessionEngine';
 import { triggerHaptic } from '@/services/telegram';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { usePlayerStore } from '@/stores/playerStore';
 import { useUiStore } from '@/stores/uiStore';
-import {
-  artistSpacedShuffle,
-  getPrimaryArtistKey,
-  isEraPlaylist,
-  isGlobalTrack,
-  sampleRandomTracks,
-} from '@/workers/catalogEngine';
+import { getPrimaryArtistKey, isEraPlaylist, isGlobalTrack } from '@/workers/catalogEngine';
 
 const STAGE_PILLS: Array<{
   key: HomeContextKey;
   label: string;
-  icon: typeof Clock;
 }> = [
-  { key: 'auto', label: 'For This Hour', icon: Clock },
-  { key: 'focus', label: 'Deep Focus', icon: Headphones },
-  { key: 'coffee', label: 'Coffee & Calm', icon: Coffee },
-  { key: 'drive', label: 'Night Drive', icon: Moon },
-  { key: 'groove', label: 'Groove & Dance', icon: Disc3 },
-  { key: 'jazz', label: 'Jazz & Soul', icon: Radio },
-  { key: 'guitar', label: 'Guitar & Riff', icon: Flame },
+  { key: 'auto', label: 'This Hour' },
+  { key: 'focus', label: 'Deep Focus' },
+  { key: 'coffee', label: 'Coffee & Calm' },
+  { key: 'drive', label: 'Night Drive' },
+  { key: 'groove', label: 'Groove & Dance' },
+  { key: 'jazz', label: 'Jazz & Soul' },
+  { key: 'guitar', label: 'Guitar & Riff' },
 ];
 
 const HERO_MOOD_THEMES: Record<HomeContextKey, { aura1: string; aura2: string; accent: string }> = {
@@ -192,26 +173,15 @@ export function HomePage() {
       return;
     }
     triggerHaptic('medium');
-    const roomSet = new Set(spec.rooms);
-    const roomPool = catalog.tracks.filter(
-      (t) => isGlobalTrack(t) && t.playlists.some((p) => roomSet.has(p)),
-    );
-    const globalPool = catalog.tracks.filter(isGlobalTrack);
-    let queue: Track[];
-    if (activeContext === 'auto' && roomPool.length >= 10) {
-      const primary = sampleRandomTracks(roomPool, 42);
-      const primaryIds = new Set(primary.map((t) => t.id));
-      const wild = sampleRandomTracks(
-        globalPool.filter((t) => !primaryIds.has(t.id)),
-        18,
-      );
-      queue = artistSpacedShuffle([...primary, ...wild]);
-    } else {
-      queue = sampleRandomTracks(roomPool.length ? roomPool : globalPool, 60);
-    }
+    const lib = useLibraryStore.getState();
+    const queue = buildHeroSession(catalog, activeContext, {
+      favorites: lib.favorites,
+      recentPlaylists: lib.recentPlaylists,
+      trackStats: lib.tasteProfile.trackStats,
+    });
     if (!queue.length) return;
     playTracks(queue, 0, { sourceLabel: spec.title });
-    showToast(`Playing ${spec.title}`);
+    showToast(`Spinning ${spec.title}`);
   };
 
   const handlePlayRoomDirectly = (roomName: string) => {
@@ -247,257 +217,142 @@ export function HomePage() {
 
   return (
     <div className="space-y-7 sm:space-y-9">
-      {/* 1. Unified Studio Hero C+ (Frame-1 Instant LCP + Docked Mood Console + 3-Sleeve Vinyl Stage) */}
-      <section aria-label="Listening Studio" className="space-y-5">
-        <div
-          className="relative overflow-hidden rounded-[26px] border border-white/[0.11] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.85)] transition-[background,border-color] duration-700"
-          style={{
-            background: `radial-gradient(ellipse 80% 85% at 88% 30%, ${heroTheme.aura1}, transparent 62%), radial-gradient(ellipse 65% 75% at 12% 95%, ${heroTheme.aura2}, transparent 65%), #0b0d15`,
-          }}
-        >
-          {/* Docked Top Mood Console */}
-          <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] bg-obsidian-950/55 px-3.5 py-2.5 sm:px-5 backdrop-blur-md">
-            <div
-              ref={pillsDrag.ref}
-              {...pillsDrag.dragHandlers}
-              role="tablist"
-              aria-label="Listening Context"
-              className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar fade-edges-x pr-6 cursor-grab active:cursor-grabbing overscroll-x-contain"
-            >
-              {STAGE_PILLS.map(({ key, label, icon: Icon }, idx) => {
-                const active = activeContext === key;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    role="tab"
-                    tabIndex={active ? 0 : -1}
-                    aria-selected={active}
-                    onKeyDown={(e) => handleContextKeyDown(e, idx)}
-                    onClick={() => {
-                      triggerHaptic('selection');
-                      setActiveContext(key);
-                    }}
-                    style={
-                      active
-                        ? {
-                            background: 'rgba(246, 184, 86, 0.16)',
-                            borderColor: 'rgba(246, 184, 86, 0.45)',
-                            color: '#f6b856',
-                          }
-                        : undefined
-                    }
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] sm:text-xs font-bold whitespace-nowrap flex-shrink-0 border transition-all cursor-pointer ${
-                      active
-                        ? 'shadow-[0_0_16px_rgba(246,184,86,0.16)]'
-                        : 'bg-white/[0.04] text-slate-400 border-white/[0.07] hover:bg-white/[0.09] hover:text-ivory-bright'
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Subtle 5-bar Studio Equalizer (animates only while Hero session is spinning) */}
-            <div
-              aria-hidden="true"
-              className="hidden sm:flex items-end gap-[3px] h-3.5 flex-shrink-0 pl-2"
-            >
-              {[0, 140, 280, 90, 210].map((delay) => (
-                <span
-                  key={delay}
-                  className={`w-[2.5px] rounded-full transition-opacity duration-500 ${
-                    isHeroPlaying ? 'mini-eq-bar h-full opacity-95' : 'h-1.5 opacity-25'
-                  }`}
-                  style={{
-                    background: heroTheme.accent,
-                    animationDelay: `${delay}ms`,
-                  }}
-                />
-              ))}
-            </div>
-          </div>
-
-          {/* Mobile subtle ambient cover peek on right edge */}
-          {catalog && heroPreviewRooms[0] && (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none sm:hidden absolute right-0 top-12 bottom-0 w-32 overflow-hidden opacity-25"
-              style={{
-                maskImage: 'linear-gradient(to left, #000 0%, transparent 100%)',
-                WebkitMaskImage: 'linear-gradient(to left, #000 0%, transparent 100%)',
-              }}
-            >
-              <img
-                src={getPlaylistCoverThumbUrl(catalog.playlist_config[heroPreviewRooms[0]]?.cover)}
-                alt=""
-                width={160}
-                height={160}
-                decoding="async"
-                className="h-full w-full object-cover scale-110"
-              />
-            </div>
-          )}
-
-          {/* Hero Stage Body */}
-          <div className="relative z-10 p-5 sm:p-7 flex items-center justify-between gap-6">
-            <div key={activeContext} className="hero-swap-in min-w-0 flex-1 space-y-2.5">
-              <div
-                className="inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.22em]"
-                style={{ color: heroTheme.accent }}
-              >
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${isHeroPlaying ? 'animate-pulse' : ''}`}
-                  style={{ background: heroTheme.accent }}
-                />
-                <span>{isHeroPlaying ? `${spec.eyebrow} · Spinning` : spec.eyebrow}</span>
-              </div>
-
-              <h1 className="text-2xl sm:text-[32px] font-black tracking-tight text-ivory-bright leading-[1.12]">
-                {spec.title}
-              </h1>
-
-              <p className="text-xs sm:text-sm text-slate-300/85 max-w-md font-medium leading-relaxed">
-                {spec.sub}
-              </p>
-
-              {/* Primary Spin CTA + Featured Room Micro-Chips (zero nested buttons) */}
-              <div className="flex flex-wrap items-center gap-2 pt-1.5">
+      {/* 1. Mobile-First Editorial Mood Tabs + The Vinyl Stage Hero (Frame-1 Instant LCP) */}
+      <section aria-label="Listening Studio" className="space-y-4">
+        {/* Borderless Edge-to-Edge Editorial Mood Tabs */}
+        <div className="-mx-4 px-4 sm:mx-0 sm:px-0 border-b border-white/[0.06]">
+          <div
+            ref={pillsDrag.ref}
+            {...pillsDrag.dragHandlers}
+            role="tablist"
+            aria-label="Listening Context"
+            className="flex items-center gap-5 sm:gap-6 overflow-x-auto hide-scrollbar fade-edges-x pr-8 cursor-grab active:cursor-grabbing overscroll-x-contain"
+          >
+            {STAGE_PILLS.map(({ key, label }, idx) => {
+              const active = activeContext === key;
+              return (
                 <button
+                  key={key}
                   type="button"
-                  disabled={!catalog}
-                  onClick={handlePlayHero}
-                  aria-label={isHeroPlaying ? 'Pause current session' : 'Play current session'}
-                  className={`inline-flex items-center gap-2 rounded-full bg-matte-ivory px-4 py-2 text-xs font-extrabold text-obsidian-950 shadow-[0_10px_28px_rgba(0,0,0,0.55)] hover:bg-white active:scale-95 transition-all cursor-pointer disabled:opacity-60 ${
-                    isHeroPlaying ? 'ring-2 ring-amber-gold/50' : ''
+                  role="tab"
+                  tabIndex={active ? 0 : -1}
+                  aria-selected={active}
+                  onKeyDown={(e) => handleContextKeyDown(e, idx)}
+                  onClick={() => {
+                    triggerHaptic('selection');
+                    setActiveContext(key);
+                  }}
+                  className={`relative pb-2.5 pt-1 text-[13px] tracking-[-0.01em] whitespace-nowrap flex-shrink-0 transition-colors cursor-pointer ${
+                    active
+                      ? 'font-extrabold text-ivory-bright'
+                      : 'font-medium text-slate-400/85 hover:text-ivory-bright'
                   }`}
                 >
-                  {isHeroPlaying ? (
-                    <Pause className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                  ) : (
-                    <Play className="h-3.5 w-3.5 fill-current ml-0.5" aria-hidden="true" />
-                  )}
-                  <span>{isHeroPlaying ? 'Pause Session' : 'Spin Session'}</span>
-                </button>
-
-                {heroPreviewRooms.slice(0, 2).map((roomName) => (
-                  <button
-                    key={roomName}
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic('light');
-                      navigate(`/playlist/${encodeURIComponent(roomName)}`);
-                    }}
-                    className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-white/[0.12] hover:text-white transition-colors cursor-pointer"
-                  >
-                    <span className="truncate max-w-[140px]">{roomName}</span>
-                    <span aria-hidden="true" className="opacity-55">
-                      ↗
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Right Visual Stage: Floating 3-Sleeve Mosaic + Spinning Vinyl Disc (Desktop/Tablet) */}
-            <div
-              aria-hidden="true"
-              className="hidden sm:flex items-center justify-end relative w-48 h-36 flex-shrink-0 select-none pointer-events-none"
-            >
-              {catalog && heroPreviewRooms.length > 0 ? (
-                <>
-                  {/* Back Sleeve 3 */}
-                  {heroPreviewRooms[2] && (
-                    <div
-                      className="absolute right-16 top-3 h-24 w-24 overflow-hidden rounded-xl border border-white/15 bg-obsidian-800 shadow-xl transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                      style={{
-                        transform: isHeroPlaying
-                          ? 'rotate(-12deg) translate3d(-6px, -3px, 0)'
-                          : 'rotate(-9deg)',
-                        opacity: 0.55,
-                      }}
-                    >
-                      <img
-                        src={getPlaylistCoverThumbUrl(
-                          catalog.playlist_config[heroPreviewRooms[2]]?.cover,
-                        )}
-                        alt=""
-                        width={96}
-                        height={96}
-                        decoding="async"
-                        onError={(e) => {
-                          const img = e.currentTarget;
-                          if (!img.dataset.fallback) {
-                            img.dataset.fallback = '1';
-                            img.src = getPlaylistCoverUrl(
-                              catalog.playlist_config[heroPreviewRooms[2] ?? '']?.cover,
-                            );
-                          }
-                        }}
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
-                  )}
-
-                  {/* Mid Sleeve 2 */}
-                  {heroPreviewRooms[1] && (
-                    <div
-                      className="absolute right-9 top-2 h-[106px] w-[106px] overflow-hidden rounded-xl border border-white/18 bg-obsidian-800 shadow-2xl transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                      style={{
-                        transform: isHeroPlaying
-                          ? 'rotate(-5deg) translate3d(-3px, -1px, 0)'
-                          : 'rotate(-4deg)',
-                        opacity: 0.78,
-                      }}
-                    >
-                      <img
-                        src={getPlaylistCoverThumbUrl(
-                          catalog.playlist_config[heroPreviewRooms[1]]?.cover,
-                        )}
-                        alt=""
-                        width={106}
-                        height={106}
-                        decoding="async"
-                        onError={(e) => {
-                          const img = e.currentTarget;
-                          if (!img.dataset.fallback) {
-                            img.dataset.fallback = '1';
-                            img.src = getPlaylistCoverUrl(
-                              catalog.playlist_config[heroPreviewRooms[1] ?? '']?.cover,
-                            );
-                          }
-                        }}
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
-                  )}
-
-                  {/* Grooved Matte-Black Vinyl Disc peeking out & spinning while playing */}
-                  <div
-                    className={`absolute right-0 top-5 h-24 w-24 rounded-full border border-white/15 shadow-2xl transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                      isHeroPlaying ? 'animate-vinyl-spin' : ''
+                  <span>{label}</span>
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-x-0 bottom-0 h-[2px] rounded-full transition-all duration-300 ${
+                      active
+                        ? 'opacity-100 scale-x-100 bg-amber-gold shadow-[0_0_10px_rgba(246,184,86,0.75)]'
+                        : 'opacity-0 scale-x-50 bg-transparent'
                     }`}
-                    style={{
-                      transform: isHeroPlaying
-                        ? 'translate3d(18px, 0, 0)'
-                        : 'translate3d(4px, 0, 0)',
-                      background:
-                        'radial-gradient(circle,#f6b856 0%,#f6b856 17%,#12141c 18%,#090a0e 36%,#171923 37%,#090a0e 66%,#171923 67%,#07080c 100%)',
-                    }}
                   />
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-                  {/* Front Focal Sleeve 1 (LCP eager priority) */}
-                  {heroPreviewRooms[0] && (
-                    <div className="relative z-10 h-28 w-28 overflow-hidden rounded-2xl border border-white/22 bg-obsidian-800 shadow-[0_18px_42px_rgba(0,0,0,0.85)]">
+        {/* The Vinyl Stage Hero — Mobile-First Intact Vinyl Sleeve + Zero Orphaned Buttons */}
+        <div
+          className="relative overflow-hidden rounded-[24px] border border-white/[0.08] shadow-[0_24px_56px_-22px_rgba(0,0,0,0.85)] transition-[background,border-color] duration-700"
+          style={{
+            background: `radial-gradient(ellipse 85% 85% at 88% 22%, ${heroTheme.aura1}, transparent 62%), radial-gradient(ellipse 65% 75% at 10% 95%, ${heroTheme.aura2}, transparent 65%), #0b0d15`,
+          }}
+        >
+          <div className="relative z-10 p-5 sm:p-7">
+            <div className="flex items-start sm:items-center justify-between gap-4 sm:gap-6">
+              {/* Left Editorial Copy + Single Primary CTA */}
+              <div key={activeContext} className="hero-swap-in min-w-0 flex-1 space-y-2.5">
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className="inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.22em]"
+                    style={{ color: heroTheme.accent }}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${isHeroPlaying ? 'animate-pulse' : ''}`}
+                      style={{ background: heroTheme.accent }}
+                    />
+                    <span>{isHeroPlaying ? `${spec.eyebrow} · Spinning` : spec.eyebrow}</span>
+                  </span>
+                  {isHeroPlaying && (
+                    <span aria-hidden="true" className="inline-flex items-end gap-[2.5px] h-3">
+                      {[0, 140, 280].map((delay) => (
+                        <span
+                          key={delay}
+                          className="mini-eq-bar w-[2px] h-full rounded-full"
+                          style={{ background: heroTheme.accent, animationDelay: `${delay}ms` }}
+                        />
+                      ))}
+                    </span>
+                  )}
+                </div>
+
+                <h1 className="text-[25px] sm:text-[34px] font-black tracking-[-0.03em] text-ivory-bright leading-[1.08]">
+                  {spec.title}
+                </h1>
+
+                <p className="text-[13px] sm:text-sm text-slate-300/80 max-w-[34ch] sm:max-w-md font-medium leading-relaxed">
+                  {spec.sub}
+                </p>
+
+                <div className="pt-1.5">
+                  <button
+                    type="button"
+                    disabled={!catalog}
+                    onClick={handlePlayHero}
+                    aria-label={isHeroPlaying ? 'Pause current session' : 'Play current session'}
+                    className={`inline-flex items-center gap-2 rounded-full bg-matte-ivory px-5 py-2.5 text-[13px] font-extrabold text-obsidian-950 shadow-[0_10px_28px_rgba(0,0,0,0.55)] hover:bg-white active:scale-95 transition-all cursor-pointer disabled:opacity-60 ${
+                      isHeroPlaying ? 'ring-2 ring-amber-gold/55' : ''
+                    }`}
+                  >
+                    {isHeroPlaying ? (
+                      <Pause className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                    ) : (
+                      <Play className="h-3.5 w-3.5 fill-current ml-0.5" aria-hidden="true" />
+                    )}
+                    <span>{isHeroPlaying ? 'Pause Session' : 'Spin Session'}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Mobile Compact Intact Vinyl Sleeve + Peeking Disc (zero clipped baked-in text!) */}
+              <div
+                aria-hidden="true"
+                className="relative sm:hidden flex-shrink-0 w-[92px] h-[78px] mt-1 select-none pointer-events-none"
+              >
+                {catalog && heroPreviewRooms[0] ? (
+                  <>
+                    <div
+                      className={`absolute right-0 top-1 h-[70px] w-[70px] rounded-full border border-white/15 shadow-xl transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        isHeroPlaying ? 'animate-vinyl-spin' : ''
+                      }`}
+                      style={{
+                        transform: isHeroPlaying
+                          ? 'translate3d(4px, 0, 0)'
+                          : 'translate3d(-4px, 0, 0)',
+                        background:
+                          'radial-gradient(circle,#f6b856 0%,#f6b856 17%,#12141c 18%,#090a0e 38%,#171923 39%,#090a0e 68%,#171923 69%,#07080c 100%)',
+                      }}
+                    />
+                    <div className="relative z-10 h-[76px] w-[76px] overflow-hidden rounded-xl border border-white/20 bg-obsidian-800 shadow-[0_14px_32px_rgba(0,0,0,0.85)]">
                       <img
                         src={getPlaylistCoverThumbUrl(
                           catalog.playlist_config[heroPreviewRooms[0]]?.cover,
                         )}
                         alt=""
-                        width={112}
-                        height={112}
+                        width={76}
+                        height={76}
                         loading="eager"
                         fetchPriority="high"
                         decoding="async"
@@ -513,12 +368,160 @@ export function HomePage() {
                         className="h-full w-full object-cover"
                       />
                     </div>
-                  )}
-                </>
-              ) : (
-                <div className="h-28 w-28 rounded-2xl border border-white/10 bg-white/[0.04] animate-pulse" />
-              )}
+                  </>
+                ) : (
+                  <div className="h-[76px] w-[76px] rounded-xl border border-white/10 bg-white/[0.04] animate-pulse" />
+                )}
+              </div>
+
+              {/* Desktop / Tablet 3-Sleeve Floating Stack + Peeking Spinning Vinyl Disc */}
+              <div
+                aria-hidden="true"
+                className="hidden sm:flex items-center justify-end relative w-48 h-36 flex-shrink-0 select-none pointer-events-none"
+              >
+                {catalog && heroPreviewRooms.length > 0 ? (
+                  <>
+                    {heroPreviewRooms[2] && (
+                      <div
+                        className="absolute right-16 top-3 h-24 w-24 overflow-hidden rounded-xl border border-white/15 bg-obsidian-800 shadow-xl transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                        style={{
+                          transform: isHeroPlaying
+                            ? 'rotate(-12deg) translate3d(-6px, -3px, 0)'
+                            : 'rotate(-9deg)',
+                          opacity: 0.55,
+                        }}
+                      >
+                        <img
+                          src={getPlaylistCoverThumbUrl(
+                            catalog.playlist_config[heroPreviewRooms[2]]?.cover,
+                          )}
+                          alt=""
+                          width={96}
+                          height={96}
+                          decoding="async"
+                          onError={(e) => {
+                            const img = e.currentTarget;
+                            if (!img.dataset.fallback) {
+                              img.dataset.fallback = '1';
+                              img.src = getPlaylistCoverUrl(
+                                catalog.playlist_config[heroPreviewRooms[2] ?? '']?.cover,
+                              );
+                            }
+                          }}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    )}
+
+                    {heroPreviewRooms[1] && (
+                      <div
+                        className="absolute right-9 top-2 h-[106px] w-[106px] overflow-hidden rounded-xl border border-white/18 bg-obsidian-800 shadow-2xl transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                        style={{
+                          transform: isHeroPlaying
+                            ? 'rotate(-5deg) translate3d(-3px, -1px, 0)'
+                            : 'rotate(-4deg)',
+                          opacity: 0.78,
+                        }}
+                      >
+                        <img
+                          src={getPlaylistCoverThumbUrl(
+                            catalog.playlist_config[heroPreviewRooms[1]]?.cover,
+                          )}
+                          alt=""
+                          width={106}
+                          height={106}
+                          decoding="async"
+                          onError={(e) => {
+                            const img = e.currentTarget;
+                            if (!img.dataset.fallback) {
+                              img.dataset.fallback = '1';
+                              img.src = getPlaylistCoverUrl(
+                                catalog.playlist_config[heroPreviewRooms[1] ?? '']?.cover,
+                              );
+                            }
+                          }}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    )}
+
+                    <div
+                      className={`absolute right-0 top-5 h-24 w-24 rounded-full border border-white/15 shadow-2xl transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        isHeroPlaying ? 'animate-vinyl-spin' : ''
+                      }`}
+                      style={{
+                        transform: isHeroPlaying
+                          ? 'translate3d(18px, 0, 0)'
+                          : 'translate3d(4px, 0, 0)',
+                        background:
+                          'radial-gradient(circle,#f6b856 0%,#f6b856 17%,#12141c 18%,#090a0e 36%,#171923 37%,#090a0e 66%,#171923 67%,#07080c 100%)',
+                      }}
+                    />
+
+                    {heroPreviewRooms[0] && (
+                      <div className="relative z-10 h-28 w-28 overflow-hidden rounded-2xl border border-white/22 bg-obsidian-800 shadow-[0_18px_42px_rgba(0,0,0,0.85)]">
+                        <img
+                          src={getPlaylistCoverThumbUrl(
+                            catalog.playlist_config[heroPreviewRooms[0]]?.cover,
+                          )}
+                          alt=""
+                          width={112}
+                          height={112}
+                          loading="eager"
+                          fetchPriority="high"
+                          decoding="async"
+                          onError={(e) => {
+                            const img = e.currentTarget;
+                            if (!img.dataset.fallback) {
+                              img.dataset.fallback = '1';
+                              img.src = getPlaylistCoverUrl(
+                                catalog.playlist_config[heroPreviewRooms[0] ?? '']?.cover,
+                              );
+                            }
+                          }}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="h-28 w-28 rounded-2xl border border-white/10 bg-white/[0.04] animate-pulse" />
+                )}
+              </div>
             </div>
+
+            {/* Quiet Borderless Editorial Room Credit Strip (zero orphaned pills) */}
+            {heroPreviewRooms.length > 0 && (
+              <div className="mt-4 pt-3 border-t border-white/[0.07] flex items-center gap-2 text-[11px] sm:text-xs min-w-0 overflow-hidden">
+                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500 flex-shrink-0">
+                  Featuring
+                </span>
+                <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
+                  {heroPreviewRooms.slice(0, 2).map((roomName, i) => (
+                    <span key={roomName} className="inline-flex items-center gap-1.5 min-w-0">
+                      {i > 0 && (
+                        <span aria-hidden="true" className="text-slate-600 flex-shrink-0">
+                          ·
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic('light');
+                          navigate(`/playlist/${encodeURIComponent(roomName)}`);
+                        }}
+                        className="inline-flex items-center gap-0.5 font-semibold text-amber-soft/90 hover:text-amber-gold transition-colors truncate cursor-pointer"
+                      >
+                        <span className="truncate">{roomName}</span>
+                        <span aria-hidden="true" className="opacity-65 flex-shrink-0">
+                          ›
+                        </span>
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

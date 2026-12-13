@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { getTelegramWebApp, triggerHaptic } from '@/services/telegram';
 import { useAuthStore } from '@/stores/authStore';
-import { useLibraryStore } from '@/stores/libraryStore';
 import { usePlayerStore } from '@/stores/playerStore';
 import { useUiStore } from '@/stores/uiStore';
 
@@ -26,8 +25,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const hasActiveTrack = usePlayerStore((s) => s.currentIndex >= 0 && s.queue.length > 0);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const authUser = useAuthStore((s) => s.user);
-  const todayKey = new Date().toISOString().slice(0, 10);
-  const isDailyStamped = useLibraryStore((s) => s.dailyStamps.includes(todayKey));
   const [avatarFailed, setAvatarFailed] = useState(false);
 
   // Sync Telegram Mini App native BackButton with React Router
@@ -66,7 +63,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       />
 
       {/* Sticky Top Header */}
-      <header className="sticky top-0 z-30 border-b border-white/8 bg-obsidian-950/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 border-b border-white/[0.05] bg-obsidian-950/85 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex items-center gap-2.5 min-w-0">
             {!isRootRoute ? (
@@ -87,27 +84,25 @@ export function AppShell({ children }: { children: ReactNode }) {
                 className="flex items-center gap-2.5 text-white no-underline group rounded-xl focus-visible:outline-none"
                 onClick={() => triggerHaptic('light')}
               >
-                <span
-                  className={`relative inline-flex h-8 w-8 flex-shrink-0 items-center justify-center overflow-hidden rounded-[10px] ring-1 transition-all duration-500 ${
-                    isPlaying
-                      ? 'ring-amber-gold/55 shadow-[0_0_16px_rgba(246,184,86,0.30)]'
-                      : 'ring-white/15 shadow-md group-hover:ring-amber-gold/40'
-                  }`}
-                >
+                <span className="relative inline-flex h-8 w-8 flex-shrink-0 items-center justify-center">
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute -inset-1 rounded-full bg-amber-gold/25 blur-md transition-opacity duration-700 ${
+                      isPlaying ? 'opacity-100' : 'opacity-0 group-hover:opacity-60'
+                    }`}
+                  />
                   <img
                     src="/assets/logo-64.webp?v=6"
                     width={32}
                     height={32}
                     alt="The Song Drop"
                     decoding="async"
-                    className="h-full w-full object-cover"
+                    className="relative h-8 w-8 rounded-[9px] object-cover"
                   />
                 </span>
-                <span className="flex flex-col leading-none">
-                  <span className="text-[8.5px] font-mono font-bold uppercase tracking-[0.28em] text-amber-soft/85">
-                    THE
-                  </span>
-                  <span className="text-[13.5px] font-extrabold tracking-tight text-ivory-bright group-hover:text-white transition-colors mt-0.5">
+                <span className="text-[15px] tracking-[-0.025em] leading-none">
+                  <span className="font-medium text-amber-soft/85">The </span>
+                  <span className="font-extrabold text-ivory-bright group-hover:text-white transition-colors">
                     Song Drop
                   </span>
                 </span>
@@ -137,7 +132,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
 
-          {/* Right Actions: Profile Passport (shows live Telegram avatar when connected) */}
+          {/* Right Actions: Profile Passport (clean avatar without fake notification dot) */}
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -147,25 +142,19 @@ export function AppShell({ children }: { children: ReactNode }) {
               }}
               aria-label="Open Collector Profile"
               title="Vinyl Passport"
-              className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-amber-gold/35 bg-amber-gold/10 text-amber-gold hover:bg-amber-gold/20 transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-1"
+              className="relative inline-flex h-8 w-8 items-center justify-center overflow-hidden rounded-full ring-1 ring-white/15 bg-white/[0.05] text-amber-soft hover:ring-amber-gold/45 hover:text-amber-gold transition-all cursor-pointer before:content-[''] before:absolute before:-inset-1.5"
             >
               {authUser && !avatarFailed ? (
                 <img
                   src={`/api/auth/telegram?avatar=${encodeURIComponent(String(authUser.id))}`}
-                  width={36}
-                  height={36}
+                  width={32}
+                  height={32}
                   alt={authUser.first_name || 'Collector'}
                   onError={() => setAvatarFailed(true)}
                   className="h-full w-full rounded-full object-cover"
                 />
               ) : (
                 <User className="h-4 w-4" aria-hidden="true" />
-              )}
-              {!isDailyStamped && (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-amber-gold ring-2 ring-obsidian-950"
-                />
               )}
             </button>
           </div>
