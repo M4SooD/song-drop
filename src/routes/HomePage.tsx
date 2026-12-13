@@ -2,7 +2,6 @@ import type { Track } from '@shared/types';
 import { ChevronRight, Heart, Pause, Play, RefreshCw } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { BlindListenCard } from '@/components/cards/BlindListenCard';
 import { DailyPressingCard } from '@/components/cards/DailyPressingCard';
 import { RoomCard } from '@/components/cards/RoomCard';
 import {
@@ -32,6 +31,11 @@ import {
 const ScreeningRoomSection = lazy(() =>
   import('@/components/home/ScreeningRoomSection').then((m) => ({
     default: m.ScreeningRoomSection,
+  })),
+);
+const BlindListenCard = lazy(() =>
+  import('@/components/cards/BlindListenCard').then((m) => ({
+    default: m.BlindListenCard,
   })),
 );
 
@@ -612,45 +616,45 @@ export function HomePage() {
               </div>
             </div>
 
-            {/* Optically Aligned Editorial Room Credit Strip (unified leading-none baseline + WCAG AA + 40px tap targets) */}
-            {heroPreviewRooms.length > 0 && (
-              <div className="mt-4 pt-3 border-t border-white/[0.08] flex items-center gap-2 text-[11px] sm:text-xs leading-none min-w-0">
-                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] leading-none text-slate-400 flex-shrink-0">
-                  Featuring
+            {/* Cinematic Mood Sonic Palette (signature clickable genres for this mood) */}
+            {spec.genres.length > 0 && (
+              <div className="mt-4 pt-3 border-t border-white/[0.08] flex items-center gap-2.5 min-w-0">
+                <span className="hidden sm:inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] leading-none text-slate-400 flex-shrink-0">
+                  <span
+                    aria-hidden="true"
+                    className="h-1 w-1 rounded-full"
+                    style={{ background: heroTheme.accent }}
+                  />
+                  Sonic Palette
                 </span>
-                <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                  {heroPreviewRooms.slice(0, 2).map((roomName, i) => (
-                    <span key={roomName} className="inline-flex items-center gap-1.5 min-w-0">
-                      {i > 0 && (
-                        <span
-                          aria-hidden="true"
-                          className="text-slate-400/60 leading-none flex-shrink-0"
-                        >
-                          ·
-                        </span>
-                      )}
+                <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto hide-scrollbar min-w-0 flex-1 py-0.5">
+                  {spec.genres.map((g) => {
+                    const label = typeof g === 'string' ? g : g[0];
+                    const slug = typeof g === 'string' ? g : g[1];
+                    return (
                       <button
+                        key={slug}
                         type="button"
-                        aria-label={`Open ${roomName} room`}
+                        aria-label={`Explore ${label} genre`}
                         onClick={() => {
                           triggerHaptic('light');
-                          navigate(`/playlist/${encodeURIComponent(roomName)}`);
+                          navigate(`/genre/${encodeURIComponent(slug)}`);
                         }}
-                        className="relative inline-flex items-center gap-0.5 min-w-0 font-semibold leading-none text-amber-soft hover:text-amber-gold transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-y-2.5 before:-inset-x-1"
+                        className="relative group inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-[11px] leading-none font-semibold text-ivory-bright/90 hover:border-amber-gold/45 hover:bg-amber-gold/12 hover:text-amber-gold active:scale-95 transition-all whitespace-nowrap flex-shrink-0 cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-0.5"
                       >
-                        <span className="truncate">{roomName}</span>
+                        <span
+                          aria-hidden="true"
+                          className="h-1.5 w-1.5 rounded-full opacity-75 group-hover:opacity-100 transition-opacity flex-shrink-0"
+                          style={{ background: heroTheme.accent }}
+                        />
+                        <span>{label}</span>
                         <ChevronRight
-                          className="h-3 w-3 opacity-65 flex-shrink-0"
+                          className="h-2.5 w-2.5 text-slate-400 group-hover:text-amber-gold group-hover:translate-x-0.5 transition-all flex-shrink-0"
                           aria-hidden="true"
                         />
                       </button>
-                    </span>
-                  ))}
-                  {stageRooms.length > 2 && (
-                    <span className="text-[11px] font-medium tabular-nums leading-none text-slate-400 flex-shrink-0 pl-0.5">
-                      +{stageRooms.length - 2} rooms
-                    </span>
-                  )}
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -1019,7 +1023,13 @@ export function HomePage() {
           </section>
 
           {/* 6. Closing Ritual: Blind Listen */}
-          <BlindListenCard catalog={catalog} />
+          <Suspense
+            fallback={
+              <div className="h-[104px] rounded-3xl border border-white/10 bg-white/[0.03] animate-pulse" />
+            }
+          >
+            <BlindListenCard catalog={catalog} />
+          </Suspense>
         </>
       )}
     </div>

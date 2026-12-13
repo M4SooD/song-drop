@@ -1,8 +1,8 @@
-import * as Dialog from '@radix-ui/react-dialog';
 import {
   Maximize2,
   Minimize2,
   Pause,
+  PictureInPicture2,
   Play,
   Shuffle,
   SkipBack,
@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
 import { useCatalog } from '@/hooks/useCatalog';
 import { audioEngine } from '@/services/audioEngine';
@@ -88,27 +89,61 @@ function loadYouTubeIframeApi(): Promise<YTNamespace> {
 }
 
 /**
- * In-App Obsidian Cinema Screening Room Modal.
- * Guardrails:
- * - Uncropped native 16:9 YouTube IFrame (zero transform: scale)
- * - Obsidian Pause Curtain cleanly hides YouTube's paused "More Videos / Share / Channel" overlay
- * - Transient 1.8s Obsidian Chrome Veil on video start/switch
- * - Fullscreen wraps the entire cinema box (with iOS Theater Fullscreen fallback) so Prev/Next/Seek work in Fullscreen!
+ * In-App Obsidian Cinema Screening Room Player.
+ * Supports three seamless modes using one persistent YT.Player instance (zero reload):
+ *  1. Centered Obsidian Modal (smooth GPU open/close transitions)
+ *  2. Docked Floating Corner PiP Mini-Player (browse the entire app while watching/listening)
+ *  3. Native / Obsidian Theater Fullscreen (full Prev/Next/Seek controls inside fullscreen)
  */
 export function CinemaModal() {
   const navigate = useNavigate();
   const { catalog } = useCatalog();
   const cinema = useUiStore((s) => s.cinema);
   const closeCinema = useUiStore((s) => s.closeCinema);
+  const setCinemaMinimized = useUiStore((s) => s.setCinemaMinimized);
   const stepCinema = useUiStore((s) => s.stepCinema);
   const toggleCinemaShuffle = useUiStore((s) => s.toggleCinemaShuffle);
-  const filterCinemaByGenre = useUiStore((s) => s.filterCinemaByGenre);
   const showToast = useUiStore((s) => s.showToast);
   const setPlaybackFlags = usePlayerStore((s) => s.setPlaybackFlags);
+  const audioIsPlaying = usePlayerStore((s) => s.isPlaying);
 
   const current = cinema.items[cinema.index] ?? null;
   const total = cinema.items.length;
   const hasMultiple = total > 1;
+  const isMinimized = cinema.minimized;
+
+  // Smooth mount/unmount lifecycle for GPU-composited enter & exit transitions
+  const [mounted, setMounted] = useState(cinema.open);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (cinema.open) {
+      setMounted(true);
+      const raf1 = requestAnimationFrame(() => {
+        requestAnimationFrame(() => setVisible(true));
+      });
+      return () => cancelAnimationFrame(raf1);
+    }
+    setVisible(false);
+    // Pause audio immediately on close while exit animation plays
+    try {
+      playerRef.current?.pauseVideo?.();
+    } catch {
+      // Ignore
+    }
+    const t = setTimeout(() => setMounted(false), 260);
+    return () => clearTimeout(t);
+  }, [cinema.open]);
+
+  // Lock body scroll only while expanded modal is open (never while minimized!)
+  useEffect(() => {
+    if (!cinema.open || isMinimized) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [cinema.open, isMinimized]);
 
   const matchedArtist = useMemo(() => {
     if (!current?.t || !catalog?.all_artists?.length) return null;
@@ -136,7 +171,7 @@ export function CinemaModal() {
   const [isTheaterFs, setIsTheaterFs] = useState(false);
   const [fsControlsVisible, setFsControlsVisible] = useState(true);
 
-  const inAnyFullscreen = isFullscreen || isTheaterFs;
+  const inAnyFullscreen = !isMinimized && (isFullscreen || isTheaterFs);
 
   const bumpFsControls = useCallback(() => {
     setFsControlsVisible(true);
@@ -145,6 +180,17 @@ export function CinemaModal() {
       setFsControlsVisible(false);
     }, 2800);
   }, []);
+
+  // Auto-show fullscreen controls on mouse/touch activity
+  useEffect(() => {
+    if (!inAnyFullscreen) return;
+    window.addEventListener('mousemove', bumpFsControls, { passive: true });
+    window.addEventListener('touchstart', bumpFsControls, { passive: true });
+    return () => {
+      window.removeEventListener('mousemove', bumpFsControls);
+      window.removeEventListener('touchstart', bumpFsControls);
+    };
+  }, [inAnyFullscreen, bumpFsControls]);
 
   // Track native Fullscreen API changes
   useEffect(() => {
@@ -161,15 +207,15 @@ export function CinemaModal() {
     };
   }, [bumpFsControls]);
 
-  // Transient 1.8s top/bottom Obsidian Chrome Veil on every video load/switch
+  // Transient 2.4s top/bottom Obsidian Chrome Veil on video load/switch
   useEffect(() => {
     if (!cinema.open || !current?.id) return;
     setStartVeil(true);
-    const t = setTimeout(() => setStartVeil(false), 1850);
+    const t = setTimeout(() => setStartVeil(false), 2400);
     return () => clearTimeout(t);
   }, [cinema.open, current?.id]);
 
-  // Bulletproof audio mutual exclusion
+  // Mutual exclusion: pause audio when Cinema opens
   useEffect(() => {
     if (!cinema.open) return;
     const st = usePlayerStore.getState();
@@ -179,9 +225,22 @@ export function CinemaModal() {
     }
   }, [cinema.open, setPlaybackFlags]);
 
-  // Initialize YT.Player with exact measured CSS pixel dimensions
+  // Mutual exclusion: if user starts playing an audio track while Cinema is minimized, pause Cinema cleanly
   useEffect(() => {
-    if (!cinema.open || !current?.id) return;
+    if (!cinema.open || !audioIsPlaying) return;
+    if (playerRef.current && isPlaying) {
+      try {
+        playerRef.current.pauseVideo();
+        setIsPlaying(false);
+      } catch {
+        // Ignore
+      }
+    }
+  }, [audioIsPlaying, cinema.open, isPlaying]);
+
+  // Initialize YT.Player once when mounted & open; reuse across video switches & PiP minimize/expand!
+  useEffect(() => {
+    if (!mounted || !cinema.open || !current?.id) return;
     let cancelled = false;
     setCurTime(0);
 
@@ -223,8 +282,10 @@ export function CinemaModal() {
             autoplay: 1,
             controls: 0,
             rel: 0,
+            modestbranding: 1,
             iv_load_policy: 3,
             cc_load_policy: 0,
+            hl: 'en',
             playsinline: 1,
             fs: 0,
             disablekb: 1,
@@ -254,6 +315,12 @@ export function CinemaModal() {
               if (st === 1) {
                 setIsPlaying(true);
                 setPlayerReady(true);
+                try {
+                  e.target.unloadModule?.('captions');
+                  e.target.unloadModule?.('cc');
+                } catch {
+                  // Ignore
+                }
                 const d = e.target.getDuration?.() || 0;
                 if (d > 0) setDuration(d);
               } else if (st === 2) {
@@ -277,11 +344,11 @@ export function CinemaModal() {
     return () => {
       cancelled = true;
     };
-  }, [cinema.open, current?.id]);
+  }, [mounted, cinema.open, current?.id]);
 
-  // Destroy YT.Player & exit fullscreen cleanly when modal closes
+  // Destroy YT.Player & exit fullscreen cleanly once unmounted after exit animation
   useEffect(() => {
-    if (!cinema.open) {
+    if (!mounted) {
       setIsTheaterFs(false);
       if (document.fullscreenElement) {
         void document.exitFullscreen().catch(() => {});
@@ -296,7 +363,7 @@ export function CinemaModal() {
         loadedVideoIdRef.current = null;
       }
     }
-  }, [cinema.open]);
+  }, [mounted]);
 
   // Poll video playback progress at 4Hz while open
   useEffect(() => {
@@ -316,13 +383,17 @@ export function CinemaModal() {
     return () => clearInterval(id);
   }, [cinema.open, playerReady, apiFallback]);
 
-  // Keyboard shortcuts inside Screening Room
+  // Keyboard shortcuts when expanded
   useEffect(() => {
-    if (!cinema.open) return;
+    if (!cinema.open || isMinimized) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-      if (e.key === ' ' && playerRef.current) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (isTheaterFs) setIsTheaterFs(false);
+        else closeCinema();
+      } else if (e.key === ' ' && playerRef.current) {
         e.preventDefault();
         if (isPlaying) playerRef.current.pauseVideo();
         else playerRef.current.playVideo();
@@ -342,14 +413,23 @@ export function CinemaModal() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [cinema.open, hasMultiple, isPlaying, stepCinema, toggleCinemaShuffle]);
+  }, [
+    cinema.open,
+    isMinimized,
+    isTheaterFs,
+    hasMultiple,
+    isPlaying,
+    closeCinema,
+    stepCinema,
+    toggleCinemaShuffle,
+  ]);
 
-  if (!cinema.open || !current) return null;
+  if (!mounted || !current) return null;
 
   const posterUrl = `https://i.ytimg.com/vi/${encodeURIComponent(current.id)}/mqdefault.jpg`;
   const originParam =
     typeof window !== 'undefined' ? `&origin=${encodeURIComponent(window.location.origin)}` : '';
-  const fallbackEmbedUrl = `https://www.youtube.com/embed/${encodeURIComponent(current.id)}?autoplay=1&controls=0&rel=0&playsinline=1${originParam}`;
+  const fallbackEmbedUrl = `https://www.youtube.com/embed/${encodeURIComponent(current.id)}?autoplay=1&controls=0&rel=0&cc_load_policy=0&playsinline=1${originParam}`;
   const idxLabel = `${String(cinema.index + 1).padStart(2, '0')} / ${total}`;
   const progressRatio = duration > 0 ? Math.max(0, Math.min(1, curTime / duration)) : 0;
 
@@ -362,6 +442,12 @@ export function CinemaModal() {
       p.pauseVideo();
       setIsPlaying(false);
     } else {
+      // Pause audio if user resumes mini-cinema while audio was playing
+      const st = usePlayerStore.getState();
+      if (st.isPlaying || audioEngine.wantsPlay()) {
+        setPlaybackFlags({ isPlaying: false, isBuffering: false });
+        void audioEngine.pauseWithFade(100);
+      }
       p.playVideo();
       setIsPlaying(true);
     }
@@ -378,6 +464,20 @@ export function CinemaModal() {
       p.mute();
       setIsMuted(true);
     }
+  };
+
+  const handleMinimize = () => {
+    triggerHaptic('light');
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => {});
+    }
+    setIsTheaterFs(false);
+    setCinemaMinimized(true);
+  };
+
+  const handleExpand = () => {
+    triggerHaptic('light');
+    setCinemaMinimized(false);
   };
 
   const handleFullscreen = () => {
@@ -404,7 +504,6 @@ export function CinemaModal() {
           bumpFsControls();
         });
     } else {
-      // Mobile / iOS Safari / Telegram WebView: instant edge-to-edge Obsidian Theater Fullscreen with full controls!
       setIsTheaterFs(true);
       bumpFsControls();
     }
@@ -412,31 +511,50 @@ export function CinemaModal() {
 
   const showPauseCurtain = !apiFallback && playerReady && !isPlaying;
 
-  return (
-    <Dialog.Root
-      open={cinema.open}
-      onOpenChange={(open) => {
-        if (!open) closeCinema();
-      }}
-    >
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[90] bg-black/92 sm:backdrop-blur-md" />
+  const content = (
+    <>
+      {/* Smooth Obsidian Backdrop (hidden & non-blocking when minimized to PiP!) */}
+      {!isMinimized && (
         <div
-          className={`fixed inset-0 z-[95] flex items-center justify-center pointer-events-none ${
-            isTheaterFs ? 'p-0' : 'p-2.5 sm:p-4'
+          aria-hidden="true"
+          onClick={closeCinema}
+          className={`fixed inset-0 z-[90] bg-black/90 sm:backdrop-blur-md transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            visible ? 'opacity-100' : 'opacity-0 pointer-events-none'
+          }`}
+        />
+      )}
+
+      {/* Persistent Positioning Wrapper: Full Modal vs Floating Corner Mini-Player */}
+      <div
+        className={
+          isMinimized
+            ? `fixed z-[88] bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-3 sm:bottom-6 sm:right-6 pointer-events-none transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                visible ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-4 scale-95'
+              }`
+            : `fixed inset-0 z-[95] flex items-center justify-center pointer-events-none ${
+                isTheaterFs ? 'p-0' : 'p-2.5 sm:p-4'
+              }`
+        }
+      >
+        <div
+          ref={modalBoxRef}
+          role="dialog"
+          aria-modal={!isMinimized}
+          aria-label={`Screening Room: ${current.t}`}
+          className={`cinema-modal-box pointer-events-auto relative overflow-hidden bg-obsidian-950 text-ivory-bright focus:outline-none transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+            isMinimized
+              ? 'w-[228px] sm:w-[304px] rounded-2xl border border-white/15 shadow-[0_22px_56px_rgba(0,0,0,0.92)]'
+              : isTheaterFs
+                ? 'w-screen h-[100dvh] rounded-none border-0 flex flex-col justify-center bg-[#040508]'
+                : `w-full max-w-3xl rounded-3xl border border-white/12 shadow-[0_32px_90px_rgba(0,0,0,0.92)] ${
+                    visible
+                      ? 'opacity-100 translate-y-0 scale-100'
+                      : 'opacity-0 translate-y-4 scale-[0.96]'
+                  }`
           }`}
         >
-          <Dialog.Content
-            ref={modalBoxRef}
-            onMouseMove={inAnyFullscreen ? bumpFsControls : undefined}
-            onTouchStart={inAnyFullscreen ? bumpFsControls : undefined}
-            className={`cinema-modal-box pointer-events-auto relative overflow-hidden bg-obsidian-950 text-ivory-bright shadow-[0_32px_90px_rgba(0,0,0,0.92)] focus:outline-none ${
-              isTheaterFs
-                ? 'w-screen h-[100dvh] rounded-none border-0 flex flex-col justify-center bg-[#040508]'
-                : 'w-full max-w-3xl rounded-[24px] border border-white/12'
-            }`}
-          >
-            {/* Header (auto-hides cleanly in Fullscreen when idle) */}
+          {/* Full Modal Header (hidden in Mini-PiP mode) */}
+          {!isMinimized && (
             <div
               className={`flex items-center justify-between gap-3 border-b border-white/[0.08] px-4 py-3 sm:px-5 transition-opacity duration-300 ${
                 inAnyFullscreen
@@ -455,102 +573,205 @@ export function CinemaModal() {
                     SCREENING ROOM · {cinema.category === 'videos' ? 'MUSIC VIDEO' : 'LIVE SESSION'}
                   </span>
                 </div>
-                <Dialog.Title
+                <h2
                   dir="auto"
                   className="text-sm sm:text-base font-extrabold text-ivory-bright truncate mt-0.5"
                 >
                   {current.t}
-                </Dialog.Title>
-                <Dialog.Description className="sr-only">
-                  In-app 16:9 Obsidian Cinema player for {current.t}.
-                </Dialog.Description>
+                </h2>
               </div>
-              <Dialog.Close
-                aria-label="Close video player"
-                className="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.08] text-slate-200 hover:bg-white/20 hover:text-white transition-colors cursor-pointer"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </Dialog.Close>
-            </div>
 
-            {/* Native Uncropped 16:9 Video Stage */}
-            <div
-              ref={stageRef}
-              className={`cinema-stage relative w-full bg-black overflow-hidden isolate ${
-                isTheaterFs ? 'flex-1 h-full' : 'h-0 pb-[56.25%]'
-              }`}
-            >
-              {/* Initial Poster Curtain while YT player boots */}
-              {!playerReady && (
-                <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-obsidian-950">
+              <div className="flex items-center gap-1.5 flex-shrink-0">
+                <button
+                  type="button"
+                  onClick={handleMinimize}
+                  aria-label="Minimize to corner mini-player"
+                  title="Mini-player (browse app while watching)"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.08] text-slate-200 hover:bg-white/20 hover:text-amber-gold transition-colors cursor-pointer"
+                >
+                  <PictureInPicture2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('light');
+                    closeCinema();
+                  }}
+                  aria-label="Close video player"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.08] text-slate-200 hover:bg-white/20 hover:text-white transition-colors cursor-pointer"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Native Uncropped 16:9 Video Stage (single persistent mount across Modal / PiP / Fullscreen!) */}
+          <div
+            ref={stageRef}
+            className={`cinema-stage relative w-full bg-black overflow-hidden isolate ${
+              isTheaterFs && !isMinimized ? 'flex-1 h-full' : 'h-0 pb-[56.25%]'
+            }`}
+          >
+            {/* Initial Poster Curtain while YT player boots */}
+            {!playerReady && (
+              <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-obsidian-950">
+                <img
+                  src={posterUrl}
+                  alt=""
+                  className="h-full w-full object-cover opacity-35 blur-xs"
+                />
+                <div className="absolute h-8 w-8 sm:h-10 sm:w-10 rounded-full border-2 border-amber-gold/30 border-t-amber-gold animate-spin" />
+              </div>
+            )}
+
+            {apiFallback ? (
+              <iframe
+                key={current.id}
+                src={fallbackEmbedUrl}
+                title={current.t}
+                referrerPolicy="strict-origin-when-cross-origin"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              />
+            ) : (
+              <>
+                <div ref={mountRef} className="absolute inset-0 h-full w-full" />
+
+                {/* Transient 2.4s Obsidian Chrome Veil (masks initial title flash without cropping) */}
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-x-0 top-0 z-10 h-16 bg-gradient-to-b from-obsidian-950/92 via-obsidian-950/50 to-transparent transition-opacity duration-500 ${
+                    startVeil ? 'opacity-100' : 'opacity-0'
+                  }`}
+                />
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 h-14 bg-gradient-to-t from-obsidian-950/92 via-obsidian-950/50 to-transparent transition-opacity duration-500 ${
+                    startVeil ? 'opacity-100' : 'opacity-0'
+                  }`}
+                />
+
+                {/* Obsidian Pause Curtain: hides YouTube's paused "More Videos / Share" overlay */}
+                <div
+                  aria-hidden={!showPauseCurtain}
+                  className={`pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-obsidian-950/88 transition-opacity duration-250 ${
+                    showPauseCurtain ? 'opacity-100' : 'opacity-0'
+                  }`}
+                >
                   <img
                     src={posterUrl}
                     alt=""
-                    className="h-full w-full object-cover opacity-35 blur-xs"
+                    className="absolute inset-0 h-full w-full object-cover opacity-28"
                   />
-                  <div className="absolute h-10 w-10 rounded-full border-2 border-amber-gold/30 border-t-amber-gold animate-spin" />
-                </div>
-              )}
-
-              {apiFallback ? (
-                <iframe
-                  key={current.id}
-                  src={fallbackEmbedUrl}
-                  title={current.t}
-                  referrerPolicy="strict-origin-when-cross-origin"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  allowFullScreen
-                />
-              ) : (
-                <>
-                  <div ref={mountRef} className="absolute inset-0 h-full w-full" />
-
-                  {/* Transient 1.8s Obsidian Chrome Veil (masks YouTube top/bottom bar on start without cropping) */}
-                  <div
-                    aria-hidden="true"
-                    className={`pointer-events-none absolute inset-x-0 top-0 z-10 h-16 bg-gradient-to-b from-obsidian-950/90 via-obsidian-950/45 to-transparent transition-opacity duration-500 ${
-                      startVeil ? 'opacity-100' : 'opacity-0'
-                    }`}
-                  />
-                  <div
-                    aria-hidden="true"
-                    className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 h-14 bg-gradient-to-t from-obsidian-950/90 via-obsidian-950/45 to-transparent transition-opacity duration-500 ${
-                      startVeil ? 'opacity-100' : 'opacity-0'
-                    }`}
-                  />
-
-                  {/* Obsidian Pause Curtain: completely hides YouTube's paused "More Videos / Share / Channel" overlay */}
-                  <div
-                    aria-hidden={!showPauseCurtain}
-                    className={`pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-obsidian-950/88 transition-opacity duration-250 ${
-                      showPauseCurtain ? 'opacity-100' : 'opacity-0'
+                  <span
+                    className={`relative z-10 inline-flex items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 shadow-[0_14px_40px_rgba(0,0,0,0.75)] ${
+                      isMinimized ? 'h-9 w-9' : 'h-14 w-14'
                     }`}
                   >
-                    <img
-                      src={posterUrl}
-                      alt=""
-                      className="absolute inset-0 h-full w-full object-cover opacity-28"
+                    <Play
+                      className={`${isMinimized ? 'h-4 w-4' : 'h-6 w-6'} fill-current ml-0.5`}
+                      aria-hidden="true"
                     />
-                    <span className="relative z-10 inline-flex h-14 w-14 items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 shadow-[0_14px_40px_rgba(0,0,0,0.75)]">
-                      <Play className="h-6 w-6 fill-current ml-0.5" aria-hidden="true" />
-                    </span>
+                  </span>
+                  {!isMinimized && (
                     <span className="relative z-10 text-[10px] font-mono font-bold uppercase tracking-[0.22em] text-amber-soft/90">
                       Paused · Tap to Resume
                     </span>
-                  </div>
+                  )}
+                </div>
 
-                  {/* Transparent click shield: tap anywhere on video to Play/Pause cleanly */}
+                {/* Permanent Transparent Interaction Shield (prevents iframe hover chrome + handles tap) */}
+                <button
+                  type="button"
+                  onClick={isMinimized ? handleExpand : handleTogglePlay}
+                  aria-label={
+                    isMinimized ? 'Expand video player' : isPlaying ? 'Pause video' : 'Play video'
+                  }
+                  className="absolute inset-0 z-20 h-full w-full cursor-pointer bg-transparent focus:outline-none"
+                />
+              </>
+            )}
+          </div>
+
+          {/* Mini-PiP Compact Footer OR Full Modal Control Dock */}
+          {isMinimized ? (
+            <div className="bg-obsidian-950/98 border-t border-white/[0.08]">
+              {/* Ultra-thin amber progress hairline */}
+              {!apiFallback && (
+                <div className="h-[2px] w-full bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full w-full origin-left bg-amber-gold transition-transform duration-200 will-change-transform"
+                    style={{ transform: `scaleX(${progressRatio})` }}
+                  />
+                </div>
+              )}
+              <div className="flex items-center justify-between gap-1.5 px-2.5 py-2">
+                <button
+                  type="button"
+                  onClick={handleExpand}
+                  className="min-w-0 flex-1 text-left cursor-pointer group"
+                >
+                  <div
+                    dir="auto"
+                    className="text-[11px] font-bold text-ivory-bright group-hover:text-amber-gold truncate transition-colors"
+                  >
+                    {current.t}
+                  </div>
+                </button>
+                <div className="flex items-center gap-1 flex-shrink-0">
+                  {!apiFallback && (
+                    <button
+                      type="button"
+                      onClick={handleTogglePlay}
+                      aria-label={isPlaying ? 'Pause mini video' : 'Play mini video'}
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 hover:bg-white cursor-pointer"
+                    >
+                      {isPlaying ? (
+                        <Pause className="h-3 w-3 fill-current" aria-hidden="true" />
+                      ) : (
+                        <Play className="h-3 w-3 fill-current ml-0.5" aria-hidden="true" />
+                      )}
+                    </button>
+                  )}
+                  {hasMultiple && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic('light');
+                        stepCinema(1);
+                      }}
+                      aria-label="Next mini video"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-slate-200 hover:bg-white/15 cursor-pointer"
+                    >
+                      <SkipForward className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={handleTogglePlay}
-                    aria-label={isPlaying ? 'Pause video' : 'Play video'}
-                    className="absolute inset-0 z-20 h-full w-full cursor-pointer bg-transparent focus:outline-none"
-                  />
-                </>
-              )}
+                    onClick={handleExpand}
+                    aria-label="Expand video player"
+                    title="Expand"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-slate-200 hover:bg-white/15 hover:text-amber-gold cursor-pointer"
+                  >
+                    <Maximize2 className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      closeCinema();
+                    }}
+                    aria-label="Close mini video"
+                    title="Close"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-slate-300 hover:bg-white/15 hover:text-white cursor-pointer"
+                  >
+                    <X className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
             </div>
-
-            {/* Bottom Dock: Scrubber + Controls (floats cleanly inside Fullscreen so user can switch/seek!) */}
+          ) : (
             <div
               className={`transition-opacity duration-300 ${
                 inAnyFullscreen
@@ -678,7 +899,7 @@ export function CinemaModal() {
                       type="button"
                       onClick={() => {
                         triggerHaptic('light');
-                        closeCinema();
+                        handleMinimize();
                         navigate(`/artist/${encodeURIComponent(matchedArtist)}`);
                       }}
                       title={`Explore ${matchedArtist} in Vault`}
@@ -693,28 +914,19 @@ export function CinemaModal() {
                     <button
                       type="button"
                       onClick={() => {
-                        triggerHaptic('selection');
-                        const isRemoving = cinema.activeGenre === current.g;
-                        filterCinemaByGenre(current.g ?? null);
-                        showToast(
-                          isRemoving
-                            ? 'Showing all screening genres'
-                            : `Filtered screenings: ${current.g}`,
+                        triggerHaptic('light');
+                        handleMinimize();
+                        navigate(
+                          `/vault?tab=visuals&cat=${encodeURIComponent(cinema.category)}&genre=${encodeURIComponent(current.g ?? 'All')}`,
                         );
                       }}
-                      aria-pressed={cinema.activeGenre === current.g}
-                      title={
-                        cinema.activeGenre === current.g
-                          ? 'Show all genres'
-                          : `Filter by ${current.g}`
-                      }
-                      className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-bold transition-colors cursor-pointer max-w-[115px] sm:max-w-none truncate ${
-                        cinema.activeGenre === current.g
-                          ? 'border-amber-gold/55 bg-amber-gold/20 text-amber-gold'
-                          : 'border-white/12 bg-white/[0.06] text-amber-soft/90 hover:border-amber-gold/40 hover:text-amber-gold'
-                      }`}
+                      title={`Browse all ${current.g} videos`}
+                      className="inline-flex items-center gap-1 rounded-full border border-white/12 bg-white/[0.06] px-2.5 py-1 text-[10px] font-bold text-amber-soft/95 hover:border-amber-gold/45 hover:bg-amber-gold/15 hover:text-amber-gold transition-colors cursor-pointer max-w-[120px] sm:max-w-none truncate"
                     >
                       <span className="truncate">{current.g}</span>
+                      <span aria-hidden="true" className="opacity-75">
+                        ↗
+                      </span>
                     </button>
                   )}
 
@@ -752,9 +964,11 @@ export function CinemaModal() {
                 </div>
               </div>
             </div>
-          </Dialog.Content>
+          )}
         </div>
-      </Dialog.Portal>
-    </Dialog.Root>
+      </div>
+    </>
   );
+
+  return typeof document !== 'undefined' ? createPortal(content, document.body) : null;
 }

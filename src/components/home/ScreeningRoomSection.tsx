@@ -177,7 +177,11 @@ export function ScreeningRoomSection() {
           </div>
           <button
             type="button"
-            onClick={() => navigate('/vault?tab=visuals')}
+            onClick={() => {
+              const params = new URLSearchParams({ tab: 'visuals', cat: cinemaTab });
+              if (cinemaGenre !== 'All') params.set('genre', cinemaGenre);
+              navigate(`/vault?${params.toString()}`);
+            }}
             className="relative inline-flex items-center gap-1 py-1 text-xs font-semibold leading-none text-slate-400 hover:text-white transition-colors whitespace-nowrap cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-2"
           >
             <span>{totalVisuals > 0 ? `All ${totalVisuals}` : 'All Visuals'}</span>

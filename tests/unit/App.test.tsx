@@ -4,8 +4,8 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '@/App';
 
-vi.mock('@/services/catalogClient', () => ({
-  fetchBootCatalog: vi.fn().mockResolvedValue({
+vi.mock('@/services/catalogClient', () => {
+  const mockCatalog = {
     v: 3,
     is_boot: 1,
     tracks: [
@@ -52,19 +52,12 @@ vi.mock('@/services/catalogClient', () => ({
       '2000s': { cover: '/assets/covers/2000s.jpg', desc: '', color: '#1e293b' },
     },
     collections: {},
-  }),
-  fetchFullCatalog: vi.fn().mockResolvedValue({
-    v: 3,
-    tracks: [],
-    all_artists: [],
-    daily_ids: [],
-    playlists: {},
-    genres: {},
-    years: {},
-    playlist_config: {},
-    collections: {},
-  }),
-}));
+  };
+  return {
+    fetchBootCatalog: vi.fn().mockResolvedValue(mockCatalog),
+    fetchFullCatalog: vi.fn().mockResolvedValue({ ...mockCatalog, is_boot: 0 }),
+  };
+});
 
 afterEach(() => {
   cleanup();
@@ -89,7 +82,7 @@ describe('<App /> Phase 2 HomePage & Navigation', () => {
     expect(screen.getByText('YEAR')).toBeTruthy();
     expect(screen.getByText('GENRE')).toBeTruthy();
     expect(screen.getByText('Fresh Drops')).toBeTruthy();
-    expect(await screen.findByText('Blind Listen')).toBeTruthy();
+    expect(await screen.findByText('Blind Listen', undefined, { timeout: 3000 })).toBeTruthy();
 
     // Switching context pill updates Hero heading
     const focusTab = screen.getByRole('tab', { name: /Deep Focus/i });

@@ -1,6 +1,6 @@
 import * as Tabs from '@radix-ui/react-tabs';
 import { Play, Search, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { getEraSortKey, getPlaylistCoverThumbUrl, getPlaylistCoverUrl } from '@/data/homeContexts';
 import { useCatalog, useVisuals } from '@/hooks/useCatalog';
@@ -25,14 +25,35 @@ export function VaultPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = (searchParams.get('tab') as VaultTab | null) ?? 'collections';
+  const initialCat = searchParams.get('cat') === 'videos' ? 'videos' : 'live';
+  const initialGenre = searchParams.get('genre') ?? 'All';
   const [activeTab, setActiveTab] = useState<VaultTab>(
     ['collections', 'rooms', 'eras', 'visuals'].includes(initialTab) ? initialTab : 'collections',
   );
   const [roomColFilter, setRoomColFilter] = useState('All');
-  const [visualType, setVisualType] = useState<'live' | 'videos'>('live');
-  const [visualGenre, setVisualGenre] = useState<string>('All');
+  const [visualType, setVisualType] = useState<'live' | 'videos'>(initialCat);
+  const [visualGenre, setVisualGenre] = useState<string>(
+    (VISUAL_GENRES as readonly string[]).includes(initialGenre) ? initialGenre : 'All',
+  );
   const [visualQuery, setVisualQuery] = useState('');
   const [visualLimit, setVisualLimit] = useState(24);
+
+  // Sync URL query params (e.g. clicking a Genre pill inside CinemaModal while already on /vault)
+  useEffect(() => {
+    const tabParam = searchParams.get('tab') as VaultTab | null;
+    if (tabParam && ['collections', 'rooms', 'eras', 'visuals'].includes(tabParam)) {
+      setActiveTab(tabParam);
+    }
+    const catParam = searchParams.get('cat');
+    if (catParam === 'live' || catParam === 'videos') {
+      setVisualType(catParam);
+    }
+    const genreParam = searchParams.get('genre');
+    if (genreParam && (VISUAL_GENRES as readonly string[]).includes(genreParam)) {
+      setVisualGenre(genreParam);
+      setVisualLimit(24);
+    }
+  }, [searchParams]);
 
   const { catalog, isLoading } = useCatalog();
   const visualsQuery = useVisuals(activeTab === 'visuals');

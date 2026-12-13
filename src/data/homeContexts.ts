@@ -3,12 +3,15 @@ import { isEraPlaylist, isPersianPlaylist } from '@/workers/catalogEngine';
 
 export const COVER_VERSION = 'v=11';
 
+export type MoodGenreTag = string | readonly [label: string, slug: string];
+
 export interface HomeContextSpec {
   key: string;
   eyebrow: string;
   title: string;
   sub: string;
   rooms: string[];
+  genres: readonly MoodGenreTag[];
 }
 
 export function getLocalTimeSlot(hour = new Date().getHours()): HomeContextSpec {
@@ -32,6 +35,11 @@ export function getLocalTimeSlot(hour = new Date().getHours()): HomeContextSpec 
         'Avant-Latino',
         'Reimagined',
       ],
+      genres: [
+        ['City Pop', 'Japanese City Pop & Funk'],
+        'Jazz & Blues',
+        ['Indie Folk', 'Indie Folk & Acoustic'],
+      ],
     };
   }
   if (hour >= 12 && hour < 17) {
@@ -54,6 +62,7 @@ export function getLocalTimeSlot(hour = new Date().getHours()): HomeContextSpec 
         'Astral & Psychedelic',
         'One-Take & Studio Sessions',
       ],
+      genres: ['Indie Rock', 'Britpop', ['Neo-Soul', 'Neo-Soul & Dark R&B']],
     };
   }
   if (hour >= 17 && hour < 20) {
@@ -75,6 +84,11 @@ export function getLocalTimeSlot(hour = new Date().getHours()): HomeContextSpec 
         'Bedroom Reverie',
         'Strange Frequencies',
         'Reimagined',
+      ],
+      genres: [
+        ['Dream Pop', 'Dream Pop & Ethereal'],
+        ['City Pop', 'Japanese City Pop & Funk'],
+        ['French Touch', 'French Touch & Electronic'],
       ],
     };
   }
@@ -98,6 +112,11 @@ export function getLocalTimeSlot(hour = new Date().getHours()): HomeContextSpec 
         'Concrete & Cadence',
         'Grand Odysseys',
       ],
+      genres: [
+        ['Jazz Noir', 'Jazz Noir & Midnight Piano'],
+        'Trip-Hop',
+        ['Dark R&B', 'Neo-Soul & Dark R&B'],
+      ],
     };
   }
   return {
@@ -119,6 +138,11 @@ export function getLocalTimeSlot(hour = new Date().getHours()): HomeContextSpec 
       'Poetic & Nocturnal Rap',
       'Quietude',
     ],
+    genres: [
+      ['Slowcore', 'Slowcore & Melancholia'],
+      ['Jazz Noir', 'Jazz Noir & Midnight Piano'],
+      ['Post-Rock', 'Post-Rock & Ambient'],
+    ],
   };
 }
 
@@ -139,6 +163,11 @@ export const HOME_CONTEXTS: Record<Exclude<HomeContextKey, 'auto'>, HomeContextS
       'Astral & Psychedelic',
       'Bedroom Reverie',
     ],
+    genres: [
+      ['Post-Rock', 'Post-Rock & Ambient'],
+      ['IDM & Ambient', 'IDM & Ambient Electronic'],
+      ['Film Scores', 'Original Soundtrack & Score'],
+    ],
   },
   coffee: {
     key: 'coffee',
@@ -154,6 +183,11 @@ export const HOME_CONTEXTS: Record<Exclude<HomeContextKey, 'auto'>, HomeContextS
       'Reimagined',
       'Duets & Broken Hearts',
     ],
+    genres: [
+      'Chanson',
+      ['Acoustic Folk', 'Acoustic & Coffeehouse Folk'],
+      ['Songwriter', 'Singer-Songwriter'],
+    ],
   },
   drive: {
     key: 'drive',
@@ -168,6 +202,7 @@ export const HOME_CONTEXTS: Record<Exclude<HomeContextKey, 'auto'>, HomeContextS
       'Neon & New Wave',
       'Rain & Cigarettes',
     ],
+    genres: [['Darkwave', 'Post-Punk & Darkwave'], 'Synth-Pop', 'Trip-Hop'],
   },
   groove: {
     key: 'groove',
@@ -181,6 +216,11 @@ export const HOME_CONTEXTS: Record<Exclude<HomeContextKey, 'auto'>, HomeContextS
       'Avant-Latino',
       'Indie Euphoria',
       'Kinetic Indie',
+    ],
+    genres: [
+      ['Deep House', 'Deep House & Club'],
+      ['Disco', 'Disco & Dance-Pop'],
+      ['City Pop', 'Japanese City Pop & Funk'],
     ],
   },
   jazz: {
@@ -197,6 +237,7 @@ export const HOME_CONTEXTS: Record<Exclude<HomeContextKey, 'auto'>, HomeContextS
       'Melancholic Muses',
       'Tears of Solitude',
     ],
+    genres: ['Jazz & Blues', ['Neo-Soul', 'Neo-Soul & Dark R&B'], ['Hip-Hop', 'Conscious Hip-Hop']],
   },
   guitar: {
     key: 'guitar',
@@ -212,6 +253,11 @@ export const HOME_CONTEXTS: Record<Exclude<HomeContextKey, 'auto'>, HomeContextS
       'The Prog Odyssey',
       'Grand Odysseys',
       'Trip The Light Fantastic',
+    ],
+    genres: [
+      ['Classic Rock', 'Blues & Classic Rock'],
+      ['Prog Rock', 'Progressive Rock'],
+      'Post-Punk',
     ],
   },
 };

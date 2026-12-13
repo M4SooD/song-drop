@@ -6,6 +6,7 @@ export type FullscreenPanelTab = 'lyrics' | 'queue' | 'echoes';
 
 interface CinemaState {
   open: boolean;
+  minimized: boolean;
   items: VisualItem[];
   originalItems: VisualItem[];
   index: number;
@@ -36,6 +37,7 @@ interface UiState {
   setBlindMaskedTrackId: (id: string | null) => void;
   setHomeContext: (ctx: HomeContextKey) => void;
   openCinema: (items: VisualItem[], index: number, category: 'live' | 'videos') => void;
+  setCinemaMinimized: (minimized: boolean) => void;
   stepCinema: (delta: number) => void;
   toggleCinemaShuffle: () => void;
   filterCinemaByGenre: (genre: string | null) => void;
@@ -67,6 +69,7 @@ export const useUiStore = create<UiState>((set) => ({
   homeContext: 'auto',
   cinema: {
     open: false,
+    minimized: false,
     items: [],
     originalItems: [],
     index: 0,
@@ -97,6 +100,7 @@ export const useUiStore = create<UiState>((set) => ({
     set({
       cinema: {
         open: true,
+        minimized: false,
         items,
         originalItems: items,
         index,
@@ -105,6 +109,7 @@ export const useUiStore = create<UiState>((set) => ({
         activeGenre: null,
       },
     }),
+  setCinemaMinimized: (minimized) => set((s) => ({ cinema: { ...s.cinema, minimized } })),
   stepCinema: (delta) =>
     set((s) => {
       const len = s.cinema.items.length;
@@ -166,5 +171,5 @@ export const useUiStore = create<UiState>((set) => ({
         },
       };
     }),
-  closeCinema: () => set((s) => ({ cinema: { ...s.cinema, open: false } })),
+  closeCinema: () => set((s) => ({ cinema: { ...s.cinema, open: false, minimized: false } })),
 }));

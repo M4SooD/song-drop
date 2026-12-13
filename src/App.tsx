@@ -1,4 +1,12 @@
-import { Component, type ErrorInfo, lazy, type ReactNode, Suspense, useEffect } from 'react';
+import {
+  Component,
+  type ErrorInfo,
+  lazy,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useState,
+} from 'react';
 import { Route, Routes, useLocation } from 'react-router';
 import { AppShell } from '@/components/layout/AppShell';
 import { useDeepLinkTrack } from '@/hooks/useDeepLinkTrack';
@@ -116,6 +124,10 @@ export function App() {
   useIdleWarmPlayer(hasActiveTrack);
   const fullscreenOpen = useUiStore((s) => s.fullscreenOpen);
   const cinemaOpen = useUiStore((s) => s.cinema.open);
+  const [cinemaEverOpened, setCinemaEverOpened] = useState(false);
+  useEffect(() => {
+    if (cinemaOpen) setCinemaEverOpened(true);
+  }, [cinemaOpen]);
   const hasAddToPlaylist = useUiStore((s) => Boolean(s.addToPlaylistTrack));
   const profileSheetOpen = useUiStore((s) => s.profileSheetOpen);
 
@@ -154,7 +166,7 @@ export function App() {
         </RouteErrorBoundary>
       )}
 
-      {cinemaOpen && (
+      {(cinemaOpen || cinemaEverOpened) && (
         <Suspense fallback={null}>
           <CinemaModal />
         </Suspense>
