@@ -58,19 +58,6 @@ function ScrollToTop() {
   return null;
 }
 
-function FullscreenFallback() {
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      aria-label="Loading player"
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-obsidian-950"
-    >
-      <div className="h-9 w-9 rounded-full border-2 border-amber-gold/30 border-t-amber-gold animate-spin" />
-    </div>
-  );
-}
-
 /** Idle-warm MiniPlayer, Hero engine, and FullscreenPlayer chunks right after first paint */
 function useIdleWarmPlayer(hasActiveTrack: boolean) {
   useEffect(() => {
@@ -161,7 +148,7 @@ export function App() {
 
       {fullscreenOpen && (
         <RouteErrorBoundary>
-          <Suspense fallback={<FullscreenFallback />}>
+          <Suspense fallback={null}>
             <FullscreenPlayer />
           </Suspense>
         </RouteErrorBoundary>

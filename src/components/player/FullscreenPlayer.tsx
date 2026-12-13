@@ -1606,22 +1606,6 @@ export function FullscreenPlayer() {
                 }}
               />
 
-              {/* Signature 1: Pure-CSS "Sleeve & Vinyl Peek" disc blooming in unison with cover reveal */}
-              <div
-                aria-hidden="true"
-                className={`pointer-events-none absolute inset-y-3 right-0 w-[92%] rounded-full border border-white/10 shadow-2xl transition-[transform,opacity] duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                  isBlindMasked ? 'opacity-0' : 'opacity-100'
-                }`}
-                style={{
-                  transform:
-                    !isBlindMasked && isPlaying
-                      ? 'translate3d(16px, 0, 0) rotate(24deg)'
-                      : 'translate3d(0px, 0, 0) rotate(0deg)',
-                  background:
-                    'radial-gradient(circle at 50% 50%, var(--player-accent) 0%, var(--player-accent) 16%, #121318 17%, #0c0d12 24%, #14161e 25%, #0b0c11 42%, #151720 43%, #0a0b10 66%, #161822 67%, #090a0e 100%)',
-                }}
-              />
-
               {/* Real Album Cover (pre-rendered underneath during Blind Listen for silky 1.1s bloom reveal) */}
               <img
                 ref={artworkRef}
