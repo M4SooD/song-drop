@@ -70,6 +70,18 @@ export function isGlobalTrack(track: Track): boolean {
   return !track.hidden && !isPersianTrack(track);
 }
 
+export function splitTrackArtists(artist: string): string[] {
+  const parts = (artist || '')
+    .split(/[;,]/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  return [...new Set(parts)];
+}
+
+export function formatArtistList(artist: string): string {
+  return splitTrackArtists(artist).join(', ');
+}
+
 export function getPrimaryArtistKey(artist: string): string {
   return (
     (artist || '')

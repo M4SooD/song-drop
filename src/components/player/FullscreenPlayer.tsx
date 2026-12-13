@@ -44,9 +44,11 @@ import {
 import {
   artistSpacedShuffle,
   computeEchoesTracks,
+  formatArtistList,
   formatDuration,
   isEraPlaylist,
   isPersianTrack,
+  splitTrackArtists,
 } from '@/workers/catalogEngine';
 
 const SLEEP_OPTIONS = [15, 30, 45, 60];
@@ -283,18 +285,65 @@ const SyncedLyricsBody = memo(function SyncedLyricsBody({
   const seek = usePlayerStore((s) => s.seek);
   const showToast = useUiStore((s) => s.showToast);
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const activeRef = useRef<HTMLDivElement | null>(null);
+  const activeRef = useRef<HTMLButtonElement | null>(null);
   const userScrollUntilRef = useRef(0);
 
-  // Container-scoped smooth centering (never scrolls outer iOS Safari viewport)
+  // Spotify-style multi-line quote selection (1 to 5 lines)
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
+  const [sharing, setSharing] = useState(false);
+
+  // Reset selection when switching tracks
   useEffect(() => {
-    if (activeLyricIdx < 0 || Date.now() < userScrollUntilRef.current) return;
+    if (track.id) {
+      setSelectMode(false);
+      setSelectedIndices([]);
+    }
+  }, [track.id]);
+
+  // Container-scoped smooth centering (pauses during manual scroll or quote selection)
+  useEffect(() => {
+    if (selectMode || activeLyricIdx < 0 || Date.now() < userScrollUntilRef.current) return;
     const container = containerRef.current;
     const activeEl = activeRef.current;
     if (!container || !activeEl || typeof container.scrollTo !== 'function') return;
     const targetTop = activeEl.offsetTop - container.clientHeight / 2 + activeEl.clientHeight / 2;
     container.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
-  }, [activeLyricIdx]);
+  }, [activeLyricIdx, selectMode]);
+
+  const toggleLineSelection = (idx: number) => {
+    triggerHaptic('selection');
+    setSelectedIndices((prev) => {
+      if (prev.includes(idx)) return prev.filter((i) => i !== idx);
+      if (prev.length >= 5) {
+        showToast('Select up to 5 lines for a quote card');
+        return prev;
+      }
+      return [...prev, idx].sort((a, b) => a - b);
+    });
+  };
+
+  const handleExportQuote = async () => {
+    if (!selectedIndices.length || sharing) return;
+    setSharing(true);
+    triggerHaptic('medium');
+    try {
+      const linesToShare = selectedIndices.map((i) => syncedLines[i]?.text ?? '').filter(Boolean);
+      const { shareLyricQuoteCard } = await import('@/utils/shareLyricCard');
+      const res = await shareLyricQuoteCard(track, linesToShare);
+      if (res === 'shared') showToast('Lyric card shared');
+      else if (res === 'downloaded') showToast('Lyric card saved as PNG');
+      else if (res === 'copied') showToast('Lyrics copied');
+      if (res !== 'cancelled') {
+        setSelectMode(false);
+        setSelectedIndices([]);
+      }
+    } catch {
+      showToast('Could not generate lyric card');
+    } finally {
+      setSharing(false);
+    }
+  };
 
   if (isBlindMasked) {
     return (
@@ -313,83 +362,134 @@ const SyncedLyricsBody = memo(function SyncedLyricsBody({
   }
   if (syncedLines.length > 0) {
     return (
-      <div
-        ref={containerRef}
-        data-native-scroll="true"
-        onWheel={() => {
-          userScrollUntilRef.current = Date.now() + 4000;
-        }}
-        onTouchStart={() => {
-          userScrollUntilRef.current = Date.now() + 4000;
-        }}
-        className="relative h-full overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] lyrics-fade-mask px-5 pt-4 pb-28 space-y-3.5"
-      >
-        {syncedLines.map((line, i) => {
-          const isActive = i === activeLyricIdx;
-          const isAdjacent = activeLyricIdx >= 0 && Math.abs(i - activeLyricIdx) === 1;
-          const rtl = isRtlText(line.text);
-          return (
-            <div
-              key={`${line.time}-${line.text.slice(0, 20)}`}
-              ref={isActive ? activeRef : null}
-              className="flex items-start gap-2"
-            >
+      <div className="relative flex h-full flex-col overflow-hidden">
+        <div
+          ref={containerRef}
+          data-native-scroll="true"
+          onWheel={() => {
+            userScrollUntilRef.current = Date.now() + 4000;
+          }}
+          onTouchStart={() => {
+            userScrollUntilRef.current = Date.now() + 4000;
+          }}
+          className="relative flex-1 min-h-0 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] lyrics-fade-mask px-5 pt-8 pb-28 space-y-3.5"
+        >
+          {syncedLines.map((line, i) => {
+            const isActive = i === activeLyricIdx;
+            const isAdjacent = activeLyricIdx >= 0 && Math.abs(i - activeLyricIdx) === 1;
+            const isSelected = selectedIndices.includes(i);
+            const rtl = isRtlText(line.text);
+            return (
               <button
+                key={`${line.time}-${line.text.slice(0, 20)}`}
+                ref={isActive ? activeRef : null}
                 type="button"
                 dir={rtl ? 'rtl' : 'ltr'}
                 onClick={() => {
-                  triggerHaptic('selection');
-                  seek(line.time);
+                  if (selectMode) {
+                    toggleLineSelection(i);
+                  } else {
+                    triggerHaptic('selection');
+                    seek(line.time);
+                  }
                 }}
                 style={
-                  isActive
+                  selectMode && isSelected
                     ? {
-                        textShadow:
-                          '0 0 28px rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.45)',
+                        borderColor:
+                          'rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.55)',
+                        background: 'rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.16)',
                       }
-                    : undefined
+                    : !selectMode && isActive
+                      ? {
+                          textShadow:
+                            '0 0 28px rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.45)',
+                        }
+                      : undefined
                 }
-                className={`block flex-1 text-start text-[20px] sm:text-[23px] font-extrabold tracking-tight leading-[1.38] ${
+                className={`block w-full text-start text-[19px] sm:text-[22px] font-extrabold tracking-tight leading-[1.38] ${
                   rtl ? 'origin-right' : 'origin-left'
-                } transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform cursor-pointer ${
-                  isActive
-                    ? 'text-ivory-bright opacity-100 scale-100'
-                    : isAdjacent
-                      ? 'text-ivory-bright/90 opacity-45 scale-[0.93] hover:opacity-80'
-                      : 'text-ivory-bright/80 opacity-[0.22] scale-[0.89] hover:opacity-65'
+                } transition-[transform,opacity,background-color,border-color] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform cursor-pointer ${
+                  selectMode
+                    ? `rounded-2xl border px-3.5 py-2 ${
+                        isSelected
+                          ? 'text-ivory-bright opacity-100 scale-100'
+                          : 'border-transparent text-ivory-bright/75 opacity-50 hover:opacity-85'
+                      }`
+                    : isActive
+                      ? 'text-ivory-bright opacity-100 scale-100'
+                      : isAdjacent
+                        ? 'text-ivory-bright/90 opacity-45 scale-[0.93] hover:opacity-80'
+                        : 'text-ivory-bright/80 opacity-[0.22] scale-[0.89] hover:opacity-65'
                 }`}
               >
                 {line.text}
               </button>
-              {isActive && (
-                <button
-                  type="button"
-                  aria-label="Share lyric card"
-                  title="Share Liner-Note Lyric Card"
-                  onClick={async () => {
-                    triggerHaptic('light');
-                    try {
-                      const { shareLyricQuoteCard } = await import('@/utils/shareLyricCard');
-                      const res = await shareLyricQuoteCard(track, line.text);
-                      showToast(
-                        res === 'shared'
-                          ? 'Lyric card shared'
-                          : res === 'downloaded'
-                            ? 'Lyric card saved as PNG'
-                            : 'Lyric copied',
-                      );
-                    } catch {
-                      showToast('Could not share lyric card');
-                    }
-                  }}
-                  className="mt-1 inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-slate-300 hover:bg-white/15 hover:text-white transition-colors cursor-pointer"
-                >
+            );
+          })}
+        </div>
+
+        {/* Sleek Floating Quote-Share Dock (Spotify-style multi-line selection) */}
+        <div className="pointer-events-none absolute inset-x-4 bottom-3 flex items-center justify-end gap-2">
+          {selectMode ? (
+            <div className="pointer-events-auto flex w-full items-center justify-between gap-2 rounded-2xl border border-white/12 bg-obsidian-950/92 px-3 py-2 backdrop-blur-xl shadow-2xl">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectMode(false);
+                  setSelectedIndices([]);
+                }}
+                className="rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-slate-400 hover:text-white transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <span className="text-[11px] font-semibold text-slate-300">
+                {selectedIndices.length > 0
+                  ? `${selectedIndices.length}/5 selected`
+                  : 'Tap lines to select'}
+              </span>
+              <button
+                type="button"
+                disabled={selectedIndices.length === 0 || sharing}
+                onClick={() => void handleExportQuote()}
+                style={
+                  selectedIndices.length > 0
+                    ? { background: 'var(--player-accent)', color: '#07080c' }
+                    : undefined
+                }
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[11px] font-extrabold transition-all ${
+                  selectedIndices.length > 0
+                    ? 'cursor-pointer hover:brightness-110'
+                    : 'bg-white/10 text-slate-500 cursor-not-allowed'
+                }`}
+              >
+                {sharing ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
                   <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              )}
+                )}
+                <span>Share Card</span>
+              </button>
             </div>
-          );
-        })}
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('light');
+                setSelectMode(true);
+                if (activeLyricIdx >= 0) setSelectedIndices([activeLyricIdx]);
+              }}
+              className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-obsidian-950/88 px-3.5 py-1.5 text-[11px] font-bold text-slate-200 hover:border-white/25 hover:text-white backdrop-blur-xl shadow-lg transition-colors cursor-pointer"
+            >
+              <Share2
+                className="h-3 w-3"
+                style={{ color: 'var(--player-accent)' }}
+                aria-hidden="true"
+              />
+              <span>Share Quote</span>
+            </button>
+          )}
+        </div>
       </div>
     );
   }
@@ -554,7 +654,7 @@ const CompanionTabs = memo(function CompanionTabs({
                       {item.title}
                     </div>
                     <div dir="auto" className="text-[10px] text-slate-400 truncate">
-                      {item.artist}
+                      {formatArtistList(item.artist)}
                     </div>
                   </div>
                   {item.duration_formatted && item.duration_formatted !== '0:00' && (
@@ -659,7 +759,7 @@ const CompanionTabs = memo(function CompanionTabs({
                       {item.title}
                     </div>
                     <div dir="auto" className="text-[10px] text-slate-400 truncate">
-                      {item.artist}
+                      {formatArtistList(item.artist)}
                     </div>
                   </div>
                   {item.duration_formatted && item.duration_formatted !== '0:00' && (
@@ -1229,17 +1329,27 @@ export function FullscreenPlayer() {
                 {isBlindMasked ? (
                   <BlindCountdownSubtitle />
                 ) : (
-                  <button
-                    type="button"
+                  <div
                     dir="auto"
-                    onClick={() => {
-                      closeFullscreen();
-                      navigate(`/artist/${encodeURIComponent(primaryArtist)}`);
-                    }}
-                    className="text-xs sm:text-sm font-semibold text-slate-400 hover:text-white truncate mt-0.5 block max-w-full text-left transition-colors cursor-pointer"
+                    className="text-xs sm:text-sm font-semibold text-slate-400 truncate mt-0.5 max-w-full"
                   >
-                    {track.artist}
-                  </button>
+                    {splitTrackArtists(track.artist).map((artistName, aIdx) => (
+                      <span key={artistName}>
+                        {aIdx > 0 && <span className="text-slate-500">, </span>}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            triggerHaptic('light');
+                            closeFullscreen();
+                            navigate(`/artist/${encodeURIComponent(artistName)}`);
+                          }}
+                          className="hover:text-white transition-colors cursor-pointer"
+                        >
+                          {artistName}
+                        </button>
+                      </span>
+                    ))}
+                  </div>
                 )}
               </div>
               <div className="flex items-center gap-1.5 flex-shrink-0">
@@ -1544,7 +1654,7 @@ export function FullscreenPlayer() {
                     {displayTitle}
                   </Dialog.Title>
                   <p dir="auto" className="text-[10px] text-slate-400 truncate">
-                    {isBlindMasked ? 'Unmarked Pressing' : track.artist}
+                    {isBlindMasked ? 'Unmarked Pressing' : formatArtistList(track.artist)}
                   </p>
                 </div>
               </div>

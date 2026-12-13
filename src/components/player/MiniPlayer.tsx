@@ -10,6 +10,7 @@ import {
   getCachedCoverAccent,
   resetCoverAccentToDefault,
 } from '@/utils/coverColor';
+import { formatArtistList } from '@/workers/catalogEngine';
 
 /**
  * Isolated 4Hz progress + buffered bar leaf component so MiniPlayer artwork,
@@ -92,7 +93,9 @@ export function MiniPlayer() {
   if (!track) return null;
 
   const displayTitle = isBlindMasked ? 'Blind Listen' : track.title;
-  const displayArtist = isBlindMasked ? 'Unmarked Pressing · Spinning…' : track.artist;
+  const displayArtist = isBlindMasked
+    ? 'Unmarked Pressing · Spinning…'
+    : formatArtistList(track.artist);
   const displayCover = isBlindMasked ? '/assets/logo.png?v=5' : getTrackCoverUrl(track);
 
   return (

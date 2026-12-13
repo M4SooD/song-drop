@@ -8,6 +8,7 @@ import { triggerHaptic } from '@/services/telegram';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { usePlayerStore } from '@/stores/playerStore';
 import { useUiStore } from '@/stores/uiStore';
+import { splitTrackArtists } from '@/workers/catalogEngine';
 
 interface VirtualTrackListProps {
   tracks: Track[];
@@ -96,7 +97,7 @@ export function VirtualTrackList({
         if (!track) return null;
         const active = currentTrackId === track.id;
         const fav = favoriteSet.has(track.id);
-        const primaryArtist = track.artist.split(/[;,]/)[0]?.trim() || track.artist;
+        const artistList = splitTrackArtists(track.artist);
 
         const handlePlay = () => {
           triggerHaptic('light');
@@ -181,17 +182,23 @@ export function VirtualTrackList({
                   {track.title}
                 </div>
                 <div className="flex items-center gap-1.5 text-[11px] text-slate-400 truncate mt-0.5">
-                  <button
-                    type="button"
-                    dir="auto"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      navigate(`/artist/${encodeURIComponent(primaryArtist)}`);
-                    }}
-                    className="hover:text-amber-gold truncate transition-colors cursor-pointer"
-                  >
-                    {track.artist}
-                  </button>
+                  <span dir="auto" className="truncate">
+                    {artistList.map((artistName, aIdx) => (
+                      <span key={artistName}>
+                        {aIdx > 0 && <span className="text-slate-500">, </span>}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/artist/${encodeURIComponent(artistName)}`);
+                          }}
+                          className="hover:text-amber-gold transition-colors cursor-pointer"
+                        >
+                          {artistName}
+                        </button>
+                      </span>
+                    ))}
+                  </span>
                   {track.year && (
                     <span className="text-slate-400/80 flex-shrink-0">· {String(track.year)}</span>
                   )}
