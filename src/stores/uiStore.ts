@@ -7,8 +7,11 @@ export type FullscreenPanelTab = 'lyrics' | 'queue' | 'echoes';
 interface CinemaState {
   open: boolean;
   items: VisualItem[];
+  originalItems: VisualItem[];
   index: number;
   category: 'live' | 'videos';
+  shuffled: boolean;
+  activeGenre: string | null;
 }
 
 interface UiState {
@@ -34,11 +37,24 @@ interface UiState {
   setHomeContext: (ctx: HomeContextKey) => void;
   openCinema: (items: VisualItem[], index: number, category: 'live' | 'videos') => void;
   stepCinema: (delta: number) => void;
-  shuffleCinema: () => void;
+  toggleCinemaShuffle: () => void;
+  filterCinemaByGenre: (genre: string | null) => void;
   closeCinema: () => void;
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
+
+function shuffleRest(items: VisualItem[], keepId: string): VisualItem[] {
+  const cur = items.find((x) => x.id === keepId);
+  const rest = items.filter((x) => x.id !== keepId);
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = rest[i];
+    rest[i] = rest[j] as VisualItem;
+    rest[j] = tmp as VisualItem;
+  }
+  return cur ? [cur, ...rest] : rest;
+}
 
 export const useUiStore = create<UiState>((set) => ({
   fullscreenOpen: false,
@@ -49,7 +65,15 @@ export const useUiStore = create<UiState>((set) => ({
   toastMessage: null,
   blindMaskedTrackId: null,
   homeContext: 'auto',
-  cinema: { open: false, items: [], index: 0, category: 'live' },
+  cinema: {
+    open: false,
+    items: [],
+    originalItems: [],
+    index: 0,
+    category: 'live',
+    shuffled: false,
+    activeGenre: null,
+  },
 
   openFullscreen: (tab) =>
     set((s) => ({ fullscreenOpen: true, fullscreenTab: tab ?? s.fullscreenTab })),
@@ -69,7 +93,18 @@ export const useUiStore = create<UiState>((set) => ({
   },
   setBlindMaskedTrackId: (id) => set({ blindMaskedTrackId: id }),
   setHomeContext: (homeContext) => set({ homeContext }),
-  openCinema: (items, index, category) => set({ cinema: { open: true, items, index, category } }),
+  openCinema: (items, index, category) =>
+    set({
+      cinema: {
+        open: true,
+        items,
+        originalItems: items,
+        index,
+        category,
+        shuffled: false,
+        activeGenre: null,
+      },
+    }),
   stepCinema: (delta) =>
     set((s) => {
       const len = s.cinema.items.length;
@@ -77,12 +112,59 @@ export const useUiStore = create<UiState>((set) => ({
       const next = (s.cinema.index + delta + len) % len;
       return { cinema: { ...s.cinema, index: next } };
     }),
-  shuffleCinema: () =>
+  toggleCinemaShuffle: () =>
     set((s) => {
-      const len = s.cinema.items.length;
-      if (len <= 1) return s;
-      const next = Math.floor(Math.random() * len);
-      return { cinema: { ...s.cinema, index: next === s.cinema.index ? (next + 1) % len : next } };
+      const { items, originalItems, index, shuffled, activeGenre } = s.cinema;
+      const current = items[index];
+      if (!current || items.length <= 1) return s;
+      const basePool = activeGenre
+        ? originalItems.filter((v) => v.g === activeGenre)
+        : originalItems;
+      if (!shuffled) {
+        return {
+          cinema: {
+            ...s.cinema,
+            items: shuffleRest(basePool, current.id),
+            index: 0,
+            shuffled: true,
+          },
+        };
+      }
+      const restoredIdx = Math.max(
+        0,
+        basePool.findIndex((v) => v.id === current.id),
+      );
+      return {
+        cinema: {
+          ...s.cinema,
+          items: basePool,
+          index: restoredIdx,
+          shuffled: false,
+        },
+      };
+    }),
+  filterCinemaByGenre: (genre) =>
+    set((s) => {
+      const { originalItems, items, index, shuffled, activeGenre } = s.cinema;
+      const current = items[index];
+      const nextGenre = genre && genre !== activeGenre ? genre : null;
+      const pool = nextGenre ? originalItems.filter((v) => v.g === nextGenre) : originalItems;
+      if (!pool.length) return s;
+      const nextItems = shuffled && current ? shuffleRest(pool, current.id) : pool;
+      const nextIndex = current
+        ? Math.max(
+            0,
+            nextItems.findIndex((v) => v.id === current.id),
+          )
+        : 0;
+      return {
+        cinema: {
+          ...s.cinema,
+          items: nextItems,
+          index: nextIndex,
+          activeGenre: nextGenre,
+        },
+      };
     }),
   closeCinema: () => set((s) => ({ cinema: { ...s.cinema, open: false } })),
 }));

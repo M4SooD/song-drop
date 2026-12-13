@@ -211,7 +211,12 @@ class AudioEngine {
     const audio = this.getElement();
     this.wantPlay = true;
     audio.volume = Math.min(audio.volume, 0.15);
-    await audio.play();
+    try {
+      await audio.play();
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') return;
+      throw err;
+    }
     await this.rampVolume(this.targetVolume, durationMs);
   }
 
