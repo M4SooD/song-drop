@@ -334,10 +334,10 @@ export function HomePage() {
                     triggerHaptic('selection');
                     setActiveContext(key);
                   }}
-                  className={`relative pb-2.5 pt-1 text-[13px] tracking-[-0.01em] whitespace-nowrap flex-shrink-0 transition-colors cursor-pointer ${
+                  className={`relative pb-2.5 pt-2 text-[13px] leading-snug tracking-[-0.01em] whitespace-nowrap flex-shrink-0 transition-colors cursor-pointer ${
                     active
                       ? 'font-extrabold text-ivory-bright'
-                      : 'font-medium text-slate-400/85 hover:text-ivory-bright'
+                      : 'font-medium text-slate-400 hover:text-ivory-bright'
                   }`}
                 >
                   <span>{label}</span>
@@ -357,7 +357,7 @@ export function HomePage() {
 
         {/* The Vinyl Stage Hero — Mobile-First Intact Vinyl Sleeve + Zero Orphaned Buttons */}
         <div
-          className="relative overflow-hidden rounded-[24px] border border-white/[0.08] shadow-[0_24px_56px_-22px_rgba(0,0,0,0.85)] transition-[background,border-color] duration-700"
+          className="relative overflow-hidden rounded-3xl border border-white/[0.08] shadow-[0_24px_56px_-22px_rgba(0,0,0,0.85)] transition-[background,border-color] duration-700"
           style={{
             background: `radial-gradient(ellipse 85% 85% at 88% 22%, ${heroTheme.aura1}, transparent 62%), radial-gradient(ellipse 65% 75% at 10% 95%, ${heroTheme.aura2}, transparent 65%), #0b0d15`,
           }}
@@ -368,14 +368,14 @@ export function HomePage() {
               <div className="min-w-0 space-y-2">
                 <div className="flex items-center gap-2.5 h-4 overflow-hidden whitespace-nowrap">
                   <span
-                    className="inline-flex items-center gap-1.5 text-[9.5px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.12em] sm:tracking-[0.22em] transition-colors duration-300 truncate"
+                    className="inline-flex min-w-0 items-center gap-1.5 text-[10px] sm:text-[11px] leading-none font-mono font-bold uppercase tracking-[0.14em] sm:tracking-[0.22em] transition-colors duration-300"
                     style={{ color: heroTheme.accent }}
                   >
                     <span
-                      className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${isHeroPlaying ? 'animate-pulse' : ''}`}
+                      className={`h-1.5 w-1.5 rounded-full flex-shrink-0 transition-colors duration-300 ${isHeroPlaying ? 'animate-pulse' : ''}`}
                       style={{ background: heroTheme.accent }}
                     />
-                    <span>
+                    <span className="truncate">
                       {spec.eyebrow}
                       {isHeroPlaying && <span className="hidden sm:inline"> · Spinning</span>}
                     </span>
@@ -582,7 +582,7 @@ export function HomePage() {
                   disabled={!catalog}
                   onClick={handlePlayHero}
                   aria-label={isHeroPlaying ? 'Pause current session' : 'Play current session'}
-                  className={`inline-flex min-w-[146px] justify-center items-center gap-2 whitespace-nowrap flex-shrink-0 rounded-full bg-matte-ivory px-4 py-2 sm:px-5 sm:py-2.5 text-[12.5px] sm:text-[13px] font-extrabold text-obsidian-950 shadow-[0_10px_28px_rgba(0,0,0,0.55)] hover:bg-white active:scale-95 transition-all cursor-pointer disabled:opacity-60 ${
+                  className={`inline-flex min-h-[40px] min-w-[146px] justify-center items-center gap-2 whitespace-nowrap flex-shrink-0 rounded-full bg-matte-ivory px-4 py-2.5 sm:px-5 text-[12.5px] sm:text-[13px] leading-none font-extrabold text-obsidian-950 shadow-[0_10px_28px_rgba(0,0,0,0.55)] hover:bg-white active:scale-95 transition-all cursor-pointer disabled:opacity-60 ${
                     isHeroPlaying ? 'ring-2 ring-amber-gold/55' : ''
                   }`}
                 >
@@ -603,7 +603,7 @@ export function HomePage() {
                     onClick={spinFreshHeroSession}
                     aria-label="Spin a fresh mix for this session"
                     title="Fresh Mix"
-                    className="inline-flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 rounded-full border border-white/12 bg-white/[0.06] px-3.5 py-2 text-[11.5px] font-bold text-slate-200 hover:bg-white/[0.12] hover:text-white active:scale-95 transition-all cursor-pointer"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap flex-shrink-0 rounded-full border border-white/12 bg-white/[0.06] px-3.5 py-2.5 text-xs leading-none font-bold text-slate-200 hover:bg-white/[0.12] hover:text-white active:scale-95 transition-all cursor-pointer"
                   >
                     <RefreshCw className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
                     <span>Fresh Mix</span>
@@ -612,37 +612,42 @@ export function HomePage() {
               </div>
             </div>
 
-            {/* Quiet Borderless Editorial Room Credit Strip (zero orphaned pills) */}
+            {/* Optically Aligned Editorial Room Credit Strip (unified leading-none baseline + WCAG AA + 40px tap targets) */}
             {heroPreviewRooms.length > 0 && (
-              <div className="mt-4 pt-3 border-t border-white/[0.07] flex items-center gap-2 text-[11px] sm:text-xs min-w-0 overflow-hidden">
-                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500 flex-shrink-0">
+              <div className="mt-4 pt-3 border-t border-white/[0.08] flex items-center gap-2 text-[11px] sm:text-xs leading-none min-w-0">
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] leading-none text-slate-400 flex-shrink-0">
                   Featuring
                 </span>
-                <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
+                <div className="flex items-center gap-1.5 min-w-0 flex-1">
                   {heroPreviewRooms.slice(0, 2).map((roomName, i) => (
                     <span key={roomName} className="inline-flex items-center gap-1.5 min-w-0">
                       {i > 0 && (
-                        <span aria-hidden="true" className="text-slate-600 flex-shrink-0">
+                        <span
+                          aria-hidden="true"
+                          className="text-slate-400/60 leading-none flex-shrink-0"
+                        >
                           ·
                         </span>
                       )}
                       <button
                         type="button"
+                        aria-label={`Open ${roomName} room`}
                         onClick={() => {
                           triggerHaptic('light');
                           navigate(`/playlist/${encodeURIComponent(roomName)}`);
                         }}
-                        className="inline-flex items-center gap-0.5 font-semibold text-amber-soft/90 hover:text-amber-gold transition-colors truncate cursor-pointer"
+                        className="relative inline-flex items-center gap-0.5 min-w-0 font-semibold leading-none text-amber-soft hover:text-amber-gold transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-y-2.5 before:-inset-x-1"
                       >
                         <span className="truncate">{roomName}</span>
-                        <span aria-hidden="true" className="opacity-65 flex-shrink-0">
-                          ›
-                        </span>
+                        <ChevronRight
+                          className="h-3 w-3 opacity-65 flex-shrink-0"
+                          aria-hidden="true"
+                        />
                       </button>
                     </span>
                   ))}
                   {stageRooms.length > 2 && (
-                    <span className="font-mono text-[10px] text-slate-500 flex-shrink-0 pl-0.5">
+                    <span className="text-[11px] font-medium tabular-nums leading-none text-slate-400 flex-shrink-0 pl-0.5">
                       +{stageRooms.length - 2} rooms
                     </span>
                   )}
@@ -663,7 +668,7 @@ export function HomePage() {
 
         {/* Curated Rooms Horizontal Rail (directly connected beneath Hero so Mood Tabs drive both!) */}
         {catalog && (
-          <div className="space-y-2.5 pt-1">
+          <div className="space-y-3 pt-1">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm sm:text-base font-extrabold text-white tracking-tight truncate">
                 {activeContext === 'auto' ? 'Curated for Right Now' : `${spec.eyebrow} Rooms`}
@@ -671,7 +676,7 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={() => navigate('/vault?tab=rooms')}
-                className="inline-flex items-center gap-1 py-1 text-xs font-semibold text-slate-400 hover:text-white transition-colors whitespace-nowrap cursor-pointer"
+                className="relative inline-flex items-center gap-1 py-1 text-xs font-semibold leading-none text-slate-400 hover:text-white transition-colors whitespace-nowrap flex-shrink-0 cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-2"
               >
                 <span>All {allRoomCount} Rooms</span>
                 <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -701,8 +706,8 @@ export function HomePage() {
 
         {/* Jump Back In (Returning Listeners — cleanly below Curated Rooms so Hero & Rooms stay paired) */}
         {catalog && jumpBackRooms.length > 0 && (
-          <div className="space-y-2.5 pt-1">
-            <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          <div className="space-y-3 pt-2">
+            <h2 className="text-sm sm:text-base font-extrabold text-white tracking-tight">
               Jump Back In
             </h2>
             <div
@@ -795,13 +800,13 @@ export function HomePage() {
           <DailyPressingCard catalog={catalog} />
 
           {/* 3. Fresh Drops (Diverse 4 Cards + Full 32-Track Queue, Zero Nested Buttons) */}
-          <section aria-label="Fresh Drops" className="space-y-2.5">
+          <section aria-label="Fresh Drops" className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <h2 className="text-sm sm:text-base font-extrabold text-white tracking-tight">
                   Fresh Drops
                 </h2>
-                <span className="hidden sm:inline-flex rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[9.5px] font-mono font-bold uppercase tracking-widest text-slate-400">
+                <span className="hidden sm:inline-flex rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] leading-none font-mono font-bold uppercase tracking-widest text-slate-400">
                   New Pressings
                 </span>
               </div>
@@ -818,7 +823,7 @@ export function HomePage() {
                   playTracks(freshPool32, 0, { sourceLabel: 'Fresh Drops' });
                   showToast(`Spinning ${freshPool32.length} Fresh Drops`);
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                className={`relative inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] leading-none font-bold transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-1 ${
                   isPlaying && sourceLabel === 'Fresh Drops'
                     ? 'border-amber-gold/45 bg-amber-gold/15 text-amber-gold'
                     : 'border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.09] hover:text-white'
@@ -850,7 +855,7 @@ export function HomePage() {
                     className={`group relative flex items-center gap-3 rounded-2xl border p-2.5 transition-colors ${
                       active
                         ? 'border-amber-gold/40 bg-amber-gold/[0.07]'
-                        : 'border-white/8 bg-white/[0.03] hover:bg-white/[0.07] hover:border-white/15'
+                        : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.07] hover:border-white/20'
                     }`}
                   >
                     <button
@@ -862,7 +867,7 @@ export function HomePage() {
                       aria-label={`Play ${t.title} by ${formattedArtist}`}
                       className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer after:content-[''] after:absolute after:inset-0 after:z-10 rounded-xl focus-visible:outline-none"
                     >
-                      <span className="hidden sm:inline-block w-4 text-[10px] font-mono font-bold text-slate-500 tabular-nums flex-shrink-0">
+                      <span className="hidden sm:inline-block w-4 text-[10px] font-mono font-bold text-slate-400 tabular-nums flex-shrink-0">
                         {String(idx + 1).padStart(2, '0')}
                       </span>
                       <div className="relative h-11 w-11 rounded-xl overflow-hidden flex-shrink-0 border border-white/10 bg-obsidian-800">
@@ -917,7 +922,7 @@ export function HomePage() {
                         </div>
                       </div>
                     </button>
-                    <span className="hidden sm:inline text-[11px] font-mono text-slate-500 tabular-nums">
+                    <span className="hidden sm:inline text-[11px] font-mono text-slate-400 tabular-nums">
                       {t.duration_formatted}
                     </span>
                     <button
@@ -978,7 +983,7 @@ export function HomePage() {
           </section>
 
           {/* 5. By Era Strip */}
-          <section aria-label="By Era" className="space-y-2.5 home-defer-section">
+          <section aria-label="By Era" className="space-y-3 home-defer-section">
             <div className="flex items-center justify-between">
               <h2 className="text-sm sm:text-base font-extrabold text-white tracking-tight">
                 By Era
@@ -986,7 +991,7 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={() => navigate('/vault?tab=eras')}
-                className="inline-flex items-center gap-1 py-1 text-xs font-semibold text-slate-400 hover:text-white transition-colors cursor-pointer"
+                className="relative inline-flex items-center gap-1 py-1 text-xs font-semibold leading-none text-slate-400 hover:text-white transition-colors whitespace-nowrap cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-2"
               >
                 <span>All Eras</span>
                 <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -996,7 +1001,7 @@ export function HomePage() {
             <div
               ref={erasDrag.ref}
               {...erasDrag.dragHandlers}
-              className="flex gap-3 overflow-x-auto hide-scrollbar fade-edges-x pr-8 py-1 cursor-grab active:cursor-grabbing overscroll-x-contain"
+              className="flex gap-3 overflow-x-auto hide-scrollbar fade-edges-x pr-8 cursor-grab active:cursor-grabbing overscroll-x-contain"
             >
               {eraPlaylists.map((pl) => (
                 <RoomCard

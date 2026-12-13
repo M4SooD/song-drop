@@ -149,12 +149,12 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
   return (
     <section aria-label="Blind Listen" className="home-defer-section">
       <article
-        className={`relative overflow-hidden rounded-[22px] border p-3.5 sm:px-5 sm:py-4 transition-colors ${
+        className={`relative overflow-hidden rounded-3xl border p-4 sm:p-5 transition-colors ${
           revealed
             ? 'border-amber-gold/45 shadow-[0_0_28px_rgba(246,184,86,0.12)]'
             : isSpinningBlind
               ? 'border-amber-gold/30'
-              : 'border-matte-ivory/10 hover:border-amber-gold/30'
+              : 'border-white/10 hover:border-amber-gold/30'
         }`}
         style={{
           background:
@@ -196,7 +196,7 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
                 />
               </div>
 
-              <div className="relative z-10 h-14 w-14 sm:h-16 sm:w-16 rounded-2xl overflow-hidden border border-matte-ivory/15 bg-[#151720] shadow-md flex items-center justify-center">
+              <div className="relative z-10 h-14 w-14 sm:h-16 sm:w-16 rounded-xl sm:rounded-2xl overflow-hidden border border-matte-ivory/15 bg-[#151720] shadow-md flex items-center justify-center">
                 <div
                   aria-hidden="true"
                   className={`absolute inset-0 flex items-center justify-center transition-opacity duration-700 ${
@@ -277,7 +277,7 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
                   type="button"
                   onClick={handlePrimaryAction}
                   aria-label={isThisTrackPlaying ? 'Pause Blind Listen' : 'Resume Blind Listen'}
-                  className="pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 hover:bg-white active:scale-95 transition-all cursor-pointer"
+                  className="relative pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 hover:bg-white active:scale-95 transition-all cursor-pointer before:content-[''] before:absolute before:-inset-1"
                 >
                   {isThisTrackPlaying ? (
                     <Pause className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
@@ -288,7 +288,7 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
                 <button
                   type="button"
                   onClick={handleManualReveal}
-                  className="pointer-events-auto rounded-full border border-white/12 bg-white/10 hover:bg-white/20 px-3 py-2 text-xs font-bold text-slate-100 transition-colors cursor-pointer"
+                  className="relative pointer-events-auto rounded-full border border-white/12 bg-white/10 hover:bg-white/20 px-3 py-2.5 text-xs leading-none font-bold text-slate-100 transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-y-1 before:-inset-x-0.5"
                 >
                   Reveal
                 </button>
@@ -301,7 +301,7 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
                   type="button"
                   onClick={handlePrimaryAction}
                   aria-label={isThisTrackPlaying ? 'Pause revealed track' : 'Play revealed track'}
-                  className="pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 hover:bg-white active:scale-95 transition-all cursor-pointer"
+                  className="relative pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 hover:bg-white active:scale-95 transition-all cursor-pointer before:content-[''] before:absolute before:-inset-1"
                 >
                   {isThisTrackPlaying ? (
                     <Pause className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
@@ -318,7 +318,7 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
                   }}
                   aria-label="Like revealed track"
                   aria-pressed={isFav}
-                  className="pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-rose-400 transition-colors cursor-pointer"
+                  className="relative pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-rose-400 transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-1"
                 >
                   <Heart
                     className={`h-4 w-4 ${isFav ? 'fill-current text-rose-400' : ''}`}
@@ -330,7 +330,7 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
                   onClick={handleDrawAnother}
                   aria-label="Draw another blind track"
                   title="Draw Another"
-                  className="pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white transition-colors cursor-pointer"
+                  className="relative pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-1"
                 >
                   <RefreshCw className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -342,17 +342,18 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
         {/* Clean Organized Clickable Artist & Room Liner-Note Bar after Reveal (Mobile + Desktop) */}
         {revealed && (
           <div className="relative z-20 mt-3 pt-2.5 border-t border-white/[0.08] flex items-center justify-between gap-2 text-[11px]">
-            <div dir="auto" className="min-w-0 truncate text-slate-300 font-semibold">
+            <div dir="auto" className="min-w-0 truncate text-slate-300 font-semibold -my-1.5">
               {artists.map((artistName, i) => (
                 <span key={artistName}>
-                  {i > 0 && <span className="text-slate-500">, </span>}
+                  {i > 0 && <span className="text-slate-400">, </span>}
                   <button
                     type="button"
+                    aria-label={`View artist ${artistName}`}
                     onClick={() => {
                       triggerHaptic('light');
                       navigate(`/artist/${encodeURIComponent(artistName)}`);
                     }}
-                    className="hover:text-amber-gold transition-colors cursor-pointer"
+                    className="py-1.5 hover:text-amber-gold transition-colors cursor-pointer"
                   >
                     {artistName}
                   </button>
@@ -362,11 +363,12 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
             {room && (
               <button
                 type="button"
+                aria-label={`Open ${room} room`}
                 onClick={() => {
                   triggerHaptic('light');
                   navigate(`/playlist/${encodeURIComponent(room)}`);
                 }}
-                className="inline-flex items-center gap-1 rounded-full border border-amber-gold/30 bg-amber-gold/10 px-2.5 py-0.5 text-[10.5px] font-bold text-amber-soft hover:bg-amber-gold/20 transition-colors whitespace-nowrap flex-shrink-0 cursor-pointer"
+                className="relative inline-flex items-center gap-1 rounded-full border border-amber-gold/30 bg-amber-gold/10 px-2.5 py-1 text-[10.5px] leading-none font-bold text-amber-soft hover:bg-amber-gold/20 transition-colors whitespace-nowrap flex-shrink-0 cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-1"
               >
                 <span>{room}</span>
                 <span aria-hidden="true">↗</span>

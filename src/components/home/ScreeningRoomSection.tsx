@@ -133,7 +133,7 @@ export function ScreeningRoomSection() {
             <RefreshCw className="h-3 w-3" aria-hidden="true" />
           </button>
         </div>
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 sm:gap-2.5">
           <div
             role="tablist"
             aria-label="Screening Room Category"
@@ -159,11 +159,18 @@ export function ScreeningRoomSection() {
                     triggerHaptic('selection');
                     setCinemaTab(tabKey);
                   }}
-                  className={`rounded-full px-3 py-1 transition-colors cursor-pointer ${
+                  className={`relative rounded-full px-2.5 sm:px-3 py-1.5 leading-none transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-0.5 ${
                     active ? 'bg-matte-ivory text-obsidian-950' : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  {tabKey === 'live' ? 'Live' : 'Music Videos'}
+                  {tabKey === 'live' ? (
+                    'Live'
+                  ) : (
+                    <>
+                      <span className="sm:hidden">Videos</span>
+                      <span className="hidden sm:inline">Music Videos</span>
+                    </>
+                  )}
                 </button>
               );
             })}
@@ -171,7 +178,7 @@ export function ScreeningRoomSection() {
           <button
             type="button"
             onClick={() => navigate('/vault?tab=visuals')}
-            className="inline-flex items-center gap-1 py-1 text-xs font-semibold text-slate-400 hover:text-white transition-colors whitespace-nowrap cursor-pointer"
+            className="relative inline-flex items-center gap-1 py-1 text-xs font-semibold leading-none text-slate-400 hover:text-white transition-colors whitespace-nowrap cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-2"
           >
             <span>{totalVisuals > 0 ? `All ${totalVisuals}` : 'All Visuals'}</span>
             <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -192,10 +199,10 @@ export function ScreeningRoomSection() {
                 triggerHaptic('selection');
                 setCinemaGenre(genre);
               }}
-              className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap flex-shrink-0 transition-colors cursor-pointer ${
+              className={`rounded-full border px-3 py-1.5 min-h-[36px] text-[11px] leading-none font-semibold whitespace-nowrap flex-shrink-0 transition-colors cursor-pointer ${
                 active
                   ? 'border-amber-gold/45 bg-amber-gold/15 text-amber-soft'
-                  : 'border-white/8 bg-white/[0.03] text-slate-400 hover:text-white hover:border-white/15'
+                  : 'border-white/10 bg-white/[0.03] text-slate-400 hover:text-white hover:border-white/20'
               }`}
             >
               {genre}
@@ -208,7 +215,7 @@ export function ScreeningRoomSection() {
       <div
         ref={cinemaDrag.ref}
         {...cinemaDrag.dragHandlers}
-        className="flex gap-3 overflow-x-auto hide-scrollbar fade-edges-x pr-5 min-h-[176px] cursor-grab active:cursor-grabbing overscroll-x-contain md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:pr-0 md:cursor-auto [mask-image:none] md:[mask-image:none]"
+        className="flex gap-3 overflow-x-auto hide-scrollbar fade-edges-x pr-5 min-h-[176px] cursor-grab active:cursor-grabbing overscroll-x-contain md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:pr-0 md:cursor-auto md:[mask-image:none] md:[-webkit-mask-image:none]"
       >
         {visualsQuery.isError ? (
           <div className="md:col-span-3 flex w-full items-center justify-between rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-5 text-xs text-slate-400">
@@ -250,7 +257,7 @@ export function ScreeningRoomSection() {
                   width={320}
                   height={180}
                   src={`https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/mqdefault.jpg`}
-                  alt={v.t}
+                  alt=""
                   onError={(e) => {
                     const img = e.currentTarget;
                     if (!img.dataset.fb1) {
@@ -264,7 +271,7 @@ export function ScreeningRoomSection() {
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/25" />
-                <div className="absolute top-2 inset-x-2 flex items-center justify-between text-[9px] font-mono font-bold text-white">
+                <div className="absolute top-2 inset-x-2 flex items-center justify-between text-[10px] leading-none font-mono font-bold text-white">
                   <span className="rounded-full bg-black/70 backdrop-blur-sm px-2 py-0.5 tracking-widest">
                     {cinemaTab === 'videos' ? 'FILM' : 'LIVE'}
                   </span>

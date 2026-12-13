@@ -73,7 +73,7 @@ function DailyStampBadge({
           ? 'Daily Pressing stamped — open Vinyl Passport'
           : 'Listen to 90% of today’s pressing to stamp your Passport'
       }
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wider border whitespace-nowrap transition-colors cursor-pointer ${
+      className={`relative inline-flex items-center rounded-full px-2.5 py-1 text-[10px] leading-none font-bold uppercase tracking-wider border whitespace-nowrap transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-1.5 ${
         isStamped
           ? 'bg-amber-gold/15 border-amber-gold/45 text-amber-gold hover:bg-amber-gold/25'
           : pct > 0
@@ -149,7 +149,7 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
   return (
     <section aria-label="The Daily Pressing">
       <article
-        className="relative overflow-hidden rounded-[22px] border border-amber-gold/22 p-4 sm:px-5 sm:py-5 flex flex-col gap-3.5 transition-colors hover:border-amber-gold/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_16px_36px_-14px_rgba(0,0,0,0.75)]"
+        className="relative overflow-hidden rounded-3xl border border-amber-gold/22 p-4 sm:p-5 flex flex-col gap-3.5 transition-colors hover:border-amber-gold/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_16px_36px_-14px_rgba(0,0,0,0.75)]"
         style={{
           background:
             'radial-gradient(circle at 12% 18%, rgba(246, 184, 86, 0.14) 0%, transparent 52%), linear-gradient(155deg, rgba(18, 20, 29, 0.96) 0%, rgba(10, 11, 16, 0.98) 100%)',
@@ -157,11 +157,11 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
       >
         {/* Top Header Strip */}
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-amber-gold">
+          <span className="text-[10px] leading-none font-mono font-bold uppercase tracking-[0.2em] text-amber-gold">
             THE DAILY PRESSING
           </span>
           <div className="flex items-center gap-2 flex-shrink-0">
-            <span className="text-[10px] font-mono font-semibold text-slate-400 tabular-nums">
+            <span className="text-[10px] leading-none font-mono font-semibold text-slate-400 tabular-nums">
               NO. {String(pick.issue).padStart(3, '0')}
             </span>
             <DailyStampBadge
@@ -182,28 +182,33 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
 
         {/* Vinyl-Sleeve Focal Stage (Zero Nested Buttons) */}
         <div className="flex items-center justify-between gap-3 min-w-0">
-          <div className="flex items-center gap-4 min-w-0 flex-1">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
             {/* Larger Vinyl Sleeve (72-84px) + Peeking Spinning Disc */}
             <button
               type="button"
               onClick={handlePlay}
               aria-label={isThisTrackPlaying ? `Pause ${track.title}` : `Play ${track.title}`}
-              className="group relative flex-shrink-0 w-[82px] h-[72px] sm:w-[96px] sm:h-[84px] text-left cursor-pointer focus-visible:outline-none rounded-2xl"
+              className="group relative flex-shrink-0 w-[82px] h-[72px] sm:w-[96px] sm:h-[84px] text-left cursor-pointer focus-visible:outline-none rounded-xl sm:rounded-2xl"
             >
               <span
                 aria-hidden="true"
-                className={`pointer-events-none absolute right-0 top-1 h-[64px] w-[64px] sm:h-[74px] sm:w-[74px] rounded-full border border-white/20 shadow-lg transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                  isThisTrackPlaying ? 'animate-vinyl-spin' : ''
-                }`}
+                className="pointer-events-none absolute right-0 top-1 h-[64px] w-[64px] sm:h-[74px] sm:w-[74px] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
                 style={{
                   transform: isThisTrackPlaying
                     ? 'translate3d(2px, 0, 0)'
                     : 'translate3d(-6px, 0, 0)',
-                  background:
-                    'radial-gradient(circle,#f6b856 0%,#f6b856 18%,#1b1e29 19%,#0d0f16 38%,#232736 39%,#0d0f16 66%,#232736 67%,#0a0c12 100%)',
                 }}
-              />
-              <span className="relative z-10 block h-[72px] w-[72px] sm:h-[84px] sm:w-[84px] rounded-2xl overflow-hidden border border-matte-ivory/18 bg-obsidian-800 shadow-xl">
+              >
+                <span
+                  className="block h-full w-full rounded-full border border-white/20 shadow-lg animate-vinyl-spin"
+                  style={{
+                    animationPlayState: isThisTrackPlaying ? 'running' : 'paused',
+                    background:
+                      'radial-gradient(circle,#f6b856 0%,#f6b856 18%,#1b1e29 19%,#0d0f16 38%,#232736 39%,#0d0f16 66%,#232736 67%,#0a0c12 100%)',
+                  }}
+                />
+              </span>
+              <span className="relative z-10 block h-[72px] w-[72px] sm:h-[84px] sm:w-[84px] rounded-xl sm:rounded-2xl overflow-hidden border border-matte-ivory/18 bg-obsidian-800 shadow-xl">
                 <img
                   src={getTrackCoverUrl(track)}
                   width={84}
@@ -232,13 +237,14 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
               </h2>
               <button
                 type="button"
+                aria-label={`View artist ${primaryArtist}`}
                 onClick={() => navigate(`/artist/${encodeURIComponent(primaryArtist)}`)}
-                className="mt-0.5 inline-flex items-center gap-1 max-w-full text-xs font-semibold text-slate-300 hover:text-amber-gold transition-colors cursor-pointer"
+                className="relative mt-0.5 inline-flex items-center gap-1 max-w-full text-xs font-semibold leading-snug text-slate-300 hover:text-amber-gold transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-1"
               >
                 <span dir="auto" className="truncate">
                   {formattedArtist}
                 </span>
-                <span className="opacity-55 flex-shrink-0" aria-hidden="true">
+                <span className="leading-none opacity-60 flex-shrink-0" aria-hidden="true">
                   ›
                 </span>
               </button>
@@ -279,21 +285,22 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
           </div>
         </div>
 
-        {/* 3-Column Editorial Liner-Note Credits */}
-        <div className="grid grid-cols-[minmax(0,1.15fr)_auto_minmax(0,1.15fr)] pt-2.5 border-t border-white/8">
+        {/* 3-Column Editorial Liner-Note Credits (WCAG AA contrast + 40px tap targets) */}
+        <div className="grid grid-cols-[minmax(0,1.15fr)_auto_minmax(0,1.15fr)] pt-3 border-t border-white/[0.08]">
           {room && (
             <button
               type="button"
+              aria-label={`Open ${room} room`}
               onClick={() => navigate(`/playlist/${encodeURIComponent(room)}`)}
-              className="group flex flex-col items-start gap-0.5 min-w-0 pr-2.5 text-left cursor-pointer"
+              className="group flex flex-col items-start gap-1 min-w-0 pr-2.5 py-1.5 -my-1.5 text-left cursor-pointer"
             >
-              <span className="text-[9px] font-bold uppercase tracking-widest text-slate-500">
+              <span className="text-[10px] leading-none font-mono font-bold uppercase tracking-[0.14em] text-slate-400">
                 ROOM
               </span>
-              <span className="inline-flex items-center gap-1 max-w-full text-[11.5px] font-bold text-amber-gold group-hover:text-white transition-colors">
+              <span className="inline-flex items-center gap-1 max-w-full text-[11.5px] leading-tight font-bold text-amber-gold group-hover:text-white transition-colors">
                 <span className="truncate">{room}</span>
                 <span
-                  className="text-[9.5px] opacity-50 group-hover:opacity-100 flex-shrink-0"
+                  className="text-[10px] leading-none opacity-65 group-hover:opacity-100 flex-shrink-0"
                   aria-hidden="true"
                 >
                   ↗
@@ -305,16 +312,17 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
             (hasValidEra ? (
               <button
                 type="button"
+                aria-label={`Open ${eraPl} era`}
                 onClick={() => navigate(`/playlist/${encodeURIComponent(eraPl)}`)}
-                className="group flex flex-col items-start gap-0.5 min-w-0 px-3 border-l border-white/8 text-left cursor-pointer"
+                className="group flex flex-col items-start gap-1 min-w-0 px-3 py-1.5 -my-1.5 border-l border-white/[0.08] text-left cursor-pointer"
               >
-                <span className="text-[9px] font-bold uppercase tracking-widest text-slate-500">
+                <span className="text-[10px] leading-none font-mono font-bold uppercase tracking-[0.14em] text-slate-400">
                   YEAR
                 </span>
-                <span className="inline-flex items-center gap-1 text-[11.5px] font-bold text-slate-200 group-hover:text-white transition-colors tabular-nums">
+                <span className="inline-flex items-center gap-1 text-[11.5px] leading-tight font-bold text-slate-200 group-hover:text-white transition-colors tabular-nums">
                   <span>{yrLabel}</span>
                   <span
-                    className="text-[9.5px] opacity-50 group-hover:opacity-100"
+                    className="text-[10px] leading-none opacity-65 group-hover:opacity-100"
                     aria-hidden="true"
                   >
                     ↗
@@ -322,11 +330,11 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
                 </span>
               </button>
             ) : (
-              <div className="flex flex-col items-start gap-0.5 min-w-0 px-3 border-l border-white/8 text-left">
-                <span className="text-[9px] font-bold uppercase tracking-widest text-slate-500">
+              <div className="flex flex-col items-start gap-1 min-w-0 px-3 py-1.5 -my-1.5 border-l border-white/[0.08] text-left">
+                <span className="text-[10px] leading-none font-mono font-bold uppercase tracking-[0.14em] text-slate-400">
                   YEAR
                 </span>
-                <span className="text-[11.5px] font-bold text-slate-300 tabular-nums">
+                <span className="text-[11.5px] leading-tight font-bold text-slate-300 tabular-nums">
                   {yrLabel}
                 </span>
               </div>
@@ -334,16 +342,17 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
           {genre && (
             <button
               type="button"
+              aria-label={`Browse ${genre} genre`}
               onClick={() => navigate(`/genre/${encodeURIComponent(genre)}`)}
-              className="group flex flex-col items-start gap-0.5 min-w-0 pl-3 border-l border-white/8 text-left cursor-pointer"
+              className="group flex flex-col items-start gap-1 min-w-0 pl-3 py-1.5 -my-1.5 border-l border-white/[0.08] text-left cursor-pointer"
             >
-              <span className="text-[9px] font-bold uppercase tracking-widest text-slate-500">
+              <span className="text-[10px] leading-none font-mono font-bold uppercase tracking-[0.14em] text-slate-400">
                 GENRE
               </span>
-              <span className="inline-flex items-center gap-1 max-w-full text-[11.5px] font-bold text-slate-200 group-hover:text-white transition-colors">
+              <span className="inline-flex items-center gap-1 max-w-full text-[11.5px] leading-tight font-bold text-slate-200 group-hover:text-white transition-colors">
                 <span className="truncate">{genre}</span>
                 <span
-                  className="text-[9.5px] opacity-50 group-hover:opacity-100 flex-shrink-0"
+                  className="text-[10px] leading-none opacity-65 group-hover:opacity-100 flex-shrink-0"
                   aria-hidden="true"
                 >
                   ↗

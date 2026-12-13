@@ -63,7 +63,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       />
 
       {/* Sticky Top Header */}
-      <header className="sticky top-0 z-30 border-b border-white/[0.05] bg-obsidian-950/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-obsidian-950/85 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex items-center gap-2.5 min-w-0">
             {!isRootRoute ? (
@@ -81,7 +81,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             ) : (
               <Link
                 to="/"
-                className="flex items-center gap-2.5 text-white no-underline group rounded-xl focus-visible:outline-none"
+                className="flex items-center gap-2.5 min-h-[40px] py-1 text-white no-underline group rounded-xl focus-visible:outline-none"
                 onClick={() => triggerHaptic('light')}
               >
                 <span className="relative inline-flex h-8 w-8 flex-shrink-0 items-center justify-center">
@@ -150,7 +150,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               }}
               aria-label="Open Collector Profile"
               title="Vinyl Passport"
-              className="relative inline-flex h-8 w-8 items-center justify-center overflow-hidden rounded-full ring-1 ring-white/15 bg-white/[0.05] text-amber-soft hover:ring-amber-gold/45 hover:text-amber-gold transition-all cursor-pointer before:content-[''] before:absolute before:-inset-1.5"
+              className="relative inline-flex h-8 w-8 items-center justify-center rounded-full ring-1 ring-white/15 bg-white/[0.05] text-amber-soft hover:ring-amber-gold/45 hover:text-amber-gold transition-all cursor-pointer before:content-[''] before:absolute before:-inset-1.5"
             >
               {authUser && !avatarFailed ? (
                 <img
@@ -172,7 +172,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Main Content Area */}
       <main
         id="main-content"
-        className={`relative z-10 mx-auto max-w-5xl px-4 pt-5 sm:px-6 ${
+        className={`relative z-10 mx-auto max-w-5xl px-4 pt-3 sm:px-6 sm:pt-5 ${
           hasActiveTrack ? 'pb-40 md:pb-28' : 'pb-24 md:pb-14'
         }`}
       >
@@ -182,7 +182,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-obsidian-950/92 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]"
+        className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-obsidian-950/92 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]"
       >
         <div className="grid grid-cols-4 px-2 py-1.5">
           {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (

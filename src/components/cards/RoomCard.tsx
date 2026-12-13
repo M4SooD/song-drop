@@ -115,7 +115,7 @@ export function RoomCard({
                 style={{ animationDelay: '340ms' }}
               />
             </span>
-            <span className="text-[8.5px] font-mono font-bold uppercase tracking-widest text-amber-gold">
+            <span className="text-[10px] leading-none font-mono font-bold uppercase tracking-wider text-amber-gold">
               Spinning
             </span>
           </div>
@@ -150,21 +150,22 @@ export function RoomCard({
         </button>
       </div>
 
-      {/* Editorial "Feat. <Artist>" clickable cover credit (fixed 15px height for zero CLS) */}
-      <div className="h-[15px] px-0.5 text-[11px] leading-tight truncate text-slate-400">
+      {/* Editorial "Feat. <Artist>" clickable cover credit (fixed 20px height for zero CLS & WCAG AA contrast) */}
+      <div className="h-5 flex items-center px-0.5 text-[11px] leading-none truncate text-slate-400">
         {featuredArtists.length > 0 && (
           <>
-            <span className="text-slate-500 font-medium mr-1">Feat.</span>
+            <span className="text-slate-400 font-medium mr-1">Feat.</span>
             {featuredArtists.map((artist, i) => (
               <span key={artist}>
-                {i > 0 && <span className="text-slate-500 mx-0.5">&amp;</span>}
+                {i > 0 && <span className="text-slate-400 mx-0.5">&amp;</span>}
                 <button
                   type="button"
+                  aria-label={`View artist ${artist}`}
                   onClick={() => {
                     triggerHaptic('light');
                     navigate(`/artist/${encodeURIComponent(artist)}`);
                   }}
-                  className="font-semibold text-slate-300 hover:text-amber-gold transition-colors cursor-pointer"
+                  className="py-1 font-semibold text-slate-300 hover:text-amber-gold transition-colors cursor-pointer"
                 >
                   {artist}
                 </button>
