@@ -157,14 +157,22 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </nav>
 
-      {/* Global Toast Banner (z-[250] above all modals) */}
+      {/* Global Floating Editorial Toast (bottom-anchored, cover-accent dot, spring slide-up) */}
       {toastMessage && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed left-1/2 top-16 z-[250] -translate-x-1/2 rounded-full border border-amber-gold/30 bg-obsidian-900/95 px-4 py-2 text-xs font-bold text-ivory-bright shadow-2xl backdrop-blur-md whitespace-nowrap"
+          style={{
+            borderColor: 'rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.35)',
+          }}
+          className="toast-pop-spring fixed left-1/2 bottom-[calc(80px+env(safe-area-inset-bottom))] md:bottom-6 z-[250] inline-flex max-w-[90vw] items-center gap-2.5 rounded-full border bg-obsidian-900/94 px-4 py-2.5 text-xs font-bold text-ivory-bright shadow-[0_14px_40px_rgba(0,0,0,0.7)] backdrop-blur-xl"
         >
-          {toastMessage}
+          <span
+            aria-hidden="true"
+            className="h-2 w-2 rounded-full flex-shrink-0"
+            style={{ background: 'var(--player-accent)' }}
+          />
+          <span className="truncate">{toastMessage}</span>
         </div>
       )}
     </div>

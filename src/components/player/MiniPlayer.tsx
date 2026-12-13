@@ -39,7 +39,7 @@ function MiniProgressBar() {
         if (e.key === 'ArrowRight') seek(Math.min(duration, currentTime + 5));
         if (e.key === 'ArrowLeft') seek(Math.max(0, currentTime - 5));
       }}
-      className="relative h-1 w-full cursor-pointer bg-white/10 overflow-hidden"
+      className="relative h-1 w-full cursor-pointer bg-white/10 overflow-hidden before:content-[''] before:absolute before:-inset-y-2 before:inset-x-0"
     >
       {/* Played progress bar tinted with cover accent */}
       <div
@@ -99,6 +99,7 @@ export function MiniPlayer() {
     <div
       ref={barRef}
       onTouchStart={(e) => {
+        if ((e.target as HTMLElement).closest('button')) return;
         touchStartY.current = e.touches[0]?.clientY ?? null;
         if (barRef.current) barRef.current.style.transition = 'none';
       }}
