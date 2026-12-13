@@ -351,6 +351,9 @@ const SyncedLyricsBody = memo(function SyncedLyricsBody({
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
   const [sharing, setSharing] = useState(false);
+  const [isUserBrowsing, setIsUserBrowsing] = useState(false);
+  const browseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scrollRafRef = useRef<number | null>(null);
 
   // Reset selection when switching tracks
   useEffect(() => {
@@ -360,14 +363,62 @@ const SyncedLyricsBody = memo(function SyncedLyricsBody({
     }
   }, [track.id]);
 
-  // Container-scoped smooth centering (pauses during manual scroll or quote selection)
+  // Cleanup scroll animation & browse timer on unmount
+  useEffect(
+    () => () => {
+      if (scrollRafRef.current) cancelAnimationFrame(scrollRafRef.current);
+      if (browseTimerRef.current) clearTimeout(browseTimerRef.current);
+    },
+    [],
+  );
+
+  const pauseAutoScrollForBrowse = () => {
+    userScrollUntilRef.current = Date.now() + 4000;
+    if (scrollRafRef.current) {
+      cancelAnimationFrame(scrollRafRef.current);
+      scrollRafRef.current = null;
+    }
+    setIsUserBrowsing(true);
+    if (browseTimerRef.current) clearTimeout(browseTimerRef.current);
+    browseTimerRef.current = setTimeout(() => setIsUserBrowsing(false), 4000);
+  };
+
+  // Apple Music-inspired 680ms quartic-out rAF scroll engine targeting upper-third spotlight (36%)
   useEffect(() => {
     if (selectMode || activeLyricIdx < 0 || Date.now() < userScrollUntilRef.current) return;
     const container = containerRef.current;
     const activeEl = activeRef.current;
-    if (!container || !activeEl || typeof container.scrollTo !== 'function') return;
-    const targetTop = activeEl.offsetTop - container.clientHeight / 2 + activeEl.clientHeight / 2;
-    container.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+    if (!container || !activeEl) return;
+
+    const targetTop = Math.max(
+      0,
+      activeEl.offsetTop - container.clientHeight * 0.36 + activeEl.clientHeight / 2,
+    );
+    const startTop = container.scrollTop;
+    const distance = targetTop - startTop;
+    if (Math.abs(distance) < 2) return;
+
+    if (scrollRafRef.current) cancelAnimationFrame(scrollRafRef.current);
+    const duration = 680;
+    const startTs = performance.now();
+
+    const step = (now: number) => {
+      if (Date.now() < userScrollUntilRef.current) {
+        scrollRafRef.current = null;
+        return;
+      }
+      const t = Math.min(1, (now - startTs) / duration);
+      // Quartic ease-out: fast initial glide, buttery slow settle
+      const eased = 1 - (1 - t) ** 4;
+      container.scrollTop = startTop + distance * eased;
+      if (t < 1) {
+        scrollRafRef.current = requestAnimationFrame(step);
+      } else {
+        scrollRafRef.current = null;
+      }
+    };
+
+    scrollRafRef.current = requestAnimationFrame(step);
   }, [activeLyricIdx, selectMode]);
 
   const toggleLineSelection = (idx: number) => {
@@ -425,19 +476,30 @@ const SyncedLyricsBody = memo(function SyncedLyricsBody({
         <div
           ref={containerRef}
           data-native-scroll="true"
-          onWheel={() => {
-            userScrollUntilRef.current = Date.now() + 4000;
-          }}
-          onTouchStart={() => {
-            userScrollUntilRef.current = Date.now() + 4000;
-          }}
-          className="relative flex-1 min-h-0 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] lyrics-fade-mask px-5 pt-8 pb-28 space-y-3.5"
+          onWheel={pauseAutoScrollForBrowse}
+          onTouchStart={pauseAutoScrollForBrowse}
+          className="relative flex-1 min-h-0 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] lyrics-fade-mask px-5 pt-10 pb-36 space-y-4"
         >
           {syncedLines.map((line, i) => {
             const isActive = i === activeLyricIdx;
-            const isAdjacent = activeLyricIdx >= 0 && Math.abs(i - activeLyricIdx) === 1;
+            const dist = activeLyricIdx >= 0 ? i - activeLyricIdx : 99;
+            const absDist = Math.abs(dist);
+            const isNext = dist === 1;
+            const isPast = dist < 0;
             const isSelected = selectedIndices.includes(i);
             const rtl = isRtlText(line.text);
+            const staggerMs = selectMode || isUserBrowsing ? 0 : Math.min(4, absDist) * 28;
+            const blurPx =
+              selectMode || isUserBrowsing || isActive
+                ? 0
+                : isNext
+                  ? 0.35
+                  : absDist === 1
+                    ? 0.9
+                    : 1.6;
+            const translateY =
+              selectMode || isUserBrowsing || isActive ? 0 : isPast ? -3 : Math.min(6, dist * 2);
+
             return (
               <button
                 key={`${line.time}-${line.text.slice(0, 20)}`}
@@ -449,6 +511,8 @@ const SyncedLyricsBody = memo(function SyncedLyricsBody({
                     toggleLineSelection(i);
                   } else {
                     triggerHaptic('selection');
+                    userScrollUntilRef.current = 0;
+                    setIsUserBrowsing(false);
                     seek(line.time);
                   }
                 }}
@@ -459,29 +523,52 @@ const SyncedLyricsBody = memo(function SyncedLyricsBody({
                           'rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.55)',
                         background: 'rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.16)',
                       }
-                    : !selectMode && isActive
+                    : !selectMode
                       ? {
-                          textShadow:
-                            '0 0 28px rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.45)',
+                          transitionDelay: `${staggerMs}ms`,
+                          filter: blurPx > 0 ? `blur(${blurPx}px)` : 'blur(0px)',
+                          transform: `translate3d(0, ${translateY}px, 0) scale(${
+                            isActive ? 1 : isNext ? 0.96 : absDist === 1 ? 0.94 : 0.91
+                          })`,
+                          textShadow: isActive
+                            ? '0 0 32px rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.50)'
+                            : undefined,
                         }
                       : undefined
                 }
-                className={`block w-full text-start text-[19px] sm:text-[22px] font-extrabold tracking-tight leading-[1.38] ${
-                  rtl ? 'origin-right' : 'origin-left'
-                } transition-[transform,opacity,background-color,border-color] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform cursor-pointer ${
+                className={`group relative block w-full text-start text-[20px] sm:text-[23px] font-extrabold tracking-tight leading-[1.42] ${
+                  rtl ? 'origin-right pr-3.5' : 'origin-left pl-3.5'
+                } transition-[transform,opacity,filter,color,background-color,border-color] duration-[560ms] ease-[cubic-bezier(0.19,1,0.22,1)] will-change-transform cursor-pointer ${
                   selectMode
                     ? `rounded-2xl border px-3.5 py-2 ${
                         isSelected
                           ? 'text-ivory-bright opacity-100 scale-100'
-                          : 'border-transparent text-ivory-bright/75 opacity-50 hover:opacity-85'
+                          : 'border-transparent text-ivory-bright/75 opacity-55 hover:opacity-90'
                       }`
                     : isActive
-                      ? 'text-ivory-bright opacity-100 scale-100'
-                      : isAdjacent
-                        ? 'text-ivory-bright/90 opacity-45 scale-[0.93] hover:opacity-80'
-                        : 'text-ivory-bright/80 opacity-[0.22] scale-[0.89] hover:opacity-65'
+                      ? 'text-ivory-bright opacity-100'
+                      : isNext
+                        ? 'text-ivory-bright/95 opacity-55 hover:opacity-90 hover:[filter:blur(0px)]'
+                        : isPast
+                          ? 'text-ivory-bright/80 opacity-[0.26] hover:opacity-75 hover:[filter:blur(0px)]'
+                          : 'text-ivory-bright/80 opacity-[0.22] hover:opacity-75 hover:[filter:blur(0px)]'
                 }`}
               >
+                {/* Signature glowing vertical accent beam beside active verse */}
+                {!selectMode && (
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      background: 'var(--player-accent)',
+                      boxShadow: isActive
+                        ? '0 0 14px rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.75)'
+                        : 'none',
+                    }}
+                    className={`pointer-events-none absolute top-1 bottom-1 w-[3px] rounded-full transition-[opacity,transform] duration-[520ms] ease-[cubic-bezier(0.19,1,0.22,1)] ${
+                      rtl ? 'right-0' : 'left-0'
+                    } ${isActive ? 'opacity-100 scale-y-100' : 'opacity-0 scale-y-50'}`}
+                  />
+                )}
                 {line.text}
               </button>
             );
@@ -1013,12 +1100,10 @@ export function FullscreenPlayer() {
   const activeSeedId = lockedEchoes?.seedId ?? track?.id ?? '';
   const radioActive = Boolean(activeSeedId && radioActiveSeedId === activeSeedId);
 
-  // Lock background page scroll & block wheel leakage via native non-passive listener
+  // Lock background page scroll with zero layout shift (html scrollbar-gutter: stable) + non-passive wheel block
   useEffect(() => {
     if (!fullscreenOpen || typeof document === 'undefined') return;
-    const prevHtmlOverflow = document.documentElement.style.overflow;
     const prevBodyOverflow = document.body.style.overflow;
-    document.documentElement.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
 
     const rootEl = rootRef.current;
@@ -1031,7 +1116,6 @@ export function FullscreenPlayer() {
 
     return () => {
       rootEl?.removeEventListener('wheel', handleNativeWheel);
-      document.documentElement.style.overflow = prevHtmlOverflow;
       document.body.style.overflow = prevBodyOverflow;
     };
   }, [fullscreenOpen]);

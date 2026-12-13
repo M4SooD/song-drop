@@ -103,16 +103,19 @@ test.describe('Player E2E — Fullscreen Studio, Lyrics Share Card, Scroll Lock 
     }));
     expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.innerWidth);
 
-    // 2. Top Studio Bar middle column optical centering (<= 2px delta from viewport center)
+    // 2. Top Studio Bar middle column optical centering (<= 2px delta from dialog center)
     const centerDelta = await page.evaluate(() => {
+      const dialogEl = document.querySelector('[role="dialog"][aria-label="Fullscreen Listening Studio"]');
       const label = Array.from(document.querySelectorAll('div')).find(
         (el) => el.textContent?.trim() === 'PLAYING FROM',
       );
       const col = label?.parentElement;
-      if (!col) return 999;
+      if (!col || !dialogEl) return 999;
+      const dRect = dialogEl.getBoundingClientRect();
       const rect = col.getBoundingClientRect();
       const colCenter = rect.left + rect.width / 2;
-      return Math.abs(colCenter - window.innerWidth / 2);
+      const dialogCenter = dRect.left + dRect.width / 2;
+      return Math.abs(colCenter - dialogCenter);
     });
     expect(centerDelta).toBeLessThanOrEqual(2);
 
