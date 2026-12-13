@@ -29,9 +29,12 @@ export interface PlaylistConfigItem {
 }
 
 export interface CollectionConfigItem {
+  tagline?: string;
   subtitle?: string;
   desc?: string;
   accent?: string;
+  color?: string;
+  icon?: string;
   playlists: string[];
 }
 

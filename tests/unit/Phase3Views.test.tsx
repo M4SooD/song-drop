@@ -59,7 +59,7 @@ const MOCK_CATALOG: HydratedCatalog = {
     '2019': { cover: '/assets/covers/2019.jpg', desc: '2019 Era', color: '#1e293b' },
   },
   collections: {
-    'The Riff Drops': { subtitle: 'Guitars & Indie', playlists: ['Kinetic Indie'] },
+    'The Riff Drops': { tagline: 'Guitars & Indie', playlists: ['Kinetic Indie'] },
   },
 };
 
@@ -82,11 +82,19 @@ function wrap(ui: React.ReactNode, initialPath = '/') {
 }
 
 describe('Phase 3 Views (Vault, Detail, Search, Library)', () => {
-  it('renders VaultPage with Collections, Rooms, and Eras tabs', () => {
+  it('renders unified 3-tab VaultPage with Rooms chapters, collection taglines, and Grid toggle', () => {
     wrap(<VaultPage />);
     expect(screen.getByRole('heading', { name: /Sound Vault/i })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Rooms' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Eras' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Visuals' })).toBeTruthy();
     expect(screen.getByText('The Riff Drops')).toBeTruthy();
-    expect(screen.getByText('Kinetic Indie')).toBeTruthy();
+    expect(screen.getByText('Guitars & Indie')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Open Kinetic Indie/i })).toBeTruthy();
+
+    // Switching to flat Grid view still renders all rooms
+    fireEvent.click(screen.getByRole('button', { name: /All rooms grid view/i }));
+    expect(screen.getByRole('button', { name: /Open Kinetic Indie/i })).toBeTruthy();
   });
 
   it('renders PlaylistDetailPage with sub-filter pills and virtualized tracks', () => {

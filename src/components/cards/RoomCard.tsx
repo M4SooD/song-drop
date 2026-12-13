@@ -28,6 +28,7 @@ interface RoomCardProps {
   isSpinning: boolean;
   eager?: boolean;
   compact?: boolean;
+  fluid?: boolean;
   onOpen: () => void;
   onPlay: () => void;
 }
@@ -45,6 +46,7 @@ export function RoomCard({
   isSpinning,
   eager = false,
   compact = false,
+  fluid = false,
   onOpen,
   onPlay,
 }: RoomCardProps) {
@@ -69,8 +71,8 @@ export function RoomCard({
 
   return (
     <article
-      className={`group flex-shrink-0 text-left space-y-1.5 ${
-        compact ? 'w-28 sm:w-32' : 'w-36 sm:w-44'
+      className={`group text-left space-y-1.5 ${
+        fluid ? 'w-full min-w-0' : `flex-shrink-0 ${compact ? 'w-28 sm:w-32' : 'w-36 sm:w-44'}`
       }`}
     >
       <div

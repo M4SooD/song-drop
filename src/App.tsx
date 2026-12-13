@@ -91,8 +91,19 @@ class RouteErrorBoundary extends Component<{ children: ReactNode }, { hasError: 
     return { hasError: true };
   }
 
-  componentDidCatch(_error: Error, _info: ErrorInfo): void {
-    // Handled by fallback UI
+  componentDidCatch(error: Error, _info: ErrorInfo): void {
+    // Auto-recover once if a stale lazy chunk 404s right after a new deploy
+    const msg = error?.message || '';
+    if (
+      typeof window !== 'undefined' &&
+      /Failed to fetch dynamically imported module|Importing a module script failed|text\/html/i.test(
+        msg,
+      ) &&
+      !sessionStorage.getItem('sd_chunk_reload')
+    ) {
+      sessionStorage.setItem('sd_chunk_reload', '1');
+      window.location.reload();
+    }
   }
 
   render() {
