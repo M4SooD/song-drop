@@ -7,7 +7,7 @@ import { triggerHaptic } from '@/services/telegram';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { usePlayerStore } from '@/stores/playerStore';
 import { useUiStore } from '@/stores/uiStore';
-import { isGlobalTrack, sampleRandomTracks, selectDailyPressing } from '@/workers/catalogEngine';
+import { computeEchoesTracks, selectDailyPressing } from '@/workers/catalogEngine';
 
 function getTodayUtcKey(): string {
   const d = new Date();
@@ -59,7 +59,7 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
     lastTimeRef.current = currentTime;
     setStampProgress(Math.min(100, (currentTime / dur) * 100));
 
-    if (currentTime >= Math.max(dur - 4, dur * 0.94) && listenedSecRef.current >= dur * 0.75) {
+    if (currentTime >= Math.max(dur - 4, dur * 0.94) && listenedSecRef.current >= dur * 0.9) {
       if (markDailyStamp(todayKey)) {
         triggerHaptic('success');
         showToast('Daily Pressing stamped to your Passport!');
@@ -93,12 +93,10 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
     triggerHaptic('medium');
     listenedSecRef.current = 0;
     lastTimeRef.current = 0;
-    const followUpPool = room
-      ? catalog.tracks.filter(
-          (t) => isGlobalTrack(t) && t.id !== track.id && t.playlists.includes(room),
-        )
-      : catalog.tracks.filter((t) => isGlobalTrack(t) && t.id !== track.id);
-    const followUp = sampleRandomTracks(followUpPool, 14);
+    const trackStats = useLibraryStore.getState().tasteProfile.trackStats;
+    const followUp = computeEchoesTracks(track, catalog.tracks, trackStats, 14).filter(
+      (t) => t.id !== track.id,
+    );
     playTracks([track, ...followUp], 0, {
       sourceLabel: 'The Daily Pressing',
       sourcePlaylist: room,

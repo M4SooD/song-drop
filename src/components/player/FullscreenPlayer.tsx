@@ -1036,22 +1036,113 @@ export function FullscreenPlayer() {
     };
   }, [fullscreenOpen]);
 
-  // Escape key dismiss (respecting nested dialogs)
+  // WCAG Focus Trap + Desktop Keyboard Shortcuts (Space, Arrows, Shift+Arrows, L, Escape)
   useEffect(() => {
     if (!fullscreenOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !mobileModalOpen && !sleepModalOpen && !addToPlaylistTrack) {
+      if (sleepModalOpen || addToPlaylistTrack) return;
+
+      // Focus trap inside FullscreenPlayer dialog on Tab / Shift+Tab
+      if (e.key === 'Tab' && rootRef.current) {
+        const focusables = Array.from(
+          rootRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter((el) => el.offsetParent !== null);
+        if (focusables.length > 0) {
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          const active = document.activeElement as HTMLElement | null;
+          if (e.shiftKey && (!active || active === first || !rootRef.current.contains(active))) {
+            e.preventDefault();
+            last?.focus();
+            return;
+          }
+          if (!e.shiftKey && (!active || active === last || !rootRef.current.contains(active))) {
+            e.preventDefault();
+            first?.focus();
+            return;
+          }
+        }
+      }
+
+      if (e.key === 'Escape') {
+        if (mobileModalOpen) {
+          setMobileModalOpen(false);
+          return;
+        }
         if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
         setIsClosing(true);
         closeTimerRef.current = setTimeout(() => {
           setIsClosing(false);
           closeFullscreen();
         }, 220);
+        return;
+      }
+
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (
+        e.code === 'Space' &&
+        target?.tagName !== 'BUTTON' &&
+        target?.getAttribute('role') !== 'slider'
+      ) {
+        e.preventDefault();
+        void togglePlay();
+        return;
+      }
+
+      if (e.key === 'ArrowRight' && e.shiftKey) {
+        e.preventDefault();
+        nextTrack();
+        return;
+      }
+      if (e.key === 'ArrowLeft' && e.shiftKey) {
+        e.preventDefault();
+        prevTrack();
+        return;
+      }
+
+      if (
+        (e.key === 'ArrowRight' || e.key === 'ArrowLeft') &&
+        target?.getAttribute('role') !== 'slider'
+      ) {
+        e.preventDefault();
+        const st = usePlayerStore.getState();
+        const dur = st.duration || st.queue[st.currentIndex]?.duration || 0;
+        const delta = e.key === 'ArrowRight' ? 5 : -5;
+        st.seek(Math.max(0, Math.min(dur || st.currentTime + 5, st.currentTime + delta)));
+        return;
+      }
+
+      if ((e.key === 'l' || e.key === 'L') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const cur = usePlayerStore.getState().queue[usePlayerStore.getState().currentIndex];
+        if (cur && useUiStore.getState().blindMaskedTrackId !== cur.id) {
+          const added = toggleFavorite(cur.id);
+          showToast(added ? 'Saved to Liked Songs' : 'Removed from Liked Songs');
+        }
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [fullscreenOpen, mobileModalOpen, sleepModalOpen, addToPlaylistTrack, closeFullscreen]);
+  }, [
+    fullscreenOpen,
+    mobileModalOpen,
+    sleepModalOpen,
+    addToPlaylistTrack,
+    closeFullscreen,
+    togglePlay,
+    nextTrack,
+    prevTrack,
+    toggleFavorite,
+    showToast,
+  ]);
 
   if (!fullscreenOpen || !track) return null;
 
@@ -1419,6 +1510,31 @@ export function FullscreenPlayer() {
                 }`}
               />
 
+              {/* Floating glass "Next Blind" badge on revealed Blind Listen sleeve (zero metadata clutter) */}
+              {sourceLabel === 'Blind Listen' && !isBlindMasked && catalog?.tracks.length ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextMatch = pickMatchingBlindTrack(track, catalog.tracks, trackStats);
+                    if (!nextMatch) return;
+                    triggerHaptic('medium');
+                    markBlindTrackSeen(track.id);
+                    markBlindTrackSeen(nextMatch.id);
+                    useUiStore.getState().setBlindMaskedTrackId(nextMatch.id);
+                    const nextQueue = buildBlindQueue(nextMatch, catalog.tracks, trackStats);
+                    playTracks(nextQueue, 0, {
+                      sourceLabel: 'Blind Listen',
+                      sourcePlaylist: getPrimaryRoom(nextMatch),
+                    });
+                  }}
+                  aria-label="Spin another Blind Listen matching this vibe"
+                  className="absolute bottom-3 right-3 z-20 inline-flex items-center gap-1.5 rounded-full border border-amber-gold/45 bg-obsidian-950/85 px-3 py-1.5 text-[11px] font-bold text-amber-gold shadow-[0_8px_24px_rgba(0,0,0,0.65)] backdrop-blur-md hover:bg-obsidian-900 hover:border-amber-gold/70 active:scale-95 transition-all cursor-pointer"
+                >
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Next Blind</span>
+                </button>
+              ) : null}
+
               {/* Smoothly dissolving Test Pressing Wax Seal overlay during Blind Listen & reveal */}
               {(isBlindMasked || blindRevealTrackId === track.id) && (
                 <div
@@ -1498,31 +1614,9 @@ export function FullscreenPlayer() {
               </div>
             </div>
 
-            {/* Refined Single-Row Non-Stretching Metadata Pills: Current Room · Year · Genre (+ Next Blind on reveal) */}
+            {/* Refined Single-Row Non-Stretching Metadata Pills: Current Room · Year · Genre */}
             {!isBlindMasked && (primaryRoom || track.year || primaryGenre) && (
               <div className="flex w-full items-center gap-1.5 min-w-0 overflow-hidden">
-                {sourceLabel === 'Blind Listen' && catalog?.tracks.length ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const nextMatch = pickMatchingBlindTrack(track, catalog.tracks, trackStats);
-                      if (!nextMatch) return;
-                      triggerHaptic('medium');
-                      markBlindTrackSeen(track.id);
-                      markBlindTrackSeen(nextMatch.id);
-                      useUiStore.getState().setBlindMaskedTrackId(nextMatch.id);
-                      const nextQueue = buildBlindQueue(nextMatch, catalog.tracks, trackStats);
-                      playTracks(nextQueue, 0, {
-                        sourceLabel: 'Blind Listen',
-                        sourcePlaylist: getPrimaryRoom(nextMatch),
-                      });
-                    }}
-                    className="inline-flex w-fit flex-shrink-0 items-center gap-1 rounded-full border border-amber-gold/45 bg-amber-gold/15 px-2.5 py-1 text-[10px] font-bold text-amber-gold hover:bg-amber-gold/25 transition-colors cursor-pointer"
-                  >
-                    <Sparkles className="h-3 w-3" aria-hidden="true" />
-                    <span>Next Blind</span>
-                  </button>
-                ) : null}
                 {primaryRoom && (
                   <button
                     type="button"

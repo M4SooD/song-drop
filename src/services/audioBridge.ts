@@ -138,7 +138,7 @@ export function initAudioBridge(): void {
       }
 
       // Global Daily Pressing Stamp — requires 90% real continuous listening (immune to seeking)
-      if (state.sourceLabel === 'Daily Pressing') {
+      if (state.sourceLabel === 'The Daily Pressing' || state.sourceLabel === 'Daily Pressing') {
         const stampTarget = dur > 0 ? dur * 0.9 : 54;
         if (accumulatedSec >= stampTarget) {
           const todayKey = new Date().toISOString().slice(0, 10);
@@ -169,15 +169,32 @@ export function initAudioBridge(): void {
       }
     }
 
-    // Gapless-feel next-track pre-warming (?warm=1 warms Telegram file_path in KV)
+    // Gapless-feel next-track pre-warming (?warm=1 warms KV + data-saver-safe 256KB Range preload)
     if (pos > 12 || (dur > 0 && dur - pos < 25)) {
       const nextItem = state.queue[state.currentIndex + 1];
       const nextMsgId = nextItem ? String(nextItem.message_id) : null;
       if (nextMsgId && nextMsgId !== lastWarmedMsgId) {
         lastWarmedMsgId = nextMsgId;
-        void fetch(`/api/stream?msg_id=${encodeURIComponent(nextMsgId)}&warm=1`, {
+        const streamUrl = `/api/stream?msg_id=${encodeURIComponent(nextMsgId)}`;
+        void fetch(`${streamUrl}&warm=1`, {
           priority: 'low',
         } as RequestInit).catch(() => {});
+
+        const conn = (
+          navigator as Navigator & {
+            connection?: { saveData?: boolean; effectiveType?: string };
+          }
+        ).connection;
+        const isConstrained =
+          Boolean(conn?.saveData) ||
+          conn?.effectiveType === '2g' ||
+          conn?.effectiveType === 'slow-2g';
+        if (!isConstrained) {
+          void fetch(streamUrl, {
+            headers: { Range: 'bytes=0-262143' },
+            priority: 'low',
+          } as RequestInit).catch(() => {});
+        }
       }
     }
   });

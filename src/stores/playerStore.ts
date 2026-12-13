@@ -156,11 +156,13 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     if (nextIdx < queue.length) {
       const next = queue[nextIdx];
       if (!next) return;
-      // Adaptive Blind Listen — Case 2 (Path A): After reveal, Next flows into the unlocked Echoes Trail
+      // Adaptive Blind Listen & Daily Pressing: advancing past the centerpiece flows into Echoes Trail
+      const isCenterpieceSource =
+        sourceLabel === 'Blind Listen' ||
+        sourceLabel === 'The Daily Pressing' ||
+        sourceLabel === 'Daily Pressing';
       const nextSourceLabel =
-        sourceLabel === 'Blind Listen' && ui.blindMaskedTrackId !== next.id
-          ? 'Echoes'
-          : sourceLabel;
+        isCenterpieceSource && ui.blindMaskedTrackId !== next.id ? 'Echoes' : sourceLabel;
       set({
         currentIndex: nextIdx,
         sourceLabel: nextSourceLabel,

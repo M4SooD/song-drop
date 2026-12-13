@@ -1,6 +1,6 @@
 # The Song Drop — Player & Audio Subsystem Architecture
 
-> **Status:** Production (`v92` · Cloudflare Workers + Static Assets)
+> **Status:** Production (`v93` · Cloudflare Workers + Static Assets)
 > **Scope:** `FullscreenPlayer`, `MiniPlayer`, `audioEngine`, `audioBridge`, `blindListenEngine`, `coverColor`, `shareLyricCard`, and 4-layer test coverage.
 
 ---
@@ -59,7 +59,8 @@ stateDiagram-v2
 
 - **Dynamic Cover Color Engine ([`src/utils/coverColor.ts`](../src/utils/coverColor.ts)):** Extracts dominant artwork color from the already-loaded `<img>` via a singleton `16×16` offscreen `<canvas>` (0 extra network requests), clamps HSL into Warm Obsidian-safe contrast bounds, caches by `track.id`, and writes `--player-accent`, `--accent-r/g/b` CSS variables on `:root` to tint the full-bleed ambient halo, `AppShell` glow, and progress bars.
 - **Liner-Note Lyric Share Card ([`src/utils/shareLyricCard.ts`](../src/utils/shareLyricCard.ts)):** Lazy-loaded `1080×1080` Canvas exporter supporting 1–5 selected lines, automatic **LTR & RTL (Persian/Arabic)** BiDi typography (`ctx.direction`, `ctx.textAlign`, `Vazirmatn` font readiness), oversized translucent editorial quotation marks (`“` / `”`), `1px` accent hairline separator, `measureText` footer truncation, and a resilient `navigator.share` → PNG download → clipboard fallback chain.
-- **Non-Passive Scroll Lock:** `FullscreenPlayer` locks `html`/`body` overflow and registers a native `{ passive: false }` `wheel` listener to block background `<main>` scrolling outside `[data-native-scroll]` regions with zero console warnings.
+- **Non-Passive Scroll Lock & WCAG Focus Trap:** `FullscreenPlayer` locks `html`/`body` overflow, registers a native `{ passive: false }` `wheel` listener to block background `<main>` scrolling outside `[data-native-scroll]` regions with zero console warnings, traps `Tab`/`Shift+Tab` inside the dialog, and supports desktop keyboard shortcuts (`Space`, `←/→` ±5s, `Shift+←/→` Prev/Next, `L` Like, `Esc` Collapse).
+- **Gapless-Feel Audio Preload & Daily Pressing Trail:** Near track end (`pos > 12s` or `dur - pos < 25s`), `audioBridge` warms Cloudflare KV (`?warm=1`) and preloads the first `256 KB` (`Range: bytes=0-262143`) of the upcoming track on non-constrained connections. Both **Daily Pressing** and **Blind Listen (after reveal)** automatically flow into a tailored **Echoes 3.1** trail on Next, while Blind Listen also surfaces a floating **`Next Blind`** glass badge on the bottom-right corner of the revealed cover sleeve.
 
 ---
 
