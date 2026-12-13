@@ -89,7 +89,7 @@ describe('<App /> Phase 2 HomePage & Navigation', () => {
     expect(screen.getByText('YEAR')).toBeTruthy();
     expect(screen.getByText('GENRE')).toBeTruthy();
     expect(screen.getByText('Fresh Drops')).toBeTruthy();
-    expect(screen.getByText('Blind Listen')).toBeTruthy();
+    expect(await screen.findByText('Blind Listen')).toBeTruthy();
 
     // Switching context pill updates Hero heading
     const focusTab = screen.getByRole('tab', { name: /Deep Focus/i });

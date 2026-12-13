@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { BlindListenCard } from '@/components/cards/BlindListenCard';
 import { DailyPressingCard } from '@/components/cards/DailyPressingCard';
+import { RoomCard } from '@/components/cards/RoomCard';
 import {
   getActiveContextSpec,
   getEraSortKey,
@@ -15,12 +16,16 @@ import {
 } from '@/data/homeContexts';
 import { useCatalog, useVisuals } from '@/hooks/useCatalog';
 import { useDragScroll } from '@/hooks/useDragScroll';
-import { buildHeroSession } from '@/services/heroSessionEngine';
 import { triggerHaptic } from '@/services/telegram';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { usePlayerStore } from '@/stores/playerStore';
 import { useUiStore } from '@/stores/uiStore';
-import { getPrimaryArtistKey, isEraPlaylist, isGlobalTrack } from '@/workers/catalogEngine';
+import {
+  formatArtistList,
+  getPrimaryArtistKey,
+  isEraPlaylist,
+  isGlobalTrack,
+} from '@/workers/catalogEngine';
 
 const STAGE_PILLS: Array<{
   key: HomeContextKey;
@@ -45,9 +50,41 @@ const HERO_MOOD_THEMES: Record<HomeContextKey, { aura1: string; aura2: string; a
   guitar: { aura1: 'rgba(248,113,113,0.22)', aura2: 'rgba(246,184,86,0.16)', accent: '#fca5a5' },
 };
 
-function extractNumericMsgId(t: Track): number {
-  const digits = String(t.message_id ?? '').replace(/\D/g, '');
+function parseFastMsgId(t: Track): number {
+  const raw = t.message_id;
+  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : 0;
+  const n = Number(raw);
+  if (Number.isFinite(n)) return n;
+  const digits = String(raw ?? '').replace(/\D/g, '');
   return digits ? Number.parseInt(digits, 10) : 0;
+}
+
+/** O(N) single-pass top-K newest global tracks (zero 8,942-element regex sort on main thread) */
+function pickTopFreshTracks(tracks: Track[], limit = 32): Track[] {
+  const top: Array<{ track: Track; idNum: number }> = [];
+  let minIdx = 0;
+  for (let i = 0; i < tracks.length; i++) {
+    const t = tracks[i];
+    if (!t || !isGlobalTrack(t)) continue;
+    const idNum = parseFastMsgId(t);
+    if (top.length < limit) {
+      top.push({ track: t, idNum });
+      if (top.length === limit) {
+        minIdx = 0;
+        for (let j = 1; j < top.length; j++) {
+          if ((top[j]?.idNum ?? 0) < (top[minIdx]?.idNum ?? 0)) minIdx = j;
+        }
+      }
+    } else if (idNum > (top[minIdx]?.idNum ?? 0)) {
+      top[minIdx] = { track: t, idNum };
+      minIdx = 0;
+      for (let j = 1; j < top.length; j++) {
+        if ((top[j]?.idNum ?? 0) < (top[minIdx]?.idNum ?? 0)) minIdx = j;
+      }
+    }
+  }
+  top.sort((a, b) => b.idNum - a.idNum);
+  return top.map((x) => x.track);
 }
 
 export function HomePage() {
@@ -76,6 +113,7 @@ export function HomePage() {
   const currentTrackId = usePlayerStore((s) => s.queue[s.currentIndex]?.id ?? null);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const sourceLabel = usePlayerStore((s) => s.sourceLabel);
+  const sourcePlaylist = usePlayerStore((s) => s.sourcePlaylist);
   const playTracks = usePlayerStore((s) => s.playTracks);
   const togglePlay = usePlayerStore((s) => s.togglePlay);
 
@@ -132,10 +170,7 @@ export function HomePage() {
 
   const freshPool32 = useMemo(() => {
     if (!catalog) return [];
-    return catalog.tracks
-      .filter(isGlobalTrack)
-      .sort((a, b) => extractNumericMsgId(b) - extractNumericMsgId(a))
-      .slice(0, 32);
+    return pickTopFreshTracks(catalog.tracks, 32);
   }, [catalog]);
 
   const freshDisplay4 = useMemo(() => {
@@ -164,28 +199,41 @@ export function HomePage() {
   const totalVisuals =
     (visualsQuery.data?.live.length ?? 0) + (visualsQuery.data?.videos.length ?? 0);
 
-  const isHeroPlaying = isPlaying && sourceLabel === spec.title;
+  const isHeroSessionLoaded = sourceLabel === spec.title;
+  const isHeroPlaying = isPlaying && isHeroSessionLoaded;
+
+  const spinFreshHeroSession = () => {
+    if (!catalog) return;
+    triggerHaptic('medium');
+    const lib = useLibraryStore.getState();
+    void import('@/services/heroSessionEngine').then(({ buildHeroSession }) => {
+      const queue = buildHeroSession(catalog, activeContext, {
+        favorites: lib.favorites,
+        recentPlaylists: lib.recentPlaylists,
+        trackStats: lib.tasteProfile.trackStats,
+      });
+      if (!queue.length) return;
+      playTracks(queue, 0, { sourceLabel: spec.title });
+      showToast(`Spinning ${spec.title}`);
+    });
+  };
 
   const handlePlayHero = () => {
     if (!catalog) return;
-    if (sourceLabel === spec.title && usePlayerStore.getState().queue.length > 0) {
+    if (isHeroSessionLoaded && usePlayerStore.getState().queue.length > 0) {
       void togglePlay();
       return;
     }
-    triggerHaptic('medium');
-    const lib = useLibraryStore.getState();
-    const queue = buildHeroSession(catalog, activeContext, {
-      favorites: lib.favorites,
-      recentPlaylists: lib.recentPlaylists,
-      trackStats: lib.tasteProfile.trackStats,
-    });
-    if (!queue.length) return;
-    playTracks(queue, 0, { sourceLabel: spec.title });
-    showToast(`Spinning ${spec.title}`);
+    spinFreshHeroSession();
   };
 
   const handlePlayRoomDirectly = (roomName: string) => {
     if (!catalog) return;
+    if (sourcePlaylist === roomName && usePlayerStore.getState().queue.length > 0) {
+      triggerHaptic('light');
+      void togglePlay();
+      return;
+    }
     const roomTracks = catalog.tracks.filter((t) => !t.hidden && t.playlists.includes(roomName));
     if (!roomTracks.length) {
       showToast(`Loading ${roomName}…`);
@@ -306,7 +354,7 @@ export function HomePage() {
                   {spec.sub}
                 </p>
 
-                <div className="pt-1.5">
+                <div className="pt-1.5 flex items-center gap-2">
                   <button
                     type="button"
                     disabled={!catalog}
@@ -323,36 +371,49 @@ export function HomePage() {
                     )}
                     <span>{isHeroPlaying ? 'Pause Session' : 'Spin Session'}</span>
                   </button>
+
+                  {isHeroSessionLoaded && catalog && (
+                    <button
+                      type="button"
+                      onClick={spinFreshHeroSession}
+                      aria-label="Spin a fresh mix for this session"
+                      title="Fresh Mix"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.06] px-3 py-2 text-[11px] font-bold text-slate-200 hover:bg-white/[0.12] hover:text-white active:scale-95 transition-all cursor-pointer"
+                    >
+                      <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                      <span>Fresh Mix</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
-              {/* Mobile Compact Intact Vinyl Sleeve + Peeking Disc (zero clipped baked-in text!) */}
+              {/* Mobile Compact Intact Vinyl Sleeve + Clearly Visible Peeking Disc */}
               <div
                 aria-hidden="true"
-                className="relative sm:hidden flex-shrink-0 w-[92px] h-[78px] mt-1 select-none pointer-events-none"
+                className="relative sm:hidden flex-shrink-0 w-[104px] h-[84px] mt-0.5 select-none pointer-events-none"
               >
                 {catalog && heroPreviewRooms[0] ? (
                   <>
                     <div
-                      className={`absolute right-0 top-1 h-[70px] w-[70px] rounded-full border border-white/15 shadow-xl transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      className={`absolute right-0 top-1.5 h-[72px] w-[72px] rounded-full border border-white/25 shadow-xl transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                         isHeroPlaying ? 'animate-vinyl-spin' : ''
                       }`}
                       style={{
                         transform: isHeroPlaying
-                          ? 'translate3d(4px, 0, 0)'
+                          ? 'translate3d(2px, 0, 0)'
                           : 'translate3d(-4px, 0, 0)',
                         background:
-                          'radial-gradient(circle,#f6b856 0%,#f6b856 17%,#12141c 18%,#090a0e 38%,#171923 39%,#090a0e 68%,#171923 69%,#07080c 100%)',
+                          'radial-gradient(circle,#f6b856 0%,#f6b856 18%,#1b1e29 19%,#0d0f16 36%,#232736 37%,#0d0f16 64%,#232736 65%,#0a0c12 100%)',
                       }}
                     />
-                    <div className="relative z-10 h-[76px] w-[76px] overflow-hidden rounded-xl border border-white/20 bg-obsidian-800 shadow-[0_14px_32px_rgba(0,0,0,0.85)]">
+                    <div className="relative z-10 h-[82px] w-[82px] overflow-hidden rounded-xl border border-white/22 bg-obsidian-800 shadow-[0_14px_32px_rgba(0,0,0,0.85)]">
                       <img
                         src={getPlaylistCoverThumbUrl(
                           catalog.playlist_config[heroPreviewRooms[0]]?.cover,
                         )}
                         alt=""
-                        width={76}
-                        height={76}
+                        width={82}
+                        height={82}
                         loading="eager"
                         fetchPriority="high"
                         decoding="async"
@@ -370,7 +431,7 @@ export function HomePage() {
                     </div>
                   </>
                 ) : (
-                  <div className="h-[76px] w-[76px] rounded-xl border border-white/10 bg-white/[0.04] animate-pulse" />
+                  <div className="h-[82px] w-[82px] rounded-xl border border-white/10 bg-white/[0.04] animate-pulse" />
                 )}
               </div>
 
@@ -525,65 +586,6 @@ export function HomePage() {
           </div>
         </div>
 
-        {/* 2. Jump Back In (Returning Listeners — gracefully placed below Hero so Hero owns Frame 1) */}
-        {catalog && jumpBackRooms.length > 0 && (
-          <div className="space-y-2.5 pt-1">
-            <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Jump Back In
-            </h2>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
-              {jumpBackRooms.map((pl) => {
-                const cfg = catalog.playlist_config[pl];
-                const count = catalog.playlists[pl] ?? 0;
-                return (
-                  <div
-                    key={pl}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => navigate(`/playlist/${encodeURIComponent(pl)}`)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        navigate(`/playlist/${encodeURIComponent(pl)}`);
-                      }
-                    }}
-                    className="group flex items-center justify-between gap-2 rounded-2xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] hover:border-white/20 p-1.5 sm:p-2 cursor-pointer transition-all"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                      <img
-                        loading="eager"
-                        decoding="async"
-                        width={48}
-                        height={48}
-                        src={getPlaylistCoverThumbUrl(cfg?.cover)}
-                        alt={pl}
-                        className="h-11 w-11 sm:h-12 sm:w-12 rounded-xl object-cover flex-shrink-0 bg-obsidian-800"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <h3 className="text-[11px] sm:text-xs font-bold text-white group-hover:text-amber-gold leading-tight line-clamp-2">
-                          {pl}
-                        </h3>
-                        <p className="text-[10px] text-slate-400 truncate mt-0.5">{count} tracks</p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handlePlayRoomDirectly(pl);
-                      }}
-                      aria-label={`Play ${pl}`}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-matte-ivory/90 text-obsidian-950 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-all flex-shrink-0 cursor-pointer"
-                    >
-                      <Play className="h-3.5 w-3.5 fill-current ml-0.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
         {/* Loading skeleton for below-hero catalog rails on cold boot (Hero is already painted!) */}
         {(isLoading || !catalog) && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 animate-pulse" aria-busy="true">
@@ -593,9 +595,9 @@ export function HomePage() {
           </div>
         )}
 
-        {/* Curated Rooms Horizontal Rail */}
+        {/* Curated Rooms Horizontal Rail (directly connected beneath Hero so Mood Tabs drive both!) */}
         {catalog && (
-          <div className="space-y-2.5">
+          <div className="space-y-2.5 pt-1">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm sm:text-base font-extrabold text-white tracking-tight truncate">
                 {activeContext === 'auto' ? 'Curated for Right Now' : `${spec.eyebrow} Rooms`}
@@ -613,62 +615,97 @@ export function HomePage() {
             <div
               ref={roomsDrag.ref}
               {...roomsDrag.dragHandlers}
-              className="flex gap-3 overflow-x-auto hide-scrollbar fade-edges-x pr-5 min-h-[206px]"
+              className="flex gap-3 overflow-x-auto hide-scrollbar fade-edges-x pr-8 min-h-[206px] cursor-grab active:cursor-grabbing overscroll-x-contain"
             >
-              {stageRooms.map((pl, idx) => {
+              {stageRooms.map((pl, idx) => (
+                <RoomCard
+                  key={pl}
+                  name={pl}
+                  count={catalog.playlists[pl] ?? 0}
+                  cover={catalog.playlist_config[pl]?.cover}
+                  isSpinning={isPlaying && sourcePlaylist === pl}
+                  eager={idx < 3}
+                  onOpen={() => navigate(`/playlist/${encodeURIComponent(pl)}`)}
+                  onPlay={() => handlePlayRoomDirectly(pl)}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Jump Back In (Returning Listeners — cleanly below Curated Rooms so Hero & Rooms stay paired) */}
+        {catalog && jumpBackRooms.length > 0 && (
+          <div className="space-y-2.5 pt-1">
+            <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Jump Back In
+            </h2>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
+              {jumpBackRooms.map((pl) => {
                 const cfg = catalog.playlist_config[pl];
                 const count = catalog.playlists[pl] ?? 0;
+                const spinning = isPlaying && sourcePlaylist === pl;
                 return (
-                  <div
+                  <article
                     key={pl}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => navigate(`/playlist/${encodeURIComponent(pl)}`)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        navigate(`/playlist/${encodeURIComponent(pl)}`);
-                      }
-                    }}
-                    className="group w-36 sm:w-44 flex-shrink-0 cursor-pointer space-y-2"
+                    className={`group relative flex items-center justify-between gap-2 rounded-2xl border p-1.5 sm:p-2 transition-all ${
+                      spinning
+                        ? 'border-amber-gold/45 bg-amber-gold/[0.08]'
+                        : 'border-white/10 bg-white/[0.04] hover:bg-white/[0.08] hover:border-white/20'
+                    }`}
                   >
-                    <div className="relative aspect-square overflow-hidden rounded-2xl border border-white/10 bg-obsidian-800 shadow-lg">
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/playlist/${encodeURIComponent(pl)}`)}
+                      aria-label={`Open ${pl} (${count} tracks)`}
+                      className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer after:content-[''] after:absolute after:inset-0 after:z-10 rounded-xl focus-visible:outline-none"
+                    >
                       <img
-                        src={getPlaylistCoverThumbUrl(cfg?.cover)}
-                        width={400}
-                        height={400}
+                        loading="eager"
                         decoding="async"
-                        loading={idx < 3 ? 'eager' : 'lazy'}
-                        fetchPriority={idx < 3 ? 'high' : 'auto'}
+                        width={48}
+                        height={48}
+                        src={getPlaylistCoverThumbUrl(cfg?.cover)}
                         alt={pl}
                         onError={(e) => {
                           const img = e.currentTarget;
-                          if (!img.dataset.triedFull) {
-                            img.dataset.triedFull = '1';
+                          if (!img.dataset.fallback) {
+                            img.dataset.fallback = '1';
                             img.src = getPlaylistCoverUrl(cfg?.cover);
                           }
                         }}
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        className="h-11 w-11 sm:h-12 sm:w-12 rounded-xl object-cover flex-shrink-0 bg-obsidian-800"
                       />
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handlePlayRoomDirectly(pl);
-                        }}
-                        aria-label={`Play ${pl}`}
-                        className="absolute bottom-2.5 right-2.5 inline-flex h-10 w-10 items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 shadow-xl opacity-90 sm:opacity-0 sm:translate-y-1 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 transition-all cursor-pointer"
-                      >
-                        <Play className="h-4 w-4 fill-current ml-0.5" aria-hidden="true" />
-                      </button>
-                    </div>
-                    <div className="px-0.5">
-                      <div className="text-xs font-bold text-white group-hover:text-amber-gold truncate transition-colors">
-                        {pl}
+                      <div className="min-w-0 flex-1">
+                        <h3
+                          dir="auto"
+                          className={`text-[11px] sm:text-xs font-bold leading-tight line-clamp-2 transition-colors ${
+                            spinning ? 'text-amber-gold' : 'text-white group-hover:text-amber-gold'
+                          }`}
+                        >
+                          {pl}
+                        </h3>
+                        <p className="text-[10px] text-slate-400 truncate mt-0.5 tabular-nums">
+                          {count} tracks
+                        </p>
                       </div>
-                      <div className="text-[10px] text-slate-400 mt-0.5">{count} tracks</div>
-                    </div>
-                  </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handlePlayRoomDirectly(pl)}
+                      aria-label={spinning ? `Pause ${pl}` : `Play ${pl}`}
+                      className={`relative z-20 inline-flex h-8 w-8 items-center justify-center rounded-full border transition-all flex-shrink-0 cursor-pointer before:content-[''] before:absolute before:-inset-1 ${
+                        spinning
+                          ? 'bg-amber-gold text-obsidian-950 border-amber-gold'
+                          : 'bg-white/[0.08] text-ivory-bright border-white/12 hover:bg-amber-gold hover:text-obsidian-950 hover:border-amber-gold'
+                      }`}
+                    >
+                      {spinning ? (
+                        <Pause className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                      ) : (
+                        <Play className="h-3.5 w-3.5 fill-current ml-0.5" aria-hidden="true" />
+                      )}
+                    </button>
+                  </article>
                 );
               })}
             </div>
@@ -681,95 +718,148 @@ export function HomePage() {
           {/* 2.5. The Daily Pressing (Editorial Vinyl Liner-Note Card) */}
           <DailyPressingCard catalog={catalog} />
 
-          {/* 3. Fresh Drops (Diverse 4 Cards + Full 32-Track Queue) */}
+          {/* 3. Fresh Drops (Diverse 4 Cards + Full 32-Track Queue, Zero Nested Buttons) */}
           <section aria-label="Fresh Drops" className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm sm:text-base font-extrabold text-white tracking-tight">
-                Fresh Drops
-              </h2>
+              <div className="flex items-center gap-2 min-w-0">
+                <h2 className="text-sm sm:text-base font-extrabold text-white tracking-tight">
+                  Fresh Drops
+                </h2>
+                <span className="hidden sm:inline-flex rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[9.5px] font-mono font-bold uppercase tracking-widest text-slate-400">
+                  New Pressings
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={() => {
                   if (!freshPool32.length) return;
+                  if (sourceLabel === 'Fresh Drops' && usePlayerStore.getState().queue.length > 0) {
+                    triggerHaptic('light');
+                    void togglePlay();
+                    return;
+                  }
                   triggerHaptic('medium');
                   playTracks(freshPool32, 0, { sourceLabel: 'Fresh Drops' });
-                  showToast(`Playing ${freshPool32.length} Fresh Drops`);
+                  showToast(`Spinning ${freshPool32.length} Fresh Drops`);
                 }}
-                className="inline-flex items-center gap-1 py-1 text-xs font-semibold text-slate-400 hover:text-white transition-colors cursor-pointer"
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                  isPlaying && sourceLabel === 'Fresh Drops'
+                    ? 'border-amber-gold/45 bg-amber-gold/15 text-amber-gold'
+                    : 'border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.09] hover:text-white'
+                }`}
               >
-                <span>Play queue</span>
-                <Play className="h-3 w-3 fill-current" aria-hidden="true" />
+                {isPlaying && sourceLabel === 'Fresh Drops' ? (
+                  <Pause className="h-3 w-3 fill-current" aria-hidden="true" />
+                ) : (
+                  <Play className="h-3 w-3 fill-current" aria-hidden="true" />
+                )}
+                <span>
+                  {isPlaying && sourceLabel === 'Fresh Drops'
+                    ? 'Spinning'
+                    : `Spin ${freshPool32.length} Drops`}
+                </span>
               </button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {freshDisplay4.map((t) => {
+              {freshDisplay4.map((t, idx) => {
                 const active = currentTrackId === t.id;
+                const activeSpinning = active && isPlaying;
                 const fav = favorites.includes(t.id);
                 const room = getPrimaryRoom(t) || String(t.year || '');
+                const formattedArtist = formatArtistList(t.artist);
                 return (
-                  <div
+                  <article
                     key={t.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => {
-                      const idx = freshPool32.findIndex((x) => x.id === t.id);
-                      playTracks(freshPool32, Math.max(idx, 0), { sourceLabel: 'Fresh Drops' });
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        const idx = freshPool32.findIndex((x) => x.id === t.id);
-                        playTracks(freshPool32, Math.max(idx, 0), { sourceLabel: 'Fresh Drops' });
-                      }
-                    }}
-                    className={`group flex items-center gap-3 rounded-2xl border p-2.5 cursor-pointer transition-colors ${
+                    className={`group relative flex items-center gap-3 rounded-2xl border p-2.5 transition-colors ${
                       active
-                        ? 'border-amber-gold/35 bg-amber-gold/[0.06]'
+                        ? 'border-amber-gold/40 bg-amber-gold/[0.07]'
                         : 'border-white/8 bg-white/[0.03] hover:bg-white/[0.07] hover:border-white/15'
                     }`}
                   >
-                    <img
-                      loading="lazy"
-                      decoding="async"
-                      width={44}
-                      height={44}
-                      src={getTrackCoverUrl(t)}
-                      alt={t.title}
-                      className="h-11 w-11 rounded-xl object-cover flex-shrink-0 border border-white/10 bg-obsidian-800"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div
-                        className={`text-xs sm:text-[13px] font-bold truncate transition-colors ${
-                          active ? 'text-amber-gold' : 'text-white group-hover:text-amber-gold'
-                        }`}
-                      >
-                        {t.title}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const qIdx = freshPool32.findIndex((x) => x.id === t.id);
+                        playTracks(freshPool32, Math.max(qIdx, 0), { sourceLabel: 'Fresh Drops' });
+                      }}
+                      aria-label={`Play ${t.title} by ${formattedArtist}`}
+                      className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer after:content-[''] after:absolute after:inset-0 after:z-10 rounded-xl focus-visible:outline-none"
+                    >
+                      <span className="hidden sm:inline-block w-4 text-[10px] font-mono font-bold text-slate-500 tabular-nums flex-shrink-0">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <div className="relative h-11 w-11 rounded-xl overflow-hidden flex-shrink-0 border border-white/10 bg-obsidian-800">
+                        <img
+                          loading="lazy"
+                          decoding="async"
+                          width={44}
+                          height={44}
+                          src={getTrackCoverUrl(t)}
+                          alt={t.title}
+                          onError={(e) => {
+                            const img = e.currentTarget;
+                            if (!img.dataset.fallback) {
+                              img.dataset.fallback = '1';
+                              img.src = '/assets/logo.png?v=6';
+                            }
+                          }}
+                          className="h-full w-full object-cover"
+                        />
+                        {activeSpinning && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute inset-x-0 bottom-0 flex items-end justify-center gap-[2px] bg-gradient-to-t from-black/80 to-transparent pb-1 pt-2"
+                          >
+                            <span
+                              className="mini-eq-bar h-2.5 w-[2.5px] rounded-full bg-amber-gold"
+                              style={{ animationDelay: '0ms' }}
+                            />
+                            <span
+                              className="mini-eq-bar h-3.5 w-[2.5px] rounded-full bg-amber-gold"
+                              style={{ animationDelay: '200ms' }}
+                            />
+                            <span
+                              className="mini-eq-bar h-2 w-[2.5px] rounded-full bg-amber-gold"
+                              style={{ animationDelay: '380ms' }}
+                            />
+                          </span>
+                        )}
                       </div>
-                      <div className="text-[11px] text-slate-400 truncate mt-0.5">
-                        {t.artist}
-                        {room ? ` · ${room}` : ''}
+                      <div className="min-w-0 flex-1">
+                        <div
+                          dir="auto"
+                          className={`text-xs sm:text-[13px] font-bold truncate transition-colors ${
+                            active ? 'text-amber-gold' : 'text-white group-hover:text-amber-gold'
+                          }`}
+                        >
+                          {t.title}
+                        </div>
+                        <div dir="auto" className="text-[11px] text-slate-400 truncate mt-0.5">
+                          {formattedArtist}
+                          {room ? ` · ${room}` : ''}
+                        </div>
                       </div>
-                    </div>
-                    <span className="hidden sm:inline text-[11px] font-mono text-slate-500">
+                    </button>
+                    <span className="hidden sm:inline text-[11px] font-mono text-slate-500 tabular-nums">
                       {t.duration_formatted}
                     </span>
                     <button
                       type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
+                      onClick={() => {
                         triggerHaptic('light');
                         toggleFavorite(t.id);
                       }}
                       aria-label={`Like ${t.title}`}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:text-rose-400 transition-colors flex-shrink-0 cursor-pointer"
+                      aria-pressed={fav}
+                      className="relative z-20 inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:text-rose-400 transition-colors flex-shrink-0 cursor-pointer before:content-[''] before:absolute before:-inset-1.5"
                     >
                       <Heart
                         className={`h-3.5 w-3.5 ${fav ? 'fill-current text-rose-400' : ''}`}
                         aria-hidden="true"
                       />
                     </button>
-                  </div>
+                  </article>
                 );
               })}
             </div>

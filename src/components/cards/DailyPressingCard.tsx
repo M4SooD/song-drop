@@ -1,22 +1,94 @@
 import type { HydratedCatalog } from '@shared/types';
 import { Heart, Pause, Play } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { getPrimaryRoom, getTrackCoverUrl, resolveTrackEraPlaylist } from '@/data/homeContexts';
 import { triggerHaptic } from '@/services/telegram';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { usePlayerStore } from '@/stores/playerStore';
 import { useUiStore } from '@/stores/uiStore';
-import { computeEchoesTracks, selectDailyPressing } from '@/workers/catalogEngine';
+import {
+  computeEchoesTracks,
+  formatArtistList,
+  selectDailyPressing,
+} from '@/workers/catalogEngine';
 
 function getTodayUtcKey(): string {
   const d = new Date();
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
 }
 
+/** Isolated 4Hz GPU-composited progress bar leaf so DailyPressingCard stays at 0Hz re-renders */
+function DailyStampProgressBar({
+  trackId,
+  fallbackDur,
+  isStamped,
+}: {
+  trackId: string;
+  fallbackDur: number;
+  isStamped: boolean;
+}) {
+  const pct = usePlayerStore((s) => {
+    if (isStamped || s.queue[s.currentIndex]?.id !== trackId) return 0;
+    const dur = s.duration > 10 ? s.duration : fallbackDur || 180;
+    return Math.min(100, (s.currentTime / dur) * 100);
+  });
+
+  if (pct <= 0) return null;
+  return (
+    <div className="absolute inset-x-0 bottom-0 h-0.5 bg-white/5 overflow-hidden">
+      <div
+        className="h-full w-full origin-left bg-gradient-to-r from-amber-gold to-amber-soft transition-transform duration-300 will-change-transform"
+        style={{ transform: `scaleX(${pct / 100})` }}
+      />
+    </div>
+  );
+}
+
+/** Isolated interactive Stamp badge showing live percentage while pressing */
+function DailyStampBadge({
+  trackId,
+  fallbackDur,
+  isStamped,
+  onClick,
+}: {
+  trackId: string;
+  fallbackDur: number;
+  isStamped: boolean;
+  onClick: () => void;
+}) {
+  const pct = usePlayerStore((s) => {
+    if (isStamped || !s.isPlaying || s.queue[s.currentIndex]?.id !== trackId) return 0;
+    const dur = s.duration > 10 ? s.duration : fallbackDur || 180;
+    return Math.min(99, Math.floor((s.currentTime / dur) * 100));
+  });
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={
+        isStamped
+          ? 'Daily Pressing stamped — open Vinyl Passport'
+          : 'Listen to 90% of today’s pressing to stamp your Passport'
+      }
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wider border whitespace-nowrap transition-colors cursor-pointer ${
+        isStamped
+          ? 'bg-amber-gold/15 border-amber-gold/45 text-amber-gold hover:bg-amber-gold/25'
+          : pct > 0
+            ? 'bg-amber-gold/10 border-amber-gold/30 text-amber-soft tabular-nums'
+            : 'bg-white/[0.06] border-white/12 text-slate-300 hover:bg-white/12 hover:text-white'
+      }`}
+    >
+      {isStamped ? '✓ Stamped' : pct > 0 ? `Pressing · ${pct}%` : 'Stamp'}
+    </button>
+  );
+}
+
 export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
   const navigate = useNavigate();
   const showToast = useUiStore((s) => s.showToast);
+  const setProfileSheetOpen = useUiStore((s) => s.setProfileSheetOpen);
 
   const pick = useMemo(
     () => selectDailyPressing(catalog.tracks, catalog.daily_ids),
@@ -27,63 +99,26 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
   const todayKey = getTodayUtcKey();
 
   const isStamped = useLibraryStore((s) => s.dailyStamps.includes(todayKey));
-  const markDailyStamp = useLibraryStore((s) => s.markDailyStamp);
   const isFav = useLibraryStore((s) => (track ? s.favorites.includes(track.id) : false));
   const toggleFavorite = useLibraryStore((s) => s.toggleFavorite);
 
   const currentTrackId = usePlayerStore((s) => s.queue[s.currentIndex]?.id ?? null);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
-  const currentTime = usePlayerStore((s) => s.currentTime);
-  const duration = usePlayerStore((s) => s.duration);
   const playTracks = usePlayerStore((s) => s.playTracks);
   const togglePlay = usePlayerStore((s) => s.togglePlay);
 
   const isThisTrackActive = Boolean(track && currentTrackId === track.id);
   const isThisTrackPlaying = isThisTrackActive && isPlaying;
 
-  const listenedSecRef = useRef(0);
-  const lastTimeRef = useRef(0);
-  const [stampProgress, setStampProgress] = useState(0);
-
-  // Full-listen stamp tracker (>= 94% track position with >= 75% real accumulated playback)
-  useEffect(() => {
-    if (!track || !isThisTrackActive || isStamped) {
-      setStampProgress(0);
-      return;
-    }
-    const dur = duration > 10 ? duration : track.duration || 180;
-    const delta = currentTime - lastTimeRef.current;
-    if (isPlaying && delta > 0 && delta < 2.5) {
-      listenedSecRef.current += delta;
-    }
-    lastTimeRef.current = currentTime;
-    setStampProgress(Math.min(100, (currentTime / dur) * 100));
-
-    if (currentTime >= Math.max(dur - 4, dur * 0.94) && listenedSecRef.current >= dur * 0.9) {
-      if (markDailyStamp(todayKey)) {
-        triggerHaptic('success');
-        showToast('Daily Pressing stamped to your Passport!');
-      }
-    }
-  }, [
-    track,
-    isThisTrackActive,
-    isPlaying,
-    currentTime,
-    duration,
-    isStamped,
-    markDailyStamp,
-    todayKey,
-    showToast,
-  ]);
-
   if (!pick || !track) return null;
 
   const room = getPrimaryRoom(track);
   const eraPl = resolveTrackEraPlaylist(track);
+  const hasValidEra = Boolean(eraPl && (catalog.playlists[eraPl] ?? 0) > 0);
   const yrLabel = track.year ? String(track.year) : eraPl;
   const genre = track.genres[0] ?? '';
   const primaryArtist = track.artist.split(/[;,]/)[0]?.trim() || track.artist;
+  const formattedArtist = formatArtistList(track.artist);
 
   const handlePlay = () => {
     if (isThisTrackActive) {
@@ -91,8 +126,6 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
       return;
     }
     triggerHaptic('medium');
-    listenedSecRef.current = 0;
-    lastTimeRef.current = 0;
     const trackStats = useLibraryStore.getState().tasteProfile.trackStats;
     const followUp = computeEchoesTracks(track, catalog.tracks, trackStats, 14).filter(
       (t) => t.id !== track.id,
@@ -105,74 +138,97 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
 
   return (
     <section aria-label="The Daily Pressing">
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={(e) => {
-          if (!(e.target as HTMLElement).closest('button')) handlePlay();
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            handlePlay();
-          }
-        }}
-        className="relative overflow-hidden rounded-[22px] border border-amber-gold/20 p-3.5 sm:px-5 sm:py-4 flex flex-col gap-3 cursor-pointer transition-colors hover:border-amber-gold/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_14px_32px_-12px_rgba(0,0,0,0.72)]"
+      <article
+        className="relative overflow-hidden rounded-[22px] border border-amber-gold/22 p-4 sm:px-5 sm:py-5 flex flex-col gap-3.5 transition-colors hover:border-amber-gold/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_16px_36px_-14px_rgba(0,0,0,0.75)]"
         style={{
           background:
-            'radial-gradient(circle at 12% 18%, rgba(246, 184, 86, 0.13) 0%, transparent 52%), linear-gradient(155deg, rgba(18, 20, 29, 0.96) 0%, rgba(10, 11, 16, 0.98) 100%)',
+            'radial-gradient(circle at 12% 18%, rgba(246, 184, 86, 0.14) 0%, transparent 52%), linear-gradient(155deg, rgba(18, 20, 29, 0.96) 0%, rgba(10, 11, 16, 0.98) 100%)',
         }}
       >
         {/* Top Header Strip */}
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-gold">
+          <span className="text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-amber-gold">
             THE DAILY PRESSING
           </span>
           <div className="flex items-center gap-2 flex-shrink-0">
-            <span className="text-[10px] font-mono font-semibold text-slate-400">
+            <span className="text-[10px] font-mono font-semibold text-slate-400 tabular-nums">
               NO. {String(pick.issue).padStart(3, '0')}
             </span>
-            <span
-              title="Listen to the full track to stamp your Passport"
-              className={`inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider border whitespace-nowrap ${
-                isStamped
-                  ? 'bg-amber-gold/15 border-amber-gold/40 text-amber-gold'
-                  : 'bg-white/5 border-white/10 text-slate-400'
-              }`}
-            >
-              {isStamped ? '✓ Stamped' : 'Stamp'}
-            </span>
+            <DailyStampBadge
+              trackId={track.id}
+              fallbackDur={track.duration || 180}
+              isStamped={isStamped}
+              onClick={() => {
+                triggerHaptic('light');
+                if (isStamped) {
+                  setProfileSheetOpen(true);
+                } else {
+                  showToast("Listen to 90% of today's pressing to earn your wax seal");
+                }
+              }}
+            />
           </div>
         </div>
 
-        {/* Focal Stage */}
+        {/* Vinyl-Sleeve Focal Stage (Zero Nested Buttons) */}
         <div className="flex items-center justify-between gap-3 min-w-0">
-          <div className="flex items-center gap-3.5 min-w-0 flex-1">
-            <div className="h-14 w-14 sm:h-16 sm:w-16 rounded-2xl overflow-hidden flex-shrink-0 border border-matte-ivory/15 bg-obsidian-800 shadow-lg">
-              <img
-                src={getTrackCoverUrl(track)}
-                width={64}
-                height={64}
-                loading="lazy"
-                decoding="async"
-                alt={track.title}
-                className="h-full w-full object-cover"
+          <div className="flex items-center gap-4 min-w-0 flex-1">
+            {/* Larger Vinyl Sleeve (72-84px) + Peeking Spinning Disc */}
+            <button
+              type="button"
+              onClick={handlePlay}
+              aria-label={isThisTrackPlaying ? `Pause ${track.title}` : `Play ${track.title}`}
+              className="group relative flex-shrink-0 w-[82px] h-[72px] sm:w-[96px] sm:h-[84px] text-left cursor-pointer focus-visible:outline-none rounded-2xl"
+            >
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute right-0 top-1 h-[64px] w-[64px] sm:h-[74px] sm:w-[74px] rounded-full border border-white/20 shadow-lg transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  isThisTrackPlaying ? 'animate-vinyl-spin' : ''
+                }`}
+                style={{
+                  transform: isThisTrackPlaying
+                    ? 'translate3d(2px, 0, 0)'
+                    : 'translate3d(-6px, 0, 0)',
+                  background:
+                    'radial-gradient(circle,#f6b856 0%,#f6b856 18%,#1b1e29 19%,#0d0f16 38%,#232736 39%,#0d0f16 66%,#232736 67%,#0a0c12 100%)',
+                }}
               />
-            </div>
+              <span className="relative z-10 block h-[72px] w-[72px] sm:h-[84px] sm:w-[84px] rounded-2xl overflow-hidden border border-matte-ivory/18 bg-obsidian-800 shadow-xl">
+                <img
+                  src={getTrackCoverUrl(track)}
+                  width={84}
+                  height={84}
+                  loading="eager"
+                  decoding="async"
+                  alt={track.title}
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (!img.dataset.fallback) {
+                      img.dataset.fallback = '1';
+                      img.src = '/assets/logo.png?v=6';
+                    }
+                  }}
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+              </span>
+            </button>
+
             <div className="min-w-0 flex-1">
-              <h3 className="text-base sm:text-lg font-extrabold text-white truncate leading-snug">
+              <h2
+                dir="auto"
+                className="text-base sm:text-lg font-extrabold text-ivory-bright truncate leading-snug"
+              >
                 {track.title}
-              </h3>
+              </h2>
               <button
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  navigate(`/artist/${encodeURIComponent(primaryArtist)}`);
-                }}
+                onClick={() => navigate(`/artist/${encodeURIComponent(primaryArtist)}`)}
                 className="mt-0.5 inline-flex items-center gap-1 max-w-full text-xs font-semibold text-slate-300 hover:text-amber-gold transition-colors cursor-pointer"
               >
-                <span className="truncate">{track.artist}</span>
-                <span className="opacity-55" aria-hidden="true">
+                <span dir="auto" className="truncate">
+                  {formattedArtist}
+                </span>
+                <span className="opacity-55 flex-shrink-0" aria-hidden="true">
                   ›
                 </span>
               </button>
@@ -182,14 +238,14 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
           <div className="flex items-center gap-2 flex-shrink-0">
             <button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
+              onClick={() => {
                 triggerHaptic('light');
                 const added = toggleFavorite(track.id);
                 showToast(added ? 'Saved to Liked Songs' : 'Removed from Liked Songs');
               }}
               aria-label="Save Daily Pressing"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-rose-400 transition-colors"
+              aria-pressed={isFav}
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-rose-400 transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-1"
             >
               <Heart
                 className={`h-4 w-4 ${isFav ? 'fill-current text-rose-400' : ''}`}
@@ -198,13 +254,10 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
             </button>
             <button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                handlePlay();
-              }}
+              onClick={handlePlay}
               aria-label={isThisTrackPlaying ? 'Pause Daily Pressing' : 'Play Daily Pressing'}
-              className={`inline-flex h-[42px] w-[42px] items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 hover:bg-white active:scale-95 transition-all cursor-pointer ${
-                isThisTrackPlaying ? 'ring-3 ring-amber-gold/30' : ''
+              className={`inline-flex h-[42px] w-[42px] items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 hover:bg-white active:scale-95 transition-all cursor-pointer shadow-lg ${
+                isThisTrackPlaying ? 'ring-2 ring-amber-gold/50' : ''
               }`}
             >
               {isThisTrackPlaying ? (
@@ -221,10 +274,7 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
           {room && (
             <button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                navigate(`/playlist/${encodeURIComponent(room)}`);
-              }}
+              onClick={() => navigate(`/playlist/${encodeURIComponent(room)}`)}
               className="group flex flex-col items-start gap-0.5 min-w-0 pr-2.5 text-left cursor-pointer"
             >
               <span className="text-[9px] font-bold uppercase tracking-widest text-slate-500">
@@ -233,7 +283,7 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
               <span className="inline-flex items-center gap-1 max-w-full text-[11.5px] font-bold text-amber-gold group-hover:text-white transition-colors">
                 <span className="truncate">{room}</span>
                 <span
-                  className="text-[9.5px] opacity-50 group-hover:opacity-100"
+                  className="text-[9.5px] opacity-50 group-hover:opacity-100 flex-shrink-0"
                   aria-hidden="true"
                 >
                   ↗
@@ -241,36 +291,40 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
               </span>
             </button>
           )}
-          {eraPl && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                navigate(`/playlist/${encodeURIComponent(eraPl)}`);
-              }}
-              className="group flex flex-col items-start gap-0.5 min-w-0 px-3 border-l border-white/8 text-left cursor-pointer"
-            >
-              <span className="text-[9px] font-bold uppercase tracking-widest text-slate-500">
-                YEAR
-              </span>
-              <span className="inline-flex items-center gap-1 text-[11.5px] font-bold text-slate-200 group-hover:text-white transition-colors">
-                <span>{yrLabel}</span>
-                <span
-                  className="text-[9.5px] opacity-50 group-hover:opacity-100"
-                  aria-hidden="true"
-                >
-                  ↗
+          {yrLabel &&
+            (hasValidEra ? (
+              <button
+                type="button"
+                onClick={() => navigate(`/playlist/${encodeURIComponent(eraPl)}`)}
+                className="group flex flex-col items-start gap-0.5 min-w-0 px-3 border-l border-white/8 text-left cursor-pointer"
+              >
+                <span className="text-[9px] font-bold uppercase tracking-widest text-slate-500">
+                  YEAR
                 </span>
-              </span>
-            </button>
-          )}
+                <span className="inline-flex items-center gap-1 text-[11.5px] font-bold text-slate-200 group-hover:text-white transition-colors tabular-nums">
+                  <span>{yrLabel}</span>
+                  <span
+                    className="text-[9.5px] opacity-50 group-hover:opacity-100"
+                    aria-hidden="true"
+                  >
+                    ↗
+                  </span>
+                </span>
+              </button>
+            ) : (
+              <div className="flex flex-col items-start gap-0.5 min-w-0 px-3 border-l border-white/8 text-left">
+                <span className="text-[9px] font-bold uppercase tracking-widest text-slate-500">
+                  YEAR
+                </span>
+                <span className="text-[11.5px] font-bold text-slate-300 tabular-nums">
+                  {yrLabel}
+                </span>
+              </div>
+            ))}
           {genre && (
             <button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                navigate(`/genre/${encodeURIComponent(genre)}`);
-              }}
+              onClick={() => navigate(`/genre/${encodeURIComponent(genre)}`)}
               className="group flex flex-col items-start gap-0.5 min-w-0 pl-3 border-l border-white/8 text-left cursor-pointer"
             >
               <span className="text-[9px] font-bold uppercase tracking-widest text-slate-500">
@@ -279,7 +333,7 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
               <span className="inline-flex items-center gap-1 max-w-full text-[11.5px] font-bold text-slate-200 group-hover:text-white transition-colors">
                 <span className="truncate">{genre}</span>
                 <span
-                  className="text-[9.5px] opacity-50 group-hover:opacity-100"
+                  className="text-[9.5px] opacity-50 group-hover:opacity-100 flex-shrink-0"
                   aria-hidden="true"
                 >
                   ↗
@@ -289,16 +343,13 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
           )}
         </div>
 
-        {/* Full-Listen Stamp Progress Bar */}
-        {isThisTrackActive && !isStamped && stampProgress > 0 && (
-          <div className="absolute inset-x-0 bottom-0 h-0.5 bg-white/5">
-            <div
-              className="h-full bg-gradient-to-r from-amber-gold to-amber-soft transition-all duration-500"
-              style={{ width: `${stampProgress}%` }}
-            />
-          </div>
-        )}
-      </div>
+        {/* Isolated 4Hz GPU Progress Bar */}
+        <DailyStampProgressBar
+          trackId={track.id}
+          fallbackDur={track.duration || 180}
+          isStamped={isStamped}
+        />
+      </article>
     </section>
   );
 }
