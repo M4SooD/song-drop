@@ -734,11 +734,10 @@ const CompanionTabs = memo(function CompanionTabs({
   lyricsLoading,
   syncedLines,
   plainLyrics,
-  sourceLabel,
 }: CompanionPanelsProps) {
   const queue = usePlayerStore((s) => s.queue);
   const currentIndex = usePlayerStore((s) => s.currentIndex);
-  const playTracks = usePlayerStore((s) => s.playTracks);
+  const jumpToQueueIndex = usePlayerStore((s) => s.jumpToQueueIndex);
 
   return (
     <Tabs.Root
@@ -808,7 +807,10 @@ const CompanionTabs = memo(function CompanionTabs({
                 )}
                 <button
                   type="button"
-                  onClick={() => playTracks(queue, absIdx, { sourceLabel })}
+                  onClick={() => {
+                    triggerHaptic('light');
+                    jumpToQueueIndex(absIdx);
+                  }}
                   style={
                     isCur
                       ? {
@@ -1314,11 +1316,12 @@ export function FullscreenPlayer() {
     if (radioActive || !echoesTracks.length) return;
     triggerHaptic('medium');
     const seedId = activeSeedId || track.id;
-    const radioQueue = artistSpacedShuffle(echoesTracks);
+    const radioQueue = artistSpacedShuffle(echoesTracks.filter((t) => t.id !== track.id));
+    if (!radioQueue.length) return;
     setLockedEchoes({ seedId, tracks: radioQueue });
     setRadioActiveSeedId(seedId);
     const firstNext = radioQueue[0];
-    playTracks([track, ...radioQueue], radioQueue.length > 0 ? 1 : 0, {
+    playTracks(radioQueue, 0, {
       sourceLabel: `Echoes · ${primaryArtist}`,
     });
     showToast(firstNext ? `Echoes Radio · ${firstNext.title}` : 'Echoes Radio active');
@@ -1326,6 +1329,12 @@ export function FullscreenPlayer() {
 
   const handleSelectEchoesTrack = (item: Track) => {
     triggerHaptic('light');
+    const st = usePlayerStore.getState();
+    const existingIdx = st.queue.findIndex((x) => x.id === item.id);
+    if (existingIdx >= 0 && radioActive) {
+      st.jumpToQueueIndex(existingIdx);
+      return;
+    }
     const seedId = activeSeedId || track.id;
     const list = echoesTracks;
     if (!lockedEchoes) {

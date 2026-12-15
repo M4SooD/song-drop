@@ -33,6 +33,7 @@ export interface PlayerState {
     startIndex?: number,
     meta?: { sourceLabel?: string; sourcePlaylist?: string },
   ) => void;
+  jumpToQueueIndex: (index: number) => void;
   togglePlay: () => Promise<void>;
   nextTrack: (isAutoEnded?: boolean) => void;
   prevTrack: () => void;
@@ -69,16 +70,30 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     const chosen = tracks[safeIdx];
     if (!chosen) return;
 
-    let finalQueue = [...tracks];
-    let finalIdx = safeIdx;
-    if (isShuffle && tracks.length > 1) {
-      const rest = tracks.filter((t) => t.id !== chosen.id);
+    // Deduplicate by track.id while preserving order so no track ever appears twice in queue
+    const seen = new Set<string>();
+    const uniqueTracks: Track[] = [];
+    for (const t of tracks) {
+      if (!seen.has(t.id)) {
+        seen.add(t.id);
+        uniqueTracks.push(t);
+      }
+    }
+    const uniqueIdx = Math.max(
+      0,
+      uniqueTracks.findIndex((t) => t.id === chosen.id),
+    );
+
+    let finalQueue = [...uniqueTracks];
+    let finalIdx = uniqueIdx;
+    if (isShuffle && uniqueTracks.length > 1) {
+      const rest = uniqueTracks.filter((t) => t.id !== chosen.id);
       finalQueue = [chosen, ...artistSpacedShuffle(rest)];
       finalIdx = 0;
     }
 
     set({
-      originalQueue: [...tracks],
+      originalQueue: [...uniqueTracks],
       queue: finalQueue,
       currentIndex: finalIdx,
       sourceLabel: meta?.sourceLabel ?? '',
@@ -90,6 +105,28 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     });
     if (typeof window !== 'undefined') {
       audioEngine.loadTrack(chosen, true);
+    }
+  },
+
+  jumpToQueueIndex: (index) => {
+    const { queue, currentIndex } = get();
+    if (!queue.length || index < 0 || index >= queue.length) return;
+    if (index === currentIndex) {
+      void get().togglePlay();
+      return;
+    }
+    const target = queue[index];
+    if (!target) return;
+    // Preserve exact queue, originalQueue, shuffle state, sourceLabel & sourcePlaylist!
+    set({
+      currentIndex: index,
+      currentTime: 0,
+      duration: target.duration || 0,
+      bufferedEnd: 0,
+      isBuffering: true,
+    });
+    if (typeof window !== 'undefined') {
+      audioEngine.loadTrack(target, true);
     }
   },
 

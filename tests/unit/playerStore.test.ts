@@ -146,4 +146,39 @@ describe('Zustand stores (playerStore & libraryStore)', () => {
     usePlayerStore.getState().prevTrack();
     expect(usePlayerStore.getState().currentIndex).toBe(2);
   });
+
+  it('jumpToQueueIndex advances without resetting, reshuffling, or re-adding previous tracks to Up Next', () => {
+    const store = usePlayerStore.getState();
+    store.playTracks(MOCK_TRACKS, 0, {
+      sourceLabel: 'Kinetic Indie',
+      sourcePlaylist: 'Kinetic Indie',
+    });
+    usePlayerStore.getState().toggleShuffle();
+    const shuffledOrder = usePlayerStore.getState().queue.map((t) => t.id);
+    const prevId = shuffledOrder[0];
+    const targetId = shuffledOrder[2];
+
+    // Jump to index 2 in the shuffled queue
+    usePlayerStore.getState().jumpToQueueIndex(2);
+    const after = usePlayerStore.getState();
+    expect(after.currentIndex).toBe(2);
+    expect(after.queue[after.currentIndex]?.id).toBe(targetId);
+    // Queue order, originalQueue, shuffle state & source metadata MUST remain intact
+    expect(after.queue.map((t) => t.id)).toEqual(shuffledOrder);
+    expect(after.originalQueue.map((t) => t.id)).toEqual(['t1', 't2', 't3']);
+    expect(after.isShuffle).toBe(true);
+    expect(after.sourceLabel).toBe('Kinetic Indie');
+    expect(after.sourcePlaylist).toBe('Kinetic Indie');
+    // Previously played track MUST NOT appear in upcoming tracks after currentIndex
+    const upcomingIds = after.queue.slice(after.currentIndex + 1).map((t) => t.id);
+    expect(upcomingIds).not.toContain(prevId);
+  });
+
+  it('playTracks deduplicates duplicate track IDs cleanly', () => {
+    const duped = [MOCK_TRACKS[0]!, MOCK_TRACKS[1]!, MOCK_TRACKS[0]!, MOCK_TRACKS[2]!];
+    usePlayerStore.getState().playTracks(duped, 1);
+    const st = usePlayerStore.getState();
+    expect(st.queue.map((t) => t.id)).toEqual(['t1', 't2', 't3']);
+    expect(st.currentIndex).toBe(1);
+  });
 });

@@ -528,7 +528,7 @@ export function CinemaModal() {
       <div
         className={
           isMinimized
-            ? `fixed z-[88] bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-3 sm:bottom-6 sm:right-6 pointer-events-none transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            ? `fixed z-[88] bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-3 md:bottom-6 md:right-6 pointer-events-none transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                 visible ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-4 scale-95'
               }`
             : `fixed inset-0 z-[95] flex items-center justify-center pointer-events-none ${
