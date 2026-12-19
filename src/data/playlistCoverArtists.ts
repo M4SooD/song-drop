@@ -5,8 +5,6 @@ export const PLAYLIST_COVER_ARTISTS: Record<string, string | readonly string[]> 
   'Indie Euphoria': 'The 1975',
   'Velvet Dancefloor': 'Jessie Ware',
   'Afterhours 2AM': 'Jamie xx',
-  'Midnight Chrome': 'Kavinsky',
-  'Warehouse 90s': 'The Chemical Brothers',
   'Neon & New Wave': 'Depeche Mode',
   'Kinetic Indie': 'Fontaines D.C.',
   'Albion & Britrock': 'Oasis',
