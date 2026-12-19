@@ -1,7 +1,11 @@
 import { Pause, Play } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { getPlaylistCoverThumbUrl, getPlaylistCoverUrl } from '@/data/homeContexts';
+import {
+  getPlaylistCoverThumbUrl,
+  getPlaylistCoverUrl,
+  handleCoverImageError,
+} from '@/data/homeContexts';
 import { triggerHaptic } from '@/services/telegram';
 
 type CoverArtistMap = Record<string, string | readonly string[]>;
@@ -84,19 +88,13 @@ export function RoomCard({
       >
         <img
           loading={eager ? 'eager' : 'lazy'}
-          fetchPriority={eager ? 'high' : 'auto'}
+          fetchPriority="auto"
           decoding="async"
           width={400}
           height={400}
           src={thumbUrl}
           alt={name}
-          onError={(e) => {
-            const img = e.currentTarget;
-            if (!img.dataset.fallback) {
-              img.dataset.fallback = '1';
-              img.src = fullUrl;
-            }
-          }}
+          onError={(e) => handleCoverImageError(e.currentTarget, fullUrl)}
           className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
         />
 
@@ -128,7 +126,7 @@ export function RoomCard({
           type="button"
           onClick={onOpen}
           aria-label={`Open ${name} (${count} tracks)`}
-          className="absolute inset-0 z-10 rounded-2xl cursor-pointer focus-visible:outline-none"
+          className="absolute inset-0 z-10 rounded-2xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-gold/80"
         />
 
         {/* Top-right frosted glass Play/Pause button (never overlaps bottom-left cover typography!) */}

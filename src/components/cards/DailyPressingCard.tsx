@@ -188,7 +188,7 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
               type="button"
               onClick={handlePlay}
               aria-label={isThisTrackPlaying ? `Pause ${track.title}` : `Play ${track.title}`}
-              className="group relative flex-shrink-0 w-[82px] h-[72px] sm:w-[96px] sm:h-[84px] text-left cursor-pointer focus-visible:outline-none rounded-xl sm:rounded-2xl"
+              className="group relative flex-shrink-0 w-[82px] h-[72px] sm:w-[96px] sm:h-[84px] text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/75 rounded-xl sm:rounded-2xl"
             >
               <span
                 aria-hidden="true"

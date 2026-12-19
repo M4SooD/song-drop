@@ -275,14 +275,26 @@ export function getEraSortKey(name: string): number {
   return 0;
 }
 
+export const FALLBACK_COVER = '/assets/logo.png?v=6';
+
+export function handleCoverImageError(img: HTMLImageElement, fullUrl?: string): void {
+  if (!img.dataset.fallback && fullUrl && img.src !== fullUrl) {
+    img.dataset.fallback = '1';
+    img.src = fullUrl;
+  } else if (img.dataset.fallback !== '2') {
+    img.dataset.fallback = '2';
+    img.src = FALLBACK_COVER;
+  }
+}
+
 export function getPlaylistCoverUrl(coverPath?: string): string {
-  if (!coverPath) return '/assets/logo.png?v=6';
+  if (!coverPath) return FALLBACK_COVER;
   if (coverPath.startsWith('http')) return `/api/cover?url=${encodeURIComponent(coverPath)}`;
   return coverPath.includes('?') ? coverPath : `${coverPath}?${COVER_VERSION}`;
 }
 
 export function getPlaylistCoverThumbUrl(coverPath?: string): string {
-  if (!coverPath) return '/assets/logo.png?v=6';
+  if (!coverPath) return FALLBACK_COVER;
   const match = coverPath.match(/^\/assets\/covers\/([^/?]+)\.(jpg|jpeg|png)$/i);
   if (match?.[1]) {
     return `/assets/covers/thumb/${match[1]}.webp?${COVER_VERSION}`;
@@ -291,7 +303,7 @@ export function getPlaylistCoverThumbUrl(coverPath?: string): string {
 }
 
 export function getTrackCoverUrl(track: Track | null | undefined): string {
-  if (!track?.cover_url) return '/assets/logo.png?v=6';
+  if (!track?.cover_url) return FALLBACK_COVER;
   if (track.cover_url.startsWith('http')) {
     return `/api/cover?url=${encodeURIComponent(track.cover_url)}`;
   }

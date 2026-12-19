@@ -64,7 +64,14 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
   const playTracks = usePlayerStore((s) => s.playTracks);
   const togglePlay = usePlayerStore((s) => s.togglePlay);
 
-  const [blindTrack, setBlindTrack] = useState<Track | null>(null);
+  const [blindTrack, setBlindTrack] = useState<Track | null>(() => {
+    if (blindMaskedTrackId && currentTrack?.id === blindMaskedTrackId) {
+      return currentTrack;
+    }
+    return globalPool.length > 0
+      ? (globalPool[Math.floor(Math.random() * globalPool.length)] ?? null)
+      : null;
+  });
   const [revealed, setRevealed] = useState(false);
 
   // Sync with active Blind Listen track (e.g. Contrast Pivot or route return) or pick initial track
@@ -173,7 +180,7 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
                   ? `Play ${blindTrack.title} by ${formattedArtist}`
                   : 'Play Blind Listen'
             }
-            className="flex items-center gap-3.5 min-w-0 flex-1 text-left cursor-pointer after:content-[''] after:absolute after:inset-0 after:z-10 rounded-xl focus-visible:outline-none"
+            className="flex items-center gap-3.5 min-w-0 flex-1 text-left cursor-pointer after:content-[''] after:absolute after:inset-0 after:z-10 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/75"
           >
             {/* Tactile Sleeve + Peeking Grooved Test-Pressing Vinyl Disc */}
             <div className="relative h-14 w-[68px] sm:h-16 sm:w-[76px] flex-shrink-0">
@@ -244,12 +251,12 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
                 <span className="sm:hidden">BLIND</span>
                 <span className="hidden sm:inline">TEST PRESSING</span> · {yr}
               </span>
-              <h3
+              <h2
                 dir="auto"
                 className="text-sm sm:text-base font-extrabold text-ivory-bright truncate mt-0.5"
               >
                 {revealed ? blindTrack.title : 'Blind Listen'}
-              </h3>
+              </h2>
               {!revealed &&
                 (isSpinningBlind ? (
                   <BlindCountdownSubtitle trackId={blindTrack.id} />

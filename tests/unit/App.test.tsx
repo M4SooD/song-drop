@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '@/App';
+import { usePlayerStore } from '@/stores/playerStore';
 
 vi.mock('@/services/catalogClient', () => {
   const mockCatalog = {
@@ -88,5 +89,27 @@ describe('<App /> Phase 2 HomePage & Navigation', () => {
     const focusTab = screen.getByRole('tab', { name: /Deep Focus/i });
     fireEvent.click(focusTab);
     expect(screen.getByRole('heading', { name: /Deep Code & Focus/i })).toBeTruthy();
+
+    // Keyboard ArrowRight transfers selection and focus to Coffee & Calm
+    fireEvent.keyDown(focusTab, { key: 'ArrowRight' });
+    const coffeeTab = screen.getByRole('tab', { name: /Coffee & Calm/i });
+    expect(coffeeTab.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(coffeeTab);
+
+    // Blind Listen uses h2 heading (no h1->h3 skip)
+    expect(screen.getByRole('heading', { level: 2, name: /Blind Listen/i })).toBeTruthy();
+
+    // Fresh Drops isolated favorite toggle updates aria-pressed cleanly
+    const likeBtn = screen.getByRole('button', { name: /Like Wash Off/i });
+    expect(likeBtn.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(likeBtn);
+    expect(likeBtn.getAttribute('aria-pressed')).toBe('true');
+
+    // Fresh Drops click loads track into playerStore cleanly
+    const playFresh = screen.getByRole('button', { name: /Play Wash Off by Foals/i });
+    fireEvent.click(playFresh);
+    const ps = usePlayerStore.getState();
+    expect(ps.queue[ps.currentIndex]?.id).toBe('track_1');
+    expect(ps.sourceLabel).toBe('Fresh Drops');
   });
 });

@@ -103,8 +103,9 @@ export function ScreeningRoomSection() {
     (visualsQuery.data?.live.length ?? 0) + (visualsQuery.data?.videos.length ?? 0);
 
   // Smoothly scroll Screening Room rail back to start when tab, genre, or seed changes
+  const railResetKey = `${cinemaTab}:${cinemaGenre}:${cinemaSeed}`;
   useEffect(() => {
-    if (!cinemaTab && !cinemaGenre && cinemaSeed < 0) return;
+    if (!railResetKey) return;
     const raf = requestAnimationFrame(() => {
       const el = cinemaDrag.ref.current;
       if (el && el.scrollLeft > 0) {
@@ -112,7 +113,7 @@ export function ScreeningRoomSection() {
       }
     });
     return () => cancelAnimationFrame(raf);
-  }, [cinemaTab, cinemaGenre, cinemaSeed, cinemaDrag.ref]);
+  }, [railResetKey, cinemaDrag.ref]);
 
   return (
     <div className="space-y-3">
@@ -152,7 +153,12 @@ export function ScreeningRoomSection() {
                     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
                       e.preventDefault();
                       triggerHaptic('selection');
-                      setCinemaTab(tabKey === 'live' ? 'videos' : 'live');
+                      const nextTab = tabKey === 'live' ? 'videos' : 'live';
+                      setCinemaTab(nextTab);
+                      const nextIdx = nextTab === 'live' ? 0 : 1;
+                      e.currentTarget.parentElement
+                        ?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
+                        [nextIdx]?.focus();
                     }
                   }}
                   onClick={() => {
@@ -203,7 +209,7 @@ export function ScreeningRoomSection() {
                 triggerHaptic('selection');
                 setCinemaGenre(genre);
               }}
-              className={`rounded-full border px-3 py-1.5 min-h-[36px] text-[11px] leading-none font-semibold whitespace-nowrap flex-shrink-0 transition-colors cursor-pointer ${
+              className={`rounded-full border px-3 py-1.5 min-h-[40px] text-[11px] leading-none font-semibold whitespace-nowrap flex-shrink-0 transition-colors cursor-pointer ${
                 active
                   ? 'border-amber-gold/45 bg-amber-gold/15 text-amber-soft'
                   : 'border-white/10 bg-white/[0.03] text-slate-400 hover:text-white hover:border-white/20'

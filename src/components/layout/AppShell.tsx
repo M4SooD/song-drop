@@ -25,7 +25,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const hasActiveTrack = usePlayerStore((s) => s.currentIndex >= 0 && s.queue.length > 0);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const authUser = useAuthStore((s) => s.user);
-  const [avatarFailed, setAvatarFailed] = useState(false);
+  const [failedAvatarUserId, setFailedAvatarUserId] = useState<number | null>(null);
 
   // Sync Telegram Mini App native BackButton with React Router
   useEffect(() => {
@@ -81,7 +81,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             ) : (
               <Link
                 to="/"
-                className="flex items-center gap-2.5 min-h-[40px] py-1 text-white no-underline group rounded-xl focus-visible:outline-none"
+                aria-label="The Song Drop — Home"
+                className="flex items-center gap-2.5 min-h-[40px] py-1 text-white no-underline group rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/75"
                 onClick={() => triggerHaptic('light')}
               >
                 <span className="relative inline-flex h-8 w-8 flex-shrink-0 items-center justify-center">
@@ -98,17 +99,17 @@ export function AppShell({ children }: { children: ReactNode }) {
                     src="/assets/logo-64.webp?v=6"
                     width={32}
                     height={32}
-                    alt="The Song Drop"
+                    alt=""
                     decoding="async"
                     className="relative h-8 w-8 rounded-[9px] object-cover"
                   />
                 </span>
-                <span className="text-[15px] tracking-[-0.025em] leading-none">
+                <span className="inline-flex items-baseline gap-1 text-[15px] tracking-[-0.02em] leading-none">
                   <span
                     style={{ color: 'var(--player-accent)' }}
                     className="font-medium opacity-90 transition-colors duration-500"
                   >
-                    The{' '}
+                    The
                   </span>
                   <span className="font-extrabold text-ivory-bright group-hover:text-white transition-colors">
                     Song Drop
@@ -150,15 +151,15 @@ export function AppShell({ children }: { children: ReactNode }) {
               }}
               aria-label="Open Collector Profile"
               title="Vinyl Passport"
-              className="relative inline-flex h-8 w-8 items-center justify-center rounded-full ring-1 ring-white/15 bg-white/[0.05] text-amber-soft hover:ring-amber-gold/45 hover:text-amber-gold transition-all cursor-pointer before:content-[''] before:absolute before:-inset-1.5"
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-full ring-1 ring-white/15 bg-white/[0.05] text-amber-soft hover:ring-amber-gold/45 hover:text-amber-gold transition-all cursor-pointer before:content-[''] before:absolute before:-inset-1"
             >
-              {authUser && !avatarFailed ? (
+              {authUser && failedAvatarUserId !== authUser.id ? (
                 <img
                   src={`/api/auth/telegram?avatar=${encodeURIComponent(String(authUser.id))}`}
-                  width={32}
-                  height={32}
+                  width={36}
+                  height={36}
                   alt={authUser.first_name || 'Collector'}
-                  onError={() => setAvatarFailed(true)}
+                  onError={() => setFailedAvatarUserId(authUser.id)}
                   className="h-full w-full rounded-full object-cover"
                 />
               ) : (

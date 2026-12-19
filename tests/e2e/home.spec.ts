@@ -56,7 +56,7 @@ test.describe('Home E2E — Header Logo, Vinyl Stage Hero, Curated Rooms, Daily 
     await page.goto('/');
 
     // 1. Logo Option 1 loads cleanly in header
-    const logoImg = page.locator('header img[alt="The Song Drop"]');
+    const logoImg = page.locator('header a[aria-label="The Song Drop — Home"] img');
     await expect(logoImg).toBeVisible();
     await expect
       .poll(() => logoImg.evaluate((el: HTMLImageElement) => el.naturalWidth))

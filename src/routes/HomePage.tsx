@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router';
 import { DailyPressingCard } from '@/components/cards/DailyPressingCard';
 import { RoomCard } from '@/components/cards/RoomCard';
 import {
+  FALLBACK_COVER,
   getActiveContextSpec,
   getEraSortKey,
   getPlaylistCoverThumbUrl,
@@ -12,6 +13,7 @@ import {
   getPrimaryRoom,
   getTrackCoverUrl,
   type HomeContextKey,
+  handleCoverImageError,
 } from '@/data/homeContexts';
 import { useCatalog } from '@/hooks/useCatalog';
 import { useDragScroll } from '@/hooks/useDragScroll';
@@ -38,6 +40,54 @@ const BlindListenCard = lazy(() =>
     default: m.BlindListenCard,
   })),
 );
+
+/** Isolated leaf button so toggling a favorite never re-renders the full HomePage tree. */
+function FreshDropLikeButton({ trackId, title }: { trackId: string; title: string }) {
+  const fav = useLibraryStore((s) => s.favorites.includes(trackId));
+  const toggleFavorite = useLibraryStore((s) => s.toggleFavorite);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        triggerHaptic('light');
+        toggleFavorite(trackId);
+      }}
+      aria-label={`Like ${title}`}
+      aria-pressed={fav}
+      className="relative z-20 inline-flex h-9 w-9 items-center justify-center rounded-full text-slate-400 hover:text-rose-400 transition-colors flex-shrink-0 cursor-pointer before:content-[''] before:absolute before:-inset-1"
+    >
+      <Heart
+        className={`h-3.5 w-3.5 ${fav ? 'fill-current text-rose-400' : ''}`}
+        aria-hidden="true"
+      />
+    </button>
+  );
+}
+
+/** Shared responsive skeleton matching ScreeningRoomSection header + filter bar + 3x2 desktop wall (zero CLS). */
+function ScreeningRoomSkeleton() {
+  return (
+    <div className="space-y-3 animate-pulse">
+      <div className="flex items-center justify-between gap-2">
+        <div className="h-5 w-36 rounded bg-white/[0.06]" />
+        <div className="h-7 w-28 rounded-full bg-white/[0.05]" />
+      </div>
+      <div className="flex gap-1.5 overflow-hidden">
+        {['g1', 'g2', 'g3', 'g4'].map((k) => (
+          <div key={k} className="h-9 w-20 rounded-full bg-white/[0.04] flex-shrink-0" />
+        ))}
+      </div>
+      <div className="flex gap-3 overflow-hidden md:grid md:grid-cols-3 md:gap-4">
+        {['sk-a', 'sk-b', 'sk-c', 'sk-d', 'sk-e', 'sk-f'].map((skKey) => (
+          <div key={skKey} className="w-60 sm:w-64 md:w-auto flex-shrink-0 space-y-2">
+            <div className="aspect-video rounded-2xl border border-white/8 bg-white/[0.04]" />
+            <div className="h-3 w-3/4 rounded bg-white/[0.06]" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 const STAGE_PILLS: Array<{
   key: HomeContextKey;
@@ -116,9 +166,11 @@ export function HomePage() {
       .catch(() => {});
   }, []);
 
-  // Idle-warm the 1st focal cover thumb (~12KB WebP) of all 7 mood tabs for instant 0ms mood switches
+  // Idle-warm the 1st focal cover thumb (~12KB WebP) of all 7 mood tabs once for instant 0ms mood switches
+  const warmedMoodsRef = useRef(false);
   useEffect(() => {
-    if (!catalog) return;
+    if (!catalog || warmedMoodsRef.current) return;
+    warmedMoodsRef.current = true;
     const t = setTimeout(() => {
       for (const pill of STAGE_PILLS) {
         const firstRoom = getActiveContextSpec(pill.key).rooms.find(
@@ -158,8 +210,6 @@ export function HomePage() {
 
   const recentPlaylists = useLibraryStore((s) => s.recentPlaylists);
   const recordRecentPlaylist = useLibraryStore((s) => s.recordRecentPlaylist);
-  const favorites = useLibraryStore((s) => s.favorites);
-  const toggleFavorite = useLibraryStore((s) => s.toggleFavorite);
 
   const currentTrackId = usePlayerStore((s) => s.queue[s.currentIndex]?.id ?? null);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
@@ -257,13 +307,15 @@ export function HomePage() {
     }
     // Prime <audio> synchronously inside user gesture before async import fallback
     audioEngine.unlockGesture();
-    void import('@/services/heroSessionEngine').then(({ buildHeroSession }) => {
-      cachedBuildHeroSession = buildHeroSession;
-      const queue = buildHeroSession(catalog, activeContext, snap);
-      if (!queue.length) return;
-      playTracks(queue, 0, { sourceLabel: spec.title });
-      showToast(`Spinning ${spec.title}`);
-    });
+    void import('@/services/heroSessionEngine')
+      .then(({ buildHeroSession }) => {
+        cachedBuildHeroSession = buildHeroSession;
+        const queue = buildHeroSession(catalog, activeContext, snap);
+        if (!queue.length) return;
+        playTracks(queue, 0, { sourceLabel: spec.title });
+        showToast(`Spinning ${spec.title}`);
+      })
+      .catch(() => {});
   };
 
   const handlePlayHero = () => {
@@ -338,7 +390,7 @@ export function HomePage() {
                     triggerHaptic('selection');
                     setActiveContext(key);
                   }}
-                  className={`relative pb-2.5 pt-2 text-[13px] leading-snug tracking-[-0.01em] whitespace-nowrap flex-shrink-0 transition-colors cursor-pointer ${
+                  className={`relative min-h-[40px] pb-2.5 pt-2 text-[13px] leading-snug tracking-[-0.01em] whitespace-nowrap flex-shrink-0 transition-colors cursor-pointer ${
                     active
                       ? 'font-extrabold text-ivory-bright'
                       : 'font-medium text-slate-400 hover:text-ivory-bright'
@@ -397,7 +449,7 @@ export function HomePage() {
                   )}
                 </div>
 
-                <h1 className="text-[25px] sm:text-[34px] font-black tracking-[-0.03em] text-ivory-bright leading-[1.08]">
+                <h1 className="min-h-[54px] sm:min-h-[40px] flex items-end text-[25px] sm:text-[34px] font-black tracking-[-0.03em] text-ivory-bright leading-[1.08]">
                   {spec.title}
                 </h1>
 
@@ -442,15 +494,14 @@ export function HomePage() {
                         loading="eager"
                         fetchPriority="high"
                         decoding="async"
-                        onError={(e) => {
-                          const img = e.currentTarget;
-                          if (!img.dataset.fallback) {
-                            img.dataset.fallback = '1';
-                            img.src = getPlaylistCoverUrl(
+                        onError={(e) =>
+                          handleCoverImageError(
+                            e.currentTarget,
+                            getPlaylistCoverUrl(
                               catalog.playlist_config[heroPreviewRooms[0] ?? '']?.cover,
-                            );
-                          }
-                        }}
+                            ),
+                          )
+                        }
                         className="h-full w-full object-cover"
                       />
                     </div>
@@ -478,22 +529,23 @@ export function HomePage() {
                         }}
                       >
                         <img
+                          key={heroPreviewRooms[2]}
                           src={getPlaylistCoverThumbUrl(
                             catalog.playlist_config[heroPreviewRooms[2]]?.cover,
                           )}
                           alt=""
                           width={96}
                           height={96}
+                          loading="lazy"
                           decoding="async"
-                          onError={(e) => {
-                            const img = e.currentTarget;
-                            if (!img.dataset.fallback) {
-                              img.dataset.fallback = '1';
-                              img.src = getPlaylistCoverUrl(
+                          onError={(e) =>
+                            handleCoverImageError(
+                              e.currentTarget,
+                              getPlaylistCoverUrl(
                                 catalog.playlist_config[heroPreviewRooms[2] ?? '']?.cover,
-                              );
-                            }
-                          }}
+                              ),
+                            )
+                          }
                           className="h-full w-full object-cover"
                         />
                       </div>
@@ -510,22 +562,23 @@ export function HomePage() {
                         }}
                       >
                         <img
+                          key={heroPreviewRooms[1]}
                           src={getPlaylistCoverThumbUrl(
                             catalog.playlist_config[heroPreviewRooms[1]]?.cover,
                           )}
                           alt=""
                           width={106}
                           height={106}
+                          loading="lazy"
                           decoding="async"
-                          onError={(e) => {
-                            const img = e.currentTarget;
-                            if (!img.dataset.fallback) {
-                              img.dataset.fallback = '1';
-                              img.src = getPlaylistCoverUrl(
+                          onError={(e) =>
+                            handleCoverImageError(
+                              e.currentTarget,
+                              getPlaylistCoverUrl(
                                 catalog.playlist_config[heroPreviewRooms[1] ?? '']?.cover,
-                              );
-                            }
-                          }}
+                              ),
+                            )
+                          }
                           className="h-full w-full object-cover"
                         />
                       </div>
@@ -552,6 +605,7 @@ export function HomePage() {
                     {heroPreviewRooms[0] && (
                       <div className="relative z-10 h-28 w-28 overflow-hidden rounded-2xl border border-white/22 bg-obsidian-800 shadow-[0_18px_42px_rgba(0,0,0,0.85)]">
                         <img
+                          key={heroPreviewRooms[0]}
                           src={getPlaylistCoverThumbUrl(
                             catalog.playlist_config[heroPreviewRooms[0]]?.cover,
                           )}
@@ -561,15 +615,14 @@ export function HomePage() {
                           loading="eager"
                           fetchPriority="high"
                           decoding="async"
-                          onError={(e) => {
-                            const img = e.currentTarget;
-                            if (!img.dataset.fallback) {
-                              img.dataset.fallback = '1';
-                              img.src = getPlaylistCoverUrl(
+                          onError={(e) =>
+                            handleCoverImageError(
+                              e.currentTarget,
+                              getPlaylistCoverUrl(
                                 catalog.playlist_config[heroPreviewRooms[0] ?? '']?.cover,
-                              );
-                            }
-                          }}
+                              ),
+                            )
+                          }
                           className="h-full w-full object-cover"
                         />
                       </div>
@@ -627,7 +680,7 @@ export function HomePage() {
                   />
                   Sonic Palette
                 </span>
-                <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto hide-scrollbar min-w-0 flex-1 py-0.5">
+                <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto hide-scrollbar fade-edges-x pr-6 min-w-0 flex-1 py-0.5">
                   {spec.genres.map((g) => {
                     const label = typeof g === 'string' ? g : g[0];
                     const slug = typeof g === 'string' ? g : g[1];
@@ -742,7 +795,7 @@ export function HomePage() {
                       type="button"
                       onClick={() => navigate(`/playlist/${encodeURIComponent(pl)}`)}
                       aria-label={`Open ${pl} (${count} tracks)`}
-                      className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer after:content-[''] after:absolute after:inset-0 after:z-10 rounded-xl focus-visible:outline-none"
+                      className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer after:content-[''] after:absolute after:inset-0 after:z-10 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/75"
                     >
                       <img
                         loading="eager"
@@ -751,13 +804,9 @@ export function HomePage() {
                         height={48}
                         src={getPlaylistCoverThumbUrl(cfg?.cover)}
                         alt={pl}
-                        onError={(e) => {
-                          const img = e.currentTarget;
-                          if (!img.dataset.fallback) {
-                            img.dataset.fallback = '1';
-                            img.src = getPlaylistCoverUrl(cfg?.cover);
-                          }
-                        }}
+                        onError={(e) =>
+                          handleCoverImageError(e.currentTarget, getPlaylistCoverUrl(cfg?.cover))
+                        }
                         className="h-11 w-11 sm:h-12 sm:w-12 rounded-xl object-cover flex-shrink-0 bg-obsidian-800"
                       />
                       <div className="min-w-0 flex-1">
@@ -850,7 +899,6 @@ export function HomePage() {
               {freshDisplay4.map((t, idx) => {
                 const active = currentTrackId === t.id;
                 const activeSpinning = active && isPlaying;
-                const fav = favorites.includes(t.id);
                 const room = getPrimaryRoom(t) || String(t.year || '');
                 const formattedArtist = formatArtistList(t.artist);
                 return (
@@ -865,11 +913,20 @@ export function HomePage() {
                     <button
                       type="button"
                       onClick={() => {
+                        if (active) {
+                          triggerHaptic('light');
+                          void togglePlay();
+                          return;
+                        }
                         const qIdx = freshPool32.findIndex((x) => x.id === t.id);
                         playTracks(freshPool32, Math.max(qIdx, 0), { sourceLabel: 'Fresh Drops' });
                       }}
-                      aria-label={`Play ${t.title} by ${formattedArtist}`}
-                      className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer after:content-[''] after:absolute after:inset-0 after:z-10 rounded-xl focus-visible:outline-none"
+                      aria-label={
+                        activeSpinning
+                          ? `Pause ${t.title} by ${formattedArtist}`
+                          : `Play ${t.title} by ${formattedArtist}`
+                      }
+                      className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer after:content-[''] after:absolute after:inset-0 after:z-10 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/75"
                     >
                       <span className="hidden sm:inline-block w-4 text-[10px] font-mono font-bold text-slate-400 tabular-nums flex-shrink-0">
                         {String(idx + 1).padStart(2, '0')}
@@ -886,7 +943,7 @@ export function HomePage() {
                             const img = e.currentTarget;
                             if (!img.dataset.fallback) {
                               img.dataset.fallback = '1';
-                              img.src = '/assets/logo.png?v=6';
+                              img.src = FALLBACK_COVER;
                             }
                           }}
                           className="h-full w-full object-cover"
@@ -929,21 +986,7 @@ export function HomePage() {
                     <span className="hidden sm:inline text-[11px] font-mono text-slate-400 tabular-nums">
                       {t.duration_formatted}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        triggerHaptic('light');
-                        toggleFavorite(t.id);
-                      }}
-                      aria-label={`Like ${t.title}`}
-                      aria-pressed={fav}
-                      className="relative z-20 inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:text-rose-400 transition-colors flex-shrink-0 cursor-pointer before:content-[''] before:absolute before:-inset-1.5"
-                    >
-                      <Heart
-                        className={`h-3.5 w-3.5 ${fav ? 'fill-current text-rose-400' : ''}`}
-                        aria-hidden="true"
-                      />
-                    </button>
+                    <FreshDropLikeButton trackId={t.id} title={t.title} />
                   </article>
                 );
               })}
@@ -954,35 +997,14 @@ export function HomePage() {
           <section
             ref={cinemaRef}
             aria-label="Screening Room"
-            className="min-h-[250px] home-defer-section"
+            className="min-h-[260px] md:min-h-[460px] home-defer-section"
           >
             {cinemaVisible ? (
-              <Suspense
-                fallback={
-                  <div className="flex gap-3 overflow-hidden min-h-[176px]">
-                    {['sk-a', 'sk-b', 'sk-c', 'sk-d'].map((skKey) => (
-                      <div
-                        key={skKey}
-                        className="w-60 sm:w-64 flex-shrink-0 space-y-2 animate-pulse"
-                      >
-                        <div className="aspect-video rounded-2xl border border-white/8 bg-white/[0.04]" />
-                        <div className="h-3 w-3/4 rounded bg-white/[0.06]" />
-                      </div>
-                    ))}
-                  </div>
-                }
-              >
+              <Suspense fallback={<ScreeningRoomSkeleton />}>
                 <ScreeningRoomSection />
               </Suspense>
             ) : (
-              <div className="flex gap-3 overflow-hidden min-h-[176px]">
-                {['sk-a', 'sk-b', 'sk-c', 'sk-d'].map((skKey) => (
-                  <div key={skKey} className="w-60 sm:w-64 flex-shrink-0 space-y-2 animate-pulse">
-                    <div className="aspect-video rounded-2xl border border-white/8 bg-white/[0.04]" />
-                    <div className="h-3 w-3/4 rounded bg-white/[0.06]" />
-                  </div>
-                ))}
-              </div>
+              <ScreeningRoomSkeleton />
             )}
           </section>
 
