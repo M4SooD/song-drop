@@ -156,10 +156,18 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     if (!queue[currentIndex]) return;
     if (isPlaying) {
       set({ isPlaying: false });
-      await audioEngine.pauseWithFade(100);
+      try {
+        await audioEngine.pauseWithFade(100);
+      } catch {
+        // Non-fatal audio pause interruption
+      }
     } else {
       set({ isPlaying: true });
-      await audioEngine.playWithFade(100);
+      try {
+        await audioEngine.playWithFade(100);
+      } catch {
+        set({ isPlaying: false });
+      }
     }
   },
 
@@ -208,7 +216,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     }
     if (isAutoEnded && repeatMode === 'one') {
       audioEngine.seek(0);
-      void audioEngine.playWithFade(80);
+      void audioEngine.playWithFade(80).catch(() => {});
       return;
     }
     const nextIdx = currentIndex + 1;

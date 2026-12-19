@@ -244,13 +244,20 @@ export async function onRequestPost(context) {
   return respond({ ok: false, error: `Unknown action: ${action}` }, 400);
 }
 
+function timingSafeEqualStr(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
 async function checkAuth(request, env) {
   const secretHeader = request.headers.get("x-admin-secret");
   const authHeader = request.headers.get("authorization");
   const bearerToken = authHeader && authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
   const providedSecret = secretHeader || bearerToken;
 
-  if (env.ADMIN_SECRET && providedSecret && providedSecret === env.ADMIN_SECRET) {
+  if (env.ADMIN_SECRET && providedSecret && timingSafeEqualStr(providedSecret, env.ADMIN_SECRET)) {
     return { ok: true, admin: { type: "secret", name: "Passcode Admin" } };
   }
 
@@ -300,7 +307,7 @@ async function verifyInitData(initData, botToken) {
       .map(b => b.toString(16).padStart(2, "0"))
       .join("");
 
-    if (computedHex !== hash) return null;
+    if (!timingSafeEqualStr(computedHex, hash)) return null;
 
     const authDate = Number(params.get("auth_date") || 0);
     if (!authDate || Math.abs(Math.floor(Date.now() / 1000) - authDate) > 86400) {

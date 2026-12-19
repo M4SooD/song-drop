@@ -24,7 +24,7 @@ export async function onRequestGet(context) {
   const { request, params, env } = context;
   const rawId = decodeURIComponent((params && params.id) || "").trim();
   const origin = new URL(request.url).origin;
-  const fallbackImg = `${origin}/assets/icon-512.png?v=5`;
+  const fallbackImg = `${origin}/assets/icon-512.png?v=6`;
 
   if (!rawId || !/^[a-zA-Z0-9_-]{2,64}$/.test(rawId)) {
     return Response.redirect(origin, 302);

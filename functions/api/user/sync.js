@@ -108,7 +108,8 @@ async function resolveAuthenticatedUserId(request, env) {
       if (raw) {
         try {
           const parsed = JSON.parse(raw);
-          if (parsed?.user_id) return String(parsed.user_id);
+          const uid = parsed?.user_id ?? parsed?.user?.id;
+          if (uid) return String(uid);
         } catch {
           // ignore malformed session
         }

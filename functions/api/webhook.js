@@ -90,7 +90,7 @@ export async function onRequestPost(context) {
           const welcome =
             `🎧 <b>The Song Drop</b>\n\n` +
             `Welcome to the Master Vault.\n` +
-            `Browse 7,700+ curated tracks, 45 listening rooms, and 500+ live performances directly inside Telegram.`;
+            `Browse 8,900+ curated tracks, 43 listening rooms, and 650+ live performances directly inside Telegram.`;
 
           await fetch(`${tgApiBase}/sendMessage`, {
             method: "POST",

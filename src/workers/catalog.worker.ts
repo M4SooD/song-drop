@@ -1,6 +1,7 @@
 import type { CompactCatalogV3, HydratedCatalog, SearchResultBundle } from '@shared/types';
 import { openDB } from 'idb';
-import { hydrateCompactCatalog, searchCatalog } from './catalogEngine';
+import { hydrateCompactCatalog } from './catalogEngine';
+import { searchCatalog } from './catalogSearch';
 
 const CATALOG_DB_NAME = 'songdrop_catalog_db';
 

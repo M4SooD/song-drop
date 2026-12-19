@@ -8,9 +8,9 @@ import {
   isGlobalTrack,
   isPersianTrack,
   sampleRandomTracks,
-  searchCatalog,
   selectDailyPressing,
 } from '@/workers/catalogEngine';
+import { searchCatalog } from '@/workers/catalogSearch';
 
 const SAMPLE_COMPACT: CompactCatalogV3 = {
   v: 3,

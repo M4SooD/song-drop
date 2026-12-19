@@ -1,6 +1,6 @@
 import type { CompactCatalogV3, HydratedCatalog, SearchResultBundle } from '@shared/types';
 import type { WorkerRequest, WorkerResponse } from '@/workers/catalog.worker';
-import { hydrateCompactCatalog, searchCatalog } from '@/workers/catalogEngine';
+import { hydrateCompactCatalog } from '@/workers/catalogEngine';
 
 const CATALOG_DB_NAME = 'songdrop_catalog_db';
 const CATALOG_CACHE_KEY = 'catalog_v15';
@@ -144,9 +144,11 @@ export async function searchInWorker(
   try {
     return await callWorker<SearchResultBundle>({ type: 'search', query, limit });
   } catch {
-    return fallbackCatalog
-      ? searchCatalog(fallbackCatalog, query, limit)
-      : { tracks: [], artists: [], playlists: [], genres: [], didYouMean: null };
+    if (!fallbackCatalog) {
+      return { tracks: [], artists: [], playlists: [], genres: [], didYouMean: null };
+    }
+    const { searchCatalog } = await import('@/workers/catalogSearch');
+    return searchCatalog(fallbackCatalog, query, limit);
   }
 }
 

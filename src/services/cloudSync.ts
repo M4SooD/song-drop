@@ -87,33 +87,37 @@ export async function syncWithCloud(): Promise<{ ok: boolean; updatedAt?: number
     return { ok: false };
   }
 
-  const local = exportLocalSyncPayload();
-  const getRes = await fetch('/api/user/sync', { headers });
-  if (getRes.status === 401) return { ok: false };
-  let merged = local;
-  if (getRes.ok) {
-    const body = (await getRes.json()) as { ok: boolean; data: UserSyncPayload | null };
-    if (body.ok && body.data) {
-      merged = mergeSyncPayloads(local, body.data);
-      useLibraryStore.setState({
-        favorites: merged.favorites,
-        pinnedRooms: merged.pinnedRooms ?? [],
-        personalPlaylists: merged.personalPlaylists,
-        dailyStamps: merged.dailyStamps,
-        recentPlaylists: merged.recentPlaylists,
-        tasteProfile: merged.tasteProfile,
-      });
+  try {
+    const local = exportLocalSyncPayload();
+    const getRes = await fetch('/api/user/sync', { headers });
+    if (getRes.status === 401) return { ok: false };
+    let merged = local;
+    if (getRes.ok) {
+      const body = (await getRes.json()) as { ok: boolean; data: UserSyncPayload | null };
+      if (body.ok && body.data) {
+        merged = mergeSyncPayloads(local, body.data);
+        useLibraryStore.setState({
+          favorites: merged.favorites,
+          pinnedRooms: merged.pinnedRooms ?? [],
+          personalPlaylists: merged.personalPlaylists,
+          dailyStamps: merged.dailyStamps,
+          recentPlaylists: merged.recentPlaylists,
+          tasteProfile: merged.tasteProfile,
+        });
+      }
     }
-  }
 
-  const putRes = await fetch('/api/user/sync', {
-    method: 'PUT',
-    headers,
-    body: JSON.stringify(merged),
-  });
-  if (!putRes.ok) return { ok: false };
-  const putBody = (await putRes.json()) as { ok: boolean; updatedAt?: number };
-  const ts = putBody.updatedAt ?? Date.now();
-  useAuthStore.getState().setLastSyncedAt(ts);
-  return { ok: true, updatedAt: ts };
+    const putRes = await fetch('/api/user/sync', {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify(merged),
+    });
+    if (!putRes.ok) return { ok: false };
+    const putBody = (await putRes.json()) as { ok: boolean; updatedAt?: number };
+    const ts = putBody.updatedAt ?? Date.now();
+    useAuthStore.getState().setLastSyncedAt(ts);
+    return { ok: true, updatedAt: ts };
+  } catch {
+    return { ok: false };
+  }
 }

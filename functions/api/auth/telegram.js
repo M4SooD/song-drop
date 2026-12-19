@@ -153,7 +153,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
           .join("");
         await env.SONGDROP_KV.put(
           `user_session:${sessionToken}`,
-          JSON.stringify({ user: parsed.user, createdAt: Date.now() }),
+          JSON.stringify({ user_id: parsed.user.id, user: parsed.user, createdAt: Date.now() }),
           { expirationTtl: 2592000 }
         ).catch(() => {});
         return jsonResp(

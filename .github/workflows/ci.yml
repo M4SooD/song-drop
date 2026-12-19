@@ -2,9 +2,16 @@ name: CI
 
 on:
   push:
-    branches: [ main, feat/react-ts-v2 ]
+    branches: [main]
   pull_request:
-    branches: [ main, feat/react-ts-v2 ]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   verify:
@@ -28,10 +35,10 @@ jobs:
       - name: Biome lint & format check
         run: npm run lint
 
-      - name: Unit & component tests (Vitest)
+      - name: Unit & integration tests (Vitest)
         run: npm run test
 
-      - name: Production build & bundle budget gate
+      - name: Production build & Home bundle budget gate
         run: npm run build && npm run budget
 
       - name: Edge API & PWA invariant tests
@@ -42,3 +49,13 @@ jobs:
 
       - name: End-to-End browser tests (Playwright — Mobile & Desktop)
         run: npm run test:e2e
+
+      - name: Upload Playwright failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

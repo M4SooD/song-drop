@@ -426,8 +426,8 @@ export async function onRequest(context) {
       headers: respHeaders
     });
 
-  } catch (err) {
-    return jsonResp({ ok: false, error: "Stream error: " + err.message }, 500);
+  } catch (_) {
+    return jsonResp({ ok: false, error: "Audio stream temporarily unavailable" }, 500);
   }
 }
 

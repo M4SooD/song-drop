@@ -1,46 +1,61 @@
-# The Song Drop — Technical Architecture Reference
+# The Song Drop — Technical Architecture (v2)
 
-## 1. Build & Asset Pipeline
-- **Builder:** `build_cloudflare_public.py` (portable via `BASE_DIR = os.path.dirname(os.path.abspath(__file__))`).
-  - Reads `curated_catalog.json`, `artwork_cache.json`, `assets/highres_covers/`, and `assets/`.
-  - Generates `public/index.html` (~648 KB monolithic SPA shell) and `public/data/catalog.json` (~2,161 KB Compact Catalog v3).
-- **CSS:** `public/assets/app.css` (compiled Tailwind v3.4.15 + P0 utility sync) + inline `<style>` in `build_cloudflare_public.py`.
-- **Icons:** `public/assets/icons.min.js` (15 KB custom inline-SVG Lucide subset, 84 icons).
-- **Fonts:** Self-hosted `.woff2` (`Plus Jakarta Sans` + `Vazirmatn`) precached in `public/sw.js`.
+> **Live Deployment:** `https://the-song-drop.masdood123.workers.dev`
+> **Runtime:** Cloudflare Workers + Static Assets (`worker/index.ts` + `cloudflare.config.ts`)
+> **KV Namespace:** `SONGDROP_KV`
 
-## 2. Compact Catalog v3 Schema (`public/data/catalog.json`)
-Columnar format cutting raw JSON payload by ~54%:
-- `v`: `3`
-- `pl_names`: `string[]` (playlist index table)
-- `g_names`: `string[]` (genre index table)
-- `t_rows`: Array of 13-element tuples:
-  `[short_id, message_id, title, artist, album, year, duration, cover_url_packed, pl_indices[], genre_indices[], subfilters_by_pl_idx, legacy_sub_filter, hidden_int]`
-  - Cover URL packing: `dz:` → `https://cdn-images.dzcdn.net/images/cover/`, `ez:` → `https://e-cdns-images.dzcdn.net/images/cover/`.
-- `a_rows`: `[name, track_count, packed_img_url]`
-- Client hydrates via `hydrateCompactCatalog(raw)` (returns shallow clone so IndexedDB `catalog_v7` stores ONLY compact `raw` without bloat).
+---
 
-## 3. Edge API Endpoints (`functions/`)
+## 1. Frontend Architecture (`src/`)
 
-| Endpoint | Method | Purpose & Bindings |
-| :--- | :--- | :--- |
-| `functions/api/stream.js` | `GET`/`HEAD`/`OPTIONS` | HTTP `206` Range audio proxy (`256 KB`/`512 KB` Edge Cache windows, `POABM_KV` `meta_<id>` cache, `fetchWithSelfHeal` on 404 across single & multi-chunk streams, optional `R2_BUCKET` / `LARGE_AUDIO_BASE_URL` / `TG_BOT_API_URL`). |
-| `functions/api/auth/telegram.js` | `GET`/`POST` | 1-Tap Bot Deep-Link Auth (`POST {action:"start"}` → KV `auth_tok_<tok>` 5m TTL → `GET ?token=<tok>` poll), Telegram Login Widget HMAC-SHA256 verification, and 24h Edge-cached Telegram avatar proxy (`GET ?avatar=<uid>`). |
-| `functions/api/webhook.js` | `POST` | Telegram Bot webhook (`X-Telegram-Bot-Api-Secret-Token`): handles `/start auth_<token>` 1-tap connect handshake, `/start track_<id>` deep-links, `/id`, and Vault channel auto-indexing. |
-| `functions/api/cover.js` | `GET`/`OPTIONS` | Allowlisted HTTPS cover art proxy (SSRF-protected, 30-day immutable Edge Cache, omits `image/avif` to protect Canvas export). |
-| `functions/api/lyrics.js` | `GET` | LRCLIB synced/plain lyrics proxy with 24h positive & 1h negative Edge caching. |
-| `functions/api/admin.js` | `GET`/`POST`/`OPTIONS` | Trusted-origin CORS + Telegram `initData` HMAC-SHA256 / `x-admin-secret` auth for `catalog_overrides` & `new_tracks_list` in `POABM_KV`. |
-| `functions/api/new-tracks.js` | `GET` | Edge-cached (`s-maxage=30, stale-while-revalidate=120`) feed of KV-indexed tracks & overrides. |
-| `functions/api/send-track.js` | `POST` | Telegram `initData`-authenticated direct-to-chat track delivery. |
-| `functions/api/health.js` | `GET` | Binding & runtime diagnostics. |
-| `functions/d/t/[id].js` | `GET` | Dynamic OpenGraph Drop Links resolving title, artist, album & cover from Compact Catalog v3 + `POABM_KV` fallback, redirecting to `/?track=<id>`. |
+The frontend is a strict-TypeScript **React 19 + Vite 7 + Tailwind CSS v4** single-page application engineered for sub-second cold boot and zero-jank audio playback on mobile devices.
 
-## 4. Service Worker & Offline Vault (`public/sw.js`)
-- Current version: `the-song-drop-v60`.
-- **Precache:** Shell, fonts, icons, `app.css?v=2`, `icons.min.js?v=1`, `telegram-web-app.js`.
-- **Media Cache (`the-song-drop-media-v1`):** Cache-First bounded to 400 entries for `/api/cover`.
-- **SWR:** `/api/lyrics`, `/data/catalog.json`, `/data/visuals.json`, `/assets/*` (returns safe `503` Response when uncached + offline).
-- **Audio Bypass:** Range requests & `/api/stream` bypass SW completely to protect iOS Safari `<audio>` streaming; offline tracks are stored as Blobs in IndexedDB (`songdrop_audio_db`).
+### Route-Level Code Splitting & Bundle Budget
+- `src/App.tsx` lazy-loads `VaultPage`, `DetailPages`, `SearchPage`, `LibraryPage`, `AdminPage`, `FullscreenPlayer`, `MiniPlayer`, `CinemaPlayer`, `ProfilePassportSheet`, and `AddToPlaylistDialog`.
+- `HomePage` also lazy-loads `BlindListenCard` and `ScreeningRoomSection`.
+- `scripts/check-bundle-budget.mjs` runs in CI on every push and enforces:
+  - Initial App JS gzipped **`<= 30 KB`**
+  - Total initial JS gzipped **`<= 120 KB`**
 
-## 5. Required Cloudflare Pages Bindings & Env Vars
-- **KV Namespace:** `POABM_KV`
-- **Env Vars:** `BOT_TOKEN`, `VAULT_CHAT_ID`, `ADMIN_USER_ID`, `ADMIN_SECRET`, `TELEGRAM_WEBHOOK_SECRET`, optional `BOT_USERNAME`, `APP_URL`, `CHANNEL_ID`, `TG_BOT_API_URL`, `LARGE_AUDIO_BASE_URL`, optional R2 binding `R2_BUCKET`.
+### Cold-Boot Hydration & Off-Main-Thread Search
+1. **First visit (Cold Boot):** `fetchBootCatalog()` (`src/services/catalogClient.ts`) fetches the `30 KB` `/data/boot.json?v=2` directly on the main thread (hydrating in `<1ms`) so Hero Spotlight, Daily Pressing, and Fresh Drops render immediately.
+2. **Background Full Vault:** `fetchFullCatalog()` fetches `/data/catalog.json?v=15` inside `src/workers/catalog.worker.ts`, hydrates all `8,935` tracks off the main thread, and caches the raw Compact Catalog v3 payload in IndexedDB (`songdrop_catalog_db`).
+3. **Repeat visits:** The Worker reads and hydrates the cached full catalog directly from IndexedDB in parallel with `boot.json` fallback.
+4. **Search Engine (`src/workers/catalogSearch.ts`):** Builds a pre-folded `WeakMap<HydratedCatalog, CatalogSearchIndex>` once per catalog. Supports multi-token cross-field queries (`"radiohead 1997"`), Persian/Arabic numeral & alias folding (`۰-۹`/`٠-٩` → `0-9`, harakat stripping, artist aliases), word-boundary ranking, and Levenshtein typo suggestions (`didYouMean`) in `<15ms`.
+
+---
+
+## 2. Compact Catalog v3 Schema
+
+`public/data/catalog.json` uses indexed string tables (`pl_names`, `g_names`) and positional tuples to cut wire size by ~65%:
+
+- `t_rows`: `[id, message_id, title, artist, album, year, duration_sec, cover_url, playlist_indices[], genre_indices[], subfilter_map | 0, legacy_subfilter, hidden_flag]`
+  - Deezer cover URLs are compressed with `dz:` / `ez:` prefixes and unpacked at hydration time.
+- `a_rows`: `[artist_name, track_count, avatar_url]`
+- `daily_ids`: deterministic 365-day Daily Pressing rotation IDs.
+- `playlists`, `genres`, `years`, `playlist_config`, `collections`: room metadata, descriptions, taglines, and Full-Bleed Option A cover paths.
+
+---
+
+## 3. Edge Worker & API Surface (`worker/index.ts` + `functions/`)
+
+| Endpoint | Responsibility |
+| :--- | :--- |
+| `GET /api/stream?msg_id=...` | HTTP `206` Range audio proxy over Telegram Bot API with Cloudflare Edge Cache + 404 self-heal. |
+| `GET /api/cover?url=...` | Allowlisted HTTPS cover art proxy with 30-day immutable Edge Cache (SSRF-protected). |
+| `GET /api/lyrics?artist=...&title=...` | LRCLIB synced lyrics proxy with positive + negative Edge Cache. |
+| `POST/GET /api/auth/telegram` | 1-Tap Telegram Bot handshake (`start` / `poll`), Login Widget HMAC-SHA256 verification, and Edge-cached avatar proxy. |
+| `GET/PUT /api/user/sync` | Authenticated per-user cloud sync (`favorites`, `pinnedRooms`, `personalPlaylists`, `dailyStamps`, `recentPlaylists`, `tasteProfile`) stored in `SONGDROP_KV`. |
+| `GET/POST /api/admin` | Constant-time passcode or Telegram `ADMIN_USER_ID` HMAC-authenticated catalog overrides with trusted-origin CORS. |
+| `POST /api/webhook` | Telegram Bot webhook (`/start`, `auth_<token>` 1-tap connect, deep-links, channel indexing). |
+| `GET /d/t/:id` | Dynamic OpenGraph drop cards resolved from Catalog v3 + `SONGDROP_KV`. |
+
+---
+
+## 4. Offline & Audio Invariants
+
+- **iOS Background Audio:** `src/services/audioEngine.ts` NEVER attaches `AudioContext.createMediaElementSource(audioEl)`; all fades use safe `audioEl.volume` ramps.
+- **Offline Audio Vault:** Downloaded tracks are stored as blobs in IndexedDB (`songdrop_audio_db`) and served transparently via `public/sw.js` (`/offline-audio/:id`) or Blob URL fallback when offline.
+- **Telegram Mini App:** `<script src="/assets/telegram-web-app.js">` loads synchronously in `index.html` (never `defer`) so Mini App identity is available on first frame.
+
+For full audio engine, Blind Listen, and Echoes 3.1 details, see [`docs/PLAYER_ARCHITECTURE.md`](PLAYER_ARCHITECTURE.md).

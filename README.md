@@ -1,146 +1,148 @@
+<div align="center">
+
 # The Song Drop
 
+**A boutique vinyl-collector music streaming PWA & Telegram Mini App — engineered for instant cold-boot, cinema-grade playback, and zero-server-cost Edge streaming.**
+
 [![CI](https://github.com/M4SooD/song-drop/actions/workflows/ci.yml/badge.svg)](https://github.com/M4SooD/song-drop/actions/workflows/ci.yml)
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-poabm--music.pages.dev-f59e0b?style=flat&logo=cloudflarepages&logoColor=white)](https://poabm-music.pages.dev)
+[![Live App](https://img.shields.io/badge/Live-Cloudflare%20Workers-f6b856?style=flat&logo=cloudflare&logoColor=07080c)](https://the-song-drop.masdood123.workers.dev)
+[![React 19](https://img.shields.io/badge/React-19-149eca?style=flat&logo=react&logoColor=white)](https://react.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178c6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![License: MIT](https://img.shields.io/badge/License-MIT-efece1.svg)](LICENSE)
 
-> **Serverless Edge Music Streaming PWA & Telegram Mini App** — A curated 8,500+ track music & live-performance vault built with zero-cost Edge architecture, Compact Catalog v3 (`-54.4%` payload), HTTP `206` Range streaming, IndexedDB offline playback, and cryptographic Telegram WebApp authentication.
+**[Launch Live App →](https://the-song-drop.masdood123.workers.dev)**
 
-**Live App:** [https://poabm-music.pages.dev](https://poabm-music.pages.dev)
-
----
-
-## Preview
-
-| Home & Master Collections | Playlist Detail & Curator Notes | Personal Library & Playlist Studio |
-| :---: | :---: | :---: |
-| ![Home & Collections](docs/screenshots/home-collections.png) | ![Playlist Detail](docs/screenshots/playlist-detail.png) | ![Personal Library](docs/screenshots/library-studio.png) |
+</div>
 
 ---
 
-## Key Engineering Highlights
+## Highlights
 
-- **Serverless HTTP Range (`206 Partial Content`) Audio Engine (`functions/api/stream.js`):**
-  Streams audio chunks on demand with bounded Cloudflare Edge Cache (`caches.default`) lookups (`256 KB` / `512 KB` windows), `POABM_KV` file-ID caching, automatic `404` self-healing across single- and multi-chunk streams, upcoming queue pre-warming, and optional `R2_BUCKET` / `LARGE_AUDIO_BASE_URL` / `TG_BOT_API_URL` routing for >20 MB master audio files.
-- **Compact Catalog v3 & Search 2.5:**
-  Columnar catalog schema (`public/data/catalog.json`, `-54.4%` smaller raw payload / ~500 KB gzipped) hydrated client-side with IndexedDB caching; weighted Search 2.5 supporting diacritic/Persian folding, Pinglish aliases, Levenshtein fuzzy `"Did you mean"` suggestions, and 509 curated Screening Room visuals.
-- **True Offline-First PWA (`public/sw.js` + IndexedDB):**
-  Full-track offline downloads stored as `Blob` objects in IndexedDB (`songdrop_audio_db`) with `ReadableStream` progress tracking, bounded Edge/SW caching for covers & synced lyrics, Offline Sanctuary status bar, and a Stale-While-Revalidate Service Worker (`the-song-drop-v60`).
-- **Dynamic OpenGraph Drop Links (`functions/d/t/[id].js`):**
-  Edge-rendered `/d/t/<track_id>` share links resolve real track title, artist, album, and cover art from both Compact Catalog v3 and `POABM_KV` for rich Telegram/WhatsApp/X previews before deep-linking directly into playback.
-- **Collector Profile, Listening Passport & Playlist Studio:**
-  Local/Telegram identity sheet with Collector Tiers, Listening DNA, shareable PNG Passport & Story Noir cards, personal playlist studio with 2×2 cover mosaics, and JSON v2 library backup/restore.
-- **Edge-Cached Cover Art & Lyrics Proxies (`functions/api/cover.js`, `functions/api/lyrics.js`):**
-  Allowlisted HTTPS image proxy backed by a 30-day Edge Cache (`immutable`) plus LRCLIB synced-lyrics proxy with positive and negative Edge caching.
-- **Cryptographic Telegram Mini App Auth (`functions/api/admin.js`, `functions/api/send-track.js`):**
-  Verifies Telegram `initData` using Web Crypto `HMAC-SHA256` (`WebAppData`) with `auth_date` replay protection (24h window), trusted-origin CORS enforcement, and `X-Telegram-Bot-Api-Secret-Token` webhook verification.
-- **Desktop & Mobile OS Integration:**
-  Full `navigator.mediaSession` metadata, `setPositionState`, `seekto`/`seekbackward`/`seekforward` lock-screen controls, live `Sleep Timer` countdown, Smart Radio 2-Skip Pivot, and Telegram `BackButton` + Haptics integration.
-- **Self-Hosted Typography & Zero-Bloat Assets:**
-  Bundled `.woff2` fonts (`Plus Jakarta Sans` + `Vazirmatn`), compiled Tailwind CSS (`public/assets/app.css`), and a 15 KB custom icon runtime (`public/assets/icons.min.js`) replacing the 486 KB full Lucide bundle.
-- **Portable Edge Adapter (`deno_server.ts`):**
-  Drop-in runtime adapter polyfilling `caches.default` and `POABM_KV` via Web Cache API, `Deno.openKv()`, and an in-memory LRU cache (`1,500` hot keys).
+- **8,935+ Curated Drops · 43 Listening Rooms · 20 Sonic Eras · 656 Screening Room Visuals** — organized with balanced sub-filters, original release-year metadata, and strict Persian sanctuary isolation.
+- **Instant Cold-Boot Architecture:** Loads a `30 KB` `boot.json` payload on first paint while hydrating the full Compact Catalog v3 off the main thread in a dedicated Web Worker (`src/workers/catalog.worker.ts`) backed by IndexedDB.
+- **Strict Performance Budget (CI-Enforced):** Initial Home JS is hard-gated at **`<= 30 KB` App JS** and **`<= 120 KB` total gzipped** via `npm run budget`, with route-level code splitting for Vault, Search, Library, Detail Pages, Cinema PiP, and Admin Console.
+- **Sub-15ms Off-Main-Thread Search:** Pre-folded `WeakMap` index with multi-token cross-field queries (`"radiohead 1997"`), Persian/Arabic numeral & alias folding (`"گوگوش"`, `"۲۰۲۵"`), Levenshtein typo suggestions, scoped result tabs, and an editorial Top Result card.
+- **Cinema-Grade Audio Engine (iOS Lock-Screen Safe):** Zero-Hz root re-render playback architecture, gapless queue transitions, `audioEl.volume` ramps (never `createMediaElementSource`), synced LRCLIB lyrics, Media Session lock-screen controls, and a 60/120fps `requestAnimationFrame` 30-second **Blind Listen** wax-seal reveal.
+- **Collector's Crate & Offline Sanctuary:** Pin listening rooms, build personal crates with 2×2 cover mosaics, earn Daily Pressing stamps (`90%` listen integrity), cache audio locally in IndexedDB for zero-signal playback, and sync across devices via 1-Tap Telegram Connect (`SONGDROP_KV`).
+- **Floating Screening Room PiP:** Persistent single-mount YouTube player with smooth GPU transitions, corner Picture-in-Picture mini-player, and automatic pause/resume coordination with the audio engine.
 
 ---
 
 ## Architecture
 
-```text
-  [ Client SPA (PWA / Telegram Mini App) ]
-        │
-        ├──► IndexedDB (songdrop_audio_db) ──► 0ms Offline Blob Playback
-        │
-        └──► Edge Runtime (Cloudflare Pages Functions / Deno Adapter)
-                ├──► Edge Cache (caches.default) ──► 256KB/512KB Range Chunks + 30d Covers
-                ├──► Workers KV / Deno KV (POABM_KV) ──► file_id & Catalog Overrides
-                ├──► Optional R2 / External CDN ──► >20 MB Master Audio
-                └──► Telegram Bot API ──► Cold Audio Resolution & Webhook Indexing
-```
-
 ```mermaid
 flowchart LR
-    Client["Client SPA (PWA / Telegram Mini App)"] -->|"Range 206 / Cover / Lyrics"| Edge["Cloudflare Pages Functions\n(or Deno Deploy Adapter)"]
-    Client <-->|"Offline MP3 Blobs"| IDB["IndexedDB\n(songdrop_audio_db)"]
-    Edge <-->|"Bounded Chunk & Image Cache"| EdgeCache["Edge Cache\n(caches.default)"]
-    Edge <-->|"Track file_id & Overrides"| KV["Workers KV / Deno KV\n(POABM_KV)"]
-    Edge -->|"Optional >20MB Audio"| R2["R2 Bucket / External CDN"]
-    Edge -->|"Cold File Resolution"| TG["Telegram Bot API\n(Private Vault Channel)"]
+  subgraph Client["Browser / PWA / Telegram Mini App"]
+    UI["React 19 + Tailwind v4 + Radix UI"]
+    Store["Zustand Stores (Player / Library / UI / Auth)"]
+    Worker["Catalog Web Worker (Hydration + Search Index)"]
+    Audio["AudioEngine (HTML5 Audio + Media Session)"]
+    IDB["IndexedDB (Catalog Cache + Offline Audio Vault)"]
+    SW["Service Worker (SWR + Offline Audio Intercept)"]
+  end
+
+  subgraph Edge["Cloudflare Workers + Static Assets"]
+    Router["worker/index.ts"]
+    Stream["/api/stream (HTTP 206 Range Proxy + Edge Cache)"]
+    Auth["/api/auth/telegram (1-Tap Bot Handshake + HMAC)"]
+    Sync["/api/user/sync (Cross-Device Library Sync)"]
+    Meta["/api/cover · /api/lyrics · /api/admin · /d/t/:id"]
+    KV[("SONGDROP_KV")]
+  end
+
+  UI --> Store
+  UI --> Worker
+  Worker <--> IDB
+  Store --> Audio
+  Audio <--> SW
+  SW <--> IDB
+  Audio --> Stream
+  UI --> Auth & Sync & Meta
+  Router --> Stream & Auth & Sync & Meta
+  Auth & Sync & Meta <--> KV
 ```
+
+Deep-dive technical docs:
+- **[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)** — Data contracts, Compact Catalog v3 schema, API surface, and caching strategy.
+- **[`docs/PLAYER_ARCHITECTURE.md`](docs/PLAYER_ARCHITECTURE.md)** — Zero-Hz audio isolation, Blind Listen rAF loop, Echoes 3.1 sonic graph, and stamp integrity.
 
 ---
 
 ## Tech Stack
 
-| Layer | Technologies |
+| Layer | Technology |
 | :--- | :--- |
-| **Frontend** | Vanilla ES6+ SPA, Tailwind CSS, Lucide Icons, `<audio>` Range Streaming, `MediaSession` API, IndexedDB, Service Worker |
-| **Edge Backend** | Cloudflare Pages Functions (ESM Web Fetch API), Cloudflare Workers KV, Cloudflare Edge Cache (`caches.default`), Optional R2 |
-| **Portable Runtime** | Deno (`deno_server.ts`, `Deno.openKv()`, `@std/http/file-server`) |
-| **Integrations & CI** | Telegram Bot API, Telegram Mini App SDK (`HMAC-SHA256` `initData`), LRCLIB Synced Lyrics, Node.js `--test`, GitHub Actions |
+| **UI & Styling** | React 19 · TypeScript (strict) · Vite 7 · Tailwind CSS v4 · Radix UI (headless) · `lucide-react` |
+| **State & Data** | Zustand (persisted) · TanStack Query v5 · TanStack Virtual · `idb` · Web Worker |
+| **Edge & Storage** | Cloudflare Workers + Static Assets (`@cloudflare/vite-plugin` + `cf` CLI) · Workers KV (`SONGDROP_KV`) · Cache API |
+| **Quality & CI** | Biome (lint & format) · Vitest + Testing Library · Node 22 API test runner · Playwright E2E · Bundle Budget Gate |
 
 ---
 
 ## Project Structure
 
 ```text
-├── .github/workflows/ci.yml  # Automated test suite on push/PR
+├── index.html                  # v2 SPA entry (sync Telegram WebApp script + boot.json preload)
+├── cloudflare.config.ts        # Cloudflare Workers & SONGDROP_KV binding config
+├── worker/
+│   └── index.ts                # Edge Worker router bridging Static Assets + /api/* + /d/t/:id
 ├── functions/
-│   ├── api/
-│   │   ├── auth/telegram.js  # 1-Tap Telegram App Connect, HMAC verification & Edge avatar proxy
-│   │   ├── stream.js         # HTTP 206 Range audio streaming proxy + Edge Cache + self-heal + R2
-│   │   ├── cover.js          # Allowlisted 30-day edge-cached cover art proxy
-│   │   ├── lyrics.js         # Synced lyrics lookup & positive/negative edge caching
-│   │   ├── admin.js          # HMAC-authenticated catalog overrides & curation API
-│   │   ├── webhook.js        # Telegram bot webhook (/start deep-links, /id, channel indexing)
-│   │   ├── send-track.js     # Authenticated direct-to-chat track delivery
-│   │   ├── new-tracks.js     # Edge-cached recently indexed tracks feed
-│   │   └── health.js         # Service & binding diagnostics endpoint
-│   └── d/t/[id].js           # Dynamic OpenGraph drop links for shared tracks (Catalog + KV)
+│   ├── api/                    # Edge handlers: stream, cover, lyrics, auth/telegram, user/sync, admin, webhook
+│   └── d/t/[id].js             # Dynamic OpenGraph drop links (/d/t/:id)
+├── shared/
+│   └── types.ts                # Shared TypeScript contracts (Catalog v3, Track, Sync, Search)
+├── src/
+│   ├── routes/                 # Lazy routes: HomePage, VaultPage, DetailPages, SearchPage, LibraryPage, AdminPage
+│   ├── components/             # Player studio, MiniPlayer, VirtualTrackList, CinemaModal, Passport & Crate dialogs
+│   ├── services/               # audioEngine, blindListenEngine, catalogClient, cloudSync, offlineVault
+│   ├── stores/                 # playerStore, libraryStore, uiStore, authStore
+│   └── workers/                # catalog.worker.ts, catalogEngine.ts, catalogSearch.ts
 ├── public/
-│   ├── index.html            # Production SPA shell
-│   ├── sw.js                 # Offline-first Service Worker
-│   ├── manifest.json         # PWA manifest
-│   ├── _headers              # Edge & browser cache headers
-│   ├── assets/               # Compiled Tailwind CSS, self-hosted woff2 fonts, covers, icons
-│   └── data/                 # Curated catalog metadata (catalog.json)
-├── tests/api.test.mjs        # Automated Edge API, auth & PWA sanity tests
-├── deno_server.ts            # Portable Deno runtime adapter (Edge Cache + Deno KV + LRU)
-└── deno.json                 # Deno tasks & deployment config
+│   ├── sw.js                   # Offline-first Service Worker + /offline-audio/ interceptor
+│   ├── manifest.json           # PWA manifest
+│   └── data/                   # boot.json (30 KB), catalog.json (v3 compact), visuals.json
+├── scripts/
+│   └── check-bundle-budget.mjs # CI Home bundle size budget gate
+└── tests/
+    ├── unit/                   # Vitest unit & component tests
+    ├── integration/            # Audio engine & Blind Listen flow tests
+    ├── e2e/                    # Playwright mobile & desktop smoke tests
+    └── api.test.mjs            # Zero-dependency Node 22 Edge API & PWA invariant tests
 ```
 
 ---
 
-## Testing
+## Getting Started
 
-Zero-dependency test suite using the native Node.js test runner (`Node 22+`):
+### Prerequisites
+- **Node.js `>= 22`**
+- **Cloudflare `cf` CLI** (installed as devDependency) for Edge preview/deploy
+
+### Local Development
+```bash
+npm install
+npm run dev
+```
+
+### Verification Gate (Run Before Every Push)
+```bash
+npm run check          # tsc --noEmit + biome check + vitest + Node API tests
+npm run build          # Production client + Worker SSR build
+npm run budget         # Strict Home JS bundle budget gate (<= 30 KB app / <= 120 KB total gzip)
+npm run test:e2e       # Playwright E2E tests (mobile & desktop)
+```
+
+### Deploying to Cloudflare Workers
+Configure secrets in `.secrets.env` (never committed) or via `cf`:
+- `BOT_TOKEN` · `BOT_USERNAME` · `CHANNEL_ID` · `VAULT_CHAT_ID` · `ADMIN_USER_ID` · `ADMIN_SECRET`
+- KV Namespace binding: `SONGDROP_KV`
 
 ```bash
-node --test tests/api.test.mjs
+npx cf deploy --secrets-file .secrets.env
 ```
 
 ---
 
-## Deployment & Environment Variables
+## License
 
-### Cloudflare Pages (Primary)
-1. Connect this repository to **Cloudflare Pages** with build output directory set to `public` (no build command required).
-2. Bind a Workers KV namespace named **`POABM_KV`**.
-3. Configure the following environment variables in **Settings → Environment variables**:
-   - `BOT_TOKEN` *(Secret)* — Telegram Bot token
-   - `VAULT_CHAT_ID` — Private Telegram vault channel/supergroup ID
-   - `CHANNEL_ID` — Source Telegram channel username or ID
-   - `ADMIN_SECRET` *(Secret)* — Admin console passcode
-   - `ADMIN_USER_ID` — Authorized Telegram admin user ID
-   - `TELEGRAM_WEBHOOK_SECRET` *(Optional Secret)* — Webhook verification header token
-   - `LARGE_AUDIO_BASE_URL` / `TG_BOT_API_URL` / `R2_BUCKET` *(Optional)* — >20 MB audio routing
-
-### Portable Runtime (Deno)
-```bash
-deno task start
-```
-
----
-
-## Security & Privacy Notes
-- All secrets are injected exclusively via runtime environment variables; no credentials are committed to the repository.
-- Telegram `initData` payloads are cryptographically verified via `HMAC-SHA256` with strict 24-hour `auth_date` expiration.
-- External cover proxying is strictly restricted to an explicit CDN hostname allowlist over HTTPS.
+[MIT](LICENSE) © 2026 Masood (`M4SooD`)

@@ -59,9 +59,16 @@ export async function onRequestPost(context) {
 
     return jsonResp({ ok: true, message: "Full track sent to your Telegram chat!" });
 
-  } catch (err) {
-    return jsonResp({ ok: false, error: err.message }, 500);
+  } catch (_) {
+    return jsonResp({ ok: false, error: "Failed to deliver track to Telegram" }, 500);
   }
+}
+
+function timingSafeEqualStr(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
 }
 
 async function verifyInitData(initData, botToken) {
@@ -98,7 +105,7 @@ async function verifyInitData(initData, botToken) {
       .map(b => b.toString(16).padStart(2, "0"))
       .join("");
 
-    if (computedHex !== hash) return null;
+    if (!timingSafeEqualStr(computedHex, hash)) return null;
 
     const authDate = Number(params.get("auth_date") || 0);
     if (!authDate || Math.abs(Math.floor(Date.now() / 1000) - authDate) > 86400) {

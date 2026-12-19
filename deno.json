@@ -1,8 +1,0 @@
-{
-  "tasks": {
-    "start": "deno run --allow-net --allow-env --allow-read --unstable-kv deno_server.ts"
-  },
-  "deploy": {
-    "entrypoint": "deno_server.ts"
-  }
-}

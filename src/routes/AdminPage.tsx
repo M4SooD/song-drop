@@ -28,11 +28,11 @@ export function AdminPage() {
         return;
       }
       const data = (await res.json()) as {
-        overrides?: Record<string, unknown>;
+        catalog_overrides?: { track_overrides?: Record<string, unknown> };
         new_tracks?: unknown[];
       };
       sessionStorage.setItem('poabm_admin_secret', pass);
-      setOverrideCount(Object.keys(data.overrides ?? {}).length);
+      setOverrideCount(Object.keys(data.catalog_overrides?.track_overrides ?? {}).length);
       setNewTrackCount((data.new_tracks ?? []).length);
       setUnlocked(true);
       showToast('Curator Console unlocked');

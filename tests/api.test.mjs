@@ -172,17 +172,16 @@ test("send-track.js validates msg_id and requires Telegram auth", async () => {
   assert.equal(noAuth.status, 401);
 });
 
-test("public PWA manifest & SPA shell sanity checks", () => {
+test("public PWA manifest & v2 SPA shell sanity checks", () => {
   const manifestPath = path.resolve("public/manifest.json");
   const duplicateManifestPath = path.resolve("public/manifest.webmanifest");
-  const indexPath = path.resolve("public/index.html");
+  const indexPath = path.resolve("index.html");
 
   assert.equal(fs.existsSync(manifestPath), true);
   assert.equal(fs.existsSync(duplicateManifestPath), false);
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   assert.ok(manifest.name);
   assert.equal(fs.existsSync(indexPath), true);
-  assert.equal(fs.existsSync(path.resolve("public/assets/icons.min.js")), true);
   assert.equal(fs.existsSync(path.resolve("public/assets/icon-512-maskable.png")), true);
 });
 
@@ -246,19 +245,13 @@ test("d/t/[id].js falls back to SONGDROP_KV new_tracks_list for newly indexed tr
   assert.match(html, /https:\/\/cdn-images\.dzcdn\.net\/images\/cover\/xyz\/500x500\.jpg/);
 });
 
-test("SPA shell, CSS utilities & Service Worker P0 invariants hold", () => {
-  const html = fs.readFileSync(path.resolve("public/index.html"), "utf8");
-  const css = fs.readFileSync(path.resolve("public/assets/app.css"), "utf8");
+test("v2 SPA shell & Service Worker P0 invariants hold", () => {
+  const html = fs.readFileSync(path.resolve("index.html"), "utf8");
   const sw = fs.readFileSync(path.resolve("public/sw.js"), "utf8");
 
   assert.match(html, /<script src="\/assets\/telegram-web-app\.js"><\/script>/);
   assert.doesNotMatch(html, /<script defer src="\/assets\/telegram-web-app\.js"><\/script>/);
-  assert.match(html, /href="\/data\/catalog\.json\?v=14"/);
-  assert.match(html, /\.offline-pill-bar\.hidden,/);
-  assert.doesNotMatch(html, /^\s*\.hidden \{ display: none !important; \}/m);
-  assert.match(css, /\.bg-slate-200\{/);
-  assert.match(css, /\.aspect-video\{/);
-  assert.match(css, /\.bg-black\\\/70\{/);
+  assert.match(html, /href="\/data\/boot\.json\?v=2"/);
   assert.match(sw, /cached \|\| new Response\("", \{ status: 503 \}\)/);
 });
 
@@ -365,18 +358,20 @@ test("user/sync.js rejects unauthenticated requests with 401 and invalid schemas
   assert.equal(badSchemaRes.status, 400);
 });
 
-test("user/sync.js persists and retrieves per-user library & stamps in SONGDROP_KV", async () => {
+test("user/sync.js persists and retrieves per-user library, pinnedRooms & stamps in SONGDROP_KV", async () => {
   const kv = createMemoryKv();
-  await kv.put("user_session:valid_session_token_9999", JSON.stringify({ user_id: 888 }));
+  // Verify compatibility with 1-Tap Telegram session payload ({ user: { id } })
+  await kv.put("user_session:valid_session_token_9999", JSON.stringify({ user: { id: 888, first_name: "Masood" } }));
   const env = { SONGDROP_KV: kv };
   const headers = { Authorization: "Bearer valid_session_token_9999", "Content-Type": "application/json" };
 
   const putRes = await userSyncPut({
-    request: new Request("https://poabm-music.pages.dev/api/user/sync", {
+    request: new Request("https://the-song-drop.masdood123.workers.dev/api/user/sync", {
       method: "PUT",
       headers,
       body: JSON.stringify({
         favorites: ["track_1", "track_2"],
+        pinnedRooms: ["Velvet Soul & R&B"],
         personalPlaylists: [{ id: "pl_1", name: "Night Vinyl", trackIds: ["track_1"], createdAt: 1, updatedAt: 2 }],
         dailyStamps: ["2026-12-12"],
         recentPlaylists: ["Jupiter Jazz"],
@@ -388,13 +383,14 @@ test("user/sync.js persists and retrieves per-user library & stamps in SONGDROP_
   assert.equal(putRes.status, 200);
 
   const getRes = await userSyncGet({
-    request: new Request("https://poabm-music.pages.dev/api/user/sync", { headers }),
+    request: new Request("https://the-song-drop.masdood123.workers.dev/api/user/sync", { headers }),
     env
   });
   assert.equal(getRes.status, 200);
   const body = await getRes.json();
   assert.equal(body.ok, true);
   assert.deepEqual(body.data.favorites, ["track_1", "track_2"]);
+  assert.deepEqual(body.data.pinnedRooms, ["Velvet Soul & R&B"]);
   assert.deepEqual(body.data.dailyStamps, ["2026-12-12"]);
   assert.equal(body.data.personalPlaylists[0].name, "Night Vinyl");
 });
