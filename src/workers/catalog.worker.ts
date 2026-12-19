@@ -103,9 +103,10 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
       return;
     }
     if (msg.type === 'search') {
-      const result: SearchResultBundle = currentCatalog
-        ? searchCatalog(currentCatalog, msg.query, msg.limit ?? 60)
-        : { tracks: [], artists: [], playlists: [], didYouMean: null };
+      if (!currentCatalog) {
+        throw new Error('CATALOG_NOT_READY');
+      }
+      const result: SearchResultBundle = searchCatalog(currentCatalog, msg.query, msg.limit ?? 60);
       const res: WorkerResponse = { id: msg.id, type: 'search', result };
       self.postMessage(res);
     }

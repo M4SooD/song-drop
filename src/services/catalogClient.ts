@@ -146,7 +146,7 @@ export async function searchInWorker(
   } catch {
     return fallbackCatalog
       ? searchCatalog(fallbackCatalog, query, limit)
-      : { tracks: [], artists: [], playlists: [], didYouMean: null };
+      : { tracks: [], artists: [], playlists: [], genres: [], didYouMean: null };
   }
 }
 

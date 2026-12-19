@@ -251,7 +251,7 @@ export function VirtualTrackList({
                   dir="auto"
                   className="text-[11px] text-slate-400 truncate flex items-center gap-1 mt-0.5"
                 >
-                  <span className="truncate">
+                  <span className="min-w-0 truncate">
                     {artistList.map((artistName, aIdx) => (
                       <span key={artistName}>
                         {aIdx > 0 && <span className="text-slate-400">, </span>}

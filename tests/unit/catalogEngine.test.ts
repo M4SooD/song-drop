@@ -119,6 +119,26 @@ describe('catalogEngine', () => {
     expect(typoHit.didYouMean).toBe('Foals');
   });
 
+  it('supports multi-token cross-field queries, Persian numerals, and ranked genre matches', () => {
+    const hydrated = hydrateCompactCatalog(SAMPLE_COMPACT);
+
+    // Multi-word cross-field: artist + year
+    const multiHit = searchCatalog(hydrated, 'foals 2019');
+    expect(multiHit.tracks).toHaveLength(1);
+    expect(multiHit.tracks[0]?.id).toBe('track_1');
+
+    // Persian numerals + Persian alias combined
+    expect(foldSearchText('شجریان ۱۹۹۹')).toBe('شجریان 1999');
+    const persianMulti = searchCatalog(hydrated, 'شجریان ۱۹۹۹');
+    expect(persianMulti.tracks).toHaveLength(1);
+    expect(persianMulti.tracks[0]?.id).toBe('track_2');
+
+    // Genre matching
+    const genreHit = searchCatalog(hydrated, 'indie');
+    expect(genreHit.genres).toContain('Indie Rock');
+    expect(genreHit.playlists).toContain('Kinetic Indie');
+  });
+
   it('selects deterministic Daily Pressing by calendar date', () => {
     const hydrated = hydrateCompactCatalog(SAMPLE_COMPACT);
     const dayA = selectDailyPressing(hydrated.tracks, hydrated.daily_ids, new Date('2026-12-10'));

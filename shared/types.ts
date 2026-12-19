@@ -150,5 +150,6 @@ export interface SearchResultBundle {
   tracks: Track[];
   artists: ArtistSummary[];
   playlists: string[];
+  genres?: string[];
   didYouMean: string | null;
 }

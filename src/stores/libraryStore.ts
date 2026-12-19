@@ -15,6 +15,7 @@ export interface LibraryState {
   togglePinnedRoom: (roomName: string) => boolean;
   recordRecentPlaylist: (playlistName: string) => void;
   recordRecentSearch: (query: string) => void;
+  removeRecentSearch: (query: string) => void;
   clearRecentSearches: () => void;
   markDailyStamp: (dateKey: string) => boolean;
   recordTrackPlay: (trackId: string) => void;
@@ -85,6 +86,13 @@ export const useLibraryStore = create<LibraryState>()(
           ].slice(0, 8),
         }));
       },
+
+      removeRecentSearch: (query) =>
+        set((state) => ({
+          recentSearches: state.recentSearches.filter(
+            (q) => q.toLowerCase() !== query.toLowerCase(),
+          ),
+        })),
 
       clearRecentSearches: () => set({ recentSearches: [] }),
 

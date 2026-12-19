@@ -118,14 +118,17 @@ describe('Phase 3 Views (Vault, Detail, Search, Library)', () => {
     expect(screen.queryByText('Spanish Sahara')).toBeNull();
   });
 
-  it('renders SearchPage with Genre browse grid and fuzzy worker search', async () => {
+  it('renders SearchPage with Sonic Compass, Genre browse grid, Top Result, and worker search', async () => {
     wrap(<SearchPage />);
+    expect(screen.getByText('Sonic Compass')).toBeTruthy();
     expect(screen.getByText('Browse by Genre')).toBeTruthy();
     expect(screen.getByText('Indie Rock')).toBeTruthy();
 
     const input = screen.getByLabelText(/Search tracks, artists/i);
     fireEvent.change(input, { target: { value: 'Wash Off' } });
-    expect(await screen.findByText('Wash Off')).toBeTruthy();
+    const hits = await screen.findAllByText('Wash Off');
+    expect(hits.length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('Top Track')).toBeTruthy();
   });
 
   it('renders LibraryPage with Liked tracks and safe personal playlist creation', () => {
