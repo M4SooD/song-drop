@@ -34,6 +34,7 @@ export interface PlayerState {
     meta?: { sourceLabel?: string; sourcePlaylist?: string; shuffle?: boolean },
   ) => void;
   jumpToQueueIndex: (index: number) => void;
+  playNext: (track: Track) => void;
   togglePlay: () => Promise<void>;
   nextTrack: (isAutoEnded?: boolean) => void;
   prevTrack: () => void;
@@ -136,6 +137,18 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     if (typeof window !== 'undefined') {
       audioEngine.loadTrack(target, true);
     }
+  },
+
+  playNext: (track) => {
+    const { queue, currentIndex } = get();
+    if (!queue.length || currentIndex < 0) {
+      get().playTracks([track], 0, { sourceLabel: 'Up Next' });
+      return;
+    }
+    // Keep played prefix (0..currentIndex), deduplicate upcoming suffix, insert track right after currentIndex
+    const prefix = queue.slice(0, currentIndex + 1);
+    const upcoming = queue.slice(currentIndex + 1).filter((t) => t.id !== track.id);
+    set({ queue: [...prefix, track, ...upcoming] });
   },
 
   togglePlay: async () => {

@@ -4,6 +4,7 @@ import { persist } from 'zustand/middleware';
 
 export interface LibraryState {
   favorites: string[];
+  pinnedRooms: string[];
   personalPlaylists: PersonalPlaylist[];
   dailyStamps: string[];
   recentPlaylists: string[];
@@ -11,6 +12,7 @@ export interface LibraryState {
   tasteProfile: TasteProfileV2;
 
   toggleFavorite: (trackId: string) => boolean;
+  togglePinnedRoom: (roomName: string) => boolean;
   recordRecentPlaylist: (playlistName: string) => void;
   recordRecentSearch: (query: string) => void;
   clearRecentSearches: () => void;
@@ -35,6 +37,7 @@ export const useLibraryStore = create<LibraryState>()(
   persist(
     (set, get) => ({
       favorites: [],
+      pinnedRooms: [],
       personalPlaylists: [],
       dailyStamps: [],
       recentPlaylists: [],
@@ -47,6 +50,17 @@ export const useLibraryStore = create<LibraryState>()(
           favorites: exists
             ? state.favorites.filter((id) => id !== trackId)
             : [trackId, ...state.favorites],
+        }));
+        return !exists;
+      },
+
+      togglePinnedRoom: (roomName) => {
+        if (!roomName) return false;
+        const exists = get().pinnedRooms.includes(roomName);
+        set((state) => ({
+          pinnedRooms: exists
+            ? state.pinnedRooms.filter((r) => r !== roomName)
+            : [roomName, ...state.pinnedRooms].slice(0, 24),
         }));
         return !exists;
       },

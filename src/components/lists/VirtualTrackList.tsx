@@ -1,7 +1,14 @@
 import type { Track } from '@shared/types';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
-import { Heart, ListPlus, Pause, Play, X } from 'lucide-react';
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Heart, ListPlus, ListStart, Pause, Play, X } from 'lucide-react';
+import {
+  type MutableRefObject,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useNavigate } from 'react-router';
 import { getTrackCoverUrl } from '@/data/homeContexts';
 import { triggerHaptic } from '@/services/telegram';
@@ -18,6 +25,7 @@ interface VirtualTrackListProps {
   onEmptyReset?: () => void;
   onTrackSelect?: (track: Track, index: number) => void;
   onRemoveTrack?: (track: Track) => void;
+  scrollToIndexRef?: MutableRefObject<((index: number) => void) | null>;
 }
 
 const FALLBACK_COVER = '/assets/logo.png?v=6';
@@ -36,6 +44,7 @@ export function VirtualTrackList({
   onEmptyReset,
   onTrackSelect,
   onRemoveTrack,
+  scrollToIndexRef,
 }: VirtualTrackListProps) {
   const navigate = useNavigate();
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -44,6 +53,7 @@ export function VirtualTrackList({
   const currentTrackId = usePlayerStore((s) => s.queue[s.currentIndex]?.id ?? null);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const playTracks = usePlayerStore((s) => s.playTracks);
+  const playNext = usePlayerStore((s) => s.playNext);
   const togglePlay = usePlayerStore((s) => s.togglePlay);
   const favorites = useLibraryStore((s) => s.favorites);
   const favoriteSet = useMemo(() => new Set(favorites), [favorites]);
@@ -79,6 +89,18 @@ export function VirtualTrackList({
     overscan: 6,
     scrollMargin,
   });
+
+  useEffect(() => {
+    if (!scrollToIndexRef) return;
+    scrollToIndexRef.current = (idx: number) => {
+      if (idx >= 0 && idx < tracks.length) {
+        virtualizer.scrollToIndex(idx, { align: 'center', behavior: 'smooth' });
+      }
+    };
+    return () => {
+      scrollToIndexRef.current = null;
+    };
+  }, [scrollToIndexRef, virtualizer, tracks.length]);
 
   if (!hasTracks) {
     return (
@@ -266,6 +288,20 @@ export function VirtualTrackList({
                     {track.duration_formatted}
                   </span>
                 )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('light');
+                    playNext(track);
+                    showToast(`Up next: ${track.title}`);
+                  }}
+                  aria-label={`Play ${track.title} next`}
+                  title="Play Next"
+                  className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-full text-slate-400 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 hover:bg-white/10 hover:text-amber-gold transition-all cursor-pointer"
+                >
+                  <ListStart className="h-4 w-4" aria-hidden="true" />
+                </button>
 
                 <button
                   type="button"

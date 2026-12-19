@@ -1,7 +1,9 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { Plus, X } from 'lucide-react';
+import { ListStart, Plus, X } from 'lucide-react';
 import { useState } from 'react';
+import { triggerHaptic } from '@/services/telegram';
 import { useLibraryStore } from '@/stores/libraryStore';
+import { usePlayerStore } from '@/stores/playerStore';
 import { useUiStore } from '@/stores/uiStore';
 
 /**
@@ -16,6 +18,7 @@ export function AddToPlaylistDialog() {
   const personalPlaylists = useLibraryStore((s) => s.personalPlaylists);
   const createPersonalPlaylist = useLibraryStore((s) => s.createPersonalPlaylist);
   const addTrackToPersonalPlaylist = useLibraryStore((s) => s.addTrackToPersonalPlaylist);
+  const playNext = usePlayerStore((s) => s.playNext);
 
   const [newName, setNewName] = useState('');
 
@@ -47,6 +50,25 @@ export function AddToPlaylistDialog() {
               <X className="h-4 w-4" aria-hidden="true" />
             </Dialog.Close>
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('light');
+              playNext(track);
+              closeAddToPlaylist();
+              showToast(`Up next: ${track.title}`);
+            }}
+            className="flex w-full min-h-[42px] items-center justify-between rounded-2xl border border-amber-gold/30 bg-amber-gold/10 px-3.5 py-2.5 text-left text-xs font-extrabold text-amber-gold hover:bg-amber-gold/18 transition-colors cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-2">
+              <ListStart className="h-4 w-4" aria-hidden="true" />
+              <span>Play Next in Queue</span>
+            </span>
+            <span className="text-[10px] font-mono uppercase tracking-wider opacity-80">
+              Up Next
+            </span>
+          </button>
 
           <form
             onSubmit={(e) => {

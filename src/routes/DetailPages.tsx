@@ -1,9 +1,30 @@
 import type { HydratedCatalog, Track, VisualItem } from '@shared/types';
-import { Pause, Play, Search, Share2, Shuffle, X } from 'lucide-react';
-import { type ReactNode, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowDown,
+  ArrowUpDown,
+  Bookmark,
+  ChevronLeft,
+  ChevronRight,
+  Pause,
+  Play,
+  Search,
+  Share2,
+  Shuffle,
+  X,
+} from 'lucide-react';
+import {
+  type ReactNode,
+  type RefObject,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { VirtualTrackList } from '@/components/lists/VirtualTrackList';
 import {
+  getEraSortKey,
   getPlaylistCoverThumbUrl,
   getPlaylistCoverUrl,
   getTrackCoverUrl,
@@ -106,11 +127,53 @@ function splitRoomDesc(desc?: string): { linerNote: string; listedArtists: strin
   const listedArtists = rawArtists
     ? rawArtists
         .split(/\s*,\s*/)
-        .map((a) => a.trim())
+        .map((a) => a.replace(/[.!?…]+$/, '').trim())
         .filter((a) => a.length >= 2 && a.length <= 36)
         .slice(0, 6)
     : [];
   return { linerNote, listedArtists };
+}
+
+type SortMode = 'curated' | 'newest' | 'oldest' | 'shortest';
+
+const ROOM_SORT_ORDER: readonly SortMode[] = ['curated', 'newest', 'oldest', 'shortest'];
+const ARTIST_SORT_ORDER: readonly SortMode[] = ['curated', 'oldest', 'newest'];
+
+function getSortLabel(mode: SortMode, isArtist = false): string {
+  if (mode === 'curated') return 'Curated';
+  if (mode === 'newest') return 'Newest';
+  if (mode === 'oldest') return isArtist ? 'Chronological' : 'Oldest';
+  return 'Shortest';
+}
+
+function applyTrackSort(tracks: Track[], mode: SortMode): Track[] {
+  if (mode === 'curated') return tracks;
+  const copy = [...tracks];
+  if (mode === 'newest') {
+    return copy.sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0));
+  }
+  if (mode === 'oldest') {
+    return copy.sort((a, b) => (Number(a.year) || 9999) - (Number(b.year) || 9999));
+  }
+  return copy.sort((a, b) => (Number(a.duration) || 9999) - (Number(b.duration) || 9999));
+}
+
+function useHeroOutOfView(heroRef: RefObject<HTMLElement | null>): boolean {
+  const [scrolledPast, setScrolledPast] = useState(false);
+  useEffect(() => {
+    const el = heroRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) setScrolledPast(!entry.isIntersecting);
+      },
+      { rootMargin: '-64px 0px 0px 0px', threshold: 0 },
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [heroRef]);
+  return scrolledPast;
 }
 
 async function shareDetailPage(title: string, showToast: (msg: string) => void): Promise<void> {
@@ -176,10 +239,21 @@ interface StickyFilterRailProps {
   totalCount: number;
   filteredCount: number;
   placeholder?: string;
+  sortMode: SortMode;
+  sortLabel: string;
+  onCycleSort: () => void;
+  // Scroll-aware Sticky Mini-Header props
+  showMiniHeader: boolean;
+  miniTitle: string;
+  miniCover?: string;
+  miniIsPlaying: boolean;
+  onMiniPlayToggle: () => void;
+  activeTrackIndexInList: number;
+  onJumpToActive?: () => void;
 }
 
 /**
- * Sticky unified filter pills + right-pinned expandable Search button (saves ~56px vertical height on mobile!).
+ * Sticky unified Mini-Header (revealed on scroll) + Filter Pills + Pressing Order Sort + Expandable Search.
  */
 function StickyFilterRail({
   pills,
@@ -190,6 +264,16 @@ function StickyFilterRail({
   totalCount,
   filteredCount,
   placeholder,
+  sortMode,
+  sortLabel,
+  onCycleSort,
+  showMiniHeader,
+  miniTitle,
+  miniCover,
+  miniIsPlaying,
+  onMiniPlayToggle,
+  activeTrackIndexInList,
+  onJumpToActive,
 }: StickyFilterRailProps) {
   const [searchExpanded, setSearchExpanded] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -197,6 +281,7 @@ function StickyFilterRail({
 
   const hasPills = pills.length > 0;
   const showInput = !hasPills || searchExpanded || searchQuery.length > 0;
+  const isCustomSort = sortMode !== 'curated';
 
   useEffect(() => {
     if (searchExpanded) {
@@ -205,7 +290,67 @@ function StickyFilterRail({
   }, [searchExpanded]);
 
   return (
-    <div className="sticky top-14 z-20 -mx-4 px-4 sm:-mx-6 sm:px-6 py-2 bg-obsidian-950/90 backdrop-blur-xl border-b border-white/[0.06]">
+    <div className="sticky top-14 z-20 -mx-4 px-4 sm:-mx-6 sm:px-6 py-2 bg-obsidian-950/92 backdrop-blur-xl border-b border-white/[0.06] space-y-2">
+      {/* Scroll-Aware Sticky Mini-Header + Jump-to-Spinning-Track Pill */}
+      {showMiniHeader && (
+        <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-white/[0.06]">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            {miniCover && (
+              <img
+                src={miniCover}
+                alt=""
+                width={28}
+                height={28}
+                onError={(e) => {
+                  const img = e.currentTarget;
+                  if (!img.dataset.fallback) {
+                    img.dataset.fallback = '1';
+                    img.src = FALLBACK_COVER;
+                  }
+                }}
+                className="h-7 w-7 rounded-lg object-cover border border-white/12 bg-obsidian-800 flex-shrink-0"
+              />
+            )}
+            <span
+              dir="auto"
+              className="text-xs sm:text-sm font-extrabold text-ivory-bright truncate"
+            >
+              {miniTitle}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            {activeTrackIndexInList >= 0 && onJumpToActive && (
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('light');
+                  onJumpToActive();
+                }}
+                aria-label={`Jump to spinning track #${activeTrackIndexInList + 1}`}
+                className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-amber-gold/35 bg-amber-gold/12 px-2.5 py-1 text-[10px] font-mono font-bold text-amber-gold hover:bg-amber-gold/20 transition-colors cursor-pointer"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-gold animate-pulse" />
+                <span>#{activeTrackIndexInList + 1}</span>
+                <ArrowDown className="h-2.5 w-2.5" aria-hidden="true" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onMiniPlayToggle}
+              aria-label={miniIsPlaying ? `Pause ${miniTitle}` : `Play ${miniTitle}`}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-amber-gold text-obsidian-950 shadow-md hover:bg-matte-ivory active:scale-95 transition-all cursor-pointer"
+            >
+              {miniIsPlaying ? (
+                <Pause className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+              ) : (
+                <Play className="h-3.5 w-3.5 fill-current ml-0.5" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </div>
+      )}
+
       {showInput ? (
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
@@ -242,9 +387,23 @@ function StickyFilterRail({
               {filteredCount}/{totalCount}
             </span>
           )}
+          <button
+            type="button"
+            onClick={onCycleSort}
+            aria-label={`Sort order: ${sortLabel}`}
+            title={`Sort: ${sortLabel}`}
+            className={`inline-flex h-9 items-center justify-center gap-1 rounded-full border px-2.5 flex-shrink-0 transition-colors cursor-pointer ${
+              isCustomSort
+                ? 'border-amber-gold/45 bg-amber-gold/15 text-amber-gold'
+                : 'border-white/12 bg-white/[0.05] text-slate-300 hover:border-amber-gold/40 hover:text-amber-gold'
+            }`}
+          >
+            <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />
+            {isCustomSort && <span className="text-[10px] font-bold">{sortLabel}</span>}
+          </button>
         </div>
       ) : (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <div
             ref={pillsDrag.ref}
             {...pillsDrag.dragHandlers}
@@ -283,6 +442,20 @@ function StickyFilterRail({
           </div>
           <button
             type="button"
+            onClick={onCycleSort}
+            aria-label={`Sort order: ${sortLabel}`}
+            title={`Sort: ${sortLabel}`}
+            className={`inline-flex h-9 items-center justify-center gap-1 rounded-full border flex-shrink-0 transition-colors cursor-pointer ${
+              isCustomSort
+                ? 'border-amber-gold/45 bg-amber-gold/15 text-amber-gold px-2.5'
+                : 'border-white/12 bg-white/[0.05] text-slate-300 hover:border-amber-gold/45 hover:text-amber-gold w-9'
+            }`}
+          >
+            <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />
+            {isCustomSort && <span className="text-[10px] font-bold">{sortLabel}</span>}
+          </button>
+          <button
+            type="button"
             onClick={() => {
               triggerHaptic('light');
               setSearchExpanded(true);
@@ -300,6 +473,7 @@ function StickyFilterRail({
 }
 
 interface EditorialHeroProps {
+  heroRef?: RefObject<HTMLElement | null>;
   artwork: ReactNode;
   accentColor?: string;
   watermark?: string;
@@ -308,12 +482,16 @@ interface EditorialHeroProps {
   linerNote?: string;
   chips?: ReactNode;
   metaLine: ReactNode;
+  footerSlot?: ReactNode;
   tracks: Track[];
+  isFiltered?: boolean;
   sourceLabel: string;
   sourcePlaylist?: string;
+  pinRoomName?: string;
 }
 
 function EditorialDetailHero({
+  heroRef,
   artwork,
   accentColor = '#f6b856',
   watermark,
@@ -322,9 +500,12 @@ function EditorialDetailHero({
   linerNote,
   chips,
   metaLine,
+  footerSlot,
   tracks,
+  isFiltered = false,
   sourceLabel,
   sourcePlaylist,
+  pinRoomName,
 }: EditorialHeroProps) {
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const activeSourceLabel = usePlayerStore((s) => s.sourceLabel);
@@ -332,9 +513,15 @@ function EditorialDetailHero({
   const queueLen = usePlayerStore((s) => s.queue.length);
   const playTracks = usePlayerStore((s) => s.playTracks);
   const togglePlay = usePlayerStore((s) => s.togglePlay);
+  const pinnedRooms = useLibraryStore((s) => s.pinnedRooms);
+  const togglePinnedRoom = useLibraryStore((s) => s.togglePinnedRoom);
   const showToast = useUiStore((s) => s.showToast);
 
+  const isPinned = Boolean(pinRoomName && pinnedRooms.includes(pinRoomName));
+
+  // Only treat hero Play as toggle-pause when NOT narrowed to a new sub-filter/search!
   const isContextActive =
+    !isFiltered &&
     queueLen > 0 &&
     ((sourcePlaylist && activeSourcePlaylist === sourcePlaylist) ||
       (!sourcePlaylist && activeSourceLabel === sourceLabel));
@@ -360,6 +547,7 @@ function EditorialDetailHero({
 
   return (
     <section
+      ref={heroRef}
       aria-label={title}
       className="relative overflow-hidden rounded-3xl border border-white/10 p-5 sm:p-7 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)]"
       style={{
@@ -424,7 +612,9 @@ function EditorialDetailHero({
               ) : (
                 <Play className="h-3.5 w-3.5 fill-current ml-0.5" aria-hidden="true" />
               )}
-              <span>{isContextPlaying ? 'Pause' : 'Play'}</span>
+              <span>
+                {isContextPlaying ? 'Pause' : isFiltered ? `Play · ${tracks.length}` : 'Play'}
+              </span>
             </button>
 
             <button
@@ -437,6 +627,30 @@ function EditorialDetailHero({
               <span>Shuffle</span>
             </button>
 
+            {pinRoomName && (
+              <button
+                type="button"
+                aria-pressed={isPinned}
+                onClick={() => {
+                  triggerHaptic('selection');
+                  const pinned = togglePinnedRoom(pinRoomName);
+                  showToast(pinned ? `Pinned ${pinRoomName} to Crate` : `Removed ${pinRoomName}`);
+                }}
+                aria-label={isPinned ? `Unpin ${pinRoomName}` : `Pin ${pinRoomName} to crate`}
+                title={isPinned ? 'Pinned to Crate' : 'Pin to Crate'}
+                className={`inline-flex h-[42px] w-[42px] items-center justify-center rounded-full border active:scale-95 transition-all cursor-pointer ${
+                  isPinned
+                    ? 'border-amber-gold/55 bg-amber-gold/18 text-amber-gold'
+                    : 'border-white/14 bg-white/[0.06] text-slate-200 hover:border-amber-gold/45 hover:text-amber-gold'
+                }`}
+              >
+                <Bookmark
+                  className={`h-4 w-4 ${isPinned ? 'fill-current' : ''}`}
+                  aria-hidden="true"
+                />
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => void shareDetailPage(title, showToast)}
@@ -447,6 +661,8 @@ function EditorialDetailHero({
               <Share2 className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
+
+          {footerSlot && <div className="w-full pt-2">{footerSlot}</div>}
         </div>
       </div>
     </section>
@@ -459,15 +675,29 @@ export function PlaylistDetailPage() {
   const roomName = name ? decodeURIComponent(name) : '';
   const { catalog, isLoading, isFullReady } = useCatalog();
   const recordRecentPlaylist = useLibraryStore((s) => s.recordRecentPlaylist);
+  const currentTrackId = usePlayerStore((s) => s.queue[s.currentIndex]?.id ?? null);
+  const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const activeSourcePlaylist = usePlayerStore((s) => s.sourcePlaylist);
+  const queueLen = usePlayerStore((s) => s.queue.length);
+  const playTracks = usePlayerStore((s) => s.playTracks);
+  const togglePlay = usePlayerStore((s) => s.togglePlay);
+  const showToast = useUiStore((s) => s.showToast);
+
+  const heroRef = useRef<HTMLElement | null>(null);
+  const scrollToIndexRef = useRef<((idx: number) => void) | null>(null);
+  const showMiniHeader = useHeroOutOfView(heroRef);
+  const siblingsDrag = useDragScroll<HTMLDivElement>();
 
   const [activeSub, setActiveSub] = useState('All');
   const [query, setQuery] = useState('');
+  const [sortMode, setSortMode] = useState<SortMode>('curated');
   const deferredQuery = useDeferredValue(query);
 
   useEffect(() => {
     if (!roomName) return;
     setActiveSub('All');
     setQuery('');
+    setSortMode('curated');
   }, [roomName]);
 
   const roomTracks = useMemo(() => {
@@ -492,7 +722,7 @@ export function PlaylistDetailPage() {
 
   const filteredTracks = useMemo(() => {
     const q = foldSearchText(deferredQuery);
-    return roomTracks.filter((t) => {
+    const base = roomTracks.filter((t) => {
       if (activeSub !== 'All' && (t.playlist_subfilters?.[roomName] || '') !== activeSub) {
         return false;
       }
@@ -501,7 +731,15 @@ export function PlaylistDetailPage() {
       }
       return true;
     });
-  }, [roomTracks, activeSub, roomName, deferredQuery]);
+    return applyTrackSort(base, sortMode);
+  }, [roomTracks, activeSub, roomName, deferredQuery, sortMode]);
+
+  const eraChronoList = useMemo(() => {
+    if (!catalog) return [];
+    return Object.keys(catalog.playlists)
+      .filter((p) => isEraPlaylist(p) && (catalog.playlists[p] ?? 0) > 0)
+      .sort((a, b) => getEraSortKey(a) - getEraSortKey(b));
+  }, [catalog]);
 
   if (isLoading || !catalog || (!isFullReady && roomTracks.length === 0)) {
     return <DetailLoadingSkeleton />;
@@ -519,6 +757,46 @@ export function PlaylistDetailPage() {
   const runtime = formatTotalRuntime(roomTracks);
   const yearSpan = getYearSpan(roomTracks);
 
+  const eraIdx = eraMode ? eraChronoList.indexOf(roomName) : -1;
+  const prevEra = eraIdx > 0 ? eraChronoList[eraIdx - 1] : null;
+  const nextEra =
+    eraIdx >= 0 && eraIdx < eraChronoList.length - 1 ? eraChronoList[eraIdx + 1] : null;
+
+  const siblingRooms =
+    !eraMode && collectionName
+      ? (catalog.collections[collectionName]?.playlists ?? [])
+          .filter((r) => r !== roomName && (catalog.playlists[r] ?? 0) > 0)
+          .slice(0, 6)
+      : [];
+
+  const isFiltered =
+    activeSub !== 'All' || deferredQuery.trim().length > 0 || sortMode !== 'curated';
+  const activeTrackIndexInList = currentTrackId
+    ? filteredTracks.findIndex((t) => t.id === currentTrackId)
+    : -1;
+  const miniIsPlaying =
+    !isFiltered && queueLen > 0 && activeSourcePlaylist === roomName && isPlaying;
+
+  const handleCycleSort = () => {
+    triggerHaptic('selection');
+    const next =
+      ROOM_SORT_ORDER[(ROOM_SORT_ORDER.indexOf(sortMode) + 1) % ROOM_SORT_ORDER.length] ??
+      'curated';
+    setSortMode(next);
+    showToast(`Sort: ${getSortLabel(next)}`);
+  };
+
+  const handleMiniPlayToggle = () => {
+    if (!filteredTracks.length) return;
+    if (!isFiltered && queueLen > 0 && activeSourcePlaylist === roomName) {
+      triggerHaptic('light');
+      void togglePlay();
+      return;
+    }
+    triggerHaptic('medium');
+    playTracks(filteredTracks, 0, { sourceLabel: roomName, sourcePlaylist: roomName });
+  };
+
   const filterPills: FilterPill[] =
     subFilters.length > 0
       ? [
@@ -530,6 +808,7 @@ export function PlaylistDetailPage() {
   return (
     <div className="space-y-4">
       <EditorialDetailHero
+        heroRef={heroRef}
         accentColor={accentColor}
         watermark={eraMode ? roomName : undefined}
         title={roomName}
@@ -540,8 +819,49 @@ export function PlaylistDetailPage() {
             : 'Curated listening room in The Song Drop.')
         }
         tracks={filteredTracks}
+        isFiltered={isFiltered}
         sourceLabel={roomName}
         sourcePlaylist={roomName}
+        pinRoomName={roomName}
+        footerSlot={
+          eraMode && (prevEra || nextEra) ? (
+            <div className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1 text-[11px] font-mono">
+              {prevEra ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('selection');
+                    navigate(`/playlist/${encodeURIComponent(prevEra)}`);
+                  }}
+                  className="inline-flex min-h-[32px] items-center gap-1 rounded-full px-2.5 py-1 font-bold text-slate-300 hover:bg-white/10 hover:text-amber-gold transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="h-3 w-3" aria-hidden="true" />
+                  <span>{prevEra}</span>
+                </button>
+              ) : (
+                <span className="px-2.5 py-1 text-slate-500">·</span>
+              )}
+              <span className="rounded-full bg-amber-gold/18 px-3 py-1 font-extrabold text-amber-gold">
+                {roomName}
+              </span>
+              {nextEra ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('selection');
+                    navigate(`/playlist/${encodeURIComponent(nextEra)}`);
+                  }}
+                  className="inline-flex min-h-[32px] items-center gap-1 rounded-full px-2.5 py-1 font-bold text-slate-300 hover:bg-white/10 hover:text-amber-gold transition-colors cursor-pointer"
+                >
+                  <span>{nextEra}</span>
+                  <ChevronRight className="h-3 w-3" aria-hidden="true" />
+                </button>
+              ) : (
+                <span className="px-2.5 py-1 text-slate-500">·</span>
+              )}
+            </div>
+          ) : undefined
+        }
         artwork={
           <div className="relative h-48 w-48 sm:h-52 sm:w-52 overflow-hidden rounded-2xl border border-white/15 bg-obsidian-800 shadow-[0_24px_56px_rgba(0,0,0,0.75)]">
             <img
@@ -659,12 +979,23 @@ export function PlaylistDetailPage() {
         totalCount={roomTracks.length}
         filteredCount={filteredTracks.length}
         placeholder={`Filter ${roomTracks.length} tracks in ${roomName}…`}
+        sortMode={sortMode}
+        sortLabel={getSortLabel(sortMode)}
+        onCycleSort={handleCycleSort}
+        showMiniHeader={showMiniHeader}
+        miniTitle={roomName}
+        miniCover={getPlaylistCoverThumbUrl(cfg?.cover)}
+        miniIsPlaying={miniIsPlaying}
+        onMiniPlayToggle={handleMiniPlayToggle}
+        activeTrackIndexInList={activeTrackIndexInList}
+        onJumpToActive={() => scrollToIndexRef.current?.(activeTrackIndexInList)}
       />
 
       <VirtualTrackList
         tracks={filteredTracks}
         sourceLabel={roomName}
         sourcePlaylist={roomName}
+        scrollToIndexRef={scrollToIndexRef}
         emptyMessage={query ? `No tracks match "${query}".` : 'No tracks in this filter.'}
         onEmptyReset={
           query || activeSub !== 'All'
@@ -675,6 +1006,67 @@ export function PlaylistDetailPage() {
             : undefined
         }
       />
+
+      {/* Sibling Rooms in the same Collection so a session never hits a dead end */}
+      {siblingRooms.length > 0 && (
+        <section
+          aria-label={`More in ${collectionName}`}
+          className="pt-4 border-t border-white/[0.08] space-y-2.5"
+        >
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs sm:text-sm font-extrabold uppercase tracking-[0.12em] text-slate-300">
+              More in {collectionName}
+            </h2>
+            <button
+              type="button"
+              onClick={() => navigate(`/vault?col=${encodeURIComponent(collectionName)}`)}
+              className="text-[11px] font-semibold text-amber-soft hover:text-amber-gold transition-colors cursor-pointer"
+            >
+              View all →
+            </button>
+          </div>
+          <div
+            ref={siblingsDrag.ref}
+            {...siblingsDrag.dragHandlers}
+            className="flex items-center gap-2 overflow-x-auto hide-scrollbar fade-edges-x pr-6 cursor-grab active:cursor-grabbing overscroll-x-contain"
+          >
+            {siblingRooms.map((sib) => (
+              <button
+                key={sib}
+                type="button"
+                onClick={() => {
+                  triggerHaptic('light');
+                  navigate(`/playlist/${encodeURIComponent(sib)}`);
+                }}
+                className="group inline-flex min-h-[40px] items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] pl-1.5 pr-3 py-1 hover:border-amber-gold/40 hover:bg-amber-gold/10 transition-colors flex-shrink-0 cursor-pointer"
+              >
+                <img
+                  loading="lazy"
+                  decoding="async"
+                  width={28}
+                  height={28}
+                  src={getPlaylistCoverThumbUrl(catalog.playlist_config[sib]?.cover)}
+                  alt=""
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (!img.dataset.fallback) {
+                      img.dataset.fallback = '1';
+                      img.src = getPlaylistCoverUrl(catalog.playlist_config[sib]?.cover);
+                    }
+                  }}
+                  className="h-7 w-7 rounded-full object-cover bg-obsidian-800"
+                />
+                <span className="text-xs font-bold text-ivory-bright group-hover:text-amber-gold transition-colors whitespace-nowrap">
+                  {sib}
+                </span>
+                <span className="text-[10px] font-mono text-slate-400 tabular-nums">
+                  {catalog.playlists[sib] ?? 0}
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
@@ -686,17 +1078,30 @@ export function ArtistDetailPage() {
   const { catalog, isLoading, isFullReady } = useCatalog();
   const visualsQuery = useVisuals(true);
   const openCinema = useUiStore((s) => s.openCinema);
+  const showToast = useUiStore((s) => s.showToast);
+  const currentTrackId = usePlayerStore((s) => s.queue[s.currentIndex]?.id ?? null);
+  const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const activeSourceLabel = usePlayerStore((s) => s.sourceLabel);
+  const queueLen = usePlayerStore((s) => s.queue.length);
+  const playTracks = usePlayerStore((s) => s.playTracks);
+  const togglePlay = usePlayerStore((s) => s.togglePlay);
   const roomsDrag = useDragScroll<HTMLDivElement>();
   const visualsDrag = useDragScroll<HTMLDivElement>();
 
+  const heroRef = useRef<HTMLElement | null>(null);
+  const scrollToIndexRef = useRef<((idx: number) => void) | null>(null);
+  const showMiniHeader = useHeroOutOfView(heroRef);
+
   const [query, setQuery] = useState('');
   const [activeYear, setActiveYear] = useState('All');
+  const [sortMode, setSortMode] = useState<SortMode>('curated');
   const deferredQuery = useDeferredValue(query);
 
   useEffect(() => {
     if (!artistName) return;
     setQuery('');
     setActiveYear('All');
+    setSortMode('curated');
   }, [artistName]);
 
   const artistTracks = useMemo(() => {
@@ -725,12 +1130,13 @@ export function ArtistDetailPage() {
 
   const filteredTracks = useMemo(() => {
     const q = foldSearchText(deferredQuery);
-    return artistTracks.filter((t) => {
+    const base = artistTracks.filter((t) => {
       if (activeYear !== 'All' && String(t.year ?? '') !== activeYear) return false;
       if (q && !foldSearchText(`${t.title} ${t.album} ${t.year}`).includes(q)) return false;
       return true;
     });
-  }, [artistTracks, activeYear, deferredQuery]);
+    return applyTrackSort(base, sortMode);
+  }, [artistTracks, activeYear, deferredQuery, sortMode]);
 
   const matchingVisuals = useMemo<Array<VisualItem & { kind: 'live' | 'videos' }>>(() => {
     const data = visualsQuery.data;
@@ -766,12 +1172,42 @@ export function ArtistDetailPage() {
         ]
       : [];
 
+  const isFiltered =
+    activeYear !== 'All' || deferredQuery.trim().length > 0 || sortMode !== 'curated';
+  const activeTrackIndexInList = currentTrackId
+    ? filteredTracks.findIndex((t) => t.id === currentTrackId)
+    : -1;
+  const miniIsPlaying =
+    !isFiltered && queueLen > 0 && activeSourceLabel === artistName && isPlaying;
+
+  const handleCycleSort = () => {
+    triggerHaptic('selection');
+    const next =
+      ARTIST_SORT_ORDER[(ARTIST_SORT_ORDER.indexOf(sortMode) + 1) % ARTIST_SORT_ORDER.length] ??
+      'curated';
+    setSortMode(next);
+    showToast(`Sort: ${getSortLabel(next, true)}`);
+  };
+
+  const handleMiniPlayToggle = () => {
+    if (!filteredTracks.length) return;
+    if (!isFiltered && queueLen > 0 && activeSourceLabel === artistName) {
+      triggerHaptic('light');
+      void togglePlay();
+      return;
+    }
+    triggerHaptic('medium');
+    playTracks(filteredTracks, 0, { sourceLabel: artistName });
+  };
+
   return (
     <div className="space-y-5">
       <EditorialDetailHero
+        heroRef={heroRef}
         accentColor="#e4c08a"
         title={artistName}
         tracks={filteredTracks}
+        isFiltered={isFiltered}
         sourceLabel={artistName}
         artwork={
           <div className="relative h-44 w-44 sm:h-48 sm:w-48 overflow-hidden rounded-3xl border border-amber-gold/25 bg-obsidian-800 shadow-[0_24px_56px_rgba(0,0,0,0.8)]">
@@ -960,11 +1396,22 @@ export function ArtistDetailPage() {
         totalCount={artistTracks.length}
         filteredCount={filteredTracks.length}
         placeholder={`Filter ${artistTracks.length} drops by ${artistName}…`}
+        sortMode={sortMode}
+        sortLabel={getSortLabel(sortMode, true)}
+        onCycleSort={handleCycleSort}
+        showMiniHeader={showMiniHeader}
+        miniTitle={artistName}
+        miniCover={coverUrl}
+        miniIsPlaying={miniIsPlaying}
+        onMiniPlayToggle={handleMiniPlayToggle}
+        activeTrackIndexInList={activeTrackIndexInList}
+        onJumpToActive={() => scrollToIndexRef.current?.(activeTrackIndexInList)}
       />
 
       <VirtualTrackList
         tracks={filteredTracks}
         sourceLabel={artistName}
+        scrollToIndexRef={scrollToIndexRef}
         emptyMessage={query ? `No drops match "${query}".` : 'No drops found.'}
         onEmptyReset={
           query || activeYear !== 'All'
@@ -1015,17 +1462,30 @@ export function GenreDetailPage() {
   const navigate = useNavigate();
   const genreName = name ? decodeURIComponent(name) : '';
   const { catalog, isLoading, isFullReady } = useCatalog();
+  const showToast = useUiStore((s) => s.showToast);
+  const currentTrackId = usePlayerStore((s) => s.queue[s.currentIndex]?.id ?? null);
+  const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const activeSourceLabel = usePlayerStore((s) => s.sourceLabel);
+  const queueLen = usePlayerStore((s) => s.queue.length);
+  const playTracks = usePlayerStore((s) => s.playTracks);
+  const togglePlay = usePlayerStore((s) => s.togglePlay);
   const artistsDrag = useDragScroll<HTMLDivElement>();
   const roomsDrag = useDragScroll<HTMLDivElement>();
 
+  const heroRef = useRef<HTMLElement | null>(null);
+  const scrollToIndexRef = useRef<((idx: number) => void) | null>(null);
+  const showMiniHeader = useHeroOutOfView(heroRef);
+
   const [query, setQuery] = useState('');
   const [activeDecade, setActiveDecade] = useState<string>('All');
+  const [sortMode, setSortMode] = useState<SortMode>('curated');
   const deferredQuery = useDeferredValue(query);
 
   useEffect(() => {
     if (!genreName) return;
     setQuery('');
     setActiveDecade('All');
+    setSortMode('curated');
   }, [genreName]);
 
   const genreTracks = useMemo(() => {
@@ -1059,14 +1519,15 @@ export function GenreDetailPage() {
 
   const filteredTracks = useMemo(() => {
     const q = foldSearchText(deferredQuery);
-    return genreTracks.filter((t) => {
+    const base = genreTracks.filter((t) => {
       if (!matchesDecade(t.year, activeDecade)) return false;
       if (q && !foldSearchText(`${t.title} ${t.artist} ${t.album} ${t.year}`).includes(q)) {
         return false;
       }
       return true;
     });
-  }, [genreTracks, activeDecade, deferredQuery]);
+    return applyTrackSort(base, sortMode);
+  }, [genreTracks, activeDecade, deferredQuery, sortMode]);
 
   if (isLoading || !catalog || (!isFullReady && genreTracks.length === 0)) {
     return <DetailLoadingSkeleton />;
@@ -1085,13 +1546,42 @@ export function GenreDetailPage() {
         : genreTracks.filter((t) => matchesDecade(t.year, dec)).length,
   })).filter((p) => p.id === 'All' || (p.count ?? 0) > 0);
 
+  const isFiltered =
+    activeDecade !== 'All' || deferredQuery.trim().length > 0 || sortMode !== 'curated';
+  const activeTrackIndexInList = currentTrackId
+    ? filteredTracks.findIndex((t) => t.id === currentTrackId)
+    : -1;
+  const miniIsPlaying = !isFiltered && queueLen > 0 && activeSourceLabel === genreName && isPlaying;
+
+  const handleCycleSort = () => {
+    triggerHaptic('selection');
+    const next =
+      ROOM_SORT_ORDER[(ROOM_SORT_ORDER.indexOf(sortMode) + 1) % ROOM_SORT_ORDER.length] ??
+      'curated';
+    setSortMode(next);
+    showToast(`Sort: ${getSortLabel(next)}`);
+  };
+
+  const handleMiniPlayToggle = () => {
+    if (!filteredTracks.length) return;
+    if (!isFiltered && queueLen > 0 && activeSourceLabel === genreName) {
+      triggerHaptic('light');
+      void togglePlay();
+      return;
+    }
+    triggerHaptic('medium');
+    playTracks(filteredTracks, 0, { sourceLabel: genreName });
+  };
+
   return (
     <div className="space-y-5">
       <EditorialDetailHero
+        heroRef={heroRef}
         accentColor="#f6b856"
         title={genreName}
         linerNote={catalog.genres[genreName]?.desc || `Curated ${genreName} archive.`}
         tracks={filteredTracks}
+        isFiltered={isFiltered}
         sourceLabel={genreName}
         artwork={
           mosaicCovers.length >= 4 ? (
@@ -1125,6 +1615,13 @@ export function GenreDetailPage() {
                 height={192}
                 fetchPriority="high"
                 decoding="async"
+                onError={(e) => {
+                  const img = e.currentTarget;
+                  if (!img.dataset.fallback) {
+                    img.dataset.fallback = '1';
+                    img.src = FALLBACK_COVER;
+                  }
+                }}
                 className="h-full w-full object-cover"
               />
             </div>
@@ -1246,11 +1743,22 @@ export function GenreDetailPage() {
         totalCount={genreTracks.length}
         filteredCount={filteredTracks.length}
         placeholder={`Filter ${genreTracks.length} ${genreName} drops…`}
+        sortMode={sortMode}
+        sortLabel={getSortLabel(sortMode)}
+        onCycleSort={handleCycleSort}
+        showMiniHeader={showMiniHeader}
+        miniTitle={genreName}
+        miniCover={mosaicCovers[0] ?? getTrackCoverUrl(genreTracks[0])}
+        miniIsPlaying={miniIsPlaying}
+        onMiniPlayToggle={handleMiniPlayToggle}
+        activeTrackIndexInList={activeTrackIndexInList}
+        onJumpToActive={() => scrollToIndexRef.current?.(activeTrackIndexInList)}
       />
 
       <VirtualTrackList
         tracks={filteredTracks}
         sourceLabel={genreName}
+        scrollToIndexRef={scrollToIndexRef}
         emptyMessage={query ? `No drops match "${query}".` : 'No drops in this era.'}
         onEmptyReset={
           query || activeDecade !== 'All'

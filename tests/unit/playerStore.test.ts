@@ -182,4 +182,19 @@ describe('Zustand stores (playerStore & libraryStore)', () => {
     expect(st.queue.map((t) => t.id)).toEqual(['t1', 't2', 't3']);
     expect(st.currentIndex).toBe(1);
   });
+
+  it('playNext inserts track right after currentIndex without duplicates and togglePinnedRoom persists rooms', () => {
+    const [t1, t2, t3] = MOCK_TRACKS;
+    if (!t1 || !t2 || !t3) throw new Error('Mock tracks missing');
+    usePlayerStore.getState().playTracks([t1, t2, t3], 0);
+    // Queue t3 next -> [t1, t3, t2] with no duplicate t3
+    usePlayerStore.getState().playNext(t3);
+    expect(usePlayerStore.getState().queue.map((t) => t.id)).toEqual(['t1', 't3', 't2']);
+    expect(usePlayerStore.getState().currentIndex).toBe(0);
+
+    expect(useLibraryStore.getState().togglePinnedRoom('Velvet Soul & R&B')).toBe(true);
+    expect(useLibraryStore.getState().pinnedRooms).toEqual(['Velvet Soul & R&B']);
+    expect(useLibraryStore.getState().togglePinnedRoom('Velvet Soul & R&B')).toBe(false);
+    expect(useLibraryStore.getState().pinnedRooms).toEqual([]);
+  });
 });
