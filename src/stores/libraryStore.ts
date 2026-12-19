@@ -22,6 +22,7 @@ export interface LibraryState {
   recordTrackSkip: (trackId: string) => void;
   recordBlindReveal: () => void;
   createPersonalPlaylist: (name: string) => PersonalPlaylist;
+  renamePersonalPlaylist: (playlistId: string, name: string) => void;
   addTrackToPersonalPlaylist: (playlistId: string, trackId: string) => void;
   removeTrackFromPersonalPlaylist: (playlistId: string, trackId: string) => void;
   deletePersonalPlaylist: (playlistId: string) => void;
@@ -166,13 +167,23 @@ export const useLibraryStore = create<LibraryState>()(
         const now = Date.now();
         const item: PersonalPlaylist = {
           id: `pl_${now}_${Math.random().toString(36).slice(2, 6)}`,
-          name: name.trim(),
+          name: name.trim().slice(0, 80),
           trackIds: [],
           createdAt: now,
           updatedAt: now,
         };
         set((state) => ({ personalPlaylists: [item, ...state.personalPlaylists] }));
         return item;
+      },
+
+      renamePersonalPlaylist: (playlistId, name) => {
+        const clean = name.trim().slice(0, 80);
+        if (!clean) return;
+        set((state) => ({
+          personalPlaylists: state.personalPlaylists.map((pl) =>
+            pl.id === playlistId ? { ...pl, name: clean, updatedAt: Date.now() } : pl,
+          ),
+        }));
       },
 
       addTrackToPersonalPlaylist: (playlistId, trackId) => {

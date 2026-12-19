@@ -131,9 +131,10 @@ describe('Phase 3 Views (Vault, Detail, Search, Library)', () => {
     expect(screen.getByText('Top Track')).toBeTruthy();
   });
 
-  it('renders LibraryPage with Liked tracks and safe personal playlist creation', () => {
+  it('renders LibraryPage with Pinned Rooms, Liked tracks, and safe personal crate creation', () => {
     useLibraryStore.setState({
       favorites: ['t1'],
+      pinnedRooms: ['Kinetic Indie'],
       personalPlaylists: [],
       dailyStamps: [],
       recentPlaylists: [],
@@ -142,6 +143,8 @@ describe('Phase 3 Views (Vault, Detail, Search, Library)', () => {
     });
     wrap(<LibraryPage />);
     expect(screen.getByRole('heading', { name: /Collector Library/i })).toBeTruthy();
+    expect(screen.getByText('Pinned Rooms')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Open Kinetic Indie/i })).toBeTruthy();
     expect(screen.getByText('Wash Off')).toBeTruthy();
   });
 });

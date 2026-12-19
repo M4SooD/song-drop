@@ -30,6 +30,9 @@ function getOfflineDb() {
 }
 
 export async function saveOfflineTrack(id: string, blob: Blob): Promise<void> {
+  if (!blob || blob.size === 0) {
+    throw new Error('Empty audio payload');
+  }
   const db = await getOfflineDb();
   const record: OfflineTrackRecord = {
     id,
@@ -37,7 +40,14 @@ export async function saveOfflineTrack(id: string, blob: Blob): Promise<void> {
     size: blob.size,
     savedAt: Date.now(),
   };
-  await db.put(STORE_NAME, record);
+  try {
+    await db.put(STORE_NAME, record);
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'QuotaExceededError') {
+      throw new Error('Device storage full — remove some offline tracks first.');
+    }
+    throw err;
+  }
   audioEngine.markOfflineTrack(id, true);
 }
 
@@ -72,6 +82,15 @@ export async function deleteOfflineTrack(id: string): Promise<void> {
   const db = await getOfflineDb();
   await db.delete(STORE_NAME, id);
   audioEngine.markOfflineTrack(id, false);
+}
+
+export async function clearOfflineTracks(): Promise<void> {
+  const db = await getOfflineDb();
+  const keys = await db.getAllKeys(STORE_NAME);
+  await db.clear(STORE_NAME);
+  for (const key of keys) {
+    audioEngine.markOfflineTrack(String(key), false);
+  }
 }
 
 export async function listOfflineTrackIds(): Promise<string[]> {

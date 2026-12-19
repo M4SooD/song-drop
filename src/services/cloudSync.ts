@@ -17,6 +17,9 @@ export function mergeSyncPayloads(
   remote: UserSyncPayload,
 ): UserSyncPayload {
   const favorites = [...new Set([...local.favorites, ...remote.favorites])];
+  const pinnedRooms = [
+    ...new Set([...(local.pinnedRooms ?? []), ...(remote.pinnedRooms ?? [])]),
+  ].slice(0, 24);
   const dailyStamps = [...new Set([...local.dailyStamps, ...remote.dailyStamps])].slice(-365);
   const recentPlaylists = [...new Set([...local.recentPlaylists, ...remote.recentPlaylists])].slice(
     0,
@@ -47,6 +50,7 @@ export function mergeSyncPayloads(
 
   return {
     favorites,
+    pinnedRooms,
     personalPlaylists: [...plMap.values()],
     dailyStamps,
     recentPlaylists,
@@ -54,7 +58,11 @@ export function mergeSyncPayloads(
       version: 2,
       trackStats: mergedStats,
       blindReveals: Math.max(local.tasteProfile.blindReveals, remote.tasteProfile.blindReveals),
-      dailyStamps: Math.max(dailyStamps.length, local.tasteProfile.dailyStamps),
+      dailyStamps: Math.max(
+        dailyStamps.length,
+        local.tasteProfile.dailyStamps,
+        remote.tasteProfile.dailyStamps,
+      ),
     },
     updatedAt: Date.now(),
   };
@@ -64,6 +72,7 @@ export function exportLocalSyncPayload(): UserSyncPayload {
   const lib = useLibraryStore.getState();
   return {
     favorites: lib.favorites,
+    pinnedRooms: lib.pinnedRooms,
     personalPlaylists: lib.personalPlaylists,
     dailyStamps: lib.dailyStamps,
     recentPlaylists: lib.recentPlaylists,
@@ -80,6 +89,7 @@ export async function syncWithCloud(): Promise<{ ok: boolean; updatedAt?: number
 
   const local = exportLocalSyncPayload();
   const getRes = await fetch('/api/user/sync', { headers });
+  if (getRes.status === 401) return { ok: false };
   let merged = local;
   if (getRes.ok) {
     const body = (await getRes.json()) as { ok: boolean; data: UserSyncPayload | null };
@@ -87,6 +97,7 @@ export async function syncWithCloud(): Promise<{ ok: boolean; updatedAt?: number
       merged = mergeSyncPayloads(local, body.data);
       useLibraryStore.setState({
         favorites: merged.favorites,
+        pinnedRooms: merged.pinnedRooms ?? [],
         personalPlaylists: merged.personalPlaylists,
         dailyStamps: merged.dailyStamps,
         recentPlaylists: merged.recentPlaylists,

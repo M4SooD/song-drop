@@ -139,6 +139,7 @@ export interface TelegramUser {
 
 export interface UserSyncPayload {
   favorites: string[];
+  pinnedRooms?: string[];
   personalPlaylists: PersonalPlaylist[];
   dailyStamps: string[];
   recentPlaylists: string[];

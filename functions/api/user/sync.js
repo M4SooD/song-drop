@@ -124,6 +124,9 @@ function validateSyncPayload(body) {
   if (!Array.isArray(body.dailyStamps) || !Array.isArray(body.recentPlaylists)) return null;
   return {
     favorites: body.favorites.filter((id) => typeof id === 'string').slice(0, 5000),
+    pinnedRooms: Array.isArray(body.pinnedRooms)
+      ? body.pinnedRooms.filter((r) => typeof r === 'string').slice(0, 24)
+      : [],
     personalPlaylists: body.personalPlaylists
       .filter((p) => p && typeof p.id === 'string' && typeof p.name === 'string' && Array.isArray(p.trackIds))
       .slice(0, 100)

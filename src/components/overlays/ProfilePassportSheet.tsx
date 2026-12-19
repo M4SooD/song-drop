@@ -12,7 +12,7 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { exportLocalSyncPayload, syncWithCloud } from '@/services/cloudSync';
 import { triggerHaptic } from '@/services/telegram';
@@ -62,12 +62,28 @@ export function ProfilePassportSheet() {
 
   const [connecting, setConnecting] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [failedAvatarUserId, setFailedAvatarUserId] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const pollCancelledRef = useRef(false);
+
+  useEffect(() => {
+    if (!open) {
+      pollCancelledRef.current = true;
+      setConnecting(false);
+    } else {
+      pollCancelledRef.current = false;
+    }
+    return () => {
+      pollCancelledRef.current = true;
+    };
+  }, [open]);
 
   if (!open) return null;
 
   const totalPlays = Object.values(tasteProfile.trackStats).reduce((s, x) => s + x.plays, 0);
-  const collectorScore = favorites.length * 2 + dailyStamps.length * 5 + totalPlays;
+  const blindReveals = tasteProfile.blindReveals || 0;
+  const collectorScore =
+    favorites.length * 2 + dailyStamps.length * 5 + blindReveals * 3 + totalPlays;
   const tier = computeCollectorTier(collectorScore);
   const serialNum = user ? `SD-${String(user.id).slice(-4).padStart(4, '0')}` : 'SD-GUEST';
 
@@ -89,10 +105,12 @@ export function ProfilePassportSheet() {
       window.open(deepLink, '_blank', 'noopener,noreferrer');
       showToast('Tap Start in Telegram to connect…');
 
+      pollCancelledRef.current = false;
       for (let attempt = 0; attempt < 30; attempt++) {
         await new Promise((r) => setTimeout(r, 2000));
+        if (pollCancelledRef.current) break;
         const pollRes = await fetch(`/api/auth/telegram?token=${encodeURIComponent(token)}`);
-        if (!pollRes.ok) continue;
+        if (!pollRes.ok || pollCancelledRef.current) continue;
         const poll = (await pollRes.json()) as {
           status: string;
           user?: TelegramUser;
@@ -148,6 +166,9 @@ export function ProfilePassportSheet() {
       if (!Array.isArray(parsed.favorites)) throw new Error('Invalid backup');
       useLibraryStore.setState({
         favorites: parsed.favorites,
+        pinnedRooms: Array.isArray(parsed.pinnedRooms)
+          ? parsed.pinnedRooms
+          : useLibraryStore.getState().pinnedRooms,
         personalPlaylists: Array.isArray(parsed.personalPlaylists) ? parsed.personalPlaylists : [],
         dailyStamps: Array.isArray(parsed.dailyStamps) ? parsed.dailyStamps : [],
         recentPlaylists: Array.isArray(parsed.recentPlaylists) ? parsed.recentPlaylists : [],
@@ -174,6 +195,9 @@ export function ProfilePassportSheet() {
               <Dialog.Title className="text-base font-extrabold text-white mt-0.5">
                 Collector Profile
               </Dialog.Title>
+              <Dialog.Description className="sr-only">
+                Manage your Telegram cloud sync and local JSON backup.
+              </Dialog.Description>
             </div>
             <Dialog.Close
               aria-label="Close profile"
@@ -206,13 +230,11 @@ export function ProfilePassportSheet() {
             <div className="relative z-10 flex items-center gap-3.5">
               <div className="h-14 w-14 rounded-full p-0.5 bg-gradient-to-tr from-amber-gold to-amber-soft flex-shrink-0">
                 <div className="h-full w-full rounded-full overflow-hidden bg-obsidian-900 flex items-center justify-center">
-                  {user?.id ? (
+                  {user?.id && failedAvatarUserId !== user.id ? (
                     <img
                       src={`/api/auth/telegram?avatar=${user.id}`}
                       alt={user.first_name}
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                      }}
+                      onError={() => setFailedAvatarUserId(user.id)}
                       className="h-full w-full object-cover"
                     />
                   ) : (
@@ -247,7 +269,7 @@ export function ProfilePassportSheet() {
             </div>
 
             {/* Passport Stats */}
-            <div className="relative z-10 grid grid-cols-3 gap-2 pt-2 border-t border-white/10 text-center">
+            <div className="relative z-10 grid grid-cols-4 gap-2 pt-2 border-t border-white/10 text-center">
               <div>
                 <div className="text-sm font-black text-white">{favorites.length}</div>
                 <div className="text-[10px] text-slate-400">Liked</div>
@@ -258,7 +280,11 @@ export function ProfilePassportSheet() {
               </div>
               <div>
                 <div className="text-sm font-black text-white">{personalPlaylists.length}</div>
-                <div className="text-[10px] text-slate-400">Playlists</div>
+                <div className="text-[10px] text-slate-400">Crates</div>
+              </div>
+              <div>
+                <div className="text-sm font-black text-amber-soft">{blindReveals}</div>
+                <div className="text-[10px] text-slate-400">Blinds</div>
               </div>
             </div>
           </div>

@@ -148,7 +148,8 @@ class AudioEngine {
     };
 
     // Synchronous 0ms fast-path for non-offline tracks (preserves mobile user-gesture autoplay!)
-    if (!this.offlineIds.has(track.id)) {
+    const isOfflineMode = typeof navigator !== 'undefined' && navigator.onLine === false;
+    if (!this.offlineIds.has(track.id) && !isOfflineMode) {
       this.syncOfflineIds();
       applySource(streamUrl);
       return;
