@@ -31,7 +31,7 @@ export interface PlayerState {
   playTracks: (
     tracks: Track[],
     startIndex?: number,
-    meta?: { sourceLabel?: string; sourcePlaylist?: string },
+    meta?: { sourceLabel?: string; sourcePlaylist?: string; shuffle?: boolean },
   ) => void;
   jumpToQueueIndex: (index: number) => void;
   togglePlay: () => Promise<void>;
@@ -84,27 +84,35 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       uniqueTracks.findIndex((t) => t.id === chosen.id),
     );
 
+    const wantShuffle = meta?.shuffle ?? isShuffle;
     let finalQueue = [...uniqueTracks];
     let finalIdx = uniqueIdx;
-    if (isShuffle && uniqueTracks.length > 1) {
-      const rest = uniqueTracks.filter((t) => t.id !== chosen.id);
-      finalQueue = [chosen, ...artistSpacedShuffle(rest)];
-      finalIdx = 0;
+    if (wantShuffle && uniqueTracks.length > 1) {
+      if (meta?.shuffle && startIndex === 0) {
+        finalQueue = artistSpacedShuffle(uniqueTracks);
+        finalIdx = 0;
+      } else {
+        const rest = uniqueTracks.filter((t) => t.id !== chosen.id);
+        finalQueue = [chosen, ...artistSpacedShuffle(rest)];
+        finalIdx = 0;
+      }
     }
+    const activeTrack = finalQueue[finalIdx] ?? chosen;
 
     set({
       originalQueue: [...uniqueTracks],
       queue: finalQueue,
       currentIndex: finalIdx,
+      isShuffle: wantShuffle,
       sourceLabel: meta?.sourceLabel ?? '',
       sourcePlaylist: meta?.sourcePlaylist ?? '',
       currentTime: 0,
-      duration: chosen.duration || 0,
+      duration: activeTrack.duration || 0,
       bufferedEnd: 0,
       isBuffering: true,
     });
     if (typeof window !== 'undefined') {
-      audioEngine.loadTrack(chosen, true);
+      audioEngine.loadTrack(activeTrack, true);
     }
   },
 

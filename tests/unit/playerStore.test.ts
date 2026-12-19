@@ -175,8 +175,9 @@ describe('Zustand stores (playerStore & libraryStore)', () => {
   });
 
   it('playTracks deduplicates duplicate track IDs cleanly', () => {
-    const duped = [MOCK_TRACKS[0]!, MOCK_TRACKS[1]!, MOCK_TRACKS[0]!, MOCK_TRACKS[2]!];
-    usePlayerStore.getState().playTracks(duped, 1);
+    const [t1, t2, t3] = MOCK_TRACKS;
+    if (!t1 || !t2 || !t3) throw new Error('Mock tracks missing');
+    usePlayerStore.getState().playTracks([t1, t2, t1, t3], 1);
     const st = usePlayerStore.getState();
     expect(st.queue.map((t) => t.id)).toEqual(['t1', 't2', 't3']);
     expect(st.currentIndex).toBe(1);

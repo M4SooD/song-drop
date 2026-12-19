@@ -90,11 +90,15 @@ describe('Phase 3 Views (Vault, Detail, Search, Library)', () => {
     expect(screen.getByRole('tab', { name: 'Visuals' })).toBeTruthy();
     expect(screen.getByText('The Riff Drops')).toBeTruthy();
     expect(screen.getByText('Guitars & Indie')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Open Kinetic Indie/i })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /Open Kinetic Indie/i }).length).toBeGreaterThan(
+      0,
+    );
 
     // Switching to flat Grid view still renders all rooms
     fireEvent.click(screen.getByRole('button', { name: /All rooms grid view/i }));
-    expect(screen.getByRole('button', { name: /Open Kinetic Indie/i })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /Open Kinetic Indie/i }).length).toBeGreaterThan(
+      0,
+    );
   });
 
   it('renders PlaylistDetailPage with sub-filter pills and virtualized tracks', () => {

@@ -15,21 +15,25 @@ interface VirtualTrackListProps {
   sourceLabel?: string;
   sourcePlaylist?: string;
   emptyMessage?: string;
+  onEmptyReset?: () => void;
   onTrackSelect?: (track: Track, index: number) => void;
   onRemoveTrack?: (track: Track) => void;
 }
 
-const FALLBACK_COVER = '/assets/logo.png?v=5';
+const FALLBACK_COVER = '/assets/logo.png?v=6';
 
 /**
- * Window-virtualized track list powered by @tanstack/react-virtual.
- * Renders only ~14 visible rows in DOM even for 770+ track rooms → locked 60fps on mobile.
+ * Window-virtualized Hairline Vinyl-Sleeve Track List powered by @tanstack/react-virtual.
+ * - Zero nested interactive elements (WCAG 4.1.2 stretched-button + independent z-20 artist/action controls).
+ * - Re-measures scrollMargin whenever tracks populate or upstream layout shifts (e.g. async Screening Room).
+ * - Animated 3-bar amber EQ indicator on the active spinning track + compact duration on mobile.
  */
 export function VirtualTrackList({
   tracks,
   sourceLabel = '',
   sourcePlaylist = '',
   emptyMessage = 'No tracks found.',
+  onEmptyReset,
   onTrackSelect,
   onRemoveTrack,
 }: VirtualTrackListProps) {
@@ -47,7 +51,10 @@ export function VirtualTrackList({
   const openAddToPlaylist = useUiStore((s) => s.openAddToPlaylist);
   const showToast = useUiStore((s) => s.showToast);
 
+  const hasTracks = tracks.length > 0;
+
   useLayoutEffect(() => {
+    if (!hasTracks) return;
     const el = listRef.current;
     if (!el) return;
     const measure = () => {
@@ -58,12 +65,13 @@ export function VirtualTrackList({
     if (typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(measure);
     if (el.parentElement) ro.observe(el.parentElement);
+    if (document.body) ro.observe(document.body);
     window.addEventListener('resize', measure, { passive: true });
     return () => {
       ro.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, []);
+  }, [hasTracks]);
 
   const virtualizer = useWindowVirtualizer({
     count: tracks.length,
@@ -72,16 +80,24 @@ export function VirtualTrackList({
     scrollMargin,
   });
 
-  if (!tracks.length) {
+  if (!hasTracks) {
     return (
-      <div className="rounded-2xl border border-white/8 bg-white/[0.02] py-10 text-center text-xs text-slate-400">
-        {emptyMessage}
+      <div className="rounded-3xl border border-white/10 bg-white/[0.02] py-10 px-6 text-center space-y-3">
+        <p className="text-xs sm:text-sm font-semibold text-slate-300">{emptyMessage}</p>
+        {onEmptyReset && (
+          <button
+            type="button"
+            onClick={onEmptyReset}
+            className="inline-flex min-h-[40px] items-center rounded-full bg-matte-ivory px-4 py-2 text-xs font-extrabold text-obsidian-950 hover:bg-amber-gold transition-colors cursor-pointer"
+          >
+            Reset filter
+          </button>
+        )}
       </div>
     );
   }
 
   const virtualItems = virtualizer.getVirtualItems();
-  // Fallback for jsdom tests where window height/layout measurement is 0
   const renderItems =
     virtualItems.length > 0
       ? virtualItems
@@ -96,8 +112,10 @@ export function VirtualTrackList({
         const track = tracks[vItem.index];
         if (!track) return null;
         const active = currentTrackId === track.id;
+        const spinning = active && isPlaying;
         const fav = favoriteSet.has(track.id);
         const artistList = splitTrackArtists(track.artist);
+        const hasDur = Boolean(track.duration_formatted && track.duration_formatted !== '0:00');
 
         const handlePlay = () => {
           triggerHaptic('light');
@@ -115,6 +133,8 @@ export function VirtualTrackList({
         return (
           <div
             key={track.id}
+            data-index={vItem.index}
+            ref={virtualItems.length > 0 ? virtualizer.measureElement : undefined}
             style={{
               position: 'absolute',
               top: 0,
@@ -122,34 +142,35 @@ export function VirtualTrackList({
               width: '100%',
               transform: `translateY(${vItem.start - (virtualItems.length > 0 ? virtualizer.options.scrollMargin : 0)}px)`,
             }}
-            className="pb-1.5"
           >
             <div
-              role="button"
-              tabIndex={0}
-              onClick={(e) => {
-                if (!(e.target as HTMLElement).closest('button')) handlePlay();
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  handlePlay();
-                }
-              }}
-              className={`group flex items-center gap-3 rounded-2xl border px-2.5 py-2 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 ${
+              className={`group relative flex items-center gap-2.5 sm:gap-3 px-2 sm:px-2.5 py-2.5 transition-colors ${
                 active
-                  ? 'border-amber-gold/35 bg-amber-gold/[0.08]'
-                  : 'border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.06] hover:border-white/12'
+                  ? 'rounded-2xl border border-amber-gold/30 bg-amber-gold/[0.09] shadow-[0_8px_24px_-12px_rgba(246,184,86,0.35)]'
+                  : 'border-b border-white/[0.06] hover:bg-white/[0.04] rounded-xl'
               }`}
             >
-              <div className="relative h-11 w-11 rounded-xl overflow-hidden flex-shrink-0 border border-white/10 bg-obsidian-800">
+              {/* Primary stretched-link button for WCAG 4.1.2 (zero nested interactive buttons) */}
+              <button
+                type="button"
+                onClick={handlePlay}
+                aria-label={
+                  spinning
+                    ? `Pause ${track.title} by ${track.artist}`
+                    : `Play ${track.title} by ${track.artist}`
+                }
+                className="absolute inset-0 z-10 rounded-xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60"
+              />
+
+              {/* Cover + Active EQ / Hover Play */}
+              <div className="relative h-11 w-11 rounded-xl overflow-hidden flex-shrink-0 border border-white/10 bg-obsidian-800 pointer-events-none">
                 <img
                   loading="lazy"
                   decoding="async"
                   width={44}
                   height={44}
                   src={getTrackCoverUrl(track)}
-                  alt={track.title}
+                  alt=""
                   onError={(e) => {
                     const img = e.currentTarget;
                     if (!img.dataset.fallback) {
@@ -159,40 +180,66 @@ export function VirtualTrackList({
                   }}
                   className="h-full w-full object-cover"
                 />
-                <span
-                  className={`absolute inset-0 flex items-center justify-center bg-black/50 transition-opacity text-white ${
-                    active ? 'opacity-100 text-amber-gold' : 'opacity-0 group-hover:opacity-100'
+                <div
+                  className={`absolute inset-0 flex items-center justify-center bg-black/55 transition-opacity ${
+                    active ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
                   }`}
                 >
-                  {active && isPlaying ? (
-                    <Pause className="h-4 w-4 fill-current" aria-hidden="true" />
+                  {spinning ? (
+                    <span
+                      aria-hidden="true"
+                      className="inline-flex items-end gap-[2.5px] h-3.5 group-hover:hidden"
+                    >
+                      <span
+                        className="mini-eq-bar w-[2.5px] h-full rounded-full bg-amber-gold"
+                        style={{ animationDelay: '0ms' }}
+                      />
+                      <span
+                        className="mini-eq-bar w-[2.5px] h-full rounded-full bg-amber-gold"
+                        style={{ animationDelay: '160ms' }}
+                      />
+                      <span
+                        className="mini-eq-bar w-[2.5px] h-full rounded-full bg-amber-gold"
+                        style={{ animationDelay: '320ms' }}
+                      />
+                    </span>
+                  ) : null}
+                  {spinning ? (
+                    <Pause
+                      className="hidden group-hover:block h-4 w-4 text-amber-gold fill-current"
+                      aria-hidden="true"
+                    />
                   ) : (
-                    <Play className="h-4 w-4 fill-current ml-0.5" aria-hidden="true" />
+                    <Play className="h-4 w-4 text-white fill-current ml-0.5" aria-hidden="true" />
                   )}
-                </span>
+                </div>
               </div>
 
-              <div className="min-w-0 flex-1">
+              {/* Title + Artist/Year/Duration Metadata */}
+              <div className="min-w-0 flex-1 pointer-events-none">
                 <div
                   dir="auto"
-                  className={`text-xs sm:text-[13px] font-bold truncate ${
-                    active ? 'text-amber-gold' : 'text-white group-hover:text-amber-gold'
+                  className={`text-[13px] sm:text-sm font-bold truncate leading-snug ${
+                    active ? 'text-amber-gold' : 'text-ivory-bright'
                   }`}
                 >
                   {track.title}
                 </div>
-                <div className="flex items-center gap-1.5 text-[11px] text-slate-400 truncate mt-0.5">
-                  <span dir="auto" className="truncate">
+                <div
+                  dir="auto"
+                  className="text-[11px] text-slate-400 truncate flex items-center gap-1 mt-0.5"
+                >
+                  <span className="truncate">
                     {artistList.map((artistName, aIdx) => (
                       <span key={artistName}>
-                        {aIdx > 0 && <span className="text-slate-500">, </span>}
+                        {aIdx > 0 && <span className="text-slate-400">, </span>}
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
+                          onClick={() => {
+                            triggerHaptic('light');
                             navigate(`/artist/${encodeURIComponent(artistName)}`);
                           }}
-                          className="hover:text-amber-gold transition-colors cursor-pointer"
+                          className="relative z-20 pointer-events-auto hover:text-amber-gold hover:underline transition-colors cursor-pointer"
                         >
                           {artistName}
                         </button>
@@ -200,61 +247,69 @@ export function VirtualTrackList({
                     ))}
                   </span>
                   {track.year && (
-                    <span className="text-slate-400/80 flex-shrink-0">· {String(track.year)}</span>
+                    <span className="text-slate-400 flex-shrink-0 font-mono text-[10px] tabular-nums">
+                      · {track.year}
+                    </span>
+                  )}
+                  {hasDur && (
+                    <span className="sm:hidden text-slate-400 flex-shrink-0 font-mono text-[10px] tabular-nums">
+                      · {track.duration_formatted}
+                    </span>
                   )}
                 </div>
               </div>
 
-              {track.duration_formatted && track.duration_formatted !== '0:00' && (
-                <span className="hidden sm:inline text-[11px] font-mono text-slate-400 flex-shrink-0">
-                  {track.duration_formatted}
-                </span>
-              )}
+              {/* Desktop Duration + Comfortable 40px-hit Action Buttons */}
+              <div className="relative z-20 flex items-center gap-0.5 sm:gap-1 flex-shrink-0">
+                {hasDur && (
+                  <span className="hidden sm:inline text-[11px] font-mono text-slate-400 tabular-nums mr-1.5 pointer-events-none">
+                    {track.duration_formatted}
+                  </span>
+                )}
 
-              <div className="flex items-center gap-0.5 flex-shrink-0">
                 <button
                   type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
+                  onClick={() => {
                     triggerHaptic('light');
                     openAddToPlaylist(track);
                   }}
                   aria-label={`Add ${track.title} to playlist`}
-                  title="Add to Playlist"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-white/10 hover:text-amber-gold transition-colors cursor-pointer"
+                  title="Add to playlist"
+                  className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-slate-400 hover:bg-white/10 hover:text-white transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-0.5"
                 >
-                  <ListPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <ListPlus className="h-4 w-4" aria-hidden="true" />
                 </button>
+
                 <button
                   type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
+                  onClick={() => {
                     triggerHaptic('light');
-                    const added = toggleFavorite(track.id);
-                    showToast(added ? 'Saved to Liked Songs' : 'Removed from Liked Songs');
+                    const liked = toggleFavorite(track.id);
+                    showToast(liked ? `Liked ${track.title}` : `Removed ${track.title}`);
                   }}
-                  aria-label={`Like ${track.title}`}
+                  aria-label={fav ? `Unlike ${track.title}` : `Like ${track.title}`}
                   aria-pressed={fav}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-white/10 hover:text-rose-400 transition-colors cursor-pointer"
+                  className={`relative inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-0.5 ${
+                    fav
+                      ? 'text-amber-gold hover:bg-amber-gold/10'
+                      : 'text-slate-400 hover:bg-white/10 hover:text-white'
+                  }`}
                 >
-                  <Heart
-                    className={`h-3.5 w-3.5 ${fav ? 'fill-current text-rose-400' : ''}`}
-                    aria-hidden="true"
-                  />
+                  <Heart className={`h-4 w-4 ${fav ? 'fill-current' : ''}`} aria-hidden="true" />
                 </button>
+
                 {onRemoveTrack && (
                   <button
                     type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
+                    onClick={() => {
                       triggerHaptic('light');
                       onRemoveTrack(track);
                     }}
-                    aria-label={`Remove ${track.title}`}
+                    aria-label={`Remove ${track.title} from playlist`}
                     title="Remove from playlist"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-rose-500/15 hover:text-rose-400 transition-colors cursor-pointer"
+                    className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-slate-400 hover:bg-red-500/15 hover:text-red-400 transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-0.5"
                   >
-                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    <X className="h-4 w-4" aria-hidden="true" />
                   </button>
                 )}
               </div>
