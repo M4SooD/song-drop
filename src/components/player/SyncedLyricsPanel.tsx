@@ -18,22 +18,28 @@ export function findActiveLyricIndex(lines: ParsedLyricLine[], time: number): nu
 }
 
 /**
- * Isolated 4Hz single-line "Liner-Note Whisper" bar for mobile above the 3-button dock.
+ * Isolated 4Hz single-line "Liner-Note Whisper" bar for mobile above the bottom dock.
  * Subscribes only to currentTime so parent artwork & transport stay at 0Hz re-renders.
  */
 export const MobileLyricWhisper = memo(function MobileLyricWhisper({
   syncedLines,
+  hasPlainLyrics = false,
   onOpenLyrics,
 }: {
   syncedLines: ParsedLyricLine[];
+  hasPlainLyrics?: boolean;
   onOpenLyrics: () => void;
 }) {
   const currentTime = usePlayerStore((s) => s.currentTime);
-  if (!syncedLines.length) return null;
+  if (!syncedLines.length && !hasPlainLyrics) return null;
   const activeIdx = findActiveLyricIndex(syncedLines, currentTime);
-  const activeLine = activeIdx >= 0 ? syncedLines[activeIdx] : syncedLines[0];
-  if (!activeLine) return null;
-  const rtl = isRtlText(activeLine.text);
+  const activeLine = syncedLines.length
+    ? activeIdx >= 0
+      ? syncedLines[activeIdx]
+      : syncedLines[0]
+    : null;
+  const displayText = activeLine?.text ?? 'Liner notes & lyrics';
+  const rtl = isRtlText(displayText);
 
   return (
     <button
@@ -44,17 +50,17 @@ export const MobileLyricWhisper = memo(function MobileLyricWhisper({
       }}
       dir={rtl ? 'rtl' : 'ltr'}
       aria-label="Open synced lyrics"
-      className="lg:hidden flex w-full items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-2 text-start backdrop-blur-md hover:bg-white/[0.08] active:scale-[0.99] transition-all cursor-pointer"
+      className="lg:hidden flex w-full items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.045] px-3.5 py-2.5 text-start backdrop-blur-md hover:bg-white/[0.08] active:scale-[0.99] transition-all cursor-pointer"
     >
       <span
         aria-hidden="true"
-        className="h-1.5 w-1.5 flex-shrink-0 rounded-full animate-pulse"
+        className={`h-1.5 w-1.5 flex-shrink-0 rounded-full ${activeLine ? 'animate-pulse' : ''}`}
         style={{ background: 'var(--player-accent)' }}
       />
-      <span className="min-w-0 flex-1 truncate text-xs font-semibold text-ivory-bright/90">
-        {activeLine.text}
+      <span className="min-w-0 flex-1 truncate text-xs font-semibold text-ivory-bright/92">
+        {displayText}
       </span>
-      <Mic2 className="h-3 w-3 flex-shrink-0 text-slate-400" aria-hidden="true" />
+      <Mic2 className="h-3.5 w-3.5 flex-shrink-0 text-slate-400" aria-hidden="true" />
     </button>
   );
 });

@@ -9,12 +9,13 @@ import {
   ListMusic,
   ListPlus,
   Loader2,
-  Mic2,
   Moon,
   Pause,
   Play,
   Repeat,
   Repeat1,
+  Send,
+  Share2,
   Shuffle,
   SkipBack,
   SkipForward,
@@ -38,7 +39,8 @@ import {
   pickMatchingBlindTrack,
 } from '@/services/blindListenEngine';
 import { downloadTrackOffline, hasOfflineTrack } from '@/services/offlineVault';
-import { triggerHaptic } from '@/services/telegram';
+import { getTelegramWebApp, triggerHaptic } from '@/services/telegram';
+import { useAuthStore } from '@/stores/authStore';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { usePlayerStore } from '@/stores/playerStore';
 import { useUiStore } from '@/stores/uiStore';
@@ -344,7 +346,11 @@ function FullscreenPlayerStage({ track }: { track: Track }) {
   const [sleepCountdown, setSleepCountdown] = useState('');
   const [isOfflineSaved, setIsOfflineSaved] = useState(false);
   const [downloadingTrackId, setDownloadingTrackId] = useState<string | null>(null);
+  const [sendingTrackId, setSendingTrackId] = useState<string | null>(null);
+  const [sentTrackId, setSentTrackId] = useState<string | null>(null);
   const isDownloading = downloadingTrackId === track.id;
+  const isSending = sendingTrackId === track.id;
+  const isSent = sentTrackId === track.id;
 
   // Stable Echoes session lock so clicking tracks inside Echoes does not regenerate a new list
   const [lockedEchoes, setLockedEchoes] = useState<{ seedId: string; tracks: Track[] } | null>(
@@ -465,6 +471,7 @@ function FullscreenPlayerStage({ track }: { track: Track }) {
   const syncedLines = useMemo(() => lyricsQuery.data?.synced ?? [], [lyricsQuery.data?.synced]);
   const plainLyrics = lyricsQuery.data?.plain ?? null;
   const hasSyncedLyrics = syncedLines.length > 0;
+  const hasAnyLyrics = hasSyncedLyrics || Boolean(plainLyrics);
 
   // Compute Echoes 3.1 only when Echoes panel is active and not already session-locked
   const isEchoesVisible = fullscreenTab === 'echoes';
@@ -644,6 +651,75 @@ function FullscreenPlayerStage({ track }: { track: Track }) {
     [radioActive, activeSeedId, track.id, lockedEchoes, echoesTracks, playTracks, primaryArtist],
   );
 
+  const handleShareTrack = useCallback(async () => {
+    if (isBlindMasked) return;
+    triggerHaptic('light');
+    const url = `${window.location.origin}/d/t/${encodeURIComponent(track.id)}`;
+    const artistText = formatArtistList(track.artist);
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        await navigator.share({
+          title: `${track.title} — ${artistText}`,
+          text: `Listen to "${track.title}" by ${artistText} on The Song Drop`,
+          url,
+        });
+        return;
+      }
+      await navigator.clipboard?.writeText(url);
+      showToast('Track link copied');
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') return;
+      try {
+        await navigator.clipboard?.writeText(url);
+        showToast('Track link copied');
+      } catch {
+        showToast('Could not copy track link');
+      }
+    }
+  }, [isBlindMasked, track.id, track.title, track.artist, showToast]);
+
+  const handleSendToTelegram = useCallback(async () => {
+    if (isBlindMasked || sendingTrackId === track.id) return;
+    const initData = getTelegramWebApp()?.initData ?? '';
+    const sessionToken = useAuthStore.getState().sessionToken;
+    if (!initData && !sessionToken) {
+      triggerHaptic('light');
+      showToast('Sign in with Telegram to receive tracks in your chat');
+      useUiStore.getState().setProfileSheetOpen(true);
+      return;
+    }
+
+    const targetId = track.id;
+    setSendingTrackId(targetId);
+    triggerHaptic('light');
+    try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (sessionToken) headers.Authorization = `Bearer ${sessionToken}`;
+      const res = await fetch('/api/send-track', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ msg_id: track.message_id, initData }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        showToast(data.error || 'Could not send track to Telegram');
+        return;
+      }
+      setSentTrackId(targetId);
+      setTimeout(() => setSentTrackId((cur) => (cur === targetId ? null : cur)), 3500);
+      triggerHaptic('success');
+      showToast(data.message || 'Full track sent to your Telegram chat!');
+    } catch {
+      showToast('Network error sending track to Telegram');
+    } finally {
+      setSendingTrackId((cur) => (cur === targetId ? null : cur));
+    }
+  }, [isBlindMasked, sendingTrackId, track.id, track.message_id, showToast]);
+
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     if (mobileModalOpen) return;
     const target = e.target as HTMLElement;
@@ -766,14 +842,31 @@ function FullscreenPlayerStage({ track }: { track: Track }) {
         isClosing ? 'player-exit-spring' : 'player-enter-spring'
       } fixed inset-0 z-[60] flex flex-col h-[100dvh] overflow-hidden overscroll-contain bg-obsidian-950 text-ivory-bright pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]`}
     >
-      {/* Dual-Orb Cover-Driven Ambient Theater Lighting */}
+      {/* Cinematic 3-Layer Ambient Theater Lighting (0Hz GPU wash + dual-orb halo + contrast scrim) */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <img
+          src={getTrackCoverUrl(track)}
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 h-full w-full object-cover blur-[64px] saturate-[1.45] transition-opacity duration-700"
+          style={{
+            opacity: isBlindMasked ? 0 : isPlaying ? 0.36 : 0.22,
+            transform: 'translate3d(0, 0, 0) scale(1.25)',
+          }}
+        />
         <div
           className="player-halo-breathe absolute inset-0"
           style={{
             background:
-              'radial-gradient(ellipse 95% 65% at 50% 34%, rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.30) 0%, rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.10) 42%, transparent 74%), radial-gradient(circle 48% at 78% 72%, var(--player-accent-glow-2) 0%, transparent 70%)',
+              'radial-gradient(ellipse 100% 70% at 50% 28%, rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.36) 0%, rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.14) 45%, transparent 76%), radial-gradient(circle 52% at 80% 76%, var(--player-accent-glow-2) 0%, transparent 72%)',
             animationPlayState: isPlaying ? 'running' : 'paused',
+          }}
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(7,8,12,0.50) 0%, rgba(7,8,12,0.16) 36%, rgba(7,8,12,0.68) 76%, rgba(7,8,12,0.92) 100%)',
           }}
         />
       </div>
@@ -899,11 +992,14 @@ function FullscreenPlayerStage({ track }: { track: Track }) {
       </div>
 
       {/* Main 2-Col Desktop / Cohesive Mobile Listening Studio */}
-      <div className="relative z-10 mx-auto grid w-full max-w-5xl flex-1 min-h-0 grid-cols-1 lg:grid-cols-2 lg:gap-10 px-5 py-3 sm:px-8 sm:py-5 items-center">
-        <div className="flex flex-col justify-center gap-[clamp(14px,2.4dvh,24px)] w-full max-w-md mx-auto my-auto">
+      <div className="relative z-10 mx-auto grid w-full max-w-5xl flex-1 min-h-0 grid-cols-1 lg:grid-cols-2 lg:gap-10 px-5 pt-2 pb-2 sm:px-8 sm:py-4 items-center">
+        <div className="flex flex-col justify-between lg:justify-center h-full lg:h-auto gap-4 lg:gap-[clamp(16px,2.4dvh,24px)] w-full max-w-md mx-auto lg:my-auto">
           {/* Matte-Sleeve Artwork Stage (or Blind Listen Wax Seal) */}
-          <div data-artwork-stage="true" className="flex items-center justify-center">
-            <div className="relative w-[clamp(200px,min(80vw,40dvh),356px)] lg:w-[clamp(310px,37dvh,380px)] aspect-square select-none">
+          <div
+            data-artwork-stage="true"
+            className="flex-1 lg:flex-none flex items-center justify-center min-h-0 py-1.5 lg:py-0"
+          >
+            <div className="relative w-[clamp(248px,min(88vw,46dvh),396px)] lg:w-[clamp(320px,40dvh,400px)] aspect-square select-none">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute -inset-3 rounded-[32px] transition-opacity duration-500"
@@ -1222,7 +1318,7 @@ function FullscreenPlayerStage({ track }: { track: Track }) {
               </button>
             </div>
 
-            {/* Desktop Volume Bar */}
+            {/* Desktop Volume Bar + Send to Telegram & Share Actions */}
             <div className="hidden lg:flex w-full items-center gap-2 pt-1">
               <button
                 type="button"
@@ -1238,7 +1334,7 @@ function FullscreenPlayerStage({ track }: { track: Track }) {
               </button>
               <Slider.Root
                 data-no-dismiss="true"
-                className="relative flex h-6 w-full touch-none select-none items-center cursor-pointer"
+                className="relative flex h-6 flex-1 touch-none select-none items-center cursor-pointer"
                 value={[volume]}
                 max={1}
                 step={0.02}
@@ -1252,12 +1348,46 @@ function FullscreenPlayerStage({ track }: { track: Track }) {
                 </Slider.Track>
                 <Slider.Thumb className="block h-3 w-3 rounded-full bg-matte-ivory focus:outline-none" />
               </Slider.Root>
+              {!isBlindMasked && (
+                <div className="flex items-center gap-1.5 pl-1 flex-shrink-0">
+                  <button
+                    type="button"
+                    disabled={isSending}
+                    onClick={() => void handleSendToTelegram()}
+                    aria-label="Send track to Telegram"
+                    title="Send to my Telegram chat"
+                    className={`inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 active:scale-90 transition-all cursor-pointer ${
+                      isSent
+                        ? 'text-emerald-400 border-emerald-400/30'
+                        : 'text-slate-300 hover:bg-white/15 hover:text-white'
+                    }`}
+                  >
+                    {isSending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : isSent ? (
+                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Send className="h-4 w-4" aria-hidden="true" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleShareTrack()}
+                    aria-label="Share track"
+                    title="Share track link"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white active:scale-90 transition-all cursor-pointer"
+                  >
+                    <Share2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
             </div>
 
-            {/* Mobile 1-Line "Liner-Note Whisper" Live Lyric Preview */}
-            {!isBlindMasked && hasSyncedLyrics && (
+            {/* Mobile 1-Line "Liner-Note Whisper" Live Lyric Preview (replaces redundant Lyrics dock button) */}
+            {!isBlindMasked && hasAnyLyrics && (
               <MobileLyricWhisper
                 syncedLines={syncedLines}
+                hasPlainLyrics={Boolean(plainLyrics)}
                 onOpenLyrics={() => {
                   setFullscreenTab('lyrics');
                   setMobileModalOpen(true);
@@ -1265,11 +1395,10 @@ function FullscreenPlayerStage({ track }: { track: Track }) {
               />
             )}
 
-            {/* Mobile Bottom 3-Button Dock (Opens Centered Floating Glass Modal) */}
-            <div className="grid lg:hidden w-full grid-cols-3 gap-2 pt-0.5">
+            {/* Mobile Unified Bottom Dock: Up Next + Echoes + Send to Telegram + Share */}
+            <div className="flex lg:hidden w-full items-center gap-2 pt-0.5">
               {(
                 [
-                  { key: 'lyrics', label: 'Lyrics', icon: Mic2, dot: hasSyncedLyrics },
                   { key: 'queue', label: 'Up Next', icon: ListMusic, dot: false },
                   { key: 'echoes', label: 'Echoes', icon: Sparkles, dot: radioActive },
                 ] as const
@@ -1282,7 +1411,7 @@ function FullscreenPlayerStage({ track }: { track: Track }) {
                     setFullscreenTab(key);
                     setMobileModalOpen(true);
                   }}
-                  className="relative inline-flex min-h-10 items-center justify-center gap-1.5 rounded-2xl border border-white/10 bg-white/[0.06] py-2.5 text-xs font-bold text-slate-200 hover:bg-white/12 active:scale-95 transition-all cursor-pointer"
+                  className="relative flex-1 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-2xl border border-white/10 bg-white/[0.06] py-2.5 text-xs font-bold text-slate-200 hover:bg-white/12 active:scale-95 transition-all cursor-pointer"
                 >
                   <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{label}</span>
@@ -1295,6 +1424,39 @@ function FullscreenPlayerStage({ track }: { track: Track }) {
                   )}
                 </button>
               ))}
+              {!isBlindMasked && (
+                <>
+                  <button
+                    type="button"
+                    disabled={isSending}
+                    onClick={() => void handleSendToTelegram()}
+                    aria-label="Send track to Telegram"
+                    title="Send to my Telegram chat"
+                    className={`inline-flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] active:scale-90 transition-all cursor-pointer ${
+                      isSent
+                        ? 'text-emerald-400 border-emerald-400/30'
+                        : 'text-slate-200 hover:bg-white/14 hover:text-white'
+                    }`}
+                  >
+                    {isSending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : isSent ? (
+                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Send className="h-4 w-4" aria-hidden="true" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleShareTrack()}
+                    aria-label="Share track"
+                    title="Share track link"
+                    className="inline-flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-slate-200 hover:bg-white/14 hover:text-white active:scale-90 transition-all cursor-pointer"
+                  >
+                    <Share2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>

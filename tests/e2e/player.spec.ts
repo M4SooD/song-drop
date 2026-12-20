@@ -147,7 +147,7 @@ test.describe('Player E2E — Fullscreen Studio, Lyrics Share Card, Scroll Lock 
     const dialog = await openFullscreenFromHome(page);
 
     if (isMobile) {
-      await dialog.getByRole('button', { name: 'Lyrics', exact: true }).click();
+      await dialog.getByRole('button', { name: 'Open synced lyrics' }).click();
     }
 
     // Wait for mocked synced lyrics to render (scope to [data-native-scroll] so MobileLyricWhisper doesn't collide)

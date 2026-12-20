@@ -4,9 +4,34 @@ export async function onRequestOptions() {
     headers: {
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type"
+      "Access-Control-Allow-Headers": "Content-Type, X-Telegram-Init-Data, Authorization"
     }
   });
+}
+
+async function resolveAuthenticatedUser(request, body, env) {
+  const initData = body?.initData || request.headers.get("X-Telegram-Init-Data") || "";
+  if (initData) {
+    const user = await verifyInitData(initData, env.BOT_TOKEN);
+    if (user?.id) return user;
+  }
+  const authHeader = request.headers.get("Authorization") || "";
+  if (authHeader.startsWith("Bearer ") && env.SONGDROP_KV) {
+    const token = authHeader.slice(7).trim();
+    if (token.length >= 16) {
+      const raw = await env.SONGDROP_KV.get(`user_session:${token}`);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          const uid = parsed?.user_id ?? parsed?.user?.id;
+          if (uid) return { id: uid };
+        } catch {
+          // ignore malformed session
+        }
+      }
+    }
+  }
+  return null;
 }
 
 export async function onRequestPost(context) {
@@ -18,15 +43,15 @@ export async function onRequestPost(context) {
 
   try {
     const body = await request.json();
-    const { msg_id, initData } = body;
+    const { msg_id } = body;
 
     if (!msg_id || !/^(?:v_)?\d+$/.test(String(msg_id))) {
       return jsonResp({ ok: false, error: "Invalid msg_id" }, 400);
     }
 
-    const user = await verifyInitData(initData, env.BOT_TOKEN);
+    const user = await resolveAuthenticatedUser(request, body, env);
     if (!user || !user.id) {
-      return jsonResp({ ok: false, error: "Please open this app inside Telegram to send files directly to your chat." }, 401);
+      return jsonResp({ ok: false, error: "Please sign in with Telegram to send tracks directly to your chat." }, 401);
     }
 
     const strId = String(msg_id);

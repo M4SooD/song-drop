@@ -223,4 +223,44 @@ describe('MiniPlayer & FullscreenPlayer', () => {
     fireEvent.click(screen.getByRole('button', { name: '15 min' }));
     expect(usePlayerStore.getState().sleepTimerEndsAt).not.toBeNull();
   });
+
+  it('copies /d/t/<id> link on Share track and hides Send/Share buttons during Blind Listen', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    useUiStore.setState({ fullscreenOpen: true, blindMaskedTrackId: null });
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <FullscreenPlayer />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      screen.getAllByRole('button', { name: 'Send track to Telegram' }).length,
+    ).toBeGreaterThan(0);
+    const shareBtn = screen.getAllByRole('button', { name: 'Share track' })[0];
+    if (!shareBtn) throw new Error('Share button missing');
+    fireEvent.click(shareBtn);
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    expect(writeText.mock.calls[0]?.[0]).toContain('/d/t/t_studio_1');
+
+    // Blind Listen hides Send & Share actions to avoid leaking track identity
+    cleanup();
+    useUiStore.setState({ fullscreenOpen: true, blindMaskedTrackId: 't_studio_1' });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <FullscreenPlayer />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.queryByRole('button', { name: 'Send track to Telegram' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Share track' })).toBeNull();
+  });
 });

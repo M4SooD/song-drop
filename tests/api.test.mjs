@@ -170,6 +170,36 @@ test("send-track.js validates msg_id and requires Telegram auth", async () => {
     env
   });
   assert.equal(noAuth.status, 401);
+
+  const kv = createMemoryKv({
+    "user_session:valid_session_token_1234": JSON.stringify({ user_id: 987654 })
+  });
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    const body = JSON.parse(init.body);
+    assert.equal(body.chat_id, 987654);
+    assert.equal(body.message_id, 12345);
+    assert.match(String(url), /\/copyMessage$/);
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  };
+  try {
+    const bearerRes = await sendTrackPost({
+      request: new Request("https://example.com/api/send-track", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer valid_session_token_1234"
+        },
+        body: JSON.stringify({ msg_id: "12345" })
+      }),
+      env: { ...env, SONGDROP_KV: kv }
+    });
+    assert.equal(bearerRes.status, 200);
+    const json = await bearerRes.json();
+    assert.equal(json.ok, true);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
 });
 
 test("public PWA manifest & v2 SPA shell sanity checks", () => {
