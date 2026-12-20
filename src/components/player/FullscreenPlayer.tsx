@@ -466,12 +466,10 @@ function FullscreenPlayerStage({ track }: { track: Track }) {
     return () => clearInterval(id);
   }, [sleepTimerEndsAt]);
 
-  // Always check lyrics when player is open (edge-cached) so mobile whisper & Lyrics dot stay accurate
+  // Always check lyrics when player is open (edge-cached) so mobile whisper & Lyrics tab stay accurate
   const lyricsQuery = useTrackLyrics(track, !isBlindMasked);
   const syncedLines = useMemo(() => lyricsQuery.data?.synced ?? [], [lyricsQuery.data?.synced]);
   const plainLyrics = lyricsQuery.data?.plain ?? null;
-  const hasSyncedLyrics = syncedLines.length > 0;
-  const hasAnyLyrics = hasSyncedLyrics || Boolean(plainLyrics);
 
   // Compute Echoes 3.1 only when Echoes panel is active and not already session-locked
   const isEchoesVisible = fullscreenTab === 'echoes';
@@ -1383,13 +1381,20 @@ function FullscreenPlayerStage({ track }: { track: Track }) {
               )}
             </div>
 
-            {/* Mobile 1-Line "Liner-Note Whisper" Live Lyric Preview (replaces redundant Lyrics dock button) */}
-            {!isBlindMasked && hasAnyLyrics && (
+            {/* Permanent Fixed-Height Mobile Liner-Note / Instrumental Strip (0px CLS) */}
+            {!isBlindMasked && (
               <MobileLyricWhisper
+                track={track}
+                isLoading={lyricsQuery.isLoading}
                 syncedLines={syncedLines}
                 hasPlainLyrics={Boolean(plainLyrics)}
+                primaryRoom={primaryRoom}
                 onOpenLyrics={() => {
                   setFullscreenTab('lyrics');
+                  setMobileModalOpen(true);
+                }}
+                onOpenEchoes={() => {
+                  setFullscreenTab('echoes');
                   setMobileModalOpen(true);
                 }}
               />

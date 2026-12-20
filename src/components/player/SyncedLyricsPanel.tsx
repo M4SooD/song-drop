@@ -1,11 +1,21 @@
 import type { Track } from '@shared/types';
-import { Loader2, Mic2, Share2 } from 'lucide-react';
+import { Loader2, Mic2, Share2, Sparkles } from 'lucide-react';
 import { memo, useEffect, useRef, useState } from 'react';
 import type { ParsedLyricLine } from '@/hooks/useCatalog';
 import { triggerHaptic } from '@/services/telegram';
 import { usePlayerStore } from '@/stores/playerStore';
 import { useUiStore } from '@/stores/uiStore';
 import { isRtlText } from '@/utils/textDirection';
+
+const INSTRUMENTAL_GENRE_RE =
+  /\b(ambient|classical|neoclassical|piano|soundtrack|score|post-rock|jazz|instrumental|minimalism)\b/i;
+const INSTRUMENTAL_ROOMS = new Set(['3AM Piano & Rain', 'Cinema & Score', 'Jupiter Jazz']);
+
+export function isInstrumentalTrack(track: Track): boolean {
+  if (/\binstrumental\b/i.test(track.title)) return true;
+  if (track.playlists.some((p) => INSTRUMENTAL_ROOMS.has(p))) return true;
+  return track.genres.some((g) => INSTRUMENTAL_GENRE_RE.test(g));
+}
 
 export function findActiveLyricIndex(lines: ParsedLyricLine[], time: number): number {
   if (!lines.length) return -1;
@@ -18,49 +28,107 @@ export function findActiveLyricIndex(lines: ParsedLyricLine[], time: number): nu
 }
 
 /**
- * Isolated 4Hz single-line "Liner-Note Whisper" bar for mobile above the bottom dock.
- * Subscribes only to currentTime so parent artwork & transport stay at 0Hz re-renders.
+ * Permanent fixed-height (h-10) "Liner-Note Whisper" strip above the mobile dock.
+ * Guarantees 0px CLS while loading and provides a curated Instrumental / Pressing fallback
+ * when no lyrics exist (opens Echoes instead of an empty Lyrics tab).
  */
 export const MobileLyricWhisper = memo(function MobileLyricWhisper({
+  track,
+  isLoading,
   syncedLines,
   hasPlainLyrics = false,
+  primaryRoom,
   onOpenLyrics,
+  onOpenEchoes,
 }: {
+  track: Track;
+  isLoading: boolean;
   syncedLines: ParsedLyricLine[];
   hasPlainLyrics?: boolean;
+  primaryRoom?: string;
   onOpenLyrics: () => void;
+  onOpenEchoes: () => void;
 }) {
   const currentTime = usePlayerStore((s) => s.currentTime);
-  if (!syncedLines.length && !hasPlainLyrics) return null;
+  const hasLyrics = syncedLines.length > 0 || hasPlainLyrics;
   const activeIdx = findActiveLyricIndex(syncedLines, currentTime);
   const activeLine = syncedLines.length
     ? activeIdx >= 0
       ? syncedLines[activeIdx]
       : syncedLines[0]
     : null;
-  const displayText = activeLine?.text ?? 'Liner notes & lyrics';
+
+  const instrumental = isInstrumentalTrack(track);
+  const distinctAlbum =
+    track.album && track.album.trim().toLowerCase() !== track.title.trim().toLowerCase()
+      ? track.album
+      : '';
+
+  let displayText = 'Checking liner notes…';
+  if (!isLoading) {
+    if (activeLine) {
+      displayText = activeLine.text;
+    } else if (hasPlainLyrics) {
+      displayText = 'Liner notes & lyrics';
+    } else if (instrumental) {
+      const ctx = distinctAlbum || track.genres[0] || primaryRoom || 'Explore Echoes';
+      displayText = `Pure Instrumental · ${ctx}`;
+    } else if (distinctAlbum) {
+      displayText = `From ${distinctAlbum}`;
+    } else {
+      displayText = `Collector's Pressing · ${primaryRoom || track.year || 'Archive'}`;
+    }
+  }
+
   const rtl = isRtlText(displayText);
+  const actionLabel = isLoading
+    ? 'Loading liner notes'
+    : hasLyrics
+      ? 'Open synced lyrics'
+      : 'Explore Echoes';
 
   return (
     <button
       type="button"
+      disabled={isLoading}
       onClick={() => {
+        if (isLoading) return;
         triggerHaptic('light');
-        onOpenLyrics();
+        if (hasLyrics) onOpenLyrics();
+        else onOpenEchoes();
       }}
       dir={rtl ? 'rtl' : 'ltr'}
-      aria-label="Open synced lyrics"
-      className="lg:hidden flex w-full items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.045] px-3.5 py-2.5 text-start backdrop-blur-md hover:bg-white/[0.08] active:scale-[0.99] transition-all cursor-pointer"
+      aria-label={actionLabel}
+      className={`lg:hidden flex h-10 w-full items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.045] px-3.5 text-start backdrop-blur-md transition-all ${
+        isLoading
+          ? 'cursor-default opacity-70'
+          : 'hover:bg-white/[0.08] active:scale-[0.99] cursor-pointer'
+      }`}
     >
       <span
         aria-hidden="true"
-        className={`h-1.5 w-1.5 flex-shrink-0 rounded-full ${activeLine ? 'animate-pulse' : ''}`}
-        style={{ background: 'var(--player-accent)' }}
+        className={`h-1.5 w-1.5 flex-shrink-0 rounded-full ${
+          isLoading || activeLine ? 'animate-pulse' : ''
+        }`}
+        style={{ background: isLoading ? 'rgba(255,255,255,0.4)' : 'var(--player-accent)' }}
       />
-      <span className="min-w-0 flex-1 truncate text-xs font-semibold text-ivory-bright/92">
+      <span
+        className={`min-w-0 flex-1 truncate text-xs font-semibold transition-opacity duration-300 ${
+          isLoading ? 'text-slate-400' : hasLyrics ? 'text-ivory-bright/92' : 'text-slate-300'
+        }`}
+      >
         {displayText}
       </span>
-      <Mic2 className="h-3.5 w-3.5 flex-shrink-0 text-slate-400" aria-hidden="true" />
+      {!isLoading &&
+        (hasLyrics ? (
+          <Mic2 className="h-3.5 w-3.5 flex-shrink-0 text-slate-400" aria-hidden="true" />
+        ) : (
+          <Sparkles
+            className="h-3.5 w-3.5 flex-shrink-0"
+            style={{ color: 'var(--player-accent)' }}
+            aria-hidden="true"
+          />
+        ))}
     </button>
   );
 });
@@ -370,11 +438,22 @@ export const SyncedLyricsBody = memo(function SyncedLyricsBody({
       </div>
     );
   }
+  const instrumental = isInstrumentalTrack(track);
   return (
     <div className="flex h-full flex-col items-center justify-center gap-2 text-center px-6">
-      <Mic2 className="h-5 w-5 text-slate-500" aria-hidden="true" />
+      {instrumental ? (
+        <Sparkles
+          className="h-5 w-5"
+          style={{ color: 'var(--player-accent)' }}
+          aria-hidden="true"
+        />
+      ) : (
+        <Mic2 className="h-5 w-5 text-slate-500" aria-hidden="true" />
+      )}
       <p className="text-xs font-semibold text-slate-400">
-        No synced lyrics found for this pressing.
+        {instrumental
+          ? 'Pure instrumental pressing — let the arrangement speak.'
+          : 'No synced lyrics archived for this pressing.'}
       </p>
     </div>
   );

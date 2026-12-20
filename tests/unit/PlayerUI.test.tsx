@@ -263,4 +263,47 @@ describe('MiniPlayer & FullscreenPlayer', () => {
     expect(screen.queryByRole('button', { name: 'Send track to Telegram' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Share track' })).toBeNull();
   });
+
+  it('renders permanent zero-CLS instrumental strip when no lyrics exist and opens Echoes on click', async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({}),
+    } as Response);
+
+    try {
+      const instrumentalTrack: Track = {
+        ...TRACK,
+        id: 't_inst_1',
+        title: 'Nuvole Bianche',
+        artist: 'Ludovico Einaudi',
+        album: 'Una Mattina',
+        playlists: ['3AM Piano & Rain'],
+        genres: ['Classical', 'Piano'],
+      };
+      usePlayerStore.setState({
+        queue: [instrumentalTrack],
+        originalQueue: [instrumentalTrack],
+        currentIndex: 0,
+      });
+      useUiStore.setState({ fullscreenOpen: true, blindMaskedTrackId: null });
+
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      render(
+        <QueryClientProvider client={qc}>
+          <MemoryRouter>
+            <FullscreenPlayer />
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+
+      // Permanent strip stays mounted during loading (0px CLS), then transitions to Pure Instrumental
+      const instBtn = await screen.findByRole('button', { name: 'Explore Echoes' });
+      expect(instBtn.textContent).toContain('Pure Instrumental · Una Mattina');
+      fireEvent.click(instBtn);
+      expect(useUiStore.getState().fullscreenTab).toBe('echoes');
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
 });
