@@ -107,9 +107,6 @@ function CollectionShelf({
             <h2 className="text-sm sm:text-base font-extrabold text-ivory-bright tracking-tight truncate">
               {colName}
             </h2>
-            <span className="text-[10px] font-mono font-semibold text-slate-400 tabular-nums flex-shrink-0">
-              {rooms.length}
-            </span>
           </div>
           {tagline && (
             <p className="text-[11px] sm:text-xs text-slate-400 leading-snug line-clamp-1">
@@ -740,9 +737,6 @@ export function VaultPage() {
                   <h2 className="text-sm sm:text-base font-extrabold text-ivory-bright tracking-tight">
                     {chapter.title}
                   </h2>
-                  <span className="text-[10px] font-mono font-semibold text-slate-400 tabular-nums">
-                    {chapter.items.length}
-                  </span>
                 </div>
                 <p className="text-[11px] sm:text-xs text-slate-400">{chapter.sub}</p>
               </div>
