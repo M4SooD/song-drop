@@ -1,4 +1,4 @@
-const CACHE_NAME = "the-song-drop-v138";
+const CACHE_NAME = "the-song-drop-v139";
 const MEDIA_CACHE = "the-song-drop-media-v1";
 const MAX_MEDIA_ENTRIES = 400;
 // Lean precache (~35 KB): fonts, icons & chunks cache lazily on first demand via SWR
@@ -184,17 +184,24 @@ async function serveOfflineAudioRange(req, trackId) {
   });
 }
 
+function isImmutableAsset(pathname) {
+  return (
+    (pathname.startsWith("/assets/") && /-[A-Za-z0-9_-]{6,}\.(js|css)$/.test(pathname)) ||
+    pathname.endsWith(".woff2")
+  );
+}
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
-  const reqUrl = new URL(req.url);
-  if (reqUrl.pathname.startsWith("/offline-audio/")) {
-    const trackId = decodeURIComponent(reqUrl.pathname.slice("/offline-audio/".length));
+
+  const url = new URL(req.url);
+  if (url.pathname.startsWith("/offline-audio/")) {
+    const trackId = decodeURIComponent(url.pathname.slice("/offline-audio/".length));
     event.respondWith(serveOfflineAudioRange(req, trackId));
     return;
   }
 
-  const url = new URL(req.url);
   // NEVER cache on localhost so local preview is always 100% fresh!
   if (url.hostname === "localhost" || url.hostname === "127.0.0.1") return;
 
@@ -215,10 +222,7 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/api/")) return;
 
   // Cache-First for content-hashed Vite chunks & immutable woff2 fonts (saves cellular bandwidth)
-  if (
-    (url.pathname.startsWith("/assets/") && /-[A-Za-z0-9_-]{6,}\.(js|css)$/.test(url.pathname)) ||
-    url.pathname.endsWith(".woff2")
-  ) {
+  if (isImmutableAsset(url.pathname)) {
     cacheFirstImmutable(event, req);
     return;
   }

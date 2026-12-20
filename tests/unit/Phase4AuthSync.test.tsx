@@ -1,14 +1,17 @@
 import type { UserSyncPayload } from '@shared/types';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ProfilePassportSheet } from '@/components/overlays/ProfilePassportSheet';
 import { mergeSyncPayloads } from '@/services/cloudSync';
+import type { BeforeInstallPromptEvent } from '@/services/pwa';
 import { useAuthStore } from '@/stores/authStore';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { useUiStore } from '@/stores/uiStore';
 
 afterEach(() => {
+  window.__sdInstallPrompt = null;
+  delete (window as { Telegram?: unknown }).Telegram;
   cleanup();
 });
 
@@ -76,5 +79,43 @@ describe('Phase 4 — Cloud Sync Merge & Vinyl Passport ProfileSheet', () => {
     expect(screen.getByText(/VINYL PASSPORT/i)).toBeTruthy();
     expect(screen.getByText(/1-Tap Connect with Telegram/i)).toBeTruthy();
     expect(screen.getByText('Export JSON')).toBeTruthy();
+  });
+
+  it('shows 1-tap PWA install card outside Telegram when beforeinstallprompt is captured and hides it in Telegram Mini App', async () => {
+    const promptFn = vi.fn().mockResolvedValue(undefined);
+    window.__sdInstallPrompt = {
+      prompt: promptFn,
+      userChoice: Promise.resolve({ outcome: 'accepted', platform: 'web' }),
+    } as unknown as BeforeInstallPromptEvent;
+
+    useAuthStore.setState({ user: null, sessionToken: null, lastSyncedAt: null });
+    useUiStore.setState({ profileSheetOpen: true });
+
+    const { unmount } = render(
+      <MemoryRouter>
+        <ProfilePassportSheet />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText('Install Song Drop App')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Install' }));
+    await waitFor(() => expect(promptFn).toHaveBeenCalledTimes(1));
+    unmount();
+
+    // Re-set prompt and simulate Telegram Mini App context -> PWA card must stay hidden
+    window.__sdInstallPrompt = {
+      prompt: vi.fn().mockResolvedValue(undefined),
+      userChoice: Promise.resolve({ outcome: 'dismissed', platform: 'web' }),
+    } as unknown as BeforeInstallPromptEvent;
+    (window as { Telegram?: { WebApp?: { initData?: string } } }).Telegram = {
+      WebApp: { initData: 'user=123' },
+    };
+
+    render(
+      <MemoryRouter>
+        <ProfilePassportSheet />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText('Install Song Drop App')).toBeNull();
   });
 });

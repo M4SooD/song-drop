@@ -9,6 +9,14 @@ declare global {
   }
 }
 
+const installSubscribers = new Set<(available: boolean) => void>();
+
+function notifyInstallSubscribers(available: boolean): void {
+  for (const cb of installSubscribers) {
+    cb(available);
+  }
+}
+
 export function isStandalonePwa(): boolean {
   if (typeof window === 'undefined') return false;
   const nav = window.navigator as Navigator & { standalone?: boolean };
@@ -22,9 +30,11 @@ export function isStandalonePwa(): boolean {
 export function isIosSafari(): boolean {
   if (typeof window === 'undefined') return false;
   const ua = window.navigator.userAgent || '';
-  const isIos = /iPad|iPhone|iPod/.test(ua);
+  const isIosDevice = /iPad|iPhone|iPod/.test(ua);
+  const isIpadOsDesktop = /Macintosh/i.test(ua) && (window.navigator.maxTouchPoints ?? 0) > 1;
+  if (!isIosDevice && !isIpadOsDesktop) return false;
   const isOtherIosBrowser = /CriOS|FxiOS|EdgiOS|OPiOS|Telegram/i.test(ua);
-  return isIos && !isOtherIosBrowser && /Safari/i.test(ua);
+  return !isOtherIosBrowser && /Safari/i.test(ua);
 }
 
 export function getDeferredInstallPrompt(): BeforeInstallPromptEvent | null {
@@ -34,20 +44,32 @@ export function getDeferredInstallPrompt(): BeforeInstallPromptEvent | null {
 
 export function subscribeInstallPrompt(onChange: (available: boolean) => void): () => void {
   if (typeof window === 'undefined') return () => {};
-  const onBeforeInstall = (e: Event) => {
-    e.preventDefault();
-    window.__sdInstallPrompt = e as BeforeInstallPromptEvent;
-    onChange(true);
-  };
-  const onInstalled = () => {
-    window.__sdInstallPrompt = null;
-    onChange(false);
-  };
-  window.addEventListener('beforeinstallprompt', onBeforeInstall);
-  window.addEventListener('appinstalled', onInstalled);
+  installSubscribers.add(onChange);
+
+  const ac = new AbortController();
+  const { signal } = ac;
+
+  window.addEventListener(
+    'beforeinstallprompt',
+    (e: Event) => {
+      e.preventDefault();
+      window.__sdInstallPrompt = e as BeforeInstallPromptEvent;
+      notifyInstallSubscribers(true);
+    },
+    { signal },
+  );
+  window.addEventListener(
+    'appinstalled',
+    () => {
+      window.__sdInstallPrompt = null;
+      notifyInstallSubscribers(false);
+    },
+    { signal },
+  );
+
   return () => {
-    window.removeEventListener('beforeinstallprompt', onBeforeInstall);
-    window.removeEventListener('appinstalled', onInstalled);
+    installSubscribers.delete(onChange);
+    ac.abort();
   };
 }
 
@@ -60,8 +82,11 @@ export async function promptPwaInstall(): Promise<'accepted' | 'dismissed' | 'un
     await promptEvent.prompt();
     const choice = await promptEvent.userChoice;
     window.__sdInstallPrompt = null;
+    notifyInstallSubscribers(false);
     return choice.outcome === 'accepted' ? 'accepted' : 'dismissed';
   } catch {
+    window.__sdInstallPrompt = null;
+    notifyInstallSubscribers(false);
     return 'unavailable';
   }
 }
@@ -89,49 +114,75 @@ export async function getStorageEstimate(): Promise<{ usedMb: number; quotaMb: n
   }
 }
 
+const SW_UPDATE_THROTTLE_MS = 30 * 60_000;
+
 export function initPwaLifecycle(onToast: (msg: string) => void): () => void {
   if (typeof window === 'undefined') return () => {};
 
-  const onBeforeInstall = (e: Event) => {
-    e.preventDefault();
-    window.__sdInstallPrompt = e as BeforeInstallPromptEvent;
-  };
-  const onInstalled = () => {
-    window.__sdInstallPrompt = null;
-    void requestPersistentStorage();
-    onToast('The Song Drop installed on your device');
-  };
-  const onOffline = () => onToast('Offline mode · Saved vault & cached tracks ready');
-  const onOnline = () => onToast('Back online');
-
+  const ac = new AbortController();
+  const { signal } = ac;
+  let wasOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
   let lastUpdateCheck = Date.now();
-  const onVisibilityChange = () => {
-    if (document.visibilityState !== 'visible') return;
-    if (Date.now() - lastUpdateCheck < 30 * 60_000) return;
-    lastUpdateCheck = Date.now();
-    if ('serviceWorker' in navigator) {
-      void navigator.serviceWorker
-        .getRegistration()
-        .then((reg) => reg?.update().catch(() => {}))
-        .catch(() => {});
-    }
-  };
 
   if (isStandalonePwa()) {
     void requestPersistentStorage();
   }
 
-  window.addEventListener('beforeinstallprompt', onBeforeInstall);
-  window.addEventListener('appinstalled', onInstalled);
-  window.addEventListener('offline', onOffline);
-  window.addEventListener('online', onOnline);
-  document.addEventListener('visibilitychange', onVisibilityChange);
+  window.addEventListener(
+    'beforeinstallprompt',
+    (e: Event) => {
+      e.preventDefault();
+      window.__sdInstallPrompt = e as BeforeInstallPromptEvent;
+      notifyInstallSubscribers(true);
+    },
+    { signal },
+  );
 
-  return () => {
-    window.removeEventListener('beforeinstallprompt', onBeforeInstall);
-    window.removeEventListener('appinstalled', onInstalled);
-    window.removeEventListener('offline', onOffline);
-    window.removeEventListener('online', onOnline);
-    document.removeEventListener('visibilitychange', onVisibilityChange);
-  };
+  window.addEventListener(
+    'appinstalled',
+    () => {
+      window.__sdInstallPrompt = null;
+      notifyInstallSubscribers(false);
+      void requestPersistentStorage();
+      onToast('The Song Drop installed on your device');
+    },
+    { signal },
+  );
+
+  window.addEventListener(
+    'offline',
+    () => {
+      wasOffline = true;
+      onToast('Offline mode · Saved vault & cached tracks ready');
+    },
+    { signal },
+  );
+
+  window.addEventListener(
+    'online',
+    () => {
+      if (!wasOffline) return;
+      wasOffline = false;
+      onToast('Back online');
+    },
+    { signal },
+  );
+
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.visibilityState !== 'visible') return;
+      if (Date.now() - lastUpdateCheck < SW_UPDATE_THROTTLE_MS) return;
+      lastUpdateCheck = Date.now();
+      if ('serviceWorker' in navigator) {
+        void navigator.serviceWorker
+          .getRegistration()
+          .then((reg) => reg?.update().catch(() => {}))
+          .catch(() => {});
+      }
+    },
+    { signal },
+  );
+
+  return () => ac.abort();
 }

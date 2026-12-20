@@ -74,7 +74,7 @@ export function ProfilePassportSheet() {
   const [syncing, setSyncing] = useState(false);
   const [failedAvatarUserId, setFailedAvatarUserId] = useState<number | null>(null);
   const [canInstallPwa, setCanInstallPwa] = useState(() => Boolean(getDeferredInstallPrompt()));
-  const [standalonePwa] = useState(() => isStandalonePwa());
+  const [standalonePwa, setStandalonePwa] = useState(() => isStandalonePwa());
   const [iosSafari] = useState(() => isIosSafari());
   const [storageUsedMb, setStorageUsedMb] = useState<number | null>(null);
   const isTelegramMiniApp = Boolean(getTelegramWebApp()?.initData);
@@ -82,20 +82,31 @@ export function ProfilePassportSheet() {
   const pollCancelledRef = useRef(false);
 
   useEffect(() => {
+    let cancelled = false;
     if (!open) {
       pollCancelledRef.current = true;
       setConnecting(false);
     } else {
       pollCancelledRef.current = false;
       setCanInstallPwa(Boolean(getDeferredInstallPrompt()));
+      setStandalonePwa(isStandalonePwa());
       void getStorageEstimate().then((est) => {
-        if (est) setStorageUsedMb(est.usedMb);
+        if (!cancelled && est) setStorageUsedMb(est.usedMb);
       });
     }
     const unsub = subscribeInstallPrompt(setCanInstallPwa);
+    const onInstalled = () => {
+      if (!cancelled) {
+        setStandalonePwa(true);
+        setCanInstallPwa(false);
+      }
+    };
+    window.addEventListener('appinstalled', onInstalled);
     return () => {
+      cancelled = true;
       pollCancelledRef.current = true;
       unsub();
+      window.removeEventListener('appinstalled', onInstalled);
     };
   }, [open]);
 
