@@ -82,8 +82,8 @@ export function RoomCard({
       <div
         className={`relative aspect-square overflow-hidden rounded-2xl border bg-obsidian-800 transition-all duration-300 ${
           isSpinning
-            ? 'border-amber-gold/55 shadow-[0_0_24px_rgba(246,184,86,0.22)]'
-            : 'border-white/10 group-hover:border-white/25'
+            ? 'border-amber-gold/55 shadow-[0_10px_28px_rgba(0,0,0,0.55),0_0_24px_rgba(246,184,86,0.24)]'
+            : 'border-white/10 shadow-[0_10px_28px_rgba(0,0,0,0.52)] group-hover:border-white/25'
         }`}
       >
         <img
@@ -95,7 +95,14 @@ export function RoomCard({
           src={thumbUrl}
           alt={name}
           onError={(e) => handleCoverImageError(e.currentTarget, fullUrl)}
-          className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
+          className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
+        />
+        {/* Inner specular sleeve edge keeps dark covers crisp on Warm Obsidian */}
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 z-10 rounded-2xl ring-1 ring-inset transition-colors duration-300 ${
+            isSpinning ? 'ring-amber-gold/50' : 'ring-white/[0.12] group-hover:ring-white/[0.22]'
+          }`}
         />
 
         {/* Active Spinning frosted pill (top-left) */}

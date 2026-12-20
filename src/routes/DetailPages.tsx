@@ -863,7 +863,7 @@ export function PlaylistDetailPage() {
           ) : undefined
         }
         artwork={
-          <div className="relative h-48 w-48 sm:h-52 sm:w-52 overflow-hidden rounded-2xl border border-white/15 bg-obsidian-800 shadow-[0_24px_56px_rgba(0,0,0,0.75)]">
+          <div className="relative h-48 w-48 sm:h-52 sm:w-52 overflow-hidden rounded-2xl border border-white/15 bg-obsidian-800 shadow-[0_22px_54px_rgba(0,0,0,0.72)] ring-1 ring-inset ring-white/[0.14]">
             <img
               src={getPlaylistCoverUrl(cfg?.cover)}
               alt={roomName}

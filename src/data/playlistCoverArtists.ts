@@ -1,7 +1,7 @@
 /** Exact artist(s) featured in each Full-Bleed Option A playlist & era cover */
 export const PLAYLIST_COVER_ARTISTS: Record<string, string | readonly string[]> = {
   'Trip The Light Fantastic': 'Romy',
-  'Parisian Touch': 'Daft Punk',
+  'Parisian Touch': 'Justice',
   'Indie Euphoria': 'The 1975',
   'Velvet Dancefloor': 'Jessie Ware',
   'Afterhours 2AM': 'Jamie xx',
@@ -9,7 +9,7 @@ export const PLAYLIST_COVER_ARTISTS: Record<string, string | readonly string[]> 
   'Kinetic Indie': 'Fontaines D.C.',
   'Albion & Britrock': 'Oasis',
   'Astral & Psychedelic': 'Tame Impala',
-  'The Prog Odyssey': 'Opeth',
+  'The Prog Odyssey': 'Porcupine Tree',
   'Desert Fuzz': 'Queens of the Stone Age',
   Shadowplay: 'Interpol',
   'Obsidian Mass': 'Rammstein',

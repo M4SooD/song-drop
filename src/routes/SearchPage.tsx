@@ -533,7 +533,7 @@ export function SearchPage() {
                         )}
                       </div>
                     ) : topResult.kind === 'room' ? (
-                      <div className="h-16 w-16 flex-shrink-0 overflow-hidden rounded-xl border border-white/15 bg-obsidian-800">
+                      <div className="h-16 w-16 flex-shrink-0 overflow-hidden rounded-xl border border-white/15 bg-obsidian-800 ring-1 ring-inset ring-white/[0.12]">
                         <img
                           src={getPlaylistCoverThumbUrl(topResult.cover)}
                           onError={(e) => {
@@ -704,7 +704,7 @@ export function SearchPage() {
                           scope === 'rooms' ? 'w-full' : 'flex-shrink-0 max-w-[240px]'
                         }`}
                       >
-                        <div className="h-10 w-10 flex-shrink-0 overflow-hidden rounded-lg border border-white/10 bg-obsidian-800 flex items-center justify-center">
+                        <div className="h-10 w-10 flex-shrink-0 overflow-hidden rounded-lg border border-white/10 bg-obsidian-800 ring-1 ring-inset ring-white/[0.12] flex items-center justify-center">
                           {cover ? (
                             <img
                               loading="lazy"
@@ -921,7 +921,7 @@ export function SearchPage() {
                     }}
                     className="group w-32 sm:w-36 flex-shrink-0 text-left space-y-1.5 cursor-pointer"
                   >
-                    <div className="relative aspect-square overflow-hidden rounded-2xl border border-white/10 bg-obsidian-800">
+                    <div className="relative aspect-square overflow-hidden rounded-2xl border border-white/10 bg-obsidian-800 shadow-[0_8px_22px_rgba(0,0,0,0.5)] ring-1 ring-inset ring-white/[0.12]">
                       <img
                         loading="lazy"
                         src={getPlaylistCoverThumbUrl(room.cover)}
@@ -930,7 +930,7 @@ export function SearchPage() {
                           if (e.currentTarget.src !== full) e.currentTarget.src = full;
                         }}
                         alt={room.name}
-                        className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        className="h-full w-full object-cover group-hover:scale-[1.035] transition-transform duration-500"
                       />
                     </div>
                   </button>

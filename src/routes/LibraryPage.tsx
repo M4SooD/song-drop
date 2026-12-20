@@ -416,7 +416,7 @@ export function LibraryPage() {
             {shelfRooms.items.map((room) => (
               <div
                 key={room.name}
-                className="group relative w-28 sm:w-32 flex-shrink-0 aspect-square overflow-hidden rounded-2xl border border-white/10 bg-obsidian-800"
+                className="group relative w-28 sm:w-32 flex-shrink-0 aspect-square overflow-hidden rounded-2xl border border-white/10 bg-obsidian-800 shadow-[0_8px_22px_rgba(0,0,0,0.5)] ring-1 ring-inset ring-white/[0.12]"
               >
                 <img
                   loading="lazy"
@@ -426,7 +426,7 @@ export function LibraryPage() {
                     if (e.currentTarget.src !== full) e.currentTarget.src = full;
                   }}
                   alt={room.name}
-                  className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  className="h-full w-full object-cover group-hover:scale-[1.035] transition-transform duration-500"
                 />
                 {/* Stretched open-room button (WCAG clean, zero nested buttons) */}
                 <button

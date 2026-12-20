@@ -807,7 +807,7 @@ export function HomePage() {
                         onError={(e) =>
                           handleCoverImageError(e.currentTarget, getPlaylistCoverUrl(cfg?.cover))
                         }
-                        className="h-11 w-11 sm:h-12 sm:w-12 rounded-xl object-cover flex-shrink-0 bg-obsidian-800"
+                        className="h-11 w-11 sm:h-12 sm:w-12 rounded-xl object-cover flex-shrink-0 bg-obsidian-800 ring-1 ring-inset ring-white/[0.12]"
                       />
                       <div className="min-w-0 flex-1">
                         <h3
