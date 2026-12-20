@@ -1,5 +1,10 @@
 import type { HydratedCatalog, TasteProfileV2, Track } from '@shared/types';
-import { getActiveContextSpec, HOME_CONTEXTS, type HomeContextKey } from '@/data/homeContexts';
+import {
+  getActiveContextSpec,
+  HOME_CONTEXTS,
+  type HomeContextKey,
+  rotateRoomsForDay,
+} from '@/data/homeContexts';
 import { getPrimaryArtistKey, isEraPlaylist, isPersianPlaylist } from '@/workers/catalogEngine';
 
 const ADJACENT_MOODS: Record<Exclude<HomeContextKey, 'auto'>, Exclude<HomeContextKey, 'auto'>[]> = {
@@ -44,13 +49,42 @@ export interface HeroLibrarySnapshot {
 }
 
 const RECENT_HERO_CAP = 100;
+const RECENT_HERO_STORAGE_KEY = 'sd_hero_recent_v1';
 const recentHeroIds = new Set<string>();
+let recentHeroLoaded = false;
+
+function ensureRecentHeroLoaded(): void {
+  if (recentHeroLoaded) return;
+  recentHeroLoaded = true;
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    const raw = window.localStorage.getItem(RECENT_HERO_STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as unknown;
+    if (Array.isArray(parsed)) {
+      for (const id of parsed) {
+        if (typeof id === 'string' && id) recentHeroIds.add(id);
+      }
+    }
+  } catch {
+    // Ignore storage errors in private browsing
+  }
+}
 
 export function resetHeroSessionHistoryForTests(): void {
   recentHeroIds.clear();
+  recentHeroLoaded = true;
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      window.localStorage.removeItem(RECENT_HERO_STORAGE_KEY);
+    } catch {
+      // Ignore
+    }
+  }
 }
 
 function recordHeroIds(tracks: Track[]): void {
+  ensureRecentHeroLoaded();
   for (const t of tracks) {
     if (recentHeroIds.has(t.id)) recentHeroIds.delete(t.id);
     recentHeroIds.add(t.id);
@@ -59,6 +93,13 @@ function recordHeroIds(tracks: Track[]): void {
     const oldest = recentHeroIds.values().next().value;
     if (!oldest) break;
     recentHeroIds.delete(oldest);
+  }
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      window.localStorage.setItem(RECENT_HERO_STORAGE_KEY, JSON.stringify([...recentHeroIds]));
+    } catch {
+      // Non-fatal quota error
+    }
   }
 }
 
@@ -84,12 +125,18 @@ export function buildHeroSession(
   targetCount = 40,
   now = Date.now(),
 ): Track[] {
+  ensureRecentHeroLoaded();
   const spec = getActiveContextSpec(contextKey);
   const favSet = new Set(library.favorites);
   const trackStats = library.trackStats;
 
-  // Build coreRooms (personalizing 'auto' with up to 2 recent non-Persian, non-Era rooms)
-  const coreRoomList: string[] = [...spec.rooms];
+  // Build coreRooms using tonight's rotated room order (plus up to 2 recent rooms for 'auto')
+  const rotatedSpecRooms = rotateRoomsForDay(
+    spec.rooms,
+    `${spec.key}:${contextKey}`,
+    new Date(now),
+  );
+  const coreRoomList: string[] = [...rotatedSpecRooms];
   const coreRoomSet = new Set<string>(coreRoomList);
   if (contextKey === 'auto') {
     let added = 0;
@@ -103,7 +150,7 @@ export function buildHeroSession(
     }
   }
 
-  const anchorRooms = new Set<string>(spec.rooms.slice(0, 3));
+  const anchorRooms = new Set<string>(rotatedSpecRooms.slice(0, 3));
   const adjacentRoomSet = new Set<string>();
   for (const r of getAdjacentMoodRooms(contextKey, spec.key)) {
     if (!coreRoomSet.has(r)) adjacentRoomSet.add(r);
@@ -159,7 +206,7 @@ export function buildHeroSession(
     if (!catalog.is_boot && skips >= 2 && plays === 0) continue;
 
     const artistKey = getPrimaryArtistKey(t.artist);
-    let score = Math.random() * 2.2;
+    let score = Math.random() * 4.8;
     if (plays === 0) score += 1.4;
     if (lovedArtistKeys.has(artistKey)) score += 2.4;
     if (favSet.has(t.id)) score += 1.5;
@@ -214,7 +261,7 @@ export function buildHeroSession(
   openerCandidates.sort((a, b) => b.score - a.score);
   let opener: ScoredCandidate | null = null;
   if (openerCandidates.length > 0) {
-    const topSlice = openerCandidates.slice(0, Math.min(6, openerCandidates.length));
+    const topSlice = openerCandidates.slice(0, Math.min(16, openerCandidates.length));
     opener = topSlice[Math.floor(Math.random() * topSlice.length)] ?? openerCandidates[0] ?? null;
   } else {
     for (const bucket of coreBuckets.values()) {
@@ -232,6 +279,15 @@ export function buildHeroSession(
   const coreRoundRobin: ScoredCandidate[] = [];
 
   const activeBuckets = [...coreBuckets.values()].filter((b) => b.length > 0);
+  for (let i = activeBuckets.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = activeBuckets[i];
+    const swap = activeBuckets[j];
+    if (tmp && swap) {
+      activeBuckets[i] = swap;
+      activeBuckets[j] = tmp;
+    }
+  }
   const bucketCursors = new Array<number>(activeBuckets.length).fill(0);
   let progressed = true;
   while (coreRoundRobin.length < desiredCore && progressed) {

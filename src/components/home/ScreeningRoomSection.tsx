@@ -138,7 +138,7 @@ export function ScreeningRoomSection() {
           <div
             role="tablist"
             aria-label="Screening Room Category"
-            className="inline-flex rounded-full border border-white/10 bg-white/[0.04] p-0.5 text-[11px] font-bold"
+            className="sd-segmented inline-flex rounded-full p-0.5 text-[11px] font-bold"
           >
             {(['live', 'videos'] as const).map((tabKey) => {
               const active = cinemaTab === tabKey;
@@ -165,8 +165,8 @@ export function ScreeningRoomSection() {
                     triggerHaptic('selection');
                     setCinemaTab(tabKey);
                   }}
-                  className={`relative rounded-full px-2.5 sm:px-3 py-1.5 leading-none transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-0.5 ${
-                    active ? 'bg-matte-ivory text-obsidian-950' : 'text-slate-400 hover:text-white'
+                  className={`relative rounded-full px-3 py-1.5 leading-none transition-all cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-0.5 ${
+                    active ? 'sd-pill-active font-extrabold' : 'text-slate-400 hover:text-white'
                   }`}
                 >
                   {tabKey === 'live' ? (
@@ -209,10 +209,8 @@ export function ScreeningRoomSection() {
                 triggerHaptic('selection');
                 setCinemaGenre(genre);
               }}
-              className={`rounded-full border px-3 py-1.5 min-h-[40px] text-[11px] leading-none font-semibold whitespace-nowrap flex-shrink-0 transition-colors cursor-pointer ${
-                active
-                  ? 'border-amber-gold/45 bg-amber-gold/15 text-amber-soft'
-                  : 'border-white/10 bg-white/[0.03] text-slate-400 hover:text-white hover:border-white/20'
+              className={`rounded-full px-3.5 py-1.5 min-h-[38px] text-[11.5px] leading-none font-bold whitespace-nowrap flex-shrink-0 transition-all cursor-pointer ${
+                active ? 'sd-pill-amber' : 'sd-pill text-slate-300 hover:text-white'
               }`}
             >
               {genre}

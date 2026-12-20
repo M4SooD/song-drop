@@ -14,6 +14,7 @@ import {
   getTrackCoverUrl,
   type HomeContextKey,
   handleCoverImageError,
+  rotateRoomsForDay,
 } from '@/data/homeContexts';
 import { useCatalog } from '@/hooks/useCatalog';
 import { useDragScroll } from '@/hooks/useDragScroll';
@@ -173,9 +174,9 @@ export function HomePage() {
     warmedMoodsRef.current = true;
     const t = setTimeout(() => {
       for (const pill of STAGE_PILLS) {
-        const firstRoom = getActiveContextSpec(pill.key).rooms.find(
-          (r) => (catalog.playlists[r] ?? 0) > 0,
-        );
+        const s = getActiveContextSpec(pill.key);
+        const valid = s.rooms.filter((r) => (catalog.playlists[r] ?? 0) > 0);
+        const firstRoom = rotateRoomsForDay(valid, `${s.key}:${pill.key}`)[0];
         const cover = firstRoom ? catalog.playlist_config[firstRoom]?.cover : undefined;
         if (cover) {
           const img = new Image();
@@ -244,8 +245,9 @@ export function HomePage() {
 
   const stageRooms = useMemo(() => {
     if (!catalog) return [];
-    return spec.rooms.filter((r) => (catalog.playlists[r] ?? 0) > 0);
-  }, [catalog, spec]);
+    const valid = spec.rooms.filter((r) => (catalog.playlists[r] ?? 0) > 0);
+    return rotateRoomsForDay(valid, `${spec.key}:${activeContext}`);
+  }, [catalog, spec, activeContext]);
 
   const allRoomCount = useMemo(() => {
     if (!catalog) return 0;
@@ -639,7 +641,7 @@ export function HomePage() {
                   disabled={!catalog}
                   onClick={handlePlayHero}
                   aria-label={isHeroPlaying ? 'Pause current session' : 'Play current session'}
-                  className={`inline-flex min-h-[40px] min-w-[146px] justify-center items-center gap-2 whitespace-nowrap flex-shrink-0 rounded-full bg-matte-ivory px-4 py-2.5 sm:px-5 text-[12.5px] sm:text-[13px] leading-none font-extrabold text-obsidian-950 shadow-[0_10px_28px_rgba(0,0,0,0.55)] hover:bg-white active:scale-95 transition-all cursor-pointer disabled:opacity-60 ${
+                  className={`sd-btn-primary inline-flex min-h-[42px] min-w-[148px] justify-center items-center gap-2 whitespace-nowrap flex-shrink-0 rounded-full px-4 py-2.5 sm:px-5 text-[12.5px] sm:text-[13px] leading-none font-extrabold active:scale-95 transition-all cursor-pointer disabled:opacity-60 ${
                     isHeroPlaying ? 'ring-2 ring-amber-gold/55' : ''
                   }`}
                 >
@@ -660,7 +662,7 @@ export function HomePage() {
                     onClick={spinFreshHeroSession}
                     aria-label="Spin a fresh mix for this session"
                     title="Fresh Mix"
-                    className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap flex-shrink-0 rounded-full border border-white/12 bg-white/[0.06] px-3.5 py-2.5 text-xs leading-none font-bold text-slate-200 hover:bg-white/[0.12] hover:text-white active:scale-95 transition-all cursor-pointer"
+                    className="sd-btn-secondary inline-flex min-h-[42px] items-center gap-1.5 whitespace-nowrap flex-shrink-0 rounded-full px-3.5 py-2.5 text-xs leading-none font-bold text-slate-200 hover:text-white active:scale-95 transition-all cursor-pointer"
                   >
                     <RefreshCw className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
                     <span>Fresh Mix</span>
@@ -693,16 +695,16 @@ export function HomePage() {
                           triggerHaptic('light');
                           navigate(`/genre/${encodeURIComponent(slug)}`);
                         }}
-                        className="relative group inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-[11px] leading-none font-semibold text-ivory-bright/90 hover:border-amber-gold/45 hover:bg-amber-gold/12 hover:text-amber-gold active:scale-95 transition-all whitespace-nowrap flex-shrink-0 cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-0.5"
+                        className="sd-editorial-chip relative group inline-flex items-center gap-2 rounded-lg px-3 min-h-[34px] text-[11px] leading-none font-bold tracking-[0.01em] text-ivory-bright/95 hover:text-amber-gold active:scale-95 transition-all whitespace-nowrap flex-shrink-0 cursor-pointer before:content-[''] before:absolute before:-inset-y-1.5 before:-inset-x-0.5"
                       >
                         <span
                           aria-hidden="true"
-                          className="h-1.5 w-1.5 rounded-full opacity-75 group-hover:opacity-100 transition-opacity flex-shrink-0"
+                          className="h-3 w-[2px] rounded-full opacity-85 group-hover:opacity-100 transition-opacity flex-shrink-0"
                           style={{ background: heroTheme.accent }}
                         />
                         <span>{label}</span>
                         <ChevronRight
-                          className="h-2.5 w-2.5 text-slate-400 group-hover:text-amber-gold group-hover:translate-x-0.5 transition-all flex-shrink-0"
+                          className="h-3 w-3 text-slate-400 group-hover:text-amber-gold group-hover:translate-x-0.5 transition-all flex-shrink-0"
                           aria-hidden="true"
                         />
                       </button>

@@ -1,5 +1,6 @@
 import type { HydratedCatalog, Track } from '@shared/types';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { rotateRoomsForDay } from '@/data/homeContexts';
 import { buildHeroSession, resetHeroSessionHistoryForTests } from '@/services/heroSessionEngine';
 import { isPersianTrack } from '@/workers/catalogEngine';
 
@@ -108,5 +109,24 @@ describe('heroSessionEngine — Curated Hero Session Algorithm', () => {
     const overlap = second.filter((t) => firstIds.has(t.id)).length;
     // With 65 eligible global tracks and 25 per spin, consecutive spins should have 0 overlap
     expect(overlap).toBe(0);
+    expect(first[0]?.id).not.toBe(second[0]?.id);
+  });
+
+  it('rotates Curated Rooms deterministically per day and refreshes on a new calendar date', () => {
+    const rooms = [
+      'Rain & Cigarettes',
+      '3AM Piano & Rain',
+      'Bedroom Reverie',
+      'Subterranean 3AM',
+      'Melancholic Muses',
+      'Tears of Solitude',
+    ];
+    const day1A = rotateRoomsForDay(rooms, 'latenight:auto', new Date(2026, 11, 20));
+    const day1B = rotateRoomsForDay(rooms, 'latenight:auto', new Date(2026, 11, 20));
+    const day2 = rotateRoomsForDay(rooms, 'latenight:auto', new Date(2026, 11, 21));
+
+    expect(day1A).toEqual(day1B);
+    expect(day1A.slice().sort()).toEqual(rooms.slice().sort());
+    expect(day1A).not.toEqual(day2);
   });
 });

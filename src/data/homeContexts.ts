@@ -266,6 +266,49 @@ export function getActiveContextSpec(ctx: HomeContextKey): HomeContextSpec {
   return HOME_CONTEXTS[ctx];
 }
 
+/**
+ * Deterministic daily rotation (FNV-1a + Mulberry32 + Fisher-Yates) keyed by
+ * local calendar date (`YYYY-MM-DD`) and context seed.
+ * Keeps Curated Rooms stable during a session/day, then refreshes every night at midnight.
+ */
+export function rotateRoomsForDay(
+  rooms: readonly string[],
+  seedKey: string,
+  date = new Date(),
+): string[] {
+  const out = [...rooms];
+  if (out.length <= 1) return out;
+
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  const str = `${y}-${m}-${d}:${seedKey}`;
+
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  let state = h >>> 0;
+  const nextRand = () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(nextRand() * (i + 1));
+    const tmp = out[i];
+    const swap = out[j];
+    if (tmp !== undefined && swap !== undefined) {
+      out[i] = swap;
+      out[j] = tmp;
+    }
+  }
+  return out;
+}
+
 export function getEraSortKey(name: string): number {
   const m = name.match(/^(20\d{2})/);
   if (m?.[1]) return Number(m[1]);
