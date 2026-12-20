@@ -158,26 +158,29 @@ export function RoomCard({
       </div>
 
       {/* Editorial "Feat. <Artist>" clickable cover credit (fixed 20px height for zero CLS & WCAG AA contrast) */}
-      <div className="h-5 flex items-center px-0.5 text-[11px] leading-none truncate text-slate-400">
+      <div className="h-5 flex items-center gap-1 px-0.5 text-[11px] leading-none text-slate-400 min-w-0">
         {featuredArtists.length > 0 && (
           <>
-            <span className="text-slate-400 font-medium mr-1">Feat.</span>
-            {featuredArtists.map((artist, i) => (
-              <span key={artist}>
-                {i > 0 && <span className="text-slate-400 mx-0.5">&amp;</span>}
-                <button
-                  type="button"
-                  aria-label={`View artist ${artist}`}
-                  onClick={() => {
-                    triggerHaptic('light');
-                    navigate(`/artist/${encodeURIComponent(artist)}`);
-                  }}
-                  className="py-1 font-semibold text-slate-300 hover:text-amber-gold transition-colors cursor-pointer"
-                >
-                  {artist}
-                </button>
-              </span>
-            ))}
+            <span className="text-slate-400 font-medium flex-shrink-0">Feat.</span>
+            <div className="min-w-0 flex-1 truncate">
+              {featuredArtists.map((artist, i) => (
+                <span key={artist}>
+                  {i > 0 && <span className="text-slate-400 mx-0.5">&amp;</span>}
+                  <button
+                    type="button"
+                    title={artist}
+                    aria-label={`View artist ${artist}`}
+                    onClick={() => {
+                      triggerHaptic('light');
+                      navigate(`/artist/${encodeURIComponent(artist)}`);
+                    }}
+                    className="inline py-1 font-semibold text-slate-300 hover:text-amber-gold transition-colors cursor-pointer"
+                  >
+                    {artist}
+                  </button>
+                </span>
+              ))}
+            </div>
           </>
         )}
       </div>
