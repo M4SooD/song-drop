@@ -9,6 +9,7 @@ import {
   isPersianTrack,
   sampleRandomTracks,
   selectDailyPressing,
+  splitTrackArtists,
 } from '@/workers/catalogEngine';
 import { searchCatalog } from '@/workers/catalogSearch';
 
@@ -154,5 +155,15 @@ describe('catalogEngine', () => {
     expect(shuffled).toHaveLength(3);
     expect(hydrated.tracks.map((t) => t.id)).toEqual(originalIds);
     expect(sampleRandomTracks(hydrated.tracks, 2)).toHaveLength(2);
+  });
+
+  it('preserves comma-bearing artist names like Tyler, The Creator and Black Country, New Road', () => {
+    expect(splitTrackArtists('Tyler, The Creator')).toEqual(['Tyler, The Creator']);
+    expect(splitTrackArtists('Black Country, New Road')).toEqual(['Black Country, New Road']);
+    expect(splitTrackArtists('Tyler, The Creator;Pharrell Williams')).toEqual([
+      'Tyler, The Creator',
+      'Pharrell Williams',
+    ]);
+    expect(splitTrackArtists('Radiohead, Thom Yorke')).toEqual(['Radiohead', 'Thom Yorke']);
   });
 });

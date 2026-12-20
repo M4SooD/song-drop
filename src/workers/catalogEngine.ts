@@ -40,10 +40,55 @@ export function isGlobalTrack(track: Track): boolean {
   return !track.hidden && !isPersianTrack(track);
 }
 
+const COMMA_ARTIST_EXCEPTIONS = [
+  'Tyler, The Creator',
+  'Black Country, New Road',
+  'Earth, Wind & Fire',
+  'Peter, Paul and Mary',
+  'The Good, The Bad & The Queen',
+  'Crosby, Stills, Nash & Young',
+  'Crosby, Stills & Nash',
+  'Emerson, Lake & Palmer',
+  'Blood, Sweat & Tears',
+];
+
+const COMMA_ARTIST_REGEXES = COMMA_ARTIST_EXCEPTIONS.map((name, i) => ({
+  token: `__CMA_${i}__`,
+  name,
+  re: new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'),
+}));
+
 export function splitTrackArtists(artist: string): string[] {
-  const parts = (artist || '')
-    .split(/[;,]/)
-    .map((p) => p.trim())
+  const raw = (artist || '').trim();
+  if (!raw) return [];
+
+  // When semicolon-delimited collaborations are present, split ONLY on `;` so comma-in-name artists stay intact
+  if (raw.includes(';')) {
+    const parts = raw
+      .split(';')
+      .map((p) => p.trim())
+      .filter(Boolean);
+    return [...new Set(parts)];
+  }
+
+  let masked = raw;
+  const restored = new Map<string, string>();
+  for (const entry of COMMA_ARTIST_REGEXES) {
+    if (entry.re.test(masked)) {
+      entry.re.lastIndex = 0;
+      masked = masked.replace(entry.re, (match) => {
+        restored.set(entry.token, match);
+        return entry.token;
+      });
+    }
+  }
+
+  const parts = masked
+    .split(',')
+    .map((p) => {
+      const trimmed = p.trim();
+      return restored.get(trimmed) ?? trimmed;
+    })
     .filter(Boolean);
   return [...new Set(parts)];
 }
@@ -53,9 +98,10 @@ export function formatArtistList(artist: string): string {
 }
 
 export function getPrimaryArtistKey(artist: string): string {
+  const first = splitTrackArtists(artist)[0] ?? '';
   return (
-    (artist || '')
-      .split(/[;,]|(?:\s+(?:feat\.?|ft\.?|featuring|with)\s+)/i)[0]
+    first
+      .split(/\s+(?:feat\.?|ft\.?|featuring|with)\s+/i)[0]
       ?.trim()
       .toLowerCase() ?? ''
   );

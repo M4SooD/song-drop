@@ -161,6 +161,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       return;
     }
     const cur = queue[currentIndex];
+    if (cur?.id === track.id) return;
     // Keep played prefix (0..currentIndex), deduplicate upcoming suffix, insert track right after currentIndex
     const prefix = queue.slice(0, currentIndex + 1);
     const upcoming = queue.slice(currentIndex + 1).filter((t) => t.id !== track.id);
