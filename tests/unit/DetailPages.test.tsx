@@ -159,7 +159,7 @@ describe('DetailPages (Playlist, Artist, Genre)', () => {
     expect(sig.some((s) => s.name === 'Blur' || s.name === 'Kasabian')).toBe(false);
   });
 
-  it('PlaylistDetailPage shows live signature artists, supports Pin Room, Sort & active filter badge', () => {
+  it('PlaylistDetailPage shows live signature artists without counts, supports Pin Room, Cover Lightbox & Offline Download', () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={qc}>
@@ -171,17 +171,24 @@ describe('DetailPages (Playlist, Artist, Genre)', () => {
       </QueryClientProvider>,
     );
 
-    // Live signature artists render with counts; 0-track Blur/Kasabian from desc MUST NOT appear
-    expect(screen.getByRole('button', { name: /^Muse\s*·\s*3$/ })).toBeTruthy();
+    // Live signature artists render cleanly without counts; 0-track Blur/Kasabian from desc MUST NOT appear
+    expect(screen.getAllByRole('button', { name: 'Muse' }).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: /Blur/ })).toBeNull();
 
     // Pin Room toggles pinnedRooms
     fireEvent.click(screen.getByRole('button', { name: 'Pin Kinetic Indie to crate' }));
     expect(useLibraryStore.getState().pinnedRooms).toContain('Kinetic Indie');
 
-    // Sort cycles Curated -> Newest
-    fireEvent.click(screen.getByRole('button', { name: /Sort order: Curated/i }));
-    expect(screen.getByRole('button', { name: /Sort order: Newest/i })).toBeTruthy();
+    // Offline Download playlist button is present
+    expect(screen.getByRole('button', { name: 'Download playlist for offline' })).toBeTruthy();
+
+    // Clicking hero cover opens Cover Lightbox and Close button dismisses it
+    fireEvent.click(
+      screen.getByRole('button', { name: 'View full cover artwork for Kinetic Indie' }),
+    );
+    expect(screen.getByRole('button', { name: 'Close cover preview' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Close cover preview' }));
+    expect(screen.queryByRole('button', { name: 'Close cover preview' })).toBeNull();
   });
 
   it('ArtistDetailPage matches comma-bearing "Tyler, The Creator", keeps Screening Room above tracks, and renders Sonic Neighbors', () => {

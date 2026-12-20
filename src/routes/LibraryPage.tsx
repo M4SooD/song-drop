@@ -1,6 +1,7 @@
 import * as Tabs from '@radix-ui/react-tabs';
 import type { PersonalPlaylist, Track } from '@shared/types';
 import {
+  ArrowUpDown,
   Bookmark,
   Check,
   Disc3,
@@ -97,9 +98,16 @@ interface CrateActionBarProps {
   subtitle: string;
   tracks: Track[];
   sourceLabel: string;
+  extraAction?: React.ReactNode;
 }
 
-function CrateActionBar({ title, subtitle, tracks, sourceLabel }: CrateActionBarProps) {
+function CrateActionBar({
+  title,
+  subtitle,
+  tracks,
+  sourceLabel,
+  extraAction,
+}: CrateActionBarProps) {
   const playTracks = usePlayerStore((s) => s.playTracks);
   if (tracks.length === 0) return null;
   return (
@@ -109,6 +117,7 @@ function CrateActionBar({ title, subtitle, tracks, sourceLabel }: CrateActionBar
         <div className="text-[11px] text-slate-400 truncate">{subtitle}</div>
       </div>
       <div className="flex items-center gap-1.5 flex-shrink-0">
+        {extraAction}
         <button
           type="button"
           onClick={() => {
@@ -136,6 +145,15 @@ function CrateActionBar({ title, subtitle, tracks, sourceLabel }: CrateActionBar
   );
 }
 
+type PersonalSortMode = 'added' | 'newest' | 'oldest' | 'title';
+const PERSONAL_SORT_ORDER: readonly PersonalSortMode[] = ['added', 'newest', 'oldest', 'title'];
+const PERSONAL_SORT_LABELS: Record<PersonalSortMode, string> = {
+  added: 'Added',
+  newest: 'Newest',
+  oldest: 'Oldest',
+  title: 'A–Z',
+};
+
 export function LibraryPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -161,6 +179,7 @@ export function LibraryPage() {
 
   const [newPlName, setNewPlName] = useState('');
   const [selectedPlId, setSelectedPlId] = useState<string | null>(null);
+  const [personalSort, setPersonalSort] = useState<PersonalSortMode>('added');
   const [openMenuPlId, setOpenMenuPlId] = useState<string | null>(null);
   const [renamingPlId, setRenamingPlId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
@@ -330,7 +349,20 @@ export function LibraryPage() {
     () => personalPlaylists.find((p) => p.id === selectedPlId) ?? null,
     [personalPlaylists, selectedPlId],
   );
-  const selectedTracks = selectedPlaylist ? (playlistTracksMap.get(selectedPlaylist.id) ?? []) : [];
+  const selectedTracksRaw = selectedPlaylist
+    ? (playlistTracksMap.get(selectedPlaylist.id) ?? [])
+    : [];
+  const selectedTracks = useMemo(() => {
+    if (personalSort === 'added') return selectedTracksRaw;
+    const copy = [...selectedTracksRaw];
+    if (personalSort === 'newest') {
+      return copy.sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0));
+    }
+    if (personalSort === 'oldest') {
+      return copy.sort((a, b) => (Number(a.year) || 9999) - (Number(b.year) || 9999));
+    }
+    return copy.sort((a, b) => a.title.localeCompare(b.title));
+  }, [selectedTracksRaw, personalSort]);
 
   const handleSelectPlaylist = (plId: string) => {
     const next = selectedPlId === plId ? null : plId;
@@ -746,6 +778,30 @@ export function LibraryPage() {
                 subtitle={`${selectedTracks.length} ${selectedTracks.length === 1 ? 'drop' : 'drops'}${selectedTracks.length > 0 ? ` · ${formatTotalMinutes(selectedTracks)}` : ''}`}
                 tracks={selectedTracks}
                 sourceLabel={selectedPlaylist.name}
+                extraAction={
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('selection');
+                      const next =
+                        PERSONAL_SORT_ORDER[
+                          (PERSONAL_SORT_ORDER.indexOf(personalSort) + 1) %
+                            PERSONAL_SORT_ORDER.length
+                        ] ?? 'added';
+                      setPersonalSort(next);
+                      showToast(`Sort: ${PERSONAL_SORT_LABELS[next]}`);
+                    }}
+                    aria-label={`Sort crate: ${PERSONAL_SORT_LABELS[personalSort]}`}
+                    className={`inline-flex h-10 items-center gap-1 rounded-full border px-2.5 text-[11px] font-bold transition-colors cursor-pointer ${
+                      personalSort !== 'added'
+                        ? 'border-amber-gold/45 bg-amber-gold/15 text-amber-gold'
+                        : 'border-white/[0.11] bg-white/[0.06] text-slate-300 hover:border-amber-gold/35 hover:text-amber-gold'
+                    }`}
+                  >
+                    <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{PERSONAL_SORT_LABELS[personalSort]}</span>
+                  </button>
+                }
               />
               {selectedTracks.length === 0 && (
                 <div className="flex items-center justify-between gap-2 px-1">

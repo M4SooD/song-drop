@@ -1,10 +1,14 @@
+import * as Dialog from '@radix-ui/react-dialog';
 import type { HydratedCatalog, Track, VisualItem } from '@shared/types';
 import {
   ArrowDown,
-  ArrowUpDown,
   Bookmark,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Download,
+  Loader2,
+  Maximize2,
   Pause,
   Play,
   Search,
@@ -35,6 +39,7 @@ import { getCoverFeaturedArtists } from '@/data/playlistCoverArtists';
 import { useCatalog, useVisuals } from '@/hooks/useCatalog';
 import { useDragScroll } from '@/hooks/useDragScroll';
 import { fetchFullCatalog } from '@/services/catalogClient';
+import { downloadTrackOffline, listOfflineTrackIds } from '@/services/offlineVault';
 import { triggerHaptic } from '@/services/telegram';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { usePlayerStore } from '@/stores/playerStore';
@@ -53,6 +58,15 @@ function safeDecodeParam(param: string | undefined): string {
 
 function escapeRegex(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function hexToRgbTriplet(hex: string): string {
+  const clean = hex.trim().replace(/^#/, '');
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return '246, 184, 86';
+  const r = Number.parseInt(clean.slice(0, 2), 16);
+  const g = Number.parseInt(clean.slice(2, 4), 16);
+  const b = Number.parseInt(clean.slice(4, 6), 16);
+  return `${r}, ${g}, ${b}`;
 }
 
 function handleCoverFallback(img: HTMLImageElement, fullUrl?: string): void {
@@ -124,7 +138,7 @@ export interface SignatureArtistEntry {
  * Live curated signature artists computed directly from room tracks (zero 0-track ghosts).
  * Ranks by total room appearances, then lead-artist appearances, with a minimum count threshold.
  */
-export function getSignatureArtists(tracks: Track[], limit = 5): SignatureArtistEntry[] {
+export function getSignatureArtists(tracks: Track[], limit = 4): SignatureArtistEntry[] {
   const stats = new Map<string, { name: string; total: number; lead: number }>();
   for (const t of tracks) {
     const artists = splitTrackArtists(t.artist);
@@ -178,30 +192,6 @@ function splitRoomDesc(desc?: string): { linerNote: string } {
   if (!desc) return { linerNote: '' };
   const parts = desc.split(/\s*[•·]\s*/);
   return { linerNote: (parts[0] ?? '').trim() };
-}
-
-type SortMode = 'curated' | 'newest' | 'oldest' | 'shortest';
-
-const ROOM_SORT_ORDER: readonly SortMode[] = ['curated', 'newest', 'oldest', 'shortest'];
-const ARTIST_SORT_ORDER: readonly SortMode[] = ['curated', 'oldest', 'newest'];
-
-function getSortLabel(mode: SortMode, isArtist = false): string {
-  if (mode === 'curated') return 'Curated';
-  if (mode === 'newest') return 'Newest';
-  if (mode === 'oldest') return isArtist ? 'Chronological' : 'Oldest';
-  return 'Shortest';
-}
-
-function applyTrackSort(tracks: Track[], mode: SortMode): Track[] {
-  if (mode === 'curated') return tracks;
-  const copy = [...tracks];
-  if (mode === 'newest') {
-    return copy.sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0));
-  }
-  if (mode === 'oldest') {
-    return copy.sort((a, b) => (Number(a.year) || 9999) - (Number(b.year) || 9999));
-  }
-  return copy.sort((a, b) => (Number(a.duration) || 9999) - (Number(b.duration) || 9999));
 }
 
 function useHeroOutOfView(): {
@@ -305,7 +295,6 @@ function DetailLoadingSkeleton() {
 interface FilterPill {
   id: string;
   label: string;
-  count?: number;
 }
 
 interface StickyFilterRailProps {
@@ -317,9 +306,7 @@ interface StickyFilterRailProps {
   totalCount: number;
   filteredCount: number;
   placeholder?: string;
-  sortMode: SortMode;
-  sortLabel: string;
-  onCycleSort: () => void;
+  accentColor?: string;
   showMiniHeader: boolean;
   miniTitle: string;
   miniCover?: string;
@@ -330,7 +317,7 @@ interface StickyFilterRailProps {
 }
 
 /**
- * Sticky unified Mini-Header (revealed on scroll) + Filter Pills + Pressing Order Sort + Expandable Search.
+ * Sticky unified Mini-Header (revealed on scroll) + Clean Filter Pills (no numbers) + Expandable Search.
  */
 function StickyFilterRail({
   pills,
@@ -341,9 +328,7 @@ function StickyFilterRail({
   totalCount,
   filteredCount,
   placeholder,
-  sortMode,
-  sortLabel,
-  onCycleSort,
+  accentColor = '#f6b856',
   showMiniHeader,
   miniTitle,
   miniCover,
@@ -358,8 +343,8 @@ function StickyFilterRail({
 
   const hasPills = pills.length > 0;
   const showInput = !hasPills || searchExpanded || searchQuery.length > 0;
-  const isCustomSort = sortMode !== 'curated';
   const activePillObj = pills.find((p) => p.id === activePill);
+  const rgb = hexToRgbTriplet(accentColor);
 
   useEffect(() => {
     if (searchExpanded) {
@@ -401,9 +386,17 @@ function StickyFilterRail({
                   onJumpToActive();
                 }}
                 aria-label={`Jump to spinning track #${activeTrackIndexInList + 1}`}
-                className="inline-flex min-h-[40px] sm:min-h-[36px] items-center gap-1 rounded-full border border-amber-gold/35 bg-amber-gold/12 px-2.5 py-1 text-[10px] font-mono font-bold text-amber-gold hover:bg-amber-gold/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-colors cursor-pointer"
+                style={{
+                  borderColor: `rgba(${rgb}, 0.38)`,
+                  background: `rgba(${rgb}, 0.14)`,
+                  color: accentColor,
+                }}
+                className="inline-flex min-h-[40px] sm:min-h-[36px] items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-mono font-bold hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer"
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-gold animate-pulse" />
+                <span
+                  className="h-1.5 w-1.5 rounded-full animate-pulse"
+                  style={{ background: accentColor }}
+                />
                 <span>#{activeTrackIndexInList + 1}</span>
                 <ArrowDown className="h-2.5 w-2.5" aria-hidden="true" />
               </button>
@@ -412,7 +405,8 @@ function StickyFilterRail({
               type="button"
               onClick={onMiniPlayToggle}
               aria-label={miniIsPlaying ? `Pause ${miniTitle}` : `Play ${miniTitle}`}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-amber-gold text-obsidian-950 shadow-md hover:bg-matte-ivory active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer"
+              style={{ background: accentColor }}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-obsidian-950 shadow-md hover:brightness-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer"
             >
               {miniIsPlaying ? (
                 <Pause className="h-4 w-4 fill-current" aria-hidden="true" />
@@ -446,7 +440,7 @@ function StickyFilterRail({
                 }}
                 aria-label="Filter tracks"
                 placeholder={placeholder ?? `Filter ${totalCount} tracks…`}
-                className="w-full min-h-[40px] rounded-full border border-white/12 bg-white/[0.05] pl-10 pr-11 py-2 text-base sm:text-sm text-ivory-bright placeholder:text-slate-400 focus:border-amber-gold/50 focus:outline-none"
+                className="w-full min-h-[40px] rounded-full border border-white/12 bg-white/[0.05] pl-10 pr-11 py-2 text-base sm:text-sm text-ivory-bright placeholder:text-slate-400 focus:border-white/30 focus:outline-none"
               />
               {(searchQuery || hasPills) && (
                 <button
@@ -467,20 +461,6 @@ function StickyFilterRail({
                 {filteredCount}/{totalCount}
               </span>
             )}
-            <button
-              type="button"
-              onClick={onCycleSort}
-              aria-label={`Sort order: ${sortLabel}`}
-              title={`Sort: ${sortLabel}`}
-              className={`inline-flex h-10 min-w-[40px] items-center justify-center gap-1 rounded-full border px-2.5 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-colors cursor-pointer ${
-                isCustomSort
-                  ? 'border-amber-gold/45 bg-amber-gold/15 text-amber-gold'
-                  : 'border-white/12 bg-white/[0.05] text-slate-300 hover:border-amber-gold/40 hover:text-amber-gold'
-              }`}
-            >
-              <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />
-              {isCustomSort && <span className="text-[10px] font-bold">{sortLabel}</span>}
-            </button>
           </div>
           {hasPills && activePill !== 'All' && (
             <div className="flex items-center gap-1.5 text-[11px]">
@@ -491,7 +471,12 @@ function StickyFilterRail({
                   triggerHaptic('selection');
                   onSelectPill('All');
                 }}
-                className="inline-flex items-center gap-1 rounded-full border border-amber-gold/40 bg-amber-gold/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-gold hover:bg-amber-gold/25 transition-colors cursor-pointer"
+                style={{
+                  borderColor: `rgba(${rgb}, 0.42)`,
+                  background: `rgba(${rgb}, 0.15)`,
+                  color: accentColor,
+                }}
+                className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold hover:brightness-115 transition-all cursor-pointer"
               >
                 <span>{activePillObj?.label ?? activePill}</span>
                 <X className="h-3 w-3" aria-hidden="true" />
@@ -517,40 +502,27 @@ function StickyFilterRail({
                     triggerHaptic('selection');
                     onSelectPill(p.id);
                   }}
-                  className={`inline-flex min-h-[40px] sm:min-h-[36px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] leading-none font-bold whitespace-nowrap flex-shrink-0 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer ${
+                  style={
                     active
-                      ? 'bg-matte-ivory text-obsidian-950 border-matte-ivory shadow-[0_4px_14px_rgba(246,184,86,0.16)]'
+                      ? {
+                          background: accentColor,
+                          borderColor: accentColor,
+                          color: '#07080c',
+                          boxShadow: `0 4px 14px rgba(${rgb}, 0.24)`,
+                        }
+                      : undefined
+                  }
+                  className={`inline-flex min-h-[40px] sm:min-h-[36px] items-center rounded-full px-3.5 py-1.5 text-[11px] leading-none font-bold whitespace-nowrap flex-shrink-0 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer ${
+                    active
+                      ? ''
                       : 'border-white/[0.09] bg-white/[0.045] text-slate-300 hover:text-white hover:bg-white/[0.09] hover:border-white/[0.18]'
                   }`}
                 >
                   <span>{p.label}</span>
-                  {typeof p.count === 'number' && (
-                    <span
-                      className={`text-[10px] font-mono tabular-nums ${
-                        active ? 'text-obsidian-950/70' : 'text-slate-400'
-                      }`}
-                    >
-                      {p.count}
-                    </span>
-                  )}
                 </button>
               );
             })}
           </div>
-          <button
-            type="button"
-            onClick={onCycleSort}
-            aria-label={`Sort order: ${sortLabel}`}
-            title={`Sort: ${sortLabel}`}
-            className={`inline-flex h-10 items-center justify-center gap-1 rounded-full border flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-colors cursor-pointer ${
-              isCustomSort
-                ? 'border-amber-gold/45 bg-amber-gold/15 text-amber-gold px-3'
-                : 'border-white/12 bg-white/[0.05] text-slate-300 hover:border-amber-gold/45 hover:text-amber-gold w-10'
-            }`}
-          >
-            <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />
-            {isCustomSort && <span className="text-[10px] font-bold">{sortLabel}</span>}
-          </button>
           <button
             type="button"
             onClick={() => {
@@ -559,7 +531,7 @@ function StickyFilterRail({
             }}
             aria-label="Search within list"
             title="Filter tracks"
-            className="inline-flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/12 bg-white/[0.05] text-slate-300 hover:border-amber-gold/45 hover:text-amber-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-colors cursor-pointer"
+            className="inline-flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/12 bg-white/[0.05] text-slate-300 hover:border-white/30 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-colors cursor-pointer"
           >
             <Search className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -571,7 +543,7 @@ function StickyFilterRail({
 
 interface RoomPillRailProps {
   title: string;
-  rooms: Array<{ name: string; count: number }>;
+  rooms: string[];
   catalog: HydratedCatalog;
   headerRight?: ReactNode;
   borderTop?: boolean;
@@ -604,7 +576,7 @@ function RoomPillRail({
         {...drag.dragHandlers}
         className="flex items-center gap-2 overflow-x-auto hide-scrollbar fade-edges-x pr-6 cursor-grab active:cursor-grabbing overscroll-x-contain"
       >
-        {rooms.map(({ name: room, count }) => (
+        {rooms.map((room) => (
           <button
             key={room}
             type="button"
@@ -612,7 +584,7 @@ function RoomPillRail({
               triggerHaptic('light');
               navigate(`/playlist/${encodeURIComponent(room)}`);
             }}
-            className="group inline-flex min-h-[40px] items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] pl-1.5 pr-3 py-1 hover:border-amber-gold/40 hover:bg-amber-gold/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-colors flex-shrink-0 cursor-pointer"
+            className="group inline-flex min-h-[40px] items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] pl-1.5 pr-3.5 py-1 hover:border-amber-gold/40 hover:bg-amber-gold/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-colors flex-shrink-0 cursor-pointer"
           >
             <img
               loading="lazy"
@@ -632,7 +604,6 @@ function RoomPillRail({
             <span className="text-xs font-bold text-ivory-bright group-hover:text-amber-gold transition-colors whitespace-nowrap">
               {room}
             </span>
-            <span className="text-[10px] font-mono text-slate-400 tabular-nums">{count}</span>
           </button>
         ))}
       </div>
@@ -644,6 +615,8 @@ interface EditorialHeroProps {
   heroRef?: ((node: HTMLElement | null) => void) | RefObject<HTMLElement | null>;
   artwork: ReactNode;
   ambientCover?: string;
+  lightboxCover?: string;
+  lightboxCaption?: string;
   accentColor?: string;
   watermark?: string;
   eyebrow: ReactNode;
@@ -652,6 +625,7 @@ interface EditorialHeroProps {
   chips?: ReactNode;
   metaLine: ReactNode;
   footerSlot?: ReactNode;
+  extraActions?: ReactNode;
   tracks: Track[];
   isFiltered?: boolean;
   sourceLabel: string;
@@ -663,6 +637,8 @@ function EditorialDetailHero({
   heroRef,
   artwork,
   ambientCover,
+  lightboxCover,
+  lightboxCaption,
   accentColor = '#f6b856',
   watermark,
   eyebrow,
@@ -671,6 +647,7 @@ function EditorialDetailHero({
   chips,
   metaLine,
   footerSlot,
+  extraActions,
   tracks,
   isFiltered = false,
   sourceLabel,
@@ -689,7 +666,10 @@ function EditorialDetailHero({
   const togglePinnedRoom = useLibraryStore((s) => s.togglePinnedRoom);
   const showToast = useUiStore((s) => s.showToast);
 
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+
   const isPinned = Boolean(pinRoomName && pinnedRooms.includes(pinRoomName));
+  const rgb = hexToRgbTriplet(accentColor);
 
   const isContextMatch =
     queueLen > 0 &&
@@ -723,10 +703,10 @@ function EditorialDetailHero({
       aria-label={title}
       className="relative overflow-hidden rounded-3xl border border-white/10 p-4 sm:p-7 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)]"
       style={{
-        background: `radial-gradient(ellipse 90% 75% at 50% -10%, ${accentColor}38, transparent 66%), radial-gradient(ellipse 60% 60% at 95% 95%, ${accentColor}1c, transparent 70%), #0b0d15`,
+        background: `radial-gradient(ellipse 90% 75% at 50% -10%, rgba(${rgb}, 0.24), transparent 66%), radial-gradient(ellipse 60% 60% at 95% 95%, rgba(${rgb}, 0.12), transparent 70%), #0b0d15`,
       }}
     >
-      {/* Subtle 0Hz Blurred Cover Atmospheric Wash + 1px Amber Gold Top Specular Hairline */}
+      {/* Subtle 0Hz Blurred Cover Atmospheric Wash + Accent Top Specular Hairline */}
       {ambientCover && (
         <img
           src={ambientCover}
@@ -739,7 +719,10 @@ function EditorialDetailHero({
       )}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-gold/30 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px"
+        style={{
+          background: `linear-gradient(to right, transparent, rgba(${rgb}, 0.55), transparent)`,
+        }}
       />
 
       {watermark && (
@@ -752,8 +735,30 @@ function EditorialDetailHero({
       )}
 
       <div className="relative z-10 flex flex-col sm:flex-row items-center sm:items-center gap-4 sm:gap-7 text-center sm:text-left">
-        {/* Artwork Stage */}
-        <div className="flex-shrink-0">{artwork}</div>
+        {/* Artwork Stage (Click to Enlarge Lightbox when lightboxCover is set) */}
+        <div className="flex-shrink-0">
+          {lightboxCover ? (
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('light');
+                setLightboxOpen(true);
+              }}
+              aria-label={`View full cover artwork for ${title}`}
+              className="group relative block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 cursor-zoom-in"
+            >
+              {artwork}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute right-2 bottom-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-obsidian-950/70 border border-white/15 text-ivory-bright/85 opacity-0 group-hover:opacity-100 backdrop-blur-md transition-opacity"
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+              </span>
+            </button>
+          ) : (
+            artwork
+          )}
+        </div>
 
         {/* Editorial Typography & Controls */}
         <div className="min-w-0 flex-1 flex flex-col items-center sm:items-start space-y-2 sm:space-y-2.5 w-full">
@@ -771,7 +776,8 @@ function EditorialDetailHero({
           {linerNote && (
             <p
               dir="auto"
-              className="text-xs sm:text-[13px] italic text-slate-300/90 leading-relaxed max-w-xl sm:border-l-2 sm:border-amber-gold/65 sm:pl-3"
+              className="text-xs sm:text-[13px] italic text-slate-300/90 leading-relaxed max-w-xl sm:border-l-2 sm:pl-3"
+              style={{ borderColor: `rgba(${rgb}, 0.65)` }}
             >
               “{linerNote}”
             </p>
@@ -784,15 +790,23 @@ function EditorialDetailHero({
           </div>
 
           {/* Action Bar */}
-          <div className="flex items-center justify-center sm:justify-start gap-2 pt-1">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
             <button
               type="button"
               disabled={!tracks.length}
               onClick={handlePrimaryPlay}
-              className={`inline-flex min-h-[42px] min-w-[116px] justify-center items-center gap-2 rounded-full px-5 py-2.5 text-xs font-extrabold active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all disabled:opacity-40 cursor-pointer ${
+              style={
                 isContextPlaying
-                  ? 'bg-amber-gold text-obsidian-950 shadow-[0_8px_24px_-4px_rgba(246,184,86,0.42)]'
-                  : 'bg-matte-ivory text-obsidian-950 shadow-[0_8px_24px_-4px_rgba(246,184,86,0.26)] hover:bg-white hover:shadow-[0_10px_28px_-4px_rgba(246,184,86,0.4)]'
+                  ? {
+                      background: accentColor,
+                      boxShadow: `0 8px 24px -4px rgba(${rgb}, 0.44)`,
+                    }
+                  : undefined
+              }
+              className={`inline-flex min-h-[42px] min-w-[112px] justify-center items-center gap-2 rounded-full px-5 py-2.5 text-xs font-extrabold active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all disabled:opacity-40 cursor-pointer ${
+                isContextPlaying
+                  ? 'text-obsidian-950'
+                  : 'bg-matte-ivory text-obsidian-950 shadow-[0_8px_24px_-4px_rgba(246,184,86,0.26)] hover:bg-white'
               }`}
             >
               {isContextPlaying ? (
@@ -809,7 +823,7 @@ function EditorialDetailHero({
               type="button"
               disabled={!tracks.length}
               onClick={handleShufflePlay}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-white/[0.11] bg-white/[0.06] backdrop-blur-md px-4 py-2.5 text-xs font-bold text-ivory-bright hover:bg-white/[0.11] hover:border-amber-gold/35 hover:text-amber-gold active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all disabled:opacity-40 cursor-pointer"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-white/[0.11] bg-white/[0.06] backdrop-blur-md px-4 py-2.5 text-xs font-bold text-ivory-bright hover:bg-white/[0.11] hover:border-white/25 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all disabled:opacity-40 cursor-pointer"
             >
               <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Shuffle</span>
@@ -826,10 +840,19 @@ function EditorialDetailHero({
                 }}
                 aria-label={isPinned ? `Unpin ${pinRoomName}` : `Pin ${pinRoomName} to crate`}
                 title={isPinned ? 'Pinned to Crate' : 'Pin to Crate'}
+                style={
+                  isPinned
+                    ? {
+                        borderColor: `rgba(${rgb}, 0.55)`,
+                        background: `rgba(${rgb}, 0.18)`,
+                        color: accentColor,
+                      }
+                    : undefined
+                }
                 className={`inline-flex h-[42px] w-[42px] items-center justify-center rounded-full border active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer ${
                   isPinned
-                    ? 'border-amber-gold/55 bg-amber-gold/18 text-amber-gold'
-                    : 'border-white/14 bg-white/[0.06] text-slate-200 hover:border-amber-gold/45 hover:text-amber-gold'
+                    ? ''
+                    : 'border-white/14 bg-white/[0.06] text-slate-200 hover:border-white/30 hover:text-white'
                 }`}
               >
                 <Bookmark
@@ -839,12 +862,14 @@ function EditorialDetailHero({
               </button>
             )}
 
+            {extraActions}
+
             <button
               type="button"
               onClick={() => void shareDetailPage(title, showToast)}
               aria-label={`Share ${title}`}
               title="Share link"
-              className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-full border border-white/14 bg-white/[0.06] text-slate-200 hover:border-amber-gold/45 hover:text-amber-gold active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer"
+              className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-full border border-white/14 bg-white/[0.06] text-slate-200 hover:border-white/30 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer"
             >
               <Share2 className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -853,6 +878,40 @@ function EditorialDetailHero({
           {footerSlot && <div className="w-full pt-2">{footerSlot}</div>}
         </div>
       </div>
+
+      {/* Centered Full-Screen Cover Artwork Lightbox */}
+      {lightboxCover && (
+        <Dialog.Root open={lightboxOpen} onOpenChange={setLightboxOpen}>
+          <Dialog.Portal>
+            <Dialog.Overlay className="fixed inset-0 z-[90] bg-obsidian-950/85 backdrop-blur-xl" />
+            <Dialog.Content
+              aria-describedby={undefined}
+              className="modal-pop-spring fixed left-1/2 top-1/2 z-[100] flex w-[min(90vw,460px)] flex-col items-center gap-3.5 focus:outline-none"
+            >
+              <div className="relative w-full aspect-square overflow-hidden rounded-3xl border border-white/15 bg-obsidian-900 shadow-[0_32px_90px_rgba(0,0,0,0.85)]">
+                <img
+                  src={lightboxCover}
+                  alt={title}
+                  onError={(e) => handleCoverFallback(e.currentTarget)}
+                  className="h-full w-full object-cover"
+                />
+                <Dialog.Close
+                  aria-label="Close cover preview"
+                  className="absolute top-3 right-3 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-obsidian-950/75 text-ivory-bright hover:bg-obsidian-900 backdrop-blur-md transition-colors cursor-pointer"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </Dialog.Close>
+              </div>
+              <div className="text-center space-y-0.5 px-4">
+                <Dialog.Title className="text-base font-extrabold text-ivory-bright">
+                  {title}
+                </Dialog.Title>
+                {lightboxCaption && <p className="text-xs text-slate-400">{lightboxCaption}</p>}
+              </div>
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
+      )}
     </section>
   );
 }
@@ -876,15 +935,31 @@ export function PlaylistDetailPage() {
 
   const [activeSub, setActiveSub] = useState('All');
   const [query, setQuery] = useState('');
-  const [sortMode, setSortMode] = useState<SortMode>('curated');
   const deferredQuery = useDeferredValue(query);
+
+  const [offlineIds, setOfflineIds] = useState<Set<string>>(() => new Set());
+  const [dlProgress, setDlProgress] = useState<{ done: number; total: number } | null>(null);
+  const dlCancelRef = useRef(false);
 
   useEffect(() => {
     if (!roomName) return;
     setActiveSub('All');
     setQuery('');
-    setSortMode('curated');
+    dlCancelRef.current = true;
+    setDlProgress(null);
   }, [roomName]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void listOfflineTrackIds()
+      .then((ids) => {
+        if (!cancelled) setOfflineIds(new Set(ids));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const roomTracks = useMemo(() => {
     if (!catalog || !roomName) return [];
@@ -906,8 +981,7 @@ export function PlaylistDetailPage() {
     }
   }, [roomName, catalog, roomTracks.length, recordRecentPlaylist]);
 
-  const isFiltered =
-    activeSub !== 'All' || deferredQuery.trim().length > 0 || sortMode !== 'curated';
+  const isFiltered = activeSub !== 'All' || deferredQuery.trim().length > 0;
 
   useEffect(() => {
     if (isFullReady && !isFiltered && roomName && roomTracks.length > 0) {
@@ -935,8 +1009,8 @@ export function PlaylistDetailPage() {
       if (q && !hay.includes(q)) continue;
       base.push(t);
     }
-    return applyTrackSort(base, sortMode);
-  }, [searchIndex, activeSub, roomName, deferredQuery, sortMode]);
+    return base;
+  }, [searchIndex, activeSub, roomName, deferredQuery]);
 
   const eraChronoList = useMemo(() => {
     if (!catalog) return [];
@@ -945,7 +1019,7 @@ export function PlaylistDetailPage() {
       .sort((a, b) => getEraSortKey(a) - getEraSortKey(b));
   }, [catalog]);
 
-  const signatureArtists = useMemo(() => getSignatureArtists(roomTracks, 5), [roomTracks]);
+  const signatureArtists = useMemo(() => getSignatureArtists(roomTracks, 4), [roomTracks]);
   const primaryGenre = useMemo(() => getTopGenres(roomTracks, 1)[0] ?? '', [roomTracks]);
   const runtime = useMemo(() => formatTotalRuntime(roomTracks), [roomTracks]);
   const yearSpan = useMemo(() => getYearSpan(roomTracks), [roomTracks]);
@@ -962,18 +1036,52 @@ export function PlaylistDetailPage() {
     if (!catalog || !collectionName || eraMode) return [];
     return (catalog.collections[collectionName]?.playlists ?? [])
       .filter((p) => p !== roomName && (catalog.playlists[p] ?? 0) > 0)
-      .slice(0, 12)
-      .map((nameItem) => ({ name: nameItem, count: catalog.playlists[nameItem] ?? 0 }));
+      .slice(0, 12);
   }, [catalog, collectionName, eraMode, roomName]);
 
-  const handleCycleSort = useCallback(() => {
-    triggerHaptic('selection');
-    const next =
-      ROOM_SORT_ORDER[(ROOM_SORT_ORDER.indexOf(sortMode) + 1) % ROOM_SORT_ORDER.length] ??
-      'curated';
-    setSortMode(next);
-    showToast(`Sort: ${getSortLabel(next)}`);
-  }, [sortMode, showToast]);
+  const allOfflineSaved = useMemo(
+    () => roomTracks.length > 0 && roomTracks.every((t) => offlineIds.has(t.id)),
+    [roomTracks, offlineIds],
+  );
+
+  const handleDownloadPlaylist = useCallback(async () => {
+    if (!roomTracks.length) return;
+    if (dlProgress) {
+      dlCancelRef.current = true;
+      setDlProgress(null);
+      showToast('Playlist download cancelled');
+      return;
+    }
+    if (allOfflineSaved) {
+      showToast('All tracks already saved offline');
+      return;
+    }
+    const missing = roomTracks.filter((t) => !offlineIds.has(t.id));
+    dlCancelRef.current = false;
+    setDlProgress({ done: 0, total: missing.length });
+    triggerHaptic('medium');
+    showToast(`Saving ${missing.length} tracks offline…`);
+
+    let done = 0;
+    for (const track of missing) {
+      if (dlCancelRef.current) break;
+      try {
+        await downloadTrackOffline(track.id, track.message_id);
+        setOfflineIds((prev) => new Set(prev).add(track.id));
+      } catch {
+        // Skip failed individual track and continue
+      }
+      done += 1;
+      if (!dlCancelRef.current) {
+        setDlProgress({ done, total: missing.length });
+      }
+    }
+    if (!dlCancelRef.current) {
+      setDlProgress(null);
+      triggerHaptic('success');
+      showToast(`${roomName} saved for offline playback`);
+    }
+  }, [roomTracks, dlProgress, allOfflineSaved, offlineIds, roomName, showToast]);
 
   const handleMiniPlayToggle = useCallback(() => {
     if (!filteredTracks.length) return;
@@ -1015,6 +1123,7 @@ export function PlaylistDetailPage() {
 
   const collectionColor = collectionName ? catalog.collections[collectionName]?.color : undefined;
   const accentColor = cfg?.color || collectionColor || '#f6b856';
+  const rgb = hexToRgbTriplet(accentColor);
   const coverArtists = getCoverFeaturedArtists(roomName);
   const { linerNote } = splitRoomDesc(cfg?.desc);
   const coverUrl = getPlaylistCoverUrl(cfg?.cover);
@@ -1032,10 +1141,7 @@ export function PlaylistDetailPage() {
 
   const filterPills: FilterPill[] =
     subFilters.length > 0
-      ? [
-          { id: 'All', label: 'All', count: roomTracks.length },
-          ...subFilters.map(([sf, c]) => ({ id: sf, label: sf, count: c })),
-        ]
+      ? [{ id: 'All', label: 'All' }, ...subFilters.map(([sf]) => ({ id: sf, label: sf }))]
       : [];
 
   return (
@@ -1043,6 +1149,10 @@ export function PlaylistDetailPage() {
       <EditorialDetailHero
         heroRef={heroRef}
         ambientCover={coverUrl}
+        lightboxCover={coverUrl}
+        lightboxCaption={
+          coverArtists.length > 0 ? `Cover featuring ${coverArtists.join(' & ')}` : collectionName
+        }
         accentColor={accentColor}
         watermark={eraMode ? roomName : undefined}
         title={roomName}
@@ -1057,6 +1167,56 @@ export function PlaylistDetailPage() {
         sourceLabel={roomName}
         sourcePlaylist={roomName}
         pinRoomName={roomName}
+        extraActions={
+          <button
+            type="button"
+            disabled={!roomTracks.length}
+            onClick={() => void handleDownloadPlaylist()}
+            aria-label={
+              dlProgress
+                ? `Downloading ${dlProgress.done} of ${dlProgress.total}`
+                : allOfflineSaved
+                  ? `${roomName} saved offline`
+                  : 'Download playlist for offline'
+            }
+            title={
+              dlProgress
+                ? `Downloading ${dlProgress.done}/${dlProgress.total} (tap to cancel)`
+                : allOfflineSaved
+                  ? 'Saved Offline'
+                  : 'Download Playlist Offline'
+            }
+            style={
+              dlProgress
+                ? {
+                    borderColor: `rgba(${rgb}, 0.55)`,
+                    background: `rgba(${rgb}, 0.18)`,
+                    color: accentColor,
+                  }
+                : undefined
+            }
+            className={`inline-flex h-[42px] min-w-[42px] items-center justify-center gap-1.5 rounded-full border active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer ${
+              dlProgress
+                ? 'px-3'
+                : allOfflineSaved
+                  ? 'border-emerald-400/40 bg-emerald-400/15 text-emerald-400'
+                  : 'border-white/14 bg-white/[0.06] text-slate-200 hover:border-white/30 hover:text-white'
+            }`}
+          >
+            {dlProgress ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                <span className="text-[10px] font-mono font-bold tabular-nums">
+                  {dlProgress.done}/{dlProgress.total}
+                </span>
+              </>
+            ) : allOfflineSaved ? (
+              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Download className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
+        }
         footerSlot={
           eraMode && (prevEra || nextEra) ? (
             <div className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1 text-[11px] font-mono">
@@ -1067,7 +1227,7 @@ export function PlaylistDetailPage() {
                     triggerHaptic('selection');
                     navigate(`/playlist/${encodeURIComponent(prevEra)}`);
                   }}
-                  className="inline-flex min-h-[40px] sm:min-h-[34px] items-center gap-1 rounded-full px-3 py-1 font-bold text-slate-300 hover:bg-white/10 hover:text-amber-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-colors cursor-pointer"
+                  className="inline-flex min-h-[40px] sm:min-h-[34px] items-center gap-1 rounded-full px-3 py-1 font-bold text-slate-300 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-colors cursor-pointer"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{prevEra}</span>
@@ -1075,7 +1235,10 @@ export function PlaylistDetailPage() {
               ) : (
                 <span className="px-2.5 py-1 text-slate-500">·</span>
               )}
-              <span className="rounded-full bg-amber-gold/18 px-3 py-1.5 font-extrabold text-amber-gold">
+              <span
+                className="rounded-full px-3 py-1.5 font-extrabold"
+                style={{ background: `rgba(${rgb}, 0.20)`, color: accentColor }}
+              >
                 {roomName}
               </span>
               {nextEra ? (
@@ -1085,7 +1248,7 @@ export function PlaylistDetailPage() {
                     triggerHaptic('selection');
                     navigate(`/playlist/${encodeURIComponent(nextEra)}`);
                   }}
-                  className="inline-flex min-h-[40px] sm:min-h-[34px] items-center gap-1 rounded-full px-3 py-1 font-bold text-slate-300 hover:bg-white/10 hover:text-amber-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-colors cursor-pointer"
+                  className="inline-flex min-h-[40px] sm:min-h-[34px] items-center gap-1 rounded-full px-3 py-1 font-bold text-slate-300 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-colors cursor-pointer"
                 >
                   <span>{nextEra}</span>
                   <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1106,14 +1269,21 @@ export function PlaylistDetailPage() {
               fetchPriority="high"
               decoding="async"
               onError={(e) => handleCoverFallback(e.currentTarget)}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
             />
           </div>
         }
         eyebrow={
           <>
             {eraMode ? (
-              <span className="inline-flex items-center rounded-full border border-amber-gold/35 bg-amber-gold/12 px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-[0.16em] text-amber-gold">
+              <span
+                style={{
+                  borderColor: `rgba(${rgb}, 0.38)`,
+                  background: `rgba(${rgb}, 0.14)`,
+                  color: accentColor,
+                }}
+                className="inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-[0.16em]"
+              >
                 Sonic Era · Time Capsule
               </span>
             ) : collectionName ? (
@@ -1123,12 +1293,20 @@ export function PlaylistDetailPage() {
                   triggerHaptic('light');
                   navigate(`/vault?col=${encodeURIComponent(collectionName)}`);
                 }}
-                className="inline-flex items-center rounded-full border border-amber-gold/35 bg-amber-gold/12 px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-[0.16em] text-amber-gold hover:bg-amber-gold/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-colors cursor-pointer"
+                style={{
+                  borderColor: `rgba(${rgb}, 0.38)`,
+                  background: `rgba(${rgb}, 0.14)`,
+                  color: accentColor,
+                }}
+                className="inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-[0.16em] hover:brightness-115 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer"
               >
                 {collectionName}
               </button>
             ) : (
-              <span className="inline-flex items-center rounded-full border border-white/12 bg-white/[0.05] px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-[0.16em] text-amber-soft">
+              <span
+                style={{ color: accentColor }}
+                className="inline-flex items-center rounded-full border border-white/12 bg-white/[0.05] px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-[0.16em]"
+              >
                 Listening Room
               </span>
             )}
@@ -1145,7 +1323,7 @@ export function PlaylistDetailPage() {
                         triggerHaptic('light');
                         navigate(`/artist/${encodeURIComponent(artist)}`);
                       }}
-                      className="font-semibold text-ivory-bright/90 hover:text-amber-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 rounded transition-colors cursor-pointer"
+                      className="font-semibold text-ivory-bright/90 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 rounded transition-colors cursor-pointer"
                     >
                       {artist}
                     </button>
@@ -1157,7 +1335,7 @@ export function PlaylistDetailPage() {
         }
         chips={
           signatureArtists.length > 0 ? (
-            <div className="flex flex-nowrap sm:flex-wrap items-center sm:justify-start gap-1.5 overflow-x-auto hide-scrollbar pb-0.5">
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
               {signatureArtists.map((artist) => (
                 <button
                   key={artist.name}
@@ -1166,12 +1344,14 @@ export function PlaylistDetailPage() {
                     triggerHaptic('light');
                     navigate(`/artist/${encodeURIComponent(artist.name)}`);
                   }}
-                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-amber-gold/25 bg-amber-gold/[0.08] px-2.5 py-1 text-[11px] font-semibold text-amber-soft hover:border-amber-gold/55 hover:bg-amber-gold/18 hover:text-amber-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 whitespace-nowrap flex-shrink-0 transition-colors cursor-pointer"
+                  style={{
+                    borderColor: `rgba(${rgb}, 0.30)`,
+                    background: `rgba(${rgb}, 0.10)`,
+                    color: accentColor,
+                  }}
+                  className="inline-flex min-h-[34px] items-center rounded-full border px-3 py-1 text-[11px] font-semibold hover:brightness-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 whitespace-nowrap transition-all cursor-pointer"
                 >
-                  <span>{artist.name}</span>
-                  <span className="text-[10px] font-mono text-amber-gold/70 tabular-nums">
-                    · {artist.count}
-                  </span>
+                  {artist.name}
                 </button>
               ))}
             </div>
@@ -1191,7 +1371,7 @@ export function PlaylistDetailPage() {
                     triggerHaptic('light');
                     navigate(`/genre/${encodeURIComponent(primaryGenre)}`);
                   }}
-                  className="text-slate-300 hover:text-amber-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 rounded transition-colors cursor-pointer"
+                  className="text-slate-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 rounded transition-colors cursor-pointer"
                 >
                   {primaryGenre}
                 </button>
@@ -1211,9 +1391,7 @@ export function PlaylistDetailPage() {
         totalCount={roomTracks.length}
         filteredCount={filteredTracks.length}
         placeholder={`Filter ${roomTracks.length} tracks in ${roomName}…`}
-        sortMode={sortMode}
-        sortLabel={getSortLabel(sortMode)}
-        onCycleSort={handleCycleSort}
+        accentColor={accentColor}
         showMiniHeader={showMiniHeader}
         miniTitle={roomName}
         miniCover={getPlaylistCoverThumbUrl(cfg?.cover)}
@@ -1278,7 +1456,6 @@ export function ArtistDetailPage() {
   const { catalog, isLoading, isFullReady } = useCatalog();
   const visualsQuery = useVisuals(true);
   const openCinema = useUiStore((s) => s.openCinema);
-  const showToast = useUiStore((s) => s.showToast);
   const currentTrackId = usePlayerStore((s) => s.queue[s.currentIndex]?.id ?? null);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const activeSourceLabel = usePlayerStore((s) => s.sourceLabel);
@@ -1294,14 +1471,12 @@ export function ArtistDetailPage() {
 
   const [query, setQuery] = useState('');
   const [activeYear, setActiveYear] = useState('All');
-  const [sortMode, setSortMode] = useState<SortMode>('curated');
   const deferredQuery = useDeferredValue(query);
 
   useEffect(() => {
     if (!artistName) return;
     setQuery('');
     setActiveYear('All');
-    setSortMode('curated');
   }, [artistName]);
 
   const artistTracks = useMemo(() => {
@@ -1341,30 +1516,33 @@ export function ArtistDetailPage() {
           }
         }
       }
-      return DECADE_FILTERS.map((dec) => ({
-        id: dec,
-        label: dec === 'All' ? 'All Eras' : dec,
-        count: dec === 'All' ? artistTracks.length : (decCounts.get(dec) ?? 0),
-      })).filter((p) => p.id === 'All' || (p.count ?? 0) > 0);
+      return DECADE_FILTERS.filter((dec) => dec === 'All' || (decCounts.get(dec) ?? 0) > 0).map(
+        (dec) => ({
+          id: dec,
+          label: dec === 'All' ? 'All Eras' : dec,
+        }),
+      );
     }
     return [
-      { id: 'All', label: 'All Years', count: artistTracks.length },
-      ...artistYears.map(([yr, c]) => ({ id: yr, label: yr, count: c })),
+      { id: 'All', label: 'All Years' },
+      ...artistYears.map(([yr]) => ({ id: yr, label: yr })),
     ];
   }, [artistYears, artistTracks, useDecadeGrouping]);
 
-  const curatedInRooms = useMemo(() => {
+  const curatedInRoomCounts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const t of artistTracks) {
       for (const pl of t.playlists) {
         if (!isEraPlaylist(pl)) counts.set(pl, (counts.get(pl) ?? 0) + 1);
       }
     }
-    return [...counts.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 8)
-      .map(([nameItem, count]) => ({ name: nameItem, count }));
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
   }, [artistTracks]);
+
+  const curatedInRooms = useMemo(
+    () => curatedInRoomCounts.map(([room]) => room),
+    [curatedInRoomCounts],
+  );
 
   const filteredTracks = useMemo(() => {
     const q = foldSearchText(deferredQuery);
@@ -1381,8 +1559,8 @@ export function ArtistDetailPage() {
       if (q && !hay.includes(q)) continue;
       base.push(t);
     }
-    return applyTrackSort(base, sortMode);
-  }, [searchIndex, activeYear, useDecadeGrouping, deferredQuery, sortMode]);
+    return base;
+  }, [searchIndex, activeYear, useDecadeGrouping, deferredQuery]);
 
   const matchingVisuals = useMemo<Array<VisualItem & { kind: 'live' | 'videos' }>>(() => {
     const data = visualsQuery.data;
@@ -1417,9 +1595,9 @@ export function ArtistDetailPage() {
   );
 
   const sonicNeighbors = useMemo(() => {
-    if (!catalog || !curatedInRooms.length) return [];
+    if (!catalog || !curatedInRoomCounts.length) return [];
     const selfFold = foldSearchText(artistName);
-    const roomWeights = new Map<string, number>(curatedInRooms.map((r) => [r.name, r.count]));
+    const roomWeights = new Map<string, number>(curatedInRoomCounts);
     const scores = new Map<string, { name: string; score: number; count: number }>();
 
     for (const t of catalog.tracks) {
@@ -1448,21 +1626,10 @@ export function ArtistDetailPage() {
       .map(([foldKey, info]) => ({
         name: info.name,
         img: artistIndexByFold.get(foldKey)?.img ?? '',
-        count: info.count,
       }));
-  }, [catalog, curatedInRooms, artistName, artistIndexByFold]);
+  }, [catalog, curatedInRoomCounts, artistName, artistIndexByFold]);
 
-  const isFiltered =
-    activeYear !== 'All' || deferredQuery.trim().length > 0 || sortMode !== 'curated';
-
-  const handleCycleSort = useCallback(() => {
-    triggerHaptic('selection');
-    const next =
-      ARTIST_SORT_ORDER[(ARTIST_SORT_ORDER.indexOf(sortMode) + 1) % ARTIST_SORT_ORDER.length] ??
-      'curated';
-    setSortMode(next);
-    showToast(`Sort: ${getSortLabel(next, true)}`);
-  }, [sortMode, showToast]);
+  const isFiltered = activeYear !== 'All' || deferredQuery.trim().length > 0;
 
   const handleMiniPlayToggle = useCallback(() => {
     if (!filteredTracks.length) return;
@@ -1504,6 +1671,7 @@ export function ArtistDetailPage() {
       <EditorialDetailHero
         heroRef={heroRef}
         ambientCover={coverUrl}
+        lightboxCover={coverUrl}
         accentColor="#e4c08a"
         title={artistName}
         linerNote={artistLinerNote}
@@ -1511,7 +1679,7 @@ export function ArtistDetailPage() {
         isFiltered={isFiltered}
         sourceLabel={artistName}
         artwork={
-          <div className="relative h-40 w-40 sm:h-48 sm:w-48 overflow-hidden rounded-3xl border border-amber-gold/25 bg-obsidian-800 shadow-[0_24px_56px_rgba(0,0,0,0.8)]">
+          <div className="relative h-40 w-40 sm:h-48 sm:w-48 overflow-hidden rounded-2xl border border-amber-gold/25 bg-obsidian-800 shadow-[0_24px_56px_rgba(0,0,0,0.8)]">
             <img
               src={coverUrl}
               alt={artistName}
@@ -1520,7 +1688,7 @@ export function ArtistDetailPage() {
               fetchPriority="high"
               decoding="async"
               onError={(e) => handleCoverFallback(e.currentTarget)}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
             />
           </div>
         }
@@ -1531,7 +1699,7 @@ export function ArtistDetailPage() {
         }
         chips={
           topGenres.length > 0 ? (
-            <div className="flex flex-nowrap sm:flex-wrap items-center sm:justify-start gap-1.5 overflow-x-auto hide-scrollbar pb-0.5">
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
               {topGenres.map((g) => (
                 <button
                   key={g}
@@ -1540,7 +1708,7 @@ export function ArtistDetailPage() {
                     triggerHaptic('light');
                     navigate(`/genre/${encodeURIComponent(g)}`);
                   }}
-                  className="inline-flex min-h-[34px] items-center rounded-full border border-white/12 bg-white/[0.05] px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:border-amber-gold/45 hover:text-amber-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 whitespace-nowrap flex-shrink-0 transition-colors cursor-pointer"
+                  className="inline-flex min-h-[34px] items-center rounded-full border border-white/12 bg-white/[0.05] px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:border-amber-gold/45 hover:text-amber-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 whitespace-nowrap transition-colors cursor-pointer"
                 >
                   {g}
                 </button>
@@ -1557,16 +1725,7 @@ export function ArtistDetailPage() {
         }
       />
 
-      <RoomPillRail
-        title="Curated In"
-        rooms={curatedInRooms}
-        catalog={catalog}
-        headerRight={
-          <span className="text-[11px] font-mono text-slate-400 tabular-nums">
-            {curatedInRooms.length} rooms
-          </span>
-        }
-      />
+      <RoomPillRail title="Curated In" rooms={curatedInRooms} catalog={catalog} />
 
       {/* Screening Room Appearances (kept above track list per user preference) */}
       {matchingVisuals.length > 0 && (
@@ -1652,9 +1811,6 @@ export function ArtistDetailPage() {
         totalCount={artistTracks.length}
         filteredCount={filteredTracks.length}
         placeholder={`Filter ${artistTracks.length} drops by ${artistName}…`}
-        sortMode={sortMode}
-        sortLabel={getSortLabel(sortMode, true)}
-        onCycleSort={handleCycleSort}
         showMiniHeader={showMiniHeader}
         miniTitle={artistName}
         miniCover={coverUrl}
@@ -1704,7 +1860,7 @@ export function ArtistDetailPage() {
                   triggerHaptic('light');
                   navigate(`/artist/${encodeURIComponent(n.name)}`);
                 }}
-                className="group inline-flex min-h-[40px] items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] pl-1.5 pr-3 py-1 hover:border-amber-gold/40 hover:bg-amber-gold/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-colors flex-shrink-0 cursor-pointer"
+                className="group inline-flex min-h-[40px] items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] pl-1.5 pr-3.5 py-1 hover:border-amber-gold/40 hover:bg-amber-gold/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-colors flex-shrink-0 cursor-pointer"
               >
                 <img
                   loading="lazy"
@@ -1719,7 +1875,6 @@ export function ArtistDetailPage() {
                 <span className="text-xs font-bold text-ivory-bright group-hover:text-amber-gold transition-colors whitespace-nowrap">
                   {n.name}
                 </span>
-                <span className="text-[10px] font-mono text-slate-400 tabular-nums">{n.count}</span>
               </button>
             ))}
           </div>
@@ -1752,7 +1907,6 @@ export function GenreDetailPage() {
   const navigate = useNavigate();
   const genreName = safeDecodeParam(name);
   const { catalog, isLoading, isFullReady } = useCatalog();
-  const showToast = useUiStore((s) => s.showToast);
   const currentTrackId = usePlayerStore((s) => s.queue[s.currentIndex]?.id ?? null);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const activeSourceLabel = usePlayerStore((s) => s.sourceLabel);
@@ -1767,14 +1921,12 @@ export function GenreDetailPage() {
 
   const [query, setQuery] = useState('');
   const [activeDecade, setActiveDecade] = useState<string>('All');
-  const [sortMode, setSortMode] = useState<SortMode>('curated');
   const deferredQuery = useDeferredValue(query);
 
   useEffect(() => {
     if (!genreName) return;
     setQuery('');
     setActiveDecade('All');
-    setSortMode('curated');
   }, [genreName]);
 
   const genreTracks = useMemo(() => {
@@ -1815,7 +1967,7 @@ export function GenreDetailPage() {
     return [...counts.entries()]
       .sort((a, b) => b[1] - a[1])
       .slice(0, 6)
-      .map(([nameItem, count]) => ({ name: nameItem, count }));
+      .map(([room]) => room);
   }, [genreTracks]);
 
   const filteredTracks = useMemo(() => {
@@ -1827,8 +1979,8 @@ export function GenreDetailPage() {
       if (q && !hay.includes(q)) continue;
       base.push(t);
     }
-    return applyTrackSort(base, sortMode);
-  }, [searchIndex, activeDecade, deferredQuery, sortMode]);
+    return base;
+  }, [searchIndex, activeDecade, deferredQuery]);
 
   const mosaicCovers = useMemo(() => pickMosaicCovers(genreTracks), [genreTracks]);
   const runtime = useMemo(() => formatTotalRuntime(genreTracks), [genreTracks]);
@@ -1844,11 +1996,12 @@ export function GenreDetailPage() {
         }
       }
     }
-    return DECADE_FILTERS.map((dec) => ({
-      id: dec,
-      label: dec,
-      count: dec === 'All' ? genreTracks.length : (decCounts.get(dec) ?? 0),
-    })).filter((p) => p.id === 'All' || (p.count ?? 0) > 0);
+    return DECADE_FILTERS.filter((dec) => dec === 'All' || (decCounts.get(dec) ?? 0) > 0).map(
+      (dec) => ({
+        id: dec,
+        label: dec,
+      }),
+    );
   }, [genreTracks]);
 
   const activeTrackIndexInList = useMemo(
@@ -1856,17 +2009,7 @@ export function GenreDetailPage() {
     [currentTrackId, filteredTracks],
   );
 
-  const isFiltered =
-    activeDecade !== 'All' || deferredQuery.trim().length > 0 || sortMode !== 'curated';
-
-  const handleCycleSort = useCallback(() => {
-    triggerHaptic('selection');
-    const next =
-      ROOM_SORT_ORDER[(ROOM_SORT_ORDER.indexOf(sortMode) + 1) % ROOM_SORT_ORDER.length] ??
-      'curated';
-    setSortMode(next);
-    showToast(`Sort: ${getSortLabel(next)}`);
-  }, [sortMode, showToast]);
+  const isFiltered = activeDecade !== 'All' || deferredQuery.trim().length > 0;
 
   const handleMiniPlayToggle = useCallback(() => {
     if (!filteredTracks.length) return;
@@ -1968,7 +2111,7 @@ export function GenreDetailPage() {
                   triggerHaptic('light');
                   navigate(`/artist/${encodeURIComponent(a.name)}`);
                 }}
-                className="group inline-flex min-h-[40px] items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] pl-1.5 pr-3 py-1 hover:border-amber-gold/40 hover:bg-amber-gold/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-colors flex-shrink-0 cursor-pointer"
+                className="group inline-flex min-h-[40px] items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] pl-1.5 pr-3.5 py-1 hover:border-amber-gold/40 hover:bg-amber-gold/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-colors flex-shrink-0 cursor-pointer"
               >
                 <img
                   loading="lazy"
@@ -2001,9 +2144,6 @@ export function GenreDetailPage() {
         totalCount={genreTracks.length}
         filteredCount={filteredTracks.length}
         placeholder={`Filter ${genreTracks.length} ${genreName} drops…`}
-        sortMode={sortMode}
-        sortLabel={getSortLabel(sortMode)}
-        onCycleSort={handleCycleSort}
         showMiniHeader={showMiniHeader}
         miniTitle={genreName}
         miniCover={primaryCover}

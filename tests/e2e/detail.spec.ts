@@ -13,10 +13,11 @@ test.describe('Detail Pages E2E — Playlist, Comma-Artist, Sticky Mini-Header &
 
     await page.goto('/playlist/Kinetic%20Indie');
 
-    // Live signature artist Muse should appear (and stale 0-track Blur/Kasabian must NOT)
-    await expect(page.getByRole('button', { name: /Muse/ }).first()).toBeVisible({
+    // Live signature artist Muse should appear without numbers (and stale 0-track Blur/Kasabian must NOT)
+    await expect(page.getByRole('button', { name: 'Muse', exact: true }).first()).toBeVisible({
       timeout: 15_000,
     });
+    await expect(page.getByRole('button', { name: 'Download playlist for offline' })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Blur\b/ })).toHaveCount(0);
 
     // Zero horizontal overflow & zero nested <button>
