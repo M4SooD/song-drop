@@ -1,4 +1,4 @@
-const CACHE_NAME = "the-song-drop-v137";
+const CACHE_NAME = "the-song-drop-v138";
 const MEDIA_CACHE = "the-song-drop-media-v1";
 const MAX_MEDIA_ENTRIES = 400;
 // Lean precache (~35 KB): fonts, icons & chunks cache lazily on first demand via SWR
@@ -21,11 +21,26 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== MEDIA_CACHE).map((k) => caches.delete(k)))
-    )
+    Promise.all([
+      caches.keys().then((keys) =>
+        Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== MEDIA_CACHE).map((k) => caches.delete(k)))
+      ),
+      (async () => {
+        try {
+          if (self.registration.navigationPreload) {
+            await self.registration.navigationPreload.enable();
+          }
+        } catch (e) {}
+      })(),
+    ])
   );
   self.clients.claim();
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 async function trimMediaCache() {
@@ -46,6 +61,22 @@ function cacheFirstMedia(event, req) {
         return fetch(req).then((res) => {
           if (res && res.ok) {
             cache.put(req, res.clone()).then(() => trimMediaCache()).catch(() => {});
+          }
+          return res;
+        }).catch(() => new Response("", { status: 503 }));
+      })
+    )
+  );
+}
+
+function cacheFirstImmutable(event, req) {
+  event.respondWith(
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.match(req).then((cached) => {
+        if (cached) return cached;
+        return fetch(req).then((res) => {
+          if (res && res.ok) {
+            cache.put(req, res.clone()).catch(() => {});
           }
           return res;
         }).catch(() => new Response("", { status: 503 }));
@@ -183,6 +214,15 @@ self.addEventListener("fetch", (event) => {
   // Never intercept other API calls (protects iOS/Safari <audio> streaming & admin mutations)
   if (url.pathname.startsWith("/api/")) return;
 
+  // Cache-First for content-hashed Vite chunks & immutable woff2 fonts (saves cellular bandwidth)
+  if (
+    (url.pathname.startsWith("/assets/") && /-[A-Za-z0-9_-]{6,}\.(js|css)$/.test(url.pathname)) ||
+    url.pathname.endsWith(".woff2")
+  ) {
+    cacheFirstImmutable(event, req);
+    return;
+  }
+
   // Stale-While-Revalidate for boot.json, catalog.json, visuals.json, static assets, and root icons
   if (
     url.pathname === "/data/boot.json" ||
@@ -197,11 +237,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Fast Network-First (600ms timeout) for navigations ("/") so fresh deploys appear on 1st refresh while staying instant on slow/offline networks
+  // Fast Network-First (600ms timeout + Navigation Preload) for navigations ("/")
   event.respondWith(
     caches.open(CACHE_NAME).then((cache) =>
       cache.match(req.mode === "navigate" ? "/" : req).then((cached) => {
-        const fetchAndCache = fetch(req)
+        const fetchAndCache = Promise.resolve(req.mode === "navigate" ? event.preloadResponse : null)
+          .then((preloaded) => preloaded || fetch(req))
           .then((res) => {
             if (res && res.ok && (req.mode === "navigate" || url.pathname === "/" || url.pathname.endsWith(".html") || url.pathname.endsWith(".json"))) {
               const cacheKey = req.mode === "navigate" ? "/" : req;

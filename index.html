@@ -9,11 +9,18 @@
       content="A private curated music vault — 8,900+ hand-picked tracks across listening rooms, sonic eras, and synced lyrics."
     />
     <meta name="theme-color" content="#07080c" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Song Drop" />
+    <meta name="application-name" content="The Song Drop" />
+    <meta name="format-detection" content="telephone=no" />
     <link rel="manifest" href="/manifest.json" />
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=6" />
     <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png?v=6" />
     <link rel="preload" href="/data/boot.json?v=2" as="fetch" crossorigin />
     <link rel="stylesheet" href="/assets/fonts/fonts.css" />
+    <script>window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__sdInstallPrompt=e;});</script>
     <!-- Telegram Mini App SDK MUST remain synchronous before app boot -->
     <script src="/assets/telegram-web-app.js"></script>
   </head>

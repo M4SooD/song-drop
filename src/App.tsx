@@ -66,16 +66,25 @@ function ScrollToTop() {
   return null;
 }
 
-/** Idle-warm MiniPlayer, Hero engine, and FullscreenPlayer chunks right after first paint */
+/** Idle-warm MiniPlayer, Hero engine, FullscreenPlayer, and PWA lifecycle right after first paint */
 function useIdleWarmPlayer(hasActiveTrack: boolean) {
   useEffect(() => {
+    let cleanupPwa: (() => void) | undefined;
     const t = setTimeout(() => {
       audioEngine.syncOfflineIds();
       void import('@/components/player/MiniPlayer').catch(() => {});
       void import('@/services/heroSessionEngine').catch(() => {});
       void import('@/components/player/FullscreenPlayer').catch(() => {});
+      void import('@/services/pwa')
+        .then(({ initPwaLifecycle }) => {
+          cleanupPwa = initPwaLifecycle((msg) => useUiStore.getState().showToast(msg));
+        })
+        .catch(() => {});
     }, 650);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(t);
+      cleanupPwa?.();
+    };
   }, []);
 
   useEffect(() => {

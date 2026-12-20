@@ -63,7 +63,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       />
 
       {/* Sticky Top Header */}
-      <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-obsidian-950/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-obsidian-950/85 backdrop-blur-xl pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex items-center gap-2.5 min-w-0">
             {!isRootRoute ? (

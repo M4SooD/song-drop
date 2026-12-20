@@ -45,7 +45,7 @@
 
 html {
   color-scheme: dark;
-  scrollbar-gutter: stable;
+  overscroll-behavior-y: none;
 }
 
 :focus-visible {
@@ -53,29 +53,25 @@ html {
   outline-offset: 2px;
 }
 
+html,
+body,
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 *::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  display: none;
+  width: 0;
+  height: 0;
 }
 
-*::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-*::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
-  border-radius: 9999px;
-}
-
-*::-webkit-scrollbar-thumb:hover {
-  background: rgba(246, 184, 86, 0.35);
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
 }
 
 body {
@@ -85,6 +81,7 @@ body {
   color: var(--color-ivory-bright);
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+  overscroll-behavior-y: none;
 }
 
 .hide-scrollbar {

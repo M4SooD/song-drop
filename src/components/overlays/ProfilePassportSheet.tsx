@@ -8,6 +8,7 @@ import {
   RefreshCw,
   Send,
   Shield,
+  Smartphone,
   Upload,
   User,
   X,
@@ -15,7 +16,16 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { exportLocalSyncPayload, syncWithCloud } from '@/services/cloudSync';
-import { triggerHaptic } from '@/services/telegram';
+import {
+  getDeferredInstallPrompt,
+  getStorageEstimate,
+  isIosSafari,
+  isStandalonePwa,
+  promptPwaInstall,
+  requestPersistentStorage,
+  subscribeInstallPrompt,
+} from '@/services/pwa';
+import { getTelegramWebApp, triggerHaptic } from '@/services/telegram';
 import { useAuthStore } from '@/stores/authStore';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { useUiStore } from '@/stores/uiStore';
@@ -63,6 +73,11 @@ export function ProfilePassportSheet() {
   const [connecting, setConnecting] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [failedAvatarUserId, setFailedAvatarUserId] = useState<number | null>(null);
+  const [canInstallPwa, setCanInstallPwa] = useState(() => Boolean(getDeferredInstallPrompt()));
+  const [standalonePwa] = useState(() => isStandalonePwa());
+  const [iosSafari] = useState(() => isIosSafari());
+  const [storageUsedMb, setStorageUsedMb] = useState<number | null>(null);
+  const isTelegramMiniApp = Boolean(getTelegramWebApp()?.initData);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const pollCancelledRef = useRef(false);
 
@@ -72,9 +87,15 @@ export function ProfilePassportSheet() {
       setConnecting(false);
     } else {
       pollCancelledRef.current = false;
+      setCanInstallPwa(Boolean(getDeferredInstallPrompt()));
+      void getStorageEstimate().then((est) => {
+        if (est) setStorageUsedMb(est.usedMb);
+      });
     }
+    const unsub = subscribeInstallPrompt(setCanInstallPwa);
     return () => {
       pollCancelledRef.current = true;
+      unsub();
     };
   }, [open]);
 
@@ -334,6 +355,49 @@ export function ProfilePassportSheet() {
               </div>
             )}
           </div>
+
+          {/* App & Offline PWA Card (hidden inside Telegram Mini App) */}
+          {!isTelegramMiniApp && (standalonePwa || canInstallPwa || iosSafari) && (
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 flex items-center justify-between gap-3">
+              <div className="min-w-0 flex items-center gap-2.5">
+                <div className="h-8 w-8 rounded-xl bg-amber-gold/15 border border-amber-gold/30 flex items-center justify-center text-amber-gold flex-shrink-0">
+                  <Smartphone className="h-4 w-4" aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-ivory-bright truncate">
+                    {standalonePwa ? 'Installed PWA · Offline Ready' : 'Install Song Drop App'}
+                  </div>
+                  <div className="text-[10px] text-slate-400 truncate">
+                    {standalonePwa
+                      ? storageUsedMb !== null
+                        ? `${storageUsedMb} MB cached for offline listening`
+                        : 'Running in full-screen standalone mode'
+                      : canInstallPwa
+                        ? 'Instant launch, background audio & offline vault'
+                        : 'Tap Share → Add to Home Screen'}
+                  </div>
+                </div>
+              </div>
+              {canInstallPwa && !standalonePwa && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('medium');
+                    void promptPwaInstall().then((outcome) => {
+                      if (outcome === 'accepted') {
+                        setCanInstallPwa(false);
+                        void requestPersistentStorage();
+                        showToast('Installing The Song Drop…');
+                      }
+                    });
+                  }}
+                  className="flex-shrink-0 rounded-full bg-amber-gold px-3 py-1.5 text-[11px] font-extrabold text-obsidian-950 hover:brightness-110 transition-all cursor-pointer"
+                >
+                  Install
+                </button>
+              )}
+            </div>
+          )}
 
           {/* Backup / Restore & Lazy Admin Link */}
           <div className="grid grid-cols-2 gap-2 pt-1 border-t border-white/8">

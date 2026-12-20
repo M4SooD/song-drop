@@ -17,7 +17,7 @@ if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
     });
   } else {
     const registerSw = () => {
-      void navigator.serviceWorker.register('/sw.js').catch(() => {});
+      void navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {});
     };
     if (document.readyState === 'complete') {
       registerSw();

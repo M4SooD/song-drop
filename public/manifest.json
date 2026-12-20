@@ -3,12 +3,42 @@
   "name": "The Song Drop",
   "short_name": "Song Drop",
   "description": "Curated music sanctuary — rooms, sonic eras, synced lyrics & harmonic echoes.",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "background_color": "#07080c",
   "theme_color": "#07080c",
   "orientation": "any",
+  "categories": ["music", "entertainment"],
+  "launch_handler": {
+    "client_mode": ["navigate-existing", "auto"]
+  },
+  "shortcuts": [
+    {
+      "name": "Vault",
+      "short_name": "Vault",
+      "description": "Browse curated listening rooms and sonic eras",
+      "url": "/vault",
+      "icons": [{ "src": "/assets/icon-192.png?v=6", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Search",
+      "short_name": "Search",
+      "description": "Search tracks, artists, and genres",
+      "url": "/search",
+      "icons": [{ "src": "/assets/icon-192.png?v=6", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Library",
+      "short_name": "Library",
+      "description": "Open saved tracks, playlists, and offline vault",
+      "url": "/library",
+      "icons": [{ "src": "/assets/icon-192.png?v=6", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
   "icons": [
     {
       "src": "/assets/icon-192.png?v=6",
