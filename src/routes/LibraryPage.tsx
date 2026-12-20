@@ -115,7 +115,7 @@ function CrateActionBar({ title, subtitle, tracks, sourceLabel }: CrateActionBar
             triggerHaptic('medium');
             playTracks(tracks, 0, { sourceLabel });
           }}
-          className="sd-btn-primary inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-extrabold active:scale-95 transition-all cursor-pointer"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-matte-ivory px-3.5 text-xs font-extrabold text-obsidian-950 hover:bg-white active:scale-[0.98] transition-all cursor-pointer"
         >
           <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
           <span>Play</span>
@@ -127,7 +127,7 @@ function CrateActionBar({ title, subtitle, tracks, sourceLabel }: CrateActionBar
             playTracks(tracks, 0, { sourceLabel, shuffle: true });
           }}
           aria-label={`Shuffle ${title}`}
-          className="sd-btn-secondary inline-flex h-10 w-10 items-center justify-center rounded-full text-ivory-bright hover:text-amber-gold transition-all cursor-pointer"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.09] bg-white/[0.04] text-ivory-bright/90 hover:bg-white/[0.09] transition-colors cursor-pointer"
         >
           <Shuffle className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -392,7 +392,7 @@ export function LibraryPage() {
               triggerHaptic('light');
               setProfileSheetOpen(true);
             }}
-            className="sd-btn-secondary inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold text-ivory-bright hover:text-amber-gold transition-all flex-shrink-0 cursor-pointer"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/[0.09] bg-white/[0.04] px-3.5 text-xs font-bold text-ivory-bright/90 hover:bg-white/[0.09] hover:text-white transition-colors flex-shrink-0 cursor-pointer"
           >
             <User className="h-3.5 w-3.5 text-amber-gold" aria-hidden="true" />
             <span>Passport</span>
@@ -472,7 +472,7 @@ export function LibraryPage() {
       <Tabs.Root value={activeTab} onValueChange={setActiveTab} className="space-y-5">
         <Tabs.List
           aria-label="Library sections"
-          className="sd-segmented grid grid-cols-4 gap-1 rounded-full p-1"
+          className="grid grid-cols-4 gap-1 rounded-full border border-white/[0.08] bg-white/[0.04] p-1"
         >
           {(
             [

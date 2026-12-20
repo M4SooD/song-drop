@@ -417,8 +417,10 @@ export function SearchPage() {
                     triggerHaptic('light');
                     setScope(tab.id);
                   }}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 min-h-9 text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-                    active ? 'sd-pill-active' : 'sd-pill text-slate-300 hover:text-white'
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 min-h-9 text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-matte-ivory text-obsidian-950'
+                      : 'border border-white/[0.08] bg-white/[0.04] text-slate-300 hover:text-white hover:bg-white/[0.08]'
                   }`}
                 >
                   <span>{tab.label}</span>
@@ -882,7 +884,7 @@ export function SearchPage() {
                     triggerHaptic('light');
                     updateQuery(spark.query);
                   }}
-                  className="sd-pill inline-flex items-center rounded-full px-3.5 min-h-10 text-xs font-bold text-slate-200 hover:text-amber-gold whitespace-nowrap transition-all flex-shrink-0 cursor-pointer"
+                  className="inline-flex items-center rounded-full border border-white/[0.08] bg-white/[0.03] px-3.5 min-h-10 text-xs font-bold text-slate-300 hover:text-ivory-bright hover:bg-white/[0.08] whitespace-nowrap transition-colors flex-shrink-0 cursor-pointer"
                 >
                   {spark.label}
                 </button>

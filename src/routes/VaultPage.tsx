@@ -422,7 +422,7 @@ export function VaultPage() {
       >
         <Tabs.List
           aria-label="Sound Vault sections"
-          className="sd-segmented grid grid-cols-3 rounded-full p-1 gap-1"
+          className="grid grid-cols-3 rounded-full border border-white/[0.08] bg-white/[0.04] p-1 gap-1"
         >
           {(
             [
@@ -434,7 +434,7 @@ export function VaultPage() {
             <Tabs.Trigger
               key={val}
               value={val}
-              className="min-h-[40px] rounded-full px-3 py-2 text-xs sm:text-[13px] font-extrabold text-slate-400 hover:text-white data-[state=active]:bg-matte-ivory data-[state=active]:text-obsidian-950 data-[state=active]:shadow-[0_6px_18px_rgba(246,184,86,0.2)] transition-all cursor-pointer"
+              className="min-h-[40px] rounded-full px-3 py-2 text-xs sm:text-[13px] font-extrabold text-slate-400 hover:text-white data-[state=active]:bg-matte-ivory data-[state=active]:text-obsidian-950 transition-colors cursor-pointer"
             >
               {label}
             </Tabs.Trigger>
@@ -547,10 +547,10 @@ export function VaultPage() {
                     setRoomColFilter('All');
                     updateUrlParams({ col: null });
                   }}
-                  className={`min-h-[36px] rounded-full px-3.5 py-1.5 text-[11px] leading-none font-bold whitespace-nowrap flex-shrink-0 transition-all cursor-pointer ${
+                  className={`min-h-[36px] rounded-full px-3.5 py-1.5 text-[11px] leading-none font-bold whitespace-nowrap flex-shrink-0 border transition-colors cursor-pointer ${
                     roomColFilter === 'All'
-                      ? 'sd-pill-active'
-                      : 'sd-pill text-slate-300 hover:text-white'
+                      ? 'bg-matte-ivory text-obsidian-950 border-matte-ivory'
+                      : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:text-white hover:bg-white/[0.08]'
                   }`}
                 >
                   All ({allRooms.length})
@@ -567,8 +567,10 @@ export function VaultPage() {
                         setRoomColFilter(colName);
                         updateUrlParams({ col: colName });
                       }}
-                      className={`min-h-[36px] rounded-full px-3.5 py-1.5 text-[11px] leading-none font-bold whitespace-nowrap flex-shrink-0 transition-all cursor-pointer ${
-                        active ? 'sd-pill-amber' : 'sd-pill text-slate-300 hover:text-white'
+                      className={`min-h-[36px] rounded-full px-3.5 py-1.5 text-[11px] leading-none font-bold whitespace-nowrap flex-shrink-0 border transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-amber-gold/15 text-amber-gold border-amber-gold/30'
+                          : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:text-white hover:bg-white/[0.08]'
                       }`}
                     >
                       {getShortCollectionLabel(colName)}

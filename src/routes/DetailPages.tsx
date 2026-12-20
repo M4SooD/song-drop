@@ -420,8 +420,10 @@ function StickyFilterRail({
                     triggerHaptic('selection');
                     onSelectPill(p.id);
                   }}
-                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] leading-none font-bold whitespace-nowrap flex-shrink-0 transition-all cursor-pointer ${
-                    active ? 'sd-pill-active' : 'sd-pill text-slate-300 hover:text-white'
+                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] leading-none font-bold whitespace-nowrap flex-shrink-0 border transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-matte-ivory text-obsidian-950 border-matte-ivory'
+                      : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:text-white hover:bg-white/[0.08]'
                   }`}
                 >
                   <span>{p.label}</span>
@@ -599,10 +601,10 @@ function EditorialDetailHero({
               type="button"
               disabled={!tracks.length}
               onClick={handlePrimaryPlay}
-              className={`inline-flex min-h-[42px] min-w-[116px] justify-center items-center gap-2 rounded-full px-5 py-2.5 text-xs font-extrabold active:scale-95 transition-all disabled:opacity-40 cursor-pointer ${
+              className={`inline-flex min-h-[42px] min-w-[116px] justify-center items-center gap-2 rounded-full px-5 py-2.5 text-xs font-extrabold active:scale-[0.98] transition-all disabled:opacity-40 cursor-pointer ${
                 isContextPlaying
-                  ? 'bg-amber-gold text-obsidian-950 ring-2 ring-amber-gold/45 shadow-[0_10px_28px_rgba(246,184,86,0.28)]'
-                  : 'sd-btn-primary'
+                  ? 'bg-amber-gold text-obsidian-950'
+                  : 'bg-matte-ivory text-obsidian-950 hover:bg-white'
               }`}
             >
               {isContextPlaying ? (
@@ -619,7 +621,7 @@ function EditorialDetailHero({
               type="button"
               disabled={!tracks.length}
               onClick={handleShufflePlay}
-              className="sd-btn-secondary inline-flex min-h-[42px] items-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-bold text-ivory-bright active:scale-95 transition-all disabled:opacity-40 cursor-pointer"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.05] px-4 py-2.5 text-xs font-bold text-ivory-bright hover:bg-white/[0.1] active:scale-[0.98] transition-all disabled:opacity-40 cursor-pointer"
             >
               <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Shuffle</span>
