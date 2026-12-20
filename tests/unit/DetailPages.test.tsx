@@ -7,6 +7,7 @@ import {
   ArtistDetailPage,
   GenreDetailPage,
   getSignatureArtists,
+  makeLegibleAccent,
   PlaylistDetailPage,
 } from '@/routes/DetailPages';
 import { useLibraryStore } from '@/stores/libraryStore';
@@ -248,5 +249,29 @@ describe('DetailPages (Playlist, Artist, Genre)', () => {
     expect(screen.getByRole('heading', { name: 'Indie Rock' })).toBeTruthy();
     expect(screen.getByText('5 curated drops')).toBeTruthy();
     expect(screen.getByRole('button', { name: /2000s/i })).toBeTruthy();
+  });
+
+  it('makeLegibleAccent lifts dark blues, purples, and near-blacks to WCAG-legible highlights', () => {
+    const relLum = (hex: string): number => {
+      const clean = hex.replace('#', '');
+      const toLin = (c: number) => {
+        const s = c / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      };
+      const r = toLin(Number.parseInt(clean.slice(0, 2), 16));
+      const g = toLin(Number.parseInt(clean.slice(2, 4), 16));
+      const b = toLin(Number.parseInt(clean.slice(4, 6), 16));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+
+    for (const darkHex of ['#3b82f6', '#1e3a8a', '#4c1d95', '#18181b']) {
+      const lifted = makeLegibleAccent(darkHex);
+      expect(lifted).toMatch(/^#[0-9a-f]{6}$/);
+      // Contrast ratio against #0b0d15 (relLum ~ 0.0049) should easily exceed 7:1
+      const contrast = (relLum(lifted) + 0.05) / (0.0049 + 0.05);
+      expect(contrast).toBeGreaterThan(7);
+    }
+
+    expect(makeLegibleAccent('invalid')).toBe('#f6b856');
   });
 });

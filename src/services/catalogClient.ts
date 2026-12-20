@@ -3,10 +3,10 @@ import type { WorkerRequest, WorkerResponse } from '@/workers/catalog.worker';
 import { hydrateCompactCatalog } from '@/workers/catalogEngine';
 
 const CATALOG_DB_NAME = 'songdrop_catalog_db';
-const CATALOG_CACHE_KEY = 'catalog_v15';
-const CATALOG_CACHED_FLAG = 'sd_cat_v15';
+const CATALOG_CACHE_KEY = 'catalog_v16';
+const CATALOG_CACHED_FLAG = 'sd_cat_v16';
 export const BOOT_CATALOG_URL = '/data/boot.json?v=2';
-export const FULL_CATALOG_URL = '/data/catalog.json?v=15';
+export const FULL_CATALOG_URL = '/data/catalog.json?v=16';
 
 function hasCachedCatalogFlag(): boolean {
   try {

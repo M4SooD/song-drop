@@ -69,6 +69,73 @@ function hexToRgbTriplet(hex: string): string {
   return `${r}, ${g}, ${b}`;
 }
 
+/**
+ * Clamp dark Tailwind-900/950 room hex colors to luminous, WCAG AA+ accents on #0b0d15 obsidian.
+ * Blues/indigos/violets (200°-290°) require higher lightness (>= 74%) to read crisply on dark surfaces.
+ */
+export function makeLegibleAccent(hex: string): string {
+  const clean = hex.trim().replace(/^#/, '');
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return '#f6b856';
+  const r = Number.parseInt(clean.slice(0, 2), 16) / 255;
+  const g = Number.parseInt(clean.slice(2, 4), 16) / 255;
+  const b = Number.parseInt(clean.slice(4, 6), 16) / 255;
+
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  let h = 0;
+  let s = 0;
+  let l = (max + min) / 2;
+
+  if (d !== 0) {
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+    else if (max === g) h = ((b - r) / d + 2) * 60;
+    else h = ((r - g) / d + 4) * 60;
+  }
+
+  if (s < 0.18) {
+    l = Math.max(l, 0.76);
+    s = Math.min(s, 0.14);
+  } else if (h >= 200 && h <= 290) {
+    l = Math.min(Math.max(l, 0.74), 0.84);
+    s = Math.min(Math.max(s, 0.55), 0.88);
+  } else {
+    l = Math.min(Math.max(l, 0.68), 0.82);
+    s = Math.min(Math.max(s, 0.55), 0.88);
+  }
+
+  const hue2rgb = (p: number, q: number, t: number): number => {
+    let tt = t;
+    if (tt < 0) tt += 1;
+    if (tt > 1) tt -= 1;
+    if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+    if (tt < 1 / 2) return q;
+    if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+    return p;
+  };
+
+  let outR: number;
+  let outG: number;
+  let outB: number;
+  if (s === 0) {
+    outR = outG = outB = l;
+  } else {
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    const hn = h / 360;
+    outR = hue2rgb(p, q, hn + 1 / 3);
+    outG = hue2rgb(p, q, hn);
+    outB = hue2rgb(p, q, hn - 1 / 3);
+  }
+
+  const toHex = (v: number) =>
+    Math.round(v * 255)
+      .toString(16)
+      .padStart(2, '0');
+  return `#${toHex(outR)}${toHex(outG)}${toHex(outB)}`;
+}
+
 function handleCoverFallback(img: HTMLImageElement, fullUrl?: string): void {
   if (fullUrl && !img.dataset.fb1) {
     img.dataset.fb1 = '1';
@@ -344,7 +411,8 @@ function StickyFilterRail({
   const hasPills = pills.length > 0;
   const showInput = !hasPills || searchExpanded || searchQuery.length > 0;
   const activePillObj = pills.find((p) => p.id === activePill);
-  const rgb = hexToRgbTriplet(accentColor);
+  const safeAccent = makeLegibleAccent(accentColor);
+  const rgb = hexToRgbTriplet(safeAccent);
 
   useEffect(() => {
     if (searchExpanded) {
@@ -389,13 +457,13 @@ function StickyFilterRail({
                 style={{
                   borderColor: `rgba(${rgb}, 0.38)`,
                   background: `rgba(${rgb}, 0.14)`,
-                  color: accentColor,
+                  color: safeAccent,
                 }}
                 className="inline-flex min-h-[40px] sm:min-h-[36px] items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-mono font-bold hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer"
               >
                 <span
                   className="h-1.5 w-1.5 rounded-full animate-pulse"
-                  style={{ background: accentColor }}
+                  style={{ background: safeAccent }}
                 />
                 <span>#{activeTrackIndexInList + 1}</span>
                 <ArrowDown className="h-2.5 w-2.5" aria-hidden="true" />
@@ -405,7 +473,7 @@ function StickyFilterRail({
               type="button"
               onClick={onMiniPlayToggle}
               aria-label={miniIsPlaying ? `Pause ${miniTitle}` : `Play ${miniTitle}`}
-              style={{ background: accentColor }}
+              style={{ background: safeAccent }}
               className="inline-flex h-10 w-10 items-center justify-center rounded-full text-obsidian-950 shadow-md hover:brightness-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer"
             >
               {miniIsPlaying ? (
@@ -474,7 +542,7 @@ function StickyFilterRail({
                 style={{
                   borderColor: `rgba(${rgb}, 0.42)`,
                   background: `rgba(${rgb}, 0.15)`,
-                  color: accentColor,
+                  color: safeAccent,
                 }}
                 className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold hover:brightness-115 transition-all cursor-pointer"
               >
@@ -505,8 +573,8 @@ function StickyFilterRail({
                   style={
                     active
                       ? {
-                          background: accentColor,
-                          borderColor: accentColor,
+                          background: safeAccent,
+                          borderColor: safeAccent,
                           color: '#07080c',
                           boxShadow: `0 4px 14px rgba(${rgb}, 0.24)`,
                         }
@@ -669,7 +737,8 @@ function EditorialDetailHero({
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
   const isPinned = Boolean(pinRoomName && pinnedRooms.includes(pinRoomName));
-  const rgb = hexToRgbTriplet(accentColor);
+  const safeAccent = makeLegibleAccent(accentColor);
+  const rgb = hexToRgbTriplet(safeAccent);
 
   const isContextMatch =
     queueLen > 0 &&
@@ -798,7 +867,7 @@ function EditorialDetailHero({
               style={
                 isContextPlaying
                   ? {
-                      background: accentColor,
+                      background: safeAccent,
                       boxShadow: `0 8px 24px -4px rgba(${rgb}, 0.44)`,
                     }
                   : undefined
@@ -845,7 +914,7 @@ function EditorialDetailHero({
                     ? {
                         borderColor: `rgba(${rgb}, 0.55)`,
                         background: `rgba(${rgb}, 0.18)`,
-                        color: accentColor,
+                        color: safeAccent,
                       }
                     : undefined
                 }
@@ -1122,7 +1191,7 @@ export function PlaylistDetailPage() {
   }
 
   const collectionColor = collectionName ? catalog.collections[collectionName]?.color : undefined;
-  const accentColor = cfg?.color || collectionColor || '#f6b856';
+  const accentColor = makeLegibleAccent(cfg?.color || collectionColor || '#f6b856');
   const rgb = hexToRgbTriplet(accentColor);
   const coverArtists = getCoverFeaturedArtists(roomName);
   const { linerNote } = splitRoomDesc(cfg?.desc);
