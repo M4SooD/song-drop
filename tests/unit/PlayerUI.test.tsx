@@ -264,7 +264,7 @@ describe('MiniPlayer & FullscreenPlayer', () => {
     expect(screen.queryByRole('button', { name: 'Share track' })).toBeNull();
   });
 
-  it('renders permanent zero-CLS instrumental strip when no lyrics exist and opens Echoes on click', async () => {
+  it('renders non-clickable animated Instrumental strip and non-clickable No lyrics found strip with 0px CLS', async () => {
     const originalFetch = globalThis.fetch;
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
@@ -285,11 +285,16 @@ describe('MiniPlayer & FullscreenPlayer', () => {
         queue: [instrumentalTrack],
         originalQueue: [instrumentalTrack],
         currentIndex: 0,
+        isPlaying: true,
       });
-      useUiStore.setState({ fullscreenOpen: true, blindMaskedTrackId: null });
+      useUiStore.setState({
+        fullscreenOpen: true,
+        fullscreenTab: 'lyrics',
+        blindMaskedTrackId: null,
+      });
 
       const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-      render(
+      const { container } = render(
         <QueryClientProvider client={qc}>
           <MemoryRouter>
             <FullscreenPlayer />
@@ -297,11 +302,30 @@ describe('MiniPlayer & FullscreenPlayer', () => {
         </QueryClientProvider>,
       );
 
-      // Permanent strip stays mounted during loading (0px CLS), then transitions to Pure Instrumental
-      const instBtn = await screen.findByRole('button', { name: 'Explore Echoes' });
-      expect(instBtn.textContent).toContain('Pure Instrumental · Una Mattina');
-      fireEvent.click(instBtn);
-      expect(useUiStore.getState().fullscreenTab).toBe('echoes');
+      // Instrumental shows non-clickable waveform strip and does not switch tab on click
+      const instText = await screen.findByText('Instrumental · Classical');
+      expect(container.querySelector('[data-instrumental-wave="true"]')).not.toBeNull();
+      expect(instText.closest('button')).toBeNull();
+      fireEvent.click(instText);
+      expect(useUiStore.getState().fullscreenTab).toBe('lyrics');
+
+      // Non-instrumental track without lyrics shows non-clickable "No lyrics found"
+      cleanup();
+      usePlayerStore.setState({
+        queue: [TRACK],
+        originalQueue: [TRACK],
+        currentIndex: 0,
+      });
+      const qc2 = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      render(
+        <QueryClientProvider client={qc2}>
+          <MemoryRouter>
+            <FullscreenPlayer />
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+      const noLyricsText = await screen.findByText('No lyrics found');
+      expect(noLyricsText.closest('button')).toBeNull();
     } finally {
       globalThis.fetch = originalFetch;
     }

@@ -1386,15 +1386,11 @@ function FullscreenPlayerStage({ track }: { track: Track }) {
               <MobileLyricWhisper
                 track={track}
                 isLoading={lyricsQuery.isLoading}
+                isPlaying={isPlaying}
                 syncedLines={syncedLines}
                 hasPlainLyrics={Boolean(plainLyrics)}
-                primaryRoom={primaryRoom}
                 onOpenLyrics={() => {
                   setFullscreenTab('lyrics');
-                  setMobileModalOpen(true);
-                }}
-                onOpenEchoes={() => {
-                  setFullscreenTab('echoes');
                   setMobileModalOpen(true);
                 }}
               />

@@ -29,25 +29,25 @@ export function findActiveLyricIndex(lines: ParsedLyricLine[], time: number): nu
 
 /**
  * Permanent fixed-height (h-10) "Liner-Note Whisper" strip above the mobile dock.
- * Guarantees 0px CLS while loading and provides a curated Instrumental / Pressing fallback
- * when no lyrics exist (opens Echoes instead of an empty Lyrics tab).
+ * Guarantees 0px CLS while loading:
+ * - Lyrics available: clickable button opening Lyrics modal
+ * - Instrumental: non-clickable strip with 4-bar CSS animated waveform
+ * - No lyrics found: non-clickable muted status strip
  */
 export const MobileLyricWhisper = memo(function MobileLyricWhisper({
   track,
   isLoading,
+  isPlaying,
   syncedLines,
   hasPlainLyrics = false,
-  primaryRoom,
   onOpenLyrics,
-  onOpenEchoes,
 }: {
   track: Track;
   isLoading: boolean;
+  isPlaying: boolean;
   syncedLines: ParsedLyricLine[];
   hasPlainLyrics?: boolean;
-  primaryRoom?: string;
   onOpenLyrics: () => void;
-  onOpenEchoes: () => void;
 }) {
   const currentTime = usePlayerStore((s) => s.currentTime);
   const hasLyrics = syncedLines.length > 0 || hasPlainLyrics;
@@ -58,78 +58,91 @@ export const MobileLyricWhisper = memo(function MobileLyricWhisper({
       : syncedLines[0]
     : null;
 
-  const instrumental = isInstrumentalTrack(track);
-  const distinctAlbum =
-    track.album && track.album.trim().toLowerCase() !== track.title.trim().toLowerCase()
-      ? track.album
-      : '';
-
-  let displayText = 'Checking liner notes…';
-  if (!isLoading) {
-    if (activeLine) {
-      displayText = activeLine.text;
-    } else if (hasPlainLyrics) {
-      displayText = 'Liner notes & lyrics';
-    } else if (instrumental) {
-      const ctx = distinctAlbum || track.genres[0] || primaryRoom || 'Explore Echoes';
-      displayText = `Pure Instrumental · ${ctx}`;
-    } else if (distinctAlbum) {
-      displayText = `From ${distinctAlbum}`;
-    } else {
-      displayText = `Collector's Pressing · ${primaryRoom || track.year || 'Archive'}`;
-    }
+  if (!isLoading && hasLyrics) {
+    const displayText = activeLine ? activeLine.text : 'Liner notes & lyrics';
+    const rtl = isRtlText(displayText);
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          triggerHaptic('light');
+          onOpenLyrics();
+        }}
+        dir={rtl ? 'rtl' : 'ltr'}
+        aria-label="Open synced lyrics"
+        className="lg:hidden flex h-10 w-full items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.045] px-3.5 text-start backdrop-blur-md hover:bg-white/[0.08] active:scale-[0.99] transition-all cursor-pointer"
+      >
+        <span
+          aria-hidden="true"
+          className={`h-1.5 w-1.5 flex-shrink-0 rounded-full ${activeLine ? 'animate-pulse' : ''}`}
+          style={{ background: 'var(--player-accent)' }}
+        />
+        <span className="min-w-0 flex-1 truncate text-xs font-semibold text-ivory-bright/92">
+          {displayText}
+        </span>
+        <Mic2 className="h-3.5 w-3.5 flex-shrink-0 text-slate-400" aria-hidden="true" />
+      </button>
+    );
   }
 
-  const rtl = isRtlText(displayText);
-  const actionLabel = isLoading
-    ? 'Loading liner notes'
-    : hasLyrics
-      ? 'Open synced lyrics'
-      : 'Explore Echoes';
+  const instrumental = !isLoading && isInstrumentalTrack(track);
+  const label = isLoading
+    ? 'Checking liner notes…'
+    : instrumental
+      ? track.genres[0]
+        ? `Instrumental · ${track.genres[0]}`
+        : 'Instrumental'
+      : 'No lyrics found';
 
   return (
-    <button
-      type="button"
-      disabled={isLoading}
-      onClick={() => {
-        if (isLoading) return;
-        triggerHaptic('light');
-        if (hasLyrics) onOpenLyrics();
-        else onOpenEchoes();
-      }}
-      dir={rtl ? 'rtl' : 'ltr'}
-      aria-label={actionLabel}
-      className={`lg:hidden flex h-10 w-full items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.045] px-3.5 text-start backdrop-blur-md transition-all ${
-        isLoading
-          ? 'cursor-default opacity-70'
-          : 'hover:bg-white/[0.08] active:scale-[0.99] cursor-pointer'
-      }`}
+    <div
+      aria-live={isLoading ? 'polite' : undefined}
+      className="lg:hidden flex h-10 w-full items-center gap-2.5 rounded-2xl border border-white/8 bg-white/[0.03] px-3.5 backdrop-blur-md select-none cursor-default"
     >
-      <span
-        aria-hidden="true"
-        className={`h-1.5 w-1.5 flex-shrink-0 rounded-full ${
-          isLoading || activeLine ? 'animate-pulse' : ''
-        }`}
-        style={{ background: isLoading ? 'rgba(255,255,255,0.4)' : 'var(--player-accent)' }}
-      />
-      <span
-        className={`min-w-0 flex-1 truncate text-xs font-semibold transition-opacity duration-300 ${
-          isLoading ? 'text-slate-400' : hasLyrics ? 'text-ivory-bright/92' : 'text-slate-300'
-        }`}
-      >
-        {displayText}
-      </span>
-      {!isLoading &&
-        (hasLyrics ? (
-          <Mic2 className="h-3.5 w-3.5 flex-shrink-0 text-slate-400" aria-hidden="true" />
-        ) : (
-          <Sparkles
-            className="h-3.5 w-3.5 flex-shrink-0"
-            style={{ color: 'var(--player-accent)' }}
+      {instrumental ? (
+        <>
+          <span
             aria-hidden="true"
+            data-instrumental-wave="true"
+            className="flex h-3.5 items-end gap-[2.5px] flex-shrink-0"
+          >
+            {[
+              { h: 'h-2', delay: '0ms' },
+              { h: 'h-3.5', delay: '180ms' },
+              { h: 'h-2.5', delay: '360ms' },
+              { h: 'h-3', delay: '120ms' },
+            ].map((bar) => (
+              <span
+                key={bar.delay}
+                className={`mini-eq-bar w-[2.5px] rounded-full ${bar.h}`}
+                style={{
+                  background: 'var(--player-accent)',
+                  animationDelay: bar.delay,
+                  animationPlayState: isPlaying ? 'running' : 'paused',
+                }}
+              />
+            ))}
+          </span>
+          <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-300">
+            {label}
+          </span>
+        </>
+      ) : (
+        <>
+          <span
+            aria-hidden="true"
+            className={`h-1.5 w-1.5 flex-shrink-0 rounded-full ${isLoading ? 'animate-pulse' : ''}`}
+            style={{ background: 'rgba(255,255,255,0.28)' }}
           />
-        ))}
-    </button>
+          <span className="min-w-0 flex-1 truncate text-xs font-medium text-slate-400">
+            {label}
+          </span>
+          {!isLoading && (
+            <Mic2 className="h-3.5 w-3.5 flex-shrink-0 text-slate-500" aria-hidden="true" />
+          )}
+        </>
+      )}
+    </div>
   );
 });
 
