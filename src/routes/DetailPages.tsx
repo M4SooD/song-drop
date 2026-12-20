@@ -24,6 +24,7 @@ import {
 import { useNavigate, useParams } from 'react-router';
 import { VirtualTrackList } from '@/components/lists/VirtualTrackList';
 import {
+  FALLBACK_COVER,
   getEraSortKey,
   getPlaylistCoverThumbUrl,
   getPlaylistCoverUrl,
@@ -37,8 +38,6 @@ import { useLibraryStore } from '@/stores/libraryStore';
 import { usePlayerStore } from '@/stores/playerStore';
 import { useUiStore } from '@/stores/uiStore';
 import { foldSearchText, isEraPlaylist, splitTrackArtists } from '@/workers/catalogEngine';
-
-const FALLBACK_COVER = '/assets/logo.png?v=6';
 
 function escapeRegex(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -710,6 +709,12 @@ export function PlaylistDetailPage() {
       recordRecentPlaylist(roomName);
     }
   }, [roomName, catalog, roomTracks.length, recordRecentPlaylist]);
+
+  useEffect(() => {
+    if (isFullReady && roomName && roomTracks.length > 0) {
+      usePlayerStore.getState().hydrateQueueTracks(roomName, roomTracks);
+    }
+  }, [isFullReady, roomName, roomTracks]);
 
   const subFilters = useMemo(() => {
     const counts = new Map<string, number>();

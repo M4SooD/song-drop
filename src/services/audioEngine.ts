@@ -23,6 +23,10 @@ class AudioEngine {
     return this.wantPlay;
   }
 
+  public clearWantPlay(): void {
+    this.wantPlay = false;
+  }
+
   /**
    * Synchronously prime the HTMLAudioElement inside a user click/tap gesture
    * before any async import/fetch so mobile Safari/Chrome never rejects play() with NotAllowedError.
@@ -123,6 +127,8 @@ class AudioEngine {
       const targetHref = isObjectUrl ? url : new URL(url, window.location.origin).href;
       if (audio.src !== targetHref) {
         audio.src = url;
+      } else {
+        audio.currentTime = 0;
       }
       audio.volume = this.targetVolume;
       const isBlindMasked = useUiStore.getState().blindMaskedTrackId === track.id;
@@ -211,6 +217,7 @@ class AudioEngine {
   public async playWithFade(durationMs = 100): Promise<void> {
     const audio = this.getElement();
     this.wantPlay = true;
+    const seq = ++this.rampSeq;
     audio.volume = Math.min(audio.volume, 0.15);
     try {
       await audio.play();
@@ -218,6 +225,7 @@ class AudioEngine {
       if (err instanceof Error && err.name === 'AbortError') return;
       throw err;
     }
+    if (seq !== this.rampSeq || !this.wantPlay) return;
     await this.rampVolume(this.targetVolume, durationMs);
   }
 

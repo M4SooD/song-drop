@@ -147,11 +147,11 @@ test.describe('Player E2E — Fullscreen Studio, Lyrics Share Card, Scroll Lock 
     const dialog = await openFullscreenFromHome(page);
 
     if (isMobile) {
-      await dialog.getByRole('button', { name: /Lyrics/i }).click();
+      await dialog.getByRole('button', { name: 'Lyrics', exact: true }).click();
     }
 
-    // Wait for mocked synced lyrics to render (scope to visible instance when mobile modal is open)
-    const lyricsScope = isMobile ? page.locator('[data-native-scroll]:visible').first() : dialog;
+    // Wait for mocked synced lyrics to render (scope to [data-native-scroll] so MobileLyricWhisper doesn't collide)
+    const lyricsScope = page.locator('[data-native-scroll]:visible').first();
     const firstLine = lyricsScope.getByText('In a foreign place, the saving grace was the feeling');
     await expect(firstLine).toBeVisible({ timeout: 10_000 });
 
@@ -226,6 +226,43 @@ test.describe('Player E2E — Fullscreen Studio, Lyrics Share Card, Scroll Lock 
     await expect(dialog.getByText('TEST PRESSING')).toBeVisible();
     const secondCoverSrc = await dialog.getByAltText('Blind Listen').getAttribute('src');
     expect(secondCoverSrc).not.toBe(firstCoverSrc);
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('Shuffling a >40-track playlist queues all tracks in Up Next with pagination', async ({
+    page,
+    isMobile,
+  }) => {
+    const { consoleErrors, pageErrors } = attachErrorGuards(page);
+    await page.goto('/playlist/Velvet%20Soul%20%26%20R%26B');
+
+    const shuffleBtn = page.getByRole('button', { name: /Shuffle/i }).first();
+    await expect(shuffleBtn).toBeVisible({ timeout: 15_000 });
+    await shuffleBtn.click();
+
+    const openBtn = page.getByRole('button', { name: /Open fullscreen player/i });
+    await expect(openBtn).toBeVisible({ timeout: 10_000 });
+    await openBtn.click();
+
+    const dialog = page.getByRole('dialog', { name: 'Fullscreen Listening Studio' });
+    await expect(dialog).toBeVisible();
+
+    if (isMobile) {
+      await dialog.getByRole('button', { name: /Up Next/i }).click();
+    } else {
+      await dialog.getByRole('tab', { name: /Up Next/i }).click();
+    }
+
+    const scope = isMobile ? page.locator('[data-native-scroll]:visible').first() : dialog;
+    const countLabel = scope.getByText(/\d+ tracks/);
+    await expect(countLabel).toBeVisible({ timeout: 10_000 });
+    const countText = (await countLabel.textContent()) ?? '0 tracks';
+    const trackCount = Number.parseInt(countText, 10);
+    expect(trackCount).toBeGreaterThan(40);
+
+    await expect(scope.getByRole('button', { name: /Show 50 more/i })).toBeVisible();
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);

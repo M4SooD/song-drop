@@ -1,12 +1,7 @@
 import type { Track } from '@shared/types';
 import { getTrackCoverUrl } from '@/data/homeContexts';
+import { isRtlText } from '@/utils/textDirection';
 import { formatArtistList } from '@/workers/catalogEngine';
-
-const RTL_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
-
-function isRtlText(text: string): boolean {
-  return RTL_RE.test(text);
-}
 
 function truncateToWidth(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
   if (ctx.measureText(text).width <= maxWidth) return text;

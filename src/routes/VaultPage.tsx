@@ -354,8 +354,7 @@ export function VaultPage() {
     const pool = catalog.tracks.filter((t) => !t.hidden && t.playlists.some((p) => roomSet.has(p)));
     if (!pool.length) return;
     triggerHaptic('medium');
-    const shuffled = shuffleCopy(pool).slice(0, 80);
-    playTracks(shuffled, 0, { sourceLabel: colName });
+    playTracks(pool, 0, { sourceLabel: colName, shuffle: true });
     showToast(`Shuffling ${colName}`);
   };
 

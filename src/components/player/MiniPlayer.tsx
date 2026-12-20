@@ -1,6 +1,6 @@
 import { Loader2, Pause, Play, SkipBack, SkipForward } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { getTrackCoverUrl } from '@/data/homeContexts';
+import { FALLBACK_COVER, getTrackCoverUrl } from '@/data/homeContexts';
 import { triggerHaptic } from '@/services/telegram';
 import { usePlayerStore } from '@/stores/playerStore';
 import { useUiStore } from '@/stores/uiStore';
@@ -112,7 +112,7 @@ export function MiniPlayer() {
   const displayArtist = isBlindMasked
     ? 'Unmarked Pressing · Spinning…'
     : formatArtistList(track.artist);
-  const displayCover = isBlindMasked ? '/assets/logo.png?v=6' : getTrackCoverUrl(track);
+  const displayCover = isBlindMasked ? FALLBACK_COVER : getTrackCoverUrl(track);
 
   const resetTouchLift = () => {
     touchStartY.current = null;
@@ -184,7 +184,7 @@ export function MiniPlayer() {
               decoding="async"
               alt={displayTitle}
               onLoad={(e) => {
-                if (!isBlindMasked) {
+                if (!isBlindMasked && !e.currentTarget.dataset.fallback) {
                   applyCoverAccentToRoot(extractCoverAccentFromImage(track.id, e.currentTarget));
                 }
               }}
@@ -192,7 +192,7 @@ export function MiniPlayer() {
                 const img = e.currentTarget;
                 if (!img.dataset.fallback) {
                   img.dataset.fallback = '1';
-                  img.src = '/assets/logo.png?v=6';
+                  img.src = FALLBACK_COVER;
                 }
               }}
               className="h-full w-full object-cover"

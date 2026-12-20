@@ -2,6 +2,7 @@ import type { Track } from '@shared/types';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { usePlayerStore } from '@/stores/playerStore';
+import { useUiStore } from '@/stores/uiStore';
 
 const MOCK_TRACKS: Track[] = [
   {
@@ -196,5 +197,68 @@ describe('Zustand stores (playerStore & libraryStore)', () => {
     expect(useLibraryStore.getState().pinnedRooms).toEqual(['Velvet Soul & R&B']);
     expect(useLibraryStore.getState().togglePinnedRoom('Velvet Soul & R&B')).toBe(false);
     expect(useLibraryStore.getState().pinnedRooms).toEqual([]);
+  });
+
+  it('queues and shuffles ALL 200 tracks without a 40-track cap and hydrates boot queues seamlessly', () => {
+    const bigPlaylist: Track[] = Array.from({ length: 200 }, (_, i) => ({
+      id: `big_${i}`,
+      message_id: 3000 + i,
+      title: `Track ${i}`,
+      artist: `Artist ${i % 25}`,
+      album: 'Archive',
+      year: 2020,
+      duration: 180,
+      duration_formatted: '3:00',
+      cover_url: '',
+      playlists: ['Massive Room'],
+      genres: ['Electronic'],
+      sub_filter: '',
+      hidden: false,
+    }));
+
+    usePlayerStore.getState().playTracks(bigPlaylist, 0, {
+      sourceLabel: 'Massive Room',
+      sourcePlaylist: 'Massive Room',
+      shuffle: true,
+    });
+    const st = usePlayerStore.getState();
+    expect(st.isShuffle).toBe(true);
+    expect(st.queue).toHaveLength(200);
+    expect(st.originalQueue).toHaveLength(200);
+    expect(new Set(st.queue.map((t) => t.id)).size).toBe(200);
+
+    // Boot-catalog hydration: start with 10 tracks, then hydrate remaining 190
+    usePlayerStore.getState().playTracks(bigPlaylist.slice(0, 10), 0, {
+      sourceLabel: 'Massive Room',
+      sourcePlaylist: 'Massive Room',
+      shuffle: true,
+    });
+    expect(usePlayerStore.getState().queue).toHaveLength(10);
+    usePlayerStore.getState().hydrateQueueTracks('Massive Room', bigPlaylist);
+    expect(usePlayerStore.getState().queue).toHaveLength(200);
+    expect(usePlayerStore.getState().originalQueue).toHaveLength(200);
+  });
+
+  it('preserves playNext tracks across toggleShuffle and enforces Blind Listen prevTrack/source-switch guards', () => {
+    const [t1, t2, t3] = MOCK_TRACKS;
+    if (!t1 || !t2 || !t3) throw new Error('Mock tracks missing');
+    usePlayerStore.getState().playTracks([t1, t2], 0, { sourceLabel: 'Kinetic Indie' });
+    usePlayerStore.getState().playNext(t3);
+    usePlayerStore.getState().toggleShuffle();
+    expect(usePlayerStore.getState().originalQueue.map((t) => t.id)).toContain('t3');
+    usePlayerStore.getState().toggleShuffle();
+    expect(usePlayerStore.getState().queue.map((t) => t.id)).toEqual(['t1', 't3', 't2']);
+
+    // Blind Listen prevTrack guard
+    useUiStore.getState().setBlindMaskedTrackId('t1');
+    usePlayerStore.getState().playTracks([t1, t2], 0, { sourceLabel: 'Blind Listen' });
+    usePlayerStore.setState({ currentTime: 10 });
+    usePlayerStore.getState().prevTrack();
+    expect(usePlayerStore.getState().currentIndex).toBe(0);
+    expect(usePlayerStore.getState().currentTime).toBe(10);
+
+    // Switching to a normal playlist clears stale blindMaskedTrackId
+    usePlayerStore.getState().playTracks([t2, t3], 0, { sourceLabel: 'Kinetic Indie' });
+    expect(useUiStore.getState().blindMaskedTrackId).toBeNull();
   });
 });

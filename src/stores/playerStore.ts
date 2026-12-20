@@ -23,7 +23,6 @@ export interface PlayerState {
   volume: number;
   currentTime: number;
   duration: number;
-  bufferedEnd: number;
   sourceLabel: string;
   sourcePlaylist: string;
   sleepTimerEndsAt: number | null;
@@ -33,6 +32,7 @@ export interface PlayerState {
     startIndex?: number,
     meta?: { sourceLabel?: string; sourcePlaylist?: string; shuffle?: boolean },
   ) => void;
+  hydrateQueueTracks: (sourcePlaylist: string, fullTracks: Track[]) => void;
   jumpToQueueIndex: (index: number) => void;
   playNext: (track: Track) => void;
   togglePlay: () => Promise<void>;
@@ -43,7 +43,6 @@ export interface PlayerState {
   setVolume: (vol: number) => void;
   seek: (seconds: number) => void;
   setProgress: (currentTime: number, duration: number) => void;
-  setBufferedEnd: (bufferedEnd: number) => void;
   setPlaybackFlags: (flags: { isPlaying?: boolean; isBuffering?: boolean }) => void;
   setSleepTimer: (minutes: number | null) => void;
 }
@@ -59,13 +58,16 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   volume: 1,
   currentTime: 0,
   duration: 0,
-  bufferedEnd: 0,
   sourceLabel: '',
   sourcePlaylist: '',
   sleepTimerEndsAt: null,
 
   playTracks: (tracks, startIndex = 0, meta) => {
     if (!tracks.length) return;
+    if (meta?.sourceLabel !== 'Blind Listen') {
+      const ui = useUiStore.getState();
+      if (ui.blindMaskedTrackId) ui.setBlindMaskedTrackId(null);
+    }
     const { isShuffle } = get();
     const safeIdx = Math.max(0, Math.min(tracks.length - 1, startIndex));
     const chosen = tracks[safeIdx];
@@ -109,12 +111,26 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       sourcePlaylist: meta?.sourcePlaylist ?? '',
       currentTime: 0,
       duration: activeTrack.duration || 0,
-      bufferedEnd: 0,
       isBuffering: true,
     });
     if (typeof window !== 'undefined') {
       audioEngine.loadTrack(activeTrack, true);
     }
+  },
+
+  hydrateQueueTracks: (sourcePlaylist, fullTracks) => {
+    const { sourcePlaylist: activeRoom, originalQueue, queue, isShuffle } = get();
+    if (!sourcePlaylist || activeRoom !== sourcePlaylist || !fullTracks.length) return;
+    const existingIds = new Set(originalQueue.map((t) => t.id));
+    const missing = fullTracks.filter((t) => !existingIds.has(t.id));
+    if (!missing.length) return;
+    const queueIds = new Set(queue.map((t) => t.id));
+    const missingForQueue = missing.filter((t) => !queueIds.has(t.id));
+    const appendedQueue = isShuffle ? artistSpacedShuffle(missingForQueue) : missingForQueue;
+    set({
+      originalQueue: [...originalQueue, ...missing],
+      queue: [...queue, ...appendedQueue],
+    });
   },
 
   jumpToQueueIndex: (index) => {
@@ -131,7 +147,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       currentIndex: index,
       currentTime: 0,
       duration: target.duration || 0,
-      bufferedEnd: 0,
       isBuffering: true,
     });
     if (typeof window !== 'undefined') {
@@ -140,15 +155,25 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   playNext: (track) => {
-    const { queue, currentIndex } = get();
+    const { queue, originalQueue, currentIndex } = get();
     if (!queue.length || currentIndex < 0) {
       get().playTracks([track], 0, { sourceLabel: 'Up Next' });
       return;
     }
+    const cur = queue[currentIndex];
     // Keep played prefix (0..currentIndex), deduplicate upcoming suffix, insert track right after currentIndex
     const prefix = queue.slice(0, currentIndex + 1);
     const upcoming = queue.slice(currentIndex + 1).filter((t) => t.id !== track.id);
-    set({ queue: [...prefix, track, ...upcoming] });
+    const origIdx = cur ? originalQueue.findIndex((t) => t.id === cur.id) : -1;
+    let nextOriginal = originalQueue;
+    if (origIdx >= 0) {
+      const origPrefix = originalQueue.slice(0, origIdx + 1);
+      const origSuffix = originalQueue.slice(origIdx + 1).filter((t) => t.id !== track.id);
+      nextOriginal = [...origPrefix, track, ...origSuffix];
+    } else if (!originalQueue.some((t) => t.id === track.id)) {
+      nextOriginal = [...originalQueue, track];
+    }
+    set({ queue: [...prefix, track, ...upcoming], originalQueue: nextOriginal });
   },
 
   togglePlay: async () => {
@@ -196,7 +221,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
           sourcePlaylist: getPrimaryRoom(nextBlind),
           currentTime: 0,
           duration: nextBlind.duration || 0,
-          bufferedEnd: 0,
+          isBuffering: true,
         });
         if (typeof window !== 'undefined') {
           audioEngine.loadTrack(nextBlind, true);
@@ -235,13 +260,18 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
         sourceLabel: nextSourceLabel,
         currentTime: 0,
         duration: next.duration || 0,
-        bufferedEnd: 0,
+        isBuffering: true,
       });
       audioEngine.loadTrack(next, true);
     } else if (repeatMode === 'all') {
       const first = queue[0];
       if (!first) return;
-      set({ currentIndex: 0, currentTime: 0, duration: first.duration || 0, bufferedEnd: 0 });
+      set({
+        currentIndex: 0,
+        currentTime: 0,
+        duration: first.duration || 0,
+        isBuffering: true,
+      });
       audioEngine.loadTrack(first, true);
     } else {
       set({ isPlaying: false });
@@ -251,6 +281,11 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   prevTrack: () => {
     const { queue, currentIndex, currentTime } = get();
     if (!queue.length) return;
+    const cur = queue[currentIndex];
+    if (cur && useUiStore.getState().blindMaskedTrackId === cur.id) {
+      useUiStore.getState().showToast('Reveal or skip forward during Blind Listen');
+      return;
+    }
     if (currentTime > 3) {
       audioEngine.seek(0);
       set({ currentTime: 0 });
@@ -259,7 +294,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     const prevIdx = currentIndex > 0 ? currentIndex - 1 : queue.length - 1;
     const prev = queue[prevIdx];
     if (!prev) return;
-    set({ currentIndex: prevIdx, currentTime: 0, duration: prev.duration || 0 });
+    set({ currentIndex: prevIdx, currentTime: 0, duration: prev.duration || 0, isBuffering: true });
     audioEngine.loadTrack(prev, true);
   },
 
@@ -315,7 +350,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   setProgress: (currentTime, duration) => set({ currentTime, duration }),
-  setBufferedEnd: (bufferedEnd) => set({ bufferedEnd }),
 
   setPlaybackFlags: (flags) => set((state) => ({ ...state, ...flags })),
 

@@ -19,6 +19,7 @@ import {
 import { useCatalog } from '@/hooks/useCatalog';
 import { useDragScroll } from '@/hooks/useDragScroll';
 import { audioEngine } from '@/services/audioEngine';
+import { fetchFullCatalog } from '@/services/catalogClient';
 import type { buildHeroSession as BuildHeroSessionFn } from '@/services/heroSessionEngine';
 import { triggerHaptic } from '@/services/telegram';
 import { useLibraryStore } from '@/stores/libraryStore';
@@ -154,7 +155,7 @@ let cachedBuildHeroSession: typeof BuildHeroSessionFn | null = null;
 
 export function HomePage() {
   const navigate = useNavigate();
-  const { catalog, isLoading } = useCatalog();
+  const { catalog, isLoading, isFullReady } = useCatalog();
   const showToast = useUiStore((s) => s.showToast);
 
   // Preload heroSessionEngine immediately on mount so Spin Session executes 100% synchronously on tap
@@ -345,6 +346,16 @@ export function HomePage() {
     triggerHaptic('medium');
     recordRecentPlaylist(roomName);
     playTracks(roomTracks, 0, { sourceLabel: roomName, sourcePlaylist: roomName });
+    if (!isFullReady && roomTracks.length < (catalog.playlists[roomName] ?? 0)) {
+      void fetchFullCatalog()
+        .then((full) => {
+          const fullRoomTracks = full.tracks.filter(
+            (t) => !t.hidden && t.playlists.includes(roomName),
+          );
+          usePlayerStore.getState().hydrateQueueTracks(roomName, fullRoomTracks);
+        })
+        .catch(() => {});
+    }
   };
 
   const heroTheme = HERO_MOOD_THEMES[activeContext] ?? HERO_MOOD_THEMES.auto;

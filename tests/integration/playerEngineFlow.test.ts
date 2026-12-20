@@ -200,4 +200,25 @@ describe('Integration — Full Player Lifecycle (audioBridge + audioEngine + Sto
     // Because loadTrack incremented rampSeq, the superseded pauseWithFade must NOT pause TRACK_B
     expect(pauseSpy).not.toHaveBeenCalled();
   });
+
+  it('teardownAudioBridgeForTests removes listeners cleanly and audio error clears wantPlay with toast', () => {
+    const audio = audioEngine.getElement();
+    teardownAudioBridgeForTests();
+    initAudioBridge();
+    teardownAudioBridgeForTests();
+
+    // After teardown, dispatching playing must not mutate store
+    usePlayerStore.setState({ isPlaying: false });
+    audio.dispatchEvent(new Event('playing'));
+    expect(usePlayerStore.getState().isPlaying).toBe(false);
+
+    // Re-init once and verify error event clears wantPlay and shows toast
+    initAudioBridge();
+    usePlayerStore.getState().playTracks([TRACK_A], 0);
+    expect(audioEngine.wantsPlay()).toBe(true);
+    audio.dispatchEvent(new Event('error'));
+    expect(audioEngine.wantsPlay()).toBe(false);
+    expect(usePlayerStore.getState().isPlaying).toBe(false);
+    expect(useUiStore.getState().toastMessage).toContain('Stream unavailable');
+  });
 });

@@ -37,6 +37,10 @@
   --player-accent-buffered: rgba(246, 184, 86, 0.32);
   --player-accent-glow: rgba(246, 184, 86, 0.36);
   --player-accent-glow-2: rgba(228, 192, 138, 0.24);
+  transition:
+    --accent-r 900ms cubic-bezier(0.22, 1, 0.36, 1),
+    --accent-g 900ms cubic-bezier(0.22, 1, 0.36, 1),
+    --accent-b 900ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html {
@@ -265,6 +269,11 @@ body {
   -webkit-mask-image: linear-gradient(to right, #000 0%, #000 88%, transparent 100%);
 }
 
+.title-marquee-mask-rtl {
+  mask-image: linear-gradient(to left, #000 0%, #000 88%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to left, #000 0%, #000 88%, transparent 100%);
+}
+
 @keyframes toastSlideUp {
   from {
     opacity: 0;
@@ -296,6 +305,9 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    transition: none;
+  }
   .animate-vinyl-spin,
   .mini-eq-bar,
   .player-halo-breathe,

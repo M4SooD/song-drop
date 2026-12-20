@@ -1,5 +1,5 @@
 import type { Track } from '@shared/types';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initAudioBridge, teardownAudioBridgeForTests } from '@/services/audioBridge';
 import { audioEngine } from '@/services/audioEngine';
 import { useLibraryStore } from '@/stores/libraryStore';
@@ -93,5 +93,40 @@ describe('audioEngine & audioBridge', () => {
 
     audio.dispatchEvent(new Event('pause'));
     expect(usePlayerStore.getState().isPlaying).toBe(false);
+  });
+
+  it('resets currentTime to 0 when replaying the exact same track URL and tracks clearWantPlay', () => {
+    const audio = audioEngine.getElement();
+    audioEngine.loadTrack(SAMPLE_TRACK, false);
+    Object.defineProperty(audio, 'currentTime', { value: 120, configurable: true, writable: true });
+
+    // Re-loading the same track URL must rewind currentTime to 0
+    audioEngine.loadTrack(SAMPLE_TRACK, true);
+    expect(audio.currentTime).toBe(0);
+    expect(audioEngine.wantsPlay()).toBe(true);
+
+    audioEngine.clearWantPlay();
+    expect(audioEngine.wantsPlay()).toBe(false);
+  });
+
+  it('prevents playWithFade from ramping volume if pauseWithFade supersedes it mid-play', async () => {
+    const audio = audioEngine.getElement();
+    const pauseSpy = vi.spyOn(audio, 'pause').mockImplementation(() => {});
+    let resolvePlay!: () => void;
+    vi.spyOn(audio, 'play').mockImplementation(
+      () =>
+        new Promise<void>((res) => {
+          resolvePlay = res;
+        }),
+    );
+
+    audioEngine.setTargetVolume(1);
+    const playPromise = audioEngine.playWithFade(100);
+    void audioEngine.pauseWithFade(0);
+    resolvePlay();
+    await playPromise;
+
+    expect(audioEngine.wantsPlay()).toBe(false);
+    pauseSpy.mockRestore();
   });
 });

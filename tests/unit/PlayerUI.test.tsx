@@ -2,10 +2,11 @@ import type { Track } from '@shared/types';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AddToPlaylistDialog } from '@/components/overlays/AddToPlaylistDialog';
 import { FullscreenPlayer } from '@/components/player/FullscreenPlayer';
 import { MiniPlayer } from '@/components/player/MiniPlayer';
+import { useGlobalShortcuts } from '@/hooks/useGlobalShortcuts';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { usePlayerStore } from '@/stores/playerStore';
 import { useUiStore } from '@/stores/uiStore';
@@ -25,6 +26,11 @@ const TRACK: Track = {
   sub_filter: '',
   hidden: false,
 };
+
+function ShortcutHarness() {
+  useGlobalShortcuts();
+  return <FullscreenPlayer />;
+}
 
 afterEach(() => {
   cleanup();
@@ -146,5 +152,75 @@ describe('MiniPlayer & FullscreenPlayer', () => {
     const coverImg = screen.getByAltText('Blind Listen');
     expect(coverImg.className).toContain('opacity-0');
     expect(screen.getByText('TEST PRESSING')).toBeTruthy();
+  });
+
+  it('does not double-fire Space/Arrow shortcuts when FullscreenPlayer is open alongside useGlobalShortcuts', () => {
+    const toggleSpy = vi.fn().mockResolvedValue(undefined);
+    const seekSpy = vi.fn();
+    usePlayerStore.setState({ togglePlay: toggleSpy, seek: seekSpy });
+    useUiStore.setState({ fullscreenOpen: true });
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <ShortcutHarness />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.keyDown(document.body, { code: 'Space', key: ' ' });
+    expect(toggleSpy).toHaveBeenCalledTimes(1);
+
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' });
+    expect(seekSpy).toHaveBeenCalledTimes(1);
+    expect(seekSpy).toHaveBeenCalledWith(35);
+  });
+
+  it('paginates Up Next past 40 tracks so all tracks in a 120-track shuffled queue are accessible', () => {
+    const bigQueue: Track[] = Array.from({ length: 120 }, (_, i) => ({
+      ...TRACK,
+      id: `q_${i}`,
+      message_id: 700 + i,
+      title: `Queued Song #${i + 1}`,
+    }));
+    usePlayerStore.setState({ queue: bigQueue, originalQueue: bigQueue, currentIndex: 0 });
+    useUiStore.setState({ fullscreenOpen: true, fullscreenTab: 'queue' });
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <FullscreenPlayer />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Up Next/i }));
+    expect(screen.getByText('119 tracks')).toBeTruthy();
+    expect(screen.getByText('Queued Song #50')).toBeTruthy();
+    expect(screen.queryByText('Queued Song #51')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /Show 50 more/i }));
+    expect(screen.getByText('Queued Song #51')).toBeTruthy();
+    expect(screen.getByText('Queued Song #100')).toBeTruthy();
+  });
+
+  it('renders accessible Sleep Timer modal close button and sets/cancels timer', () => {
+    useUiStore.setState({ fullscreenOpen: true });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <FullscreenPlayer />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sleep timer' }));
+    expect(screen.getByRole('button', { name: 'Close sleep timer' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: '15 min' }));
+    expect(usePlayerStore.getState().sleepTimerEndsAt).not.toBeNull();
   });
 });

@@ -23,7 +23,9 @@ export function useGlobalShortcuts(): void {
         return;
       }
       const ui = useUiStore.getState();
-      if (ui.cinema.open || ui.profileSheetOpen || ui.addToPlaylistTrack) return;
+      if (ui.cinema.open || ui.profileSheetOpen || ui.addToPlaylistTrack || ui.fullscreenOpen) {
+        return;
+      }
 
       const player = usePlayerStore.getState();
       if (!player.queue.length) return;
@@ -35,10 +37,12 @@ export function useGlobalShortcuts(): void {
       if (e.code === 'Space' && !onInteractive) {
         e.preventDefault();
         void player.togglePlay();
-      } else if (e.key === 'ArrowRight' && !onInteractive) {
+      } else if (e.key === 'ArrowRight' && !e.shiftKey && !onInteractive) {
         e.preventDefault();
-        player.seek(Math.min(player.duration || 0, player.currentTime + 5));
-      } else if (e.key === 'ArrowLeft' && !onInteractive) {
+        if (player.duration > 0) {
+          player.seek(Math.min(player.duration, player.currentTime + 5));
+        }
+      } else if (e.key === 'ArrowLeft' && !e.shiftKey && !onInteractive) {
         e.preventDefault();
         player.seek(Math.max(0, player.currentTime - 5));
       } else if ((e.key === 'm' || e.key === 'M') && !onInteractive) {
