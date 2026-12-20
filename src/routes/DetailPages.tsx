@@ -136,6 +136,20 @@ export function makeLegibleAccent(hex: string): string {
   return `#${toHex(outR)}${toHex(outG)}${toHex(outB)}`;
 }
 
+/** Blend a room accent with Matte Ivory (#f8f4ec) for crisp, high-contrast pill labels. */
+export function mixWithIvory(hex: string, ivoryWeight = 0.62): string {
+  const safe = makeLegibleAccent(hex);
+  const clean = safe.replace('#', '');
+  const r = Number.parseInt(clean.slice(0, 2), 16);
+  const g = Number.parseInt(clean.slice(2, 4), 16);
+  const b = Number.parseInt(clean.slice(4, 6), 16);
+  const mix = (c: number, target: number) =>
+    Math.round(c * (1 - ivoryWeight) + target * ivoryWeight)
+      .toString(16)
+      .padStart(2, '0');
+  return `#${mix(r, 248)}${mix(g, 244)}${mix(b, 236)}`;
+}
+
 function handleCoverFallback(img: HTMLImageElement, fullUrl?: string): void {
   if (fullUrl && !img.dataset.fb1) {
     img.dataset.fb1 = '1';
@@ -412,6 +426,7 @@ function StickyFilterRail({
   const showInput = !hasPills || searchExpanded || searchQuery.length > 0;
   const activePillObj = pills.find((p) => p.id === activePill);
   const safeAccent = makeLegibleAccent(accentColor);
+  const safePillText = mixWithIvory(safeAccent, 0.55);
   const rgb = hexToRgbTriplet(safeAccent);
 
   useEffect(() => {
@@ -457,9 +472,9 @@ function StickyFilterRail({
                 style={{
                   borderColor: `rgba(${rgb}, 0.38)`,
                   background: `rgba(${rgb}, 0.14)`,
-                  color: safeAccent,
+                  color: safePillText,
                 }}
-                className="inline-flex min-h-[40px] sm:min-h-[36px] items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-mono font-bold hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer"
+                className="inline-flex min-h-[40px] sm:min-h-[36px] items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-mono font-bold hover:bg-white/[0.12] hover:border-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-colors cursor-pointer"
               >
                 <span
                   className="h-1.5 w-1.5 rounded-full animate-pulse"
@@ -542,9 +557,9 @@ function StickyFilterRail({
                 style={{
                   borderColor: `rgba(${rgb}, 0.42)`,
                   background: `rgba(${rgb}, 0.15)`,
-                  color: safeAccent,
+                  color: safePillText,
                 }}
-                className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold hover:brightness-115 transition-all cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold hover:bg-white/[0.12] hover:border-white/30 transition-colors cursor-pointer"
               >
                 <span>{activePillObj?.label ?? activePill}</span>
                 <X className="h-3 w-3" aria-hidden="true" />
@@ -1192,6 +1207,7 @@ export function PlaylistDetailPage() {
 
   const collectionColor = collectionName ? catalog.collections[collectionName]?.color : undefined;
   const accentColor = makeLegibleAccent(cfg?.color || collectionColor || '#f6b856');
+  const pillTextColor = mixWithIvory(accentColor, 0.62);
   const rgb = hexToRgbTriplet(accentColor);
   const coverArtists = getCoverFeaturedArtists(roomName);
   const { linerNote } = splitRoomDesc(cfg?.desc);
@@ -1347,13 +1363,18 @@ export function PlaylistDetailPage() {
             {eraMode ? (
               <span
                 style={{
-                  borderColor: `rgba(${rgb}, 0.38)`,
-                  background: `rgba(${rgb}, 0.14)`,
-                  color: accentColor,
+                  borderColor: `rgba(${rgb}, 0.36)`,
+                  background: `rgba(${rgb}, 0.13)`,
+                  color: pillTextColor,
                 }}
-                className="inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-[0.16em]"
+                className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.14em]"
               >
-                Sonic Era · Time Capsule
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-full flex-shrink-0"
+                  style={{ background: accentColor, boxShadow: `0 0 8px rgba(${rgb}, 0.75)` }}
+                />
+                <span>Sonic Era · Time Capsule</span>
               </span>
             ) : collectionName ? (
               <button
@@ -1363,20 +1384,30 @@ export function PlaylistDetailPage() {
                   navigate(`/vault?col=${encodeURIComponent(collectionName)}`);
                 }}
                 style={{
-                  borderColor: `rgba(${rgb}, 0.38)`,
-                  background: `rgba(${rgb}, 0.14)`,
-                  color: accentColor,
+                  borderColor: `rgba(${rgb}, 0.36)`,
+                  background: `rgba(${rgb}, 0.13)`,
+                  color: pillTextColor,
                 }}
-                className="inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-[0.16em] hover:brightness-115 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] hover:bg-white/[0.11] hover:border-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-colors cursor-pointer"
               >
-                {collectionName}
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-full flex-shrink-0"
+                  style={{ background: accentColor, boxShadow: `0 0 8px rgba(${rgb}, 0.75)` }}
+                />
+                <span>{collectionName}</span>
               </button>
             ) : (
               <span
-                style={{ color: accentColor }}
-                className="inline-flex items-center rounded-full border border-white/12 bg-white/[0.05] px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-[0.16em]"
+                style={{ color: pillTextColor }}
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.05] px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.14em]"
               >
-                Listening Room
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-full flex-shrink-0"
+                  style={{ background: accentColor, boxShadow: `0 0 8px rgba(${rgb}, 0.75)` }}
+                />
+                <span>Listening Room</span>
               </span>
             )}
 
@@ -1416,9 +1447,9 @@ export function PlaylistDetailPage() {
                   style={{
                     borderColor: `rgba(${rgb}, 0.30)`,
                     background: `rgba(${rgb}, 0.10)`,
-                    color: accentColor,
+                    color: pillTextColor,
                   }}
-                  className="inline-flex min-h-[34px] items-center rounded-full border px-3 py-1 text-[11px] font-semibold hover:brightness-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 whitespace-nowrap transition-all cursor-pointer"
+                  className="inline-flex min-h-[34px] items-center rounded-full border px-3 py-1 text-[11px] font-semibold hover:bg-white/[0.11] hover:border-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 whitespace-nowrap transition-colors cursor-pointer"
                 >
                   {artist.name}
                 </button>

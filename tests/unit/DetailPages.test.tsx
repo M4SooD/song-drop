@@ -8,6 +8,7 @@ import {
   GenreDetailPage,
   getSignatureArtists,
   makeLegibleAccent,
+  mixWithIvory,
   PlaylistDetailPage,
 } from '@/routes/DetailPages';
 import { useLibraryStore } from '@/stores/libraryStore';
@@ -273,5 +274,10 @@ describe('DetailPages (Playlist, Artist, Genre)', () => {
     }
 
     expect(makeLegibleAccent('invalid')).toBe('#f6b856');
+
+    const ivoryMixed = mixWithIvory('#3b82f6');
+    expect(ivoryMixed).toMatch(/^#[0-9a-f]{6}$/);
+    const mixedContrast = (relLum(ivoryMixed) + 0.05) / (0.0049 + 0.05);
+    expect(mixedContrast).toBeGreaterThan(12);
   });
 });
