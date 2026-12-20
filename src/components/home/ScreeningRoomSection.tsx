@@ -138,7 +138,7 @@ export function ScreeningRoomSection() {
           <div
             role="tablist"
             aria-label="Screening Room Category"
-            className="inline-flex rounded-full border border-white/[0.08] bg-white/[0.04] p-0.5 text-[11px] font-bold"
+            className="inline-flex rounded-full border border-white/[0.09] bg-white/[0.05] backdrop-blur-md p-0.5 text-[11px] font-bold"
           >
             {(['live', 'videos'] as const).map((tabKey) => {
               const active = cinemaTab === tabKey;
@@ -165,9 +165,9 @@ export function ScreeningRoomSection() {
                     triggerHaptic('selection');
                     setCinemaTab(tabKey);
                   }}
-                  className={`relative rounded-full px-3 py-1.5 leading-none transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-0.5 ${
+                  className={`relative rounded-full px-3 py-1.5 leading-none transition-all cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-0.5 ${
                     active
-                      ? 'bg-matte-ivory text-obsidian-950 font-extrabold'
+                      ? 'bg-matte-ivory text-obsidian-950 font-extrabold shadow-sm'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
@@ -211,10 +211,10 @@ export function ScreeningRoomSection() {
                 triggerHaptic('selection');
                 setCinemaGenre(genre);
               }}
-              className={`rounded-full px-3 py-1.5 min-h-[36px] text-[11.5px] leading-none whitespace-nowrap flex-shrink-0 transition-colors cursor-pointer ${
+              className={`rounded-full border px-3.5 py-1.5 min-h-[36px] text-[11.5px] leading-none whitespace-nowrap flex-shrink-0 transition-all cursor-pointer ${
                 active
-                  ? 'bg-white/[0.12] text-ivory-bright font-bold'
-                  : 'bg-transparent text-slate-400 hover:text-ivory-bright hover:bg-white/[0.05] font-medium'
+                  ? 'border-amber-gold/40 bg-amber-gold/15 text-amber-gold font-bold shadow-[0_0_16px_rgba(246,184,86,0.14)]'
+                  : 'border-white/[0.08] bg-white/[0.04] text-slate-300 font-semibold hover:bg-white/[0.09] hover:text-white hover:border-white/[0.16]'
               }`}
             >
               {genre}
