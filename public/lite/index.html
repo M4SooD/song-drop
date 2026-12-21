@@ -15,7 +15,7 @@
       margin: 0;
       padding: 0;
       background: #07080c;
-      color: #efece1;
+      color: #f5f1e6;
       font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
       -webkit-text-size-adjust: 100%;
       overflow-x: hidden;
@@ -33,6 +33,10 @@
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
     }
+    svg {
+      display: block;
+      pointer-events: none;
+    }
     .wrap {
       max-width: 560px;
       margin: 0 auto;
@@ -42,7 +46,7 @@
       top: 0;
       z-index: 20;
       background: #07080c;
-      border-bottom: 1px solid #222634;
+      border-bottom: 1px solid #232736;
       padding: 10px 12px 8px;
       padding-top: calc(10px + env(safe-area-inset-top));
     }
@@ -88,17 +92,18 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      gap: 5px;
       min-height: 44px;
-      padding: 0 11px;
+      padding: 0 12px;
       border-radius: 999px;
-      border: 1px solid #222634;
-      background: #11131b;
-      color: #efece1;
+      border: 1px solid #232736;
+      background: #10121a;
+      color: #f5f1e6;
       font-size: 12px;
       font-weight: 600;
       white-space: nowrap;
       flex-shrink: 0;
-      max-width: 112px;
+      max-width: 118px;
       overflow: hidden;
       text-overflow: ellipsis;
     }
@@ -118,9 +123,9 @@
       height: 44px;
       padding: 0 44px 0 12px;
       border-radius: 10px;
-      border: 1px solid #222634;
-      background: #11131b;
-      color: #efece1;
+      border: 1px solid #232736;
+      background: #10121a;
+      color: #f5f1e6;
       font-size: 16px;
       outline: none;
       -webkit-appearance: none;
@@ -141,7 +146,6 @@
       align-items: center;
       justify-content: center;
       color: #9499ad;
-      font-size: 20px;
     }
     .search-clear.show {
       display: flex;
@@ -158,18 +162,18 @@
     .room-btn {
       flex-shrink: 0;
       min-height: 44px;
-      padding: 0 12px;
+      padding: 0 13px;
       border-radius: 999px;
-      border: 1px solid #222634;
-      background: #11131b;
+      border: 1px solid #232736;
+      background: #10121a;
       color: #9499ad;
       font-size: 13px;
       font-weight: 600;
       white-space: nowrap;
     }
     .room-btn.active {
-      background: #efece1;
-      border-color: #efece1;
+      background: #f5f1e6;
+      border-color: #f5f1e6;
       color: #07080c;
     }
     .matched-rooms {
@@ -192,7 +196,7 @@
       padding: 0 10px;
       border-radius: 999px;
       border: 1px solid #f6b856;
-      background: #11131b;
+      background: #10121a;
       color: #f6b856;
       font-size: 12px;
       font-weight: 600;
@@ -211,8 +215,14 @@
     .row {
       display: flex;
       align-items: center;
-      border-bottom: 1px solid #222634;
+      border-bottom: 1px solid #232736;
+      border-left: 3px solid transparent;
       min-height: 54px;
+      padding-left: 4px;
+    }
+    .row.playing {
+      background: #141722;
+      border-left-color: #f6b856;
     }
     .row.playing .row-title {
       color: #f6b856;
@@ -221,7 +231,7 @@
       flex: 1;
       min-width: 0;
       min-height: 54px;
-      padding: 8px 6px 8px 2px;
+      padding: 8px 6px 8px 4px;
       text-align: left;
       display: flex;
       flex-direction: column;
@@ -230,7 +240,7 @@
     .row-title {
       font-size: 14px;
       font-weight: 600;
-      color: #efece1;
+      color: #f5f1e6;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -250,7 +260,6 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 18px;
       color: #9499ad;
     }
     .row-like.liked {
@@ -273,8 +282,8 @@
       right: 0;
       bottom: 0;
       z-index: 30;
-      background: #11131b;
-      border-top: 1px solid #222634;
+      background: #10121a;
+      border-top: 1px solid #232736;
       display: none;
     }
     .player.show {
@@ -283,7 +292,7 @@
     .mini-rail {
       width: 100%;
       height: 2px;
-      background: #222634;
+      background: #232736;
       overflow: hidden;
     }
     .mini-fill {
@@ -305,14 +314,45 @@
       min-height: 46px;
       text-align: left;
       display: flex;
-      flex-direction: column;
-      justify-content: center;
+      align-items: center;
+      gap: 10px;
       padding-right: 4px;
+    }
+    .mini-thumb {
+      width: 38px;
+      height: 38px;
+      border-radius: 7px;
+      background: #181b27;
+      border: 1px solid #232736;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .mini-cover {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .mini-mono {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #f6b856;
+      display: none;
+    }
+    .mini-thumb.no-img .mini-cover { display: none; }
+    .mini-thumb.no-img .mini-mono { display: block; }
+    .mini-text {
+      flex: 1;
+      min-width: 0;
     }
     .p-title {
       font-size: 14px;
       font-weight: 700;
-      color: #efece1;
+      color: #f5f1e6;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -336,28 +376,33 @@
       flex-shrink: 0;
     }
     .ctrl-btn {
-      min-width: 44px;
+      width: 44px;
       height: 44px;
       border-radius: 999px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 16px;
-      color: #efece1;
-      background: #07080c;
-      border: 1px solid #222634;
+      color: #f5f1e6;
+      background: #181b27;
+      border: 1px solid #232736;
+    }
+    .ctrl-btn.ghost {
+      width: 46px;
+      height: 46px;
+      background: #10121a;
+      border-color: #232736;
     }
     .ctrl-btn.play {
       background: #f6b856;
       border-color: #f6b856;
       color: #07080c;
-      font-weight: 700;
     }
     .ctrl-btn.on {
       border-color: #f6b856;
       color: #f6b856;
+      background: #181b27;
     }
-    /* Fullscreen Obsidian Overlay (Playlist Picker & Simple Fullscreen Player) */
+    /* Fullscreen Obsidian Overlays */
     .overlay {
       position: fixed;
       top: 0;
@@ -369,6 +414,9 @@
       display: none;
       flex-direction: column;
       overflow: hidden;
+    }
+    .overlay.top {
+      z-index: 50;
     }
     .overlay.show {
       display: flex;
@@ -391,7 +439,7 @@
       flex-shrink: 0;
     }
     .ov-title {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       color: #9499ad;
       text-transform: uppercase;
@@ -407,17 +455,16 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 20px;
-      color: #efece1;
-      background: #11131b;
-      border: 1px solid #222634;
+      color: #f5f1e6;
+      background: #10121a;
+      border: 1px solid #232736;
       flex-shrink: 0;
     }
     .icon-btn.liked {
       color: #f6b856;
       border-color: #f6b856;
     }
-    /* Playlist Picker Modal */
+    /* Playlist Picker & Queue Lists */
     .picker-search {
       margin: 10px 0 8px;
       flex-shrink: 0;
@@ -426,18 +473,24 @@
       flex: 1;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
-      border-top: 1px solid #222634;
+      border-top: 1px solid #232736;
+      margin-top: 8px;
     }
     .picker-row {
       width: 100%;
       min-height: 48px;
-      padding: 10px 4px;
-      border-bottom: 1px solid #222634;
+      padding: 10px 6px;
+      border-bottom: 1px solid #232736;
+      border-left: 3px solid transparent;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
       text-align: left;
+    }
+    .picker-row.active {
+      background: #141722;
+      border-left-color: #f6b856;
     }
     .picker-row.active .picker-name {
       color: #f6b856;
@@ -445,7 +498,7 @@
     .picker-name {
       font-size: 15px;
       font-weight: 600;
-      color: #efece1;
+      color: #f5f1e6;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -455,6 +508,64 @@
       color: #9499ad;
       flex-shrink: 0;
     }
+    .q-row {
+      width: 100%;
+      min-height: 52px;
+      padding: 8px 8px;
+      border-bottom: 1px solid #232736;
+      border-left: 3px solid transparent;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+    }
+    .q-row.active {
+      background: #141722;
+      border-left-color: #f6b856;
+    }
+    .q-idx {
+      width: 24px;
+      font-size: 12px;
+      color: #9499ad;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .q-row.active .q-idx {
+      color: #f6b856;
+      font-weight: 700;
+    }
+    .q-main {
+      flex: 1;
+      min-width: 0;
+    }
+    .q-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #f5f1e6;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .q-row.active .q-title {
+      color: #f6b856;
+    }
+    .q-sub {
+      font-size: 12px;
+      color: #9499ad;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .q-badge {
+      font-size: 10px;
+      font-weight: 700;
+      color: #f6b856;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      flex-shrink: 0;
+    }
     /* Simple Fullscreen Player (320x568 zero-scroll layout) */
     .fp-body {
       flex: 1;
@@ -462,7 +573,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding-top: 6px;
+      padding-top: 4px;
     }
     .fp-art-wrap {
       display: flex;
@@ -471,11 +582,13 @@
       padding: 4px 0;
     }
     .fp-art-box {
-      width: 184px;
-      height: 184px;
-      border-radius: 12px;
-      background: #11131b;
-      border: 1px solid #222634;
+      width: 192px;
+      height: 192px;
+      max-width: 33vh;
+      max-height: 33vh;
+      border-radius: 14px;
+      background: #10121a;
+      border: 1px solid #232736;
       overflow: hidden;
       display: flex;
       align-items: center;
@@ -495,20 +608,16 @@
       color: #f6b856;
       display: none;
     }
-    .fp-art-box.no-img .fp-cover {
-      display: none;
-    }
-    .fp-art-box.no-img .fp-monogram {
-      display: block;
-    }
+    .fp-art-box.no-img .fp-cover { display: none; }
+    .fp-art-box.no-img .fp-monogram { display: block; }
     .fp-meta {
       text-align: center;
-      padding: 4px 6px;
+      padding: 2px 6px;
     }
     .fp-title {
       font-size: 18px;
       font-weight: 700;
-      color: #efece1;
+      color: #f5f1e6;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -541,13 +650,25 @@
       width: 100%;
       height: 5px;
       border-radius: 3px;
-      background: #222634;
-      overflow: hidden;
+      background: #232736;
+      position: relative;
     }
     .seek-fill {
       width: 0%;
       height: 100%;
+      border-radius: 3px;
       background: #f6b856;
+      position: relative;
+    }
+    .seek-dot {
+      position: absolute;
+      right: -5px;
+      top: -3px;
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+      background: #f5f1e6;
+      border: 2px solid #f6b856;
     }
     .fp-times {
       display: flex;
@@ -564,34 +685,48 @@
       padding: 2px 0;
     }
     .fp-play {
-      width: 56px;
-      height: 56px;
+      width: 58px;
+      height: 58px;
       border-radius: 999px;
       background: #f6b856;
       border: 1px solid #f6b856;
       color: #07080c;
-      font-size: 20px;
-      font-weight: 700;
       display: inline-flex;
       align-items: center;
       justify-content: center;
     }
-    .fp-next-up {
+    .fp-queue-btn {
       width: 100%;
       min-height: 44px;
       padding: 8px 12px;
       border-radius: 10px;
-      background: #11131b;
-      border: 1px solid #222634;
+      background: #10121a;
+      border: 1px solid #232736;
       color: #9499ad;
       font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .fp-queue-text {
+      flex: 1;
+      min-width: 0;
       text-align: left;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .fp-next-up strong {
-      color: #efece1;
+    .fp-queue-text strong {
+      color: #f5f1e6;
+    }
+    .fp-queue-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: #f6b856;
+      font-weight: 600;
+      flex-shrink: 0;
     }
   </style>
 </head>
@@ -610,7 +745,7 @@
       </div>
       <div class="search-box">
         <input id="searchInput" class="search-input" type="search" placeholder="Search track, artist, or playlist..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-        <button type="button" id="searchClear" class="search-clear" aria-label="Clear search">&times;</button>
+        <button type="button" id="searchClear" class="search-clear" aria-label="Clear search"></button>
       </div>
       <div id="roomsBar" class="rooms" role="tablist" aria-label="Rooms"></div>
     </header>
@@ -636,12 +771,18 @@
     <div class="mini-rail"><div id="miniSeekFill" class="mini-fill"></div></div>
     <div class="player-inner">
       <button type="button" id="openFullPlayerBtn" class="mini-open" aria-label="Open simple player">
-        <div id="pTitle" class="p-title">-</div>
-        <div class="p-sub"><span id="pArtist">-</span> &middot; <span id="pStatus" class="p-status">Ready</span></div>
+        <span id="miniThumb" class="mini-thumb no-img">
+          <img id="miniCover" class="mini-cover" alt="" decoding="async">
+          <span class="mini-mono">SD</span>
+        </span>
+        <span class="mini-text">
+          <div id="pTitle" class="p-title">-</div>
+          <div class="p-sub"><span id="pArtist">-</span> &middot; <span id="pStatus" class="p-status">Ready</span></div>
+        </span>
       </button>
       <div class="mini-ctrls">
-        <button type="button" id="playBtn" class="ctrl-btn play" aria-label="Play or Pause">&#9654;</button>
-        <button type="button" id="nextBtn" class="ctrl-btn" aria-label="Next">&#9197;</button>
+        <button type="button" id="playBtn" class="ctrl-btn play" aria-label="Play or Pause"></button>
+        <button type="button" id="nextBtn" class="ctrl-btn" aria-label="Next"></button>
       </div>
     </div>
   </footer>
@@ -651,7 +792,7 @@
     <div class="ov-wrap">
       <div class="ov-head">
         <span class="ov-title">Playlists</span>
-        <button type="button" id="closeRoomsBtn" class="icon-btn" aria-label="Close playlists">&times;</button>
+        <button type="button" id="closeRoomsBtn" class="icon-btn" aria-label="Close playlists"></button>
       </div>
       <div class="picker-search">
         <input id="roomSearchInput" class="search-input" type="search" placeholder="Search playlists..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
@@ -664,9 +805,9 @@
   <section id="fullPlayer" class="overlay" aria-label="Fullscreen Player" aria-hidden="true">
     <div class="ov-wrap">
       <div class="ov-head">
-        <button type="button" id="closeFullPlayerBtn" class="icon-btn" aria-label="Minimize player">&#9662;</button>
+        <button type="button" id="closeFullPlayerBtn" class="icon-btn" aria-label="Minimize player"></button>
         <span id="fpRoom" class="ov-title">All</span>
-        <button type="button" id="fpLikeBtn" class="icon-btn" aria-label="Toggle like">&#9825;</button>
+        <button type="button" id="fpLikeBtn" class="icon-btn" aria-label="Toggle like"></button>
       </div>
       <div class="fp-body">
         <div class="fp-art-wrap">
@@ -682,7 +823,7 @@
         </div>
         <div class="fp-seek">
           <div id="fpSeekTrack" class="seek-track" role="slider" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <div class="seek-rail"><div id="fpSeekFill" class="seek-fill"></div></div>
+            <div class="seek-rail"><div id="fpSeekFill" class="seek-fill"><span class="seek-dot"></span></div></div>
           </div>
           <div class="fp-times">
             <span id="fpCurTime">0:00</span>
@@ -690,13 +831,30 @@
           </div>
         </div>
         <div class="fp-ctrls">
-          <button type="button" id="fpShuffleBtn" class="ctrl-btn" aria-label="Toggle Shuffle">&#8644;</button>
-          <button type="button" id="fpPrevBtn" class="ctrl-btn" aria-label="Previous">&#9198;</button>
-          <button type="button" id="fpPlayBtn" class="fp-play" aria-label="Play or Pause">&#9654;</button>
-          <button type="button" id="fpNextBtn" class="ctrl-btn" aria-label="Next">&#9197;</button>
-          <button type="button" id="fpRepeatBtn" class="ctrl-btn" aria-label="Toggle Repeat One">&#8635;</button>
+          <button type="button" id="fpShuffleBtn" class="ctrl-btn ghost" aria-label="Toggle Shuffle"></button>
+          <button type="button" id="fpPrevBtn" class="ctrl-btn ghost" aria-label="Previous"></button>
+          <button type="button" id="fpPlayBtn" class="fp-play" aria-label="Play or Pause"></button>
+          <button type="button" id="fpNextBtn" class="ctrl-btn ghost" aria-label="Next"></button>
+          <button type="button" id="fpRepeatBtn" class="ctrl-btn ghost" aria-label="Toggle Repeat One"></button>
         </div>
-        <button type="button" id="fpNextUp" class="fp-next-up" aria-label="Play next track">Up next: -</button>
+        <button type="button" id="openQueueBtn" class="fp-queue-btn" aria-label="View full queue">
+          <span id="fpNextText" class="fp-queue-text">Queue empty</span>
+          <span id="fpQueueMeta" class="fp-queue-meta"></span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Full Queue Overlay -->
+  <section id="queueModal" class="overlay top" aria-label="Playing Queue" aria-hidden="true">
+    <div class="ov-wrap">
+      <div class="ov-head">
+        <span id="queueTitle" class="ov-title">Queue</span>
+        <button type="button" id="closeQueueBtn" class="icon-btn" aria-label="Close queue"></button>
+      </div>
+      <div id="queueList" class="picker-list"></div>
+      <div id="queueMoreWrap" class="load-more-wrap" style="display:none;">
+        <button type="button" id="queueMoreBtn" class="btn-pill">Load more</button>
       </div>
     </div>
   </section>
@@ -710,8 +868,21 @@
     var CATALOG_URL = "/data/catalog.json?v=16";
     var LIKES_KEY = "sd_lite_likes";
     var PAGE_SIZE = 40;
+    var QUEUE_PAGE_SIZE = 60;
     var DZ1 = "https://cdn-images.dzcdn.net/images/cover/";
     var DZ2 = "https://e-cdns-images.dzcdn.net/images/cover/";
+
+    var ICON_PLAY = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6,4 20,12 6,20"></polygon></svg>';
+    var ICON_PAUSE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>';
+    var ICON_PREV = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="19 20 9 12 19 4 19 20" fill="currentColor"></polygon><line x1="5" y1="19" x2="5" y2="5"></line></svg>';
+    var ICON_NEXT = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4" fill="currentColor"></polygon><line x1="19" y1="5" x2="19" y2="19"></line></svg>';
+    var ICON_SHUFFLE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>';
+    var ICON_REPEAT = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>';
+    var ICON_HEART = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>';
+    var ICON_HEART_FILL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>';
+    var ICON_QUEUE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>';
+    var ICON_CHEVRON_DOWN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+    var ICON_CLOSE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
 
     var allTracks = [];
     var dailyIdSet = {};
@@ -726,6 +897,7 @@
 
     var queue = [];
     var queueIndex = -1;
+    var queueLimit = QUEUE_PAGE_SIZE;
     var shuffleOn = false;
     var repeatOne = false;
     var consecutiveErrors = 0;
@@ -747,6 +919,8 @@
     var playerBar = document.getElementById("playerBar");
     var miniSeekFill = document.getElementById("miniSeekFill");
     var openFullPlayerBtn = document.getElementById("openFullPlayerBtn");
+    var miniThumb = document.getElementById("miniThumb");
+    var miniCover = document.getElementById("miniCover");
     var pTitle = document.getElementById("pTitle");
     var pArtist = document.getElementById("pArtist");
     var pStatus = document.getElementById("pStatus");
@@ -776,7 +950,30 @@
     var fpPlayBtn = document.getElementById("fpPlayBtn");
     var fpNextBtn = document.getElementById("fpNextBtn");
     var fpRepeatBtn = document.getElementById("fpRepeatBtn");
-    var fpNextUp = document.getElementById("fpNextUp");
+    var openQueueBtn = document.getElementById("openQueueBtn");
+    var fpNextText = document.getElementById("fpNextText");
+    var fpQueueMeta = document.getElementById("fpQueueMeta");
+
+    var queueModal = document.getElementById("queueModal");
+    var queueTitle = document.getElementById("queueTitle");
+    var closeQueueBtn = document.getElementById("closeQueueBtn");
+    var queueList = document.getElementById("queueList");
+    var queueMoreWrap = document.getElementById("queueMoreWrap");
+    var queueMoreBtn = document.getElementById("queueMoreBtn");
+
+    // Inject crisp SVG icons into static controls
+    searchClear.innerHTML = ICON_CLOSE;
+    closeRoomsBtn.innerHTML = ICON_CLOSE;
+    closeQueueBtn.innerHTML = ICON_CLOSE;
+    closeFullPlayerBtn.innerHTML = ICON_CHEVRON_DOWN;
+    playBtn.innerHTML = ICON_PLAY;
+    nextBtn.innerHTML = ICON_NEXT;
+    fpShuffleBtn.innerHTML = ICON_SHUFFLE;
+    fpPrevBtn.innerHTML = ICON_PREV;
+    fpPlayBtn.innerHTML = ICON_PLAY;
+    fpNextBtn.innerHTML = ICON_NEXT;
+    fpRepeatBtn.innerHTML = ICON_REPEAT;
+    fpLikeBtn.innerHTML = ICON_HEART;
 
     function loadLikes() {
       var map = {};
@@ -860,7 +1057,7 @@
     }
 
     function setPlayIcon(paused) {
-      var icon = paused ? "&#9654;" : "&#9646;&#9646;";
+      var icon = paused ? ICON_PLAY : ICON_PAUSE;
       playBtn.innerHTML = icon;
       fpPlayBtn.innerHTML = icon;
     }
@@ -869,17 +1066,65 @@
       var cur = currentTrack();
       var liked = cur ? Boolean(likesMap[cur.id]) : false;
       fpLikeBtn.className = liked ? "icon-btn liked" : "icon-btn";
-      fpLikeBtn.innerHTML = liked ? "&#9829;" : "&#9825;";
+      fpLikeBtn.innerHTML = liked ? ICON_HEART_FILL : ICON_HEART;
     }
 
     function syncNextUp() {
-      if (queue.length <= 1) {
-        fpNextUp.innerHTML = "Up next: <strong>-</strong>";
+      if (!queue.length) {
+        fpNextText.innerHTML = "Queue empty";
+        fpQueueMeta.innerHTML = "";
         return;
       }
-      var next = queue[(queueIndex + 1) % queue.length];
-      if (!next) return;
-      fpNextUp.innerHTML = "Next: <strong>" + escapeHtml(next.title) + "</strong> &middot; " + escapeHtml(next.artist);
+      var next = queue.length > 1 ? queue[(queueIndex + 1) % queue.length] : null;
+      if (next) {
+        fpNextText.innerHTML = "Up next: <strong>" + escapeHtml(next.title) + "</strong>";
+      } else {
+        fpNextText.innerHTML = "Queue";
+      }
+      fpQueueMeta.innerHTML = ICON_QUEUE + "<span>" + (queueIndex + 1) + "/" + queue.length + "</span>";
+    }
+
+    function renderQueueList() {
+      var total = queue.length;
+      queueTitle.textContent = "Queue · " + total + (total === 1 ? " track" : " tracks");
+      if (total === 0) {
+        queueList.innerHTML = '<div class="state-box">Queue is empty.</div>';
+        queueMoreWrap.style.display = "none";
+        return;
+      }
+      var limit = Math.min(total, queueLimit);
+      var html = "";
+      for (var i = 0; i < limit; i++) {
+        var t = queue[i];
+        var isCur = i === queueIndex;
+        html +=
+          '<button type="button" class="q-row' + (isCur ? " active" : "") + '" data-qidx="' + i + '">' +
+            '<span class="q-idx">' + (i + 1) + "</span>" +
+            '<span class="q-main">' +
+              '<div class="q-title">' + escapeHtml(t.title) + "</div>" +
+              '<div class="q-sub">' + escapeHtml(t.artist) + (t.durFmt ? " &middot; " + escapeHtml(t.durFmt) : "") + "</div>" +
+            "</span>" +
+            (isCur ? '<span class="q-badge">Playing</span>' : "") +
+          "</button>";
+      }
+      queueList.innerHTML = html;
+      queueMoreWrap.style.display = limit < total ? "block" : "none";
+      if (limit < total) {
+        queueMoreBtn.textContent = "Load more (" + (total - limit) + " left)";
+      }
+    }
+
+    function openQueueModal() {
+      if (!queue.length) return;
+      queueLimit = Math.max(QUEUE_PAGE_SIZE, queueIndex + 20);
+      renderQueueList();
+      queueModal.className = "overlay top show";
+      queueModal.setAttribute("aria-hidden", "false");
+    }
+
+    function closeQueueModal() {
+      queueModal.className = "overlay top";
+      queueModal.setAttribute("aria-hidden", "true");
     }
 
     function selectRoom(room) {
@@ -1032,7 +1277,7 @@
               '<div class="row-sub">' + escapeHtml(t.artist) + (t.durFmt ? " &middot; " + escapeHtml(t.durFmt) : "") + "</div>" +
             "</button>" +
             '<button type="button" class="row-like' + (isLiked ? " liked" : "") + '" data-action="like" data-id="' + escapeHtml(t.id) + '" aria-label="Toggle like">' +
-              (isLiked ? "&#9829;" : "&#9825;") +
+              (isLiked ? ICON_HEART_FILL : ICON_HEART) +
             "</button>" +
           "</div>";
       }
@@ -1100,9 +1345,13 @@
       if (track.cover) {
         fpArtBox.className = "fp-art-box";
         fpCover.src = track.cover;
+        miniThumb.className = "mini-thumb";
+        miniCover.src = track.cover;
       } else {
         fpArtBox.className = "fp-art-box no-img";
         fpCover.removeAttribute("src");
+        miniThumb.className = "mini-thumb no-img";
+        miniCover.removeAttribute("src");
       }
 
       syncFullPlayerLike();
@@ -1122,6 +1371,9 @@
       updateMediaSession(track);
       warmNextTrack();
       renderList();
+      if (queueModal.className.indexOf("show") !== -1) {
+        renderQueueList();
+      }
     }
 
     function stepQueue(delta) {
@@ -1133,7 +1385,7 @@
       var chosen = filteredTracks[idx];
       if (!chosen) return;
       shuffleOn = Boolean(useShuffle);
-      fpShuffleBtn.className = shuffleOn ? "ctrl-btn on" : "ctrl-btn";
+      fpShuffleBtn.className = shuffleOn ? "ctrl-btn ghost on" : "ctrl-btn ghost";
 
       if (shuffleOn) {
         var rest = [];
@@ -1167,7 +1419,7 @@
     function toggleShuffle() {
       var cur = currentTrack();
       shuffleOn = !shuffleOn;
-      fpShuffleBtn.className = shuffleOn ? "ctrl-btn on" : "ctrl-btn";
+      fpShuffleBtn.className = shuffleOn ? "ctrl-btn ghost on" : "ctrl-btn ghost";
       if (!queue.length) return;
       if (shuffleOn && cur) {
         var rest = [];
@@ -1188,6 +1440,9 @@
         queueIndex = found;
       }
       syncNextUp();
+      if (queueModal.className.indexOf("show") !== -1) {
+        renderQueueList();
+      }
     }
 
     function togglePlayPause() {
@@ -1275,6 +1530,9 @@
 
     fpCover.addEventListener("error", function () {
       fpArtBox.className = "fp-art-box no-img";
+    });
+    miniCover.addEventListener("error", function () {
+      miniThumb.className = "mini-thumb no-img";
     });
 
     searchInput.addEventListener("input", function () {
@@ -1383,9 +1641,25 @@
       consecutiveErrors = 0;
       stepQueue(-1);
     });
-    fpNextUp.addEventListener("click", function () {
-      consecutiveErrors = 0;
-      stepQueue(1);
+
+    openQueueBtn.addEventListener("click", openQueueModal);
+    closeQueueBtn.addEventListener("click", closeQueueModal);
+    queueMoreBtn.addEventListener("click", function () {
+      queueLimit += QUEUE_PAGE_SIZE;
+      renderQueueList();
+    });
+    queueList.addEventListener("click", function (e) {
+      var target = e.target;
+      while (target && target !== queueList && !target.getAttribute("data-qidx")) {
+        target = target.parentNode;
+      }
+      if (!target || target === queueList) return;
+      var qIdx = parseInt(target.getAttribute("data-qidx"), 10);
+      if (!isNaN(qIdx)) {
+        consecutiveErrors = 0;
+        playQueueIndex(qIdx);
+        closeQueueModal();
+      }
     });
 
     fpLikeBtn.addEventListener("click", function () {
@@ -1397,7 +1671,7 @@
 
     fpRepeatBtn.addEventListener("click", function () {
       repeatOne = !repeatOne;
-      fpRepeatBtn.className = repeatOne ? "ctrl-btn on" : "ctrl-btn";
+      fpRepeatBtn.className = repeatOne ? "ctrl-btn ghost on" : "ctrl-btn ghost";
     });
 
     fpSeekTrack.addEventListener("click", function (e) {

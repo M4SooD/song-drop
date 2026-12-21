@@ -30,7 +30,7 @@ test.describe('PWA Architecture, Hidden Scrollbars & Detail Stacking E2E', () =>
     const swRes = await request.get('/sw.js');
     expect(swRes.status()).toBe(200);
     const swText = await swRes.text();
-    expect(swText).toContain('the-song-drop-v148');
+    expect(swText).toContain('the-song-drop-v149');
     expect(swText).toContain('navigationPreload');
     expect(swText).toContain('isImmutableAsset');
   });
@@ -88,8 +88,22 @@ test.describe('PWA Architecture, Hidden Scrollbars & Detail Stacking E2E', () =>
       if (msg.type() === 'error') errors.push(msg.text());
     });
 
+    const silentWav = Buffer.alloc(44 + 1600, 0x80);
+    silentWav.write('RIFF', 0);
+    silentWav.writeUInt32LE(36 + 1600, 4);
+    silentWav.write('WAVEfmt ', 8);
+    silentWav.writeUInt32LE(16, 16);
+    silentWav.writeUInt16LE(1, 20);
+    silentWav.writeUInt16LE(1, 22);
+    silentWav.writeUInt32LE(8000, 24);
+    silentWav.writeUInt32LE(8000, 28);
+    silentWav.writeUInt16LE(1, 32);
+    silentWav.writeUInt16LE(8, 34);
+    silentWav.write('data', 36);
+    silentWav.writeUInt32LE(1600, 40);
+
     await page.route('**/api/stream*', async (route) => {
-      await route.fulfill({ status: 200, contentType: 'audio/mpeg', body: '' });
+      await route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav });
     });
 
     await page.setViewportSize({ width: 320, height: 568 });
@@ -136,6 +150,21 @@ test.describe('PWA Architecture, Hidden Scrollbars & Detail Stacking E2E', () =>
     expect(fpOverflow).toBe(false);
     await page.locator('#fpLikeBtn').click();
     await expect(page.locator('#fpLikeBtn')).toHaveClass(/liked/);
+
+    // Full Queue Sheet
+    await page.locator('#openQueueBtn').click();
+    await expect(page.locator('#queueModal')).toHaveClass(/show/);
+    const qOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(qOverflow).toBe(false);
+    const secondQueueRow = page.locator('#queueList .q-row').nth(1);
+    await expect(secondQueueRow).toBeVisible();
+    const secondTitle = await secondQueueRow.locator('.q-title').textContent();
+    await secondQueueRow.click();
+    await expect(page.locator('#queueModal')).not.toHaveClass(/show/);
+    await expect(page.locator('#fpTitle')).toHaveText(secondTitle || '');
+
     await page.locator('#closeFullPlayerBtn').click();
     await expect(page.locator('#fullPlayer')).not.toHaveClass(/show/);
 
