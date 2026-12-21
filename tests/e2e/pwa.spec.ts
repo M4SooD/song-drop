@@ -30,7 +30,7 @@ test.describe('PWA Architecture, Hidden Scrollbars & Detail Stacking E2E', () =>
     const swRes = await request.get('/sw.js');
     expect(swRes.status()).toBe(200);
     const swText = await swRes.text();
-    expect(swText).toContain('the-song-drop-v151');
+    expect(swText).toContain('the-song-drop-v152');
     expect(swText).toContain('navigationPreload');
     expect(swText).toContain('isImmutableAsset');
   });
@@ -205,6 +205,18 @@ test.describe('PWA Architecture, Hidden Scrollbars & Detail Stacking E2E', () =>
     );
     await expect(page.locator('#vidFsBtn')).toBeVisible();
     await page.locator('#vidFsBtn').click();
+
+    // Minimize video to corner PiP without reloading iframe & unlock background scroll
+    await page.locator('#minVideoBtn').click();
+    await expect(page.locator('#videoModal')).toHaveClass(/minimized/);
+    expect(await page.evaluate(() => document.body.style.position)).toBe('');
+    expect(await page.locator('#vidFrame').getAttribute('src')).toBe(vidSrc);
+
+    // Expand back to full modal & re-lock background scroll
+    await page.locator('#vidExpandBtn').click();
+    await expect(page.locator('#videoModal')).not.toHaveClass(/minimized/);
+    expect(await page.evaluate(() => document.body.style.position)).toBe('fixed');
+
     await page.locator('#closeVideoBtn').click();
     await expect(page.locator('#videoModal')).not.toHaveClass(/show/);
     expect(await page.evaluate(() => document.body.style.position)).toBe('');

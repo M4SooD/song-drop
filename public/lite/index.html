@@ -902,6 +902,43 @@
       border-left: 0;
       border-right: 0;
     }
+    .vid-mini-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 4px;
+      border-top: 1px solid #232736;
+    }
+    .overlay.minimized {
+      top: auto;
+      left: auto;
+      right: 10px;
+      bottom: calc(14px + env(safe-area-inset-bottom));
+      width: 184px;
+      height: auto;
+      border-radius: 12px;
+      border: 1px solid #232736;
+      background: #10121a;
+    }
+    .overlay.minimized .ov-wrap {
+      padding: 0;
+      height: auto;
+    }
+    .overlay.minimized .ov-head,
+    .overlay.minimized .vid-title-full,
+    .overlay.minimized .vid-ctrls {
+      display: none;
+    }
+    .overlay.minimized .vid-body {
+      gap: 0;
+    }
+    .overlay.minimized .vid-stage {
+      border: 0;
+      border-radius: 11px 11px 0 0;
+    }
+    .overlay.minimized .vid-mini-bar {
+      display: flex;
+    }
   </style>
 </head>
 <body>
@@ -1065,7 +1102,10 @@
     <div class="ov-wrap">
       <div class="ov-head">
         <span id="vidHeadLabel" class="ov-title">Screening Room</span>
-        <button type="button" id="closeVideoBtn" class="icon-btn" aria-label="Close video"></button>
+        <div class="ov-head-right">
+          <button type="button" id="minVideoBtn" class="icon-btn" aria-label="Minimize video"></button>
+          <button type="button" id="closeVideoBtn" class="icon-btn" aria-label="Close video"></button>
+        </div>
       </div>
       <div class="vid-body">
         <div id="vidTitle" class="vid-title-full">-</div>
@@ -1077,6 +1117,11 @@
           <button type="button" id="vidShuffleBtn" class="ctrl-btn ghost" aria-label="Shuffle video"></button>
           <button type="button" id="vidNextBtn" class="ctrl-btn ghost" aria-label="Next video"></button>
           <button type="button" id="vidFsBtn" class="ctrl-btn ghost" aria-label="Toggle fullscreen"></button>
+        </div>
+        <div id="vidMiniBar" class="vid-mini-bar">
+          <button type="button" id="vidExpandBtn" class="icon-btn" aria-label="Expand video"></button>
+          <button type="button" id="vidMiniNextBtn" class="icon-btn" aria-label="Next video"></button>
+          <button type="button" id="vidMiniCloseBtn" class="icon-btn" aria-label="Close video"></button>
         </div>
       </div>
     </div>
@@ -1122,6 +1167,7 @@
     var ICON_CLOSE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
     var ICON_MAXIMIZE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>';
     var ICON_MINIMIZE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 14 10 14 10 20"></polyline><polyline points="20 10 14 10 14 4"></polyline><line x1="14" y1="10" x2="21" y2="3"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>';
+    var ICON_PIP = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"></rect><rect x="12" y="11" width="8" height="6" rx="1" fill="currentColor"></rect></svg>';
 
     var allTracks = [];
     var allArtistNames = [];
@@ -1232,6 +1278,7 @@
 
     var videoModal = document.getElementById("videoModal");
     var vidHeadLabel = document.getElementById("vidHeadLabel");
+    var minVideoBtn = document.getElementById("minVideoBtn");
     var closeVideoBtn = document.getElementById("closeVideoBtn");
     var vidTitle = document.getElementById("vidTitle");
     var vidStage = document.getElementById("vidStage");
@@ -1240,6 +1287,9 @@
     var vidShuffleBtn = document.getElementById("vidShuffleBtn");
     var vidNextBtn = document.getElementById("vidNextBtn");
     var vidFsBtn = document.getElementById("vidFsBtn");
+    var vidExpandBtn = document.getElementById("vidExpandBtn");
+    var vidMiniNextBtn = document.getElementById("vidMiniNextBtn");
+    var vidMiniCloseBtn = document.getElementById("vidMiniCloseBtn");
 
     // Inject crisp SVG icons into static controls
     searchClear.innerHTML = ICON_CLOSE;
@@ -1262,18 +1312,23 @@
     vidShuffleBtn.innerHTML = ICON_SHUFFLE;
     vidNextBtn.innerHTML = ICON_NEXT;
     vidFsBtn.innerHTML = ICON_MAXIMIZE;
+    minVideoBtn.innerHTML = ICON_PIP;
+    vidExpandBtn.innerHTML = ICON_MAXIMIZE;
+    vidMiniNextBtn.innerHTML = ICON_NEXT;
+    vidMiniCloseBtn.innerHTML = ICON_CLOSE;
 
     function isOpen(el) {
       return Boolean(el && el.className.indexOf("show") !== -1);
     }
 
     function syncBodyScrollLock() {
+      var videoExpanded = isOpen(videoModal) && videoModal.className.indexOf("minimized") === -1;
       var anyOpen =
         isOpen(fullPlayer) ||
         isOpen(roomsModal) ||
         isOpen(queueModal) ||
         isOpen(lyricsModal) ||
-        isOpen(videoModal);
+        videoExpanded;
 
       if (anyOpen && !bodyLocked) {
         savedScrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
@@ -1660,9 +1715,37 @@
         "?autoplay=1&playsinline=1&fs=1&rel=0&modestbranding=1&enablejsapi=1" +
         "&origin=" + encodeURIComponent(window.location.origin) +
         "&widget_referrer=" + encodeURIComponent(window.location.href);
-      videoModal.className = "overlay top show";
+      var wasMin = videoModal.className.indexOf("minimized") !== -1;
+      videoModal.className = wasMin ? "overlay top show minimized" : "overlay top show";
       videoModal.setAttribute("aria-hidden", "false");
       vidFsBtn.innerHTML = ICON_MAXIMIZE;
+      try {
+        if (navigator.mediaSession) {
+          if (typeof MediaMetadata !== "undefined") {
+            navigator.mediaSession.metadata = new MediaMetadata({
+              title: v.t || "Screening Room",
+              artist: "The Song Drop",
+              album: videoTab === "live" ? "Live Session" : "Music Video",
+              artwork: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }]
+            });
+          }
+          navigator.mediaSession.setActionHandler("previoustrack", function () { openVideoAt(videoIndex - 1); });
+          navigator.mediaSession.setActionHandler("nexttrack", function () { openVideoAt(videoIndex + 1); });
+        }
+      } catch (e) {}
+      syncBodyScrollLock();
+    }
+
+    function minimizeVideoModal() {
+      if (!isOpen(videoModal)) return;
+      videoModal.className = "overlay top show minimized";
+      vidFsBtn.innerHTML = ICON_MAXIMIZE;
+      syncBodyScrollLock();
+    }
+
+    function expandVideoModal() {
+      if (!isOpen(videoModal)) return;
+      videoModal.className = "overlay top show";
       syncBodyScrollLock();
     }
 
@@ -2005,6 +2088,9 @@
       var track = queue[queueIndex];
       if (!track) return;
 
+      if (isOpen(videoModal)) {
+        closeVideoModal();
+      }
       playerBar.className = "player show";
       pTitle.textContent = track.title;
       pArtist.textContent = track.artist;
@@ -2405,6 +2491,10 @@
       }
     });
 
+    minVideoBtn.addEventListener("click", minimizeVideoModal);
+    vidExpandBtn.addEventListener("click", expandVideoModal);
+    vidMiniNextBtn.addEventListener("click", function () { openVideoAt(videoIndex + 1); });
+    vidMiniCloseBtn.addEventListener("click", closeVideoModal);
     closeVideoBtn.addEventListener("click", closeVideoModal);
     vidPrevBtn.addEventListener("click", function () { openVideoAt(videoIndex - 1); });
     vidNextBtn.addEventListener("click", function () { openVideoAt(videoIndex + 1); });
