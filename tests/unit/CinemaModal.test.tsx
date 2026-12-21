@@ -151,4 +151,44 @@ describe('CinemaModal — Persistent YT.Player, Next-Track & Minimize Perf', () 
     expect(useUiStore.getState().cinema.minimized).toBe(false);
     expect(mockPlayer.destroy).not.toHaveBeenCalled();
   });
+
+  it('does not flash Paused · Tap to Resume on transient YT pause event during Next switch, but shows it on manual pause', async () => {
+    render(
+      <MemoryRouter>
+        <CinemaModal />
+      </MemoryRouter>,
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    act(() => {
+      lastEvents?.onReady?.({ target: mockPlayer });
+      lastEvents?.onStateChange?.({ data: 1, target: mockPlayer });
+    });
+
+    const pauseCurtain = () =>
+      screen.getByText('Paused · Tap to Resume').closest('[aria-hidden]') as HTMLElement;
+
+    expect(pauseCurtain().getAttribute('aria-hidden')).toBe('true');
+
+    // Click Next -> triggers loadVideoById; transient YT PAUSED (2) must be ignored
+    fireEvent.click(screen.getByRole('button', { name: 'Next screening' }));
+    act(() => {
+      lastEvents?.onStateChange?.({ data: 2, target: mockPlayer });
+    });
+    expect(pauseCurtain().getAttribute('aria-hidden')).toBe('true');
+
+    // Video starts playing (1)
+    act(() => {
+      lastEvents?.onStateChange?.({ data: 1, target: mockPlayer });
+    });
+    expect(pauseCurtain().getAttribute('aria-hidden')).toBe('true');
+
+    // Manual pause click MUST show the pause curtain immediately
+    const pauseButtons = screen.getAllByRole('button', { name: 'Pause video' });
+    fireEvent.click(pauseButtons[0] as HTMLElement);
+    expect(pauseCurtain().getAttribute('aria-hidden')).toBe('false');
+  });
 });

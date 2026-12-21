@@ -162,6 +162,7 @@ export function CinemaModal() {
   const loadedVideoIdRef = useRef<string | null>(null);
   const pendingVideoIdRef = useRef<string | null>(null);
   const consecutiveErrorsRef = useRef(0);
+  const switchingUntilRef = useRef<number>(0);
   const curTimeRef = useRef(0);
   const durationRef = useRef(0);
   const progressFillRef = useRef<HTMLDivElement | null>(null);
@@ -338,6 +339,7 @@ export function CinemaModal() {
               if (!playerAliveRef.current) return;
               const st = e.data;
               if (st === 1) {
+                switchingUntilRef.current = 0;
                 consecutiveErrorsRef.current = 0;
                 setIsPlaying(true);
                 setPlayerReady(true);
@@ -350,8 +352,19 @@ export function CinemaModal() {
                 const t = e.target.getCurrentTime?.() || 0;
                 const d = e.target.getDuration?.() || 0;
                 syncProgressDom(t, d);
+              } else if (st === 3) {
+                // Buffering during video switch — extend suppression window for outgoing pause events
+                if (Date.now() < switchingUntilRef.current) {
+                  switchingUntilRef.current = Math.max(
+                    switchingUntilRef.current,
+                    Date.now() + 1200,
+                  );
+                }
               } else if (st === 2) {
+                // Ignore transient PAUSED event emitted by YT IFrame API during loadVideoById()
+                if (Date.now() < switchingUntilRef.current) return;
                 setIsPlaying(false);
+                setPlayerReady(true);
                 setFsControlsVisible(true);
               } else if (st === 0) {
                 useUiStore.getState().stepCinema(1);
@@ -391,12 +404,18 @@ export function CinemaModal() {
 
     if (playerRef.current && loadedVideoIdRef.current !== current.id) {
       loadedVideoIdRef.current = current.id;
+      switchingUntilRef.current = Date.now() + 1800;
+      setPlayerReady(false);
       setIsPlaying(true);
       try {
         playerRef.current.loadVideoById(current.id);
       } catch {
         // Ignore if player is still initializing; onReady will pick up pendingVideoIdRef
       }
+      const safetyTimer = setTimeout(() => {
+        if (playerAliveRef.current) setPlayerReady(true);
+      }, 2500);
+      return () => clearTimeout(safetyTimer);
     }
   }, [cinema.open, current?.id, current?.d, syncProgressDom]);
 
@@ -495,6 +514,7 @@ export function CinemaModal() {
     triggerHaptic('light');
     if (inAnyFullscreen) bumpFsControls();
     if (isPlaying) {
+      switchingUntilRef.current = 0;
       p.pauseVideo();
       setIsPlaying(false);
     } else {
