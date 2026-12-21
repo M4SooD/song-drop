@@ -30,7 +30,7 @@ test.describe('PWA Architecture, Hidden Scrollbars & Detail Stacking E2E', () =>
     const swRes = await request.get('/sw.js');
     expect(swRes.status()).toBe(200);
     const swText = await swRes.text();
-    expect(swText).toContain('the-song-drop-v150');
+    expect(swText).toContain('the-song-drop-v151');
     expect(swText).toContain('navigationPreload');
     expect(swText).toContain('isImmutableAsset');
   });
@@ -196,7 +196,15 @@ test.describe('PWA Architecture, Hidden Scrollbars & Detail Stacking E2E', () =>
     await expect(firstVideoRow).toBeVisible({ timeout: 15_000 });
     await firstVideoRow.click();
     await expect(page.locator('#videoModal')).toHaveClass(/show/);
-    expect(await page.locator('#vidFrame').getAttribute('src')).toContain('youtube.com/embed/');
+    const vidSrc = await page.locator('#vidFrame').getAttribute('src');
+    expect(vidSrc).toContain('youtube.com/embed/');
+    expect(vidSrc).toContain('origin=');
+    expect(vidSrc).toContain('fs=1');
+    expect(await page.locator('#vidFrame').getAttribute('referrerpolicy')).toBe(
+      'strict-origin-when-cross-origin',
+    );
+    await expect(page.locator('#vidFsBtn')).toBeVisible();
+    await page.locator('#vidFsBtn').click();
     await page.locator('#closeVideoBtn').click();
     await expect(page.locator('#videoModal')).not.toHaveClass(/show/);
     expect(await page.evaluate(() => document.body.style.position)).toBe('');

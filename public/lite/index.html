@@ -499,6 +499,8 @@
       gap: 8px;
       min-height: 44px;
       flex-shrink: 0;
+      position: relative;
+      z-index: 2;
     }
     .ov-head-right {
       display: flex;
@@ -744,6 +746,10 @@
       border-radius: 999px;
       background: #f5f1e6;
       border: 2px solid #f6b856;
+      transition: transform 120ms ease;
+    }
+    .seek-track.dragging .seek-dot {
+      transform: scale(1.35);
     }
     .fp-times {
       display: flex;
@@ -814,14 +820,23 @@
       margin-top: 8px;
     }
     .lyr-line {
-      padding: 7px 4px;
+      padding: 8px 4px;
       font-size: 15px;
       line-height: 1.5;
       color: #9499ad;
+      opacity: 0.45;
+      transform-origin: left center;
+      transition: opacity 220ms ease, color 220ms ease, transform 220ms ease;
+      cursor: pointer;
+    }
+    [dir="rtl"] .lyr-line {
+      transform-origin: right center;
     }
     .lyr-line.active {
+      opacity: 1;
       color: #f6b856;
       font-weight: 700;
+      transform: scale(1.03);
     }
     .lyr-plain {
       white-space: pre-wrap;
@@ -832,10 +847,12 @@
     /* Minimal Video Player Modal */
     .vid-body {
       flex: 1;
+      min-height: 0;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: 16px;
+      gap: 14px;
     }
     .vid-title-full {
       font-size: 15px;
@@ -866,7 +883,24 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 16px;
+      gap: 14px;
+    }
+    .overlay.theater .ov-wrap,
+    .overlay:fullscreen .ov-wrap {
+      padding-left: 0;
+      padding-right: 0;
+      max-width: 780px;
+    }
+    .overlay.theater .ov-head,
+    .overlay:fullscreen .ov-head {
+      padding-left: 14px;
+      padding-right: 14px;
+    }
+    .overlay.theater .vid-stage,
+    .overlay:fullscreen .vid-stage {
+      border-radius: 0;
+      border-left: 0;
+      border-right: 0;
     }
   </style>
 </head>
@@ -1035,13 +1069,14 @@
       </div>
       <div class="vid-body">
         <div id="vidTitle" class="vid-title-full">-</div>
-        <div class="vid-stage">
-          <iframe id="vidFrame" class="vid-frame" title="Video player" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+        <div class="vid-stage" id="vidStage">
+          <iframe id="vidFrame" class="vid-frame" title="Video player" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" allowfullscreen webkitallowfullscreen></iframe>
         </div>
         <div class="vid-ctrls">
           <button type="button" id="vidPrevBtn" class="ctrl-btn ghost" aria-label="Previous video"></button>
           <button type="button" id="vidShuffleBtn" class="ctrl-btn ghost" aria-label="Shuffle video"></button>
           <button type="button" id="vidNextBtn" class="ctrl-btn ghost" aria-label="Next video"></button>
+          <button type="button" id="vidFsBtn" class="ctrl-btn ghost" aria-label="Toggle fullscreen"></button>
         </div>
       </div>
     </div>
@@ -1085,6 +1120,8 @@
     var ICON_LYRICS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>';
     var ICON_CHEVRON_DOWN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>';
     var ICON_CLOSE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+    var ICON_MAXIMIZE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>';
+    var ICON_MINIMIZE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 14 10 14 10 20"></polyline><polyline points="20 10 14 10 14 4"></polyline><line x1="14" y1="10" x2="21" y2="3"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>';
 
     var allTracks = [];
     var allArtistNames = [];
@@ -1119,6 +1156,8 @@
 
     var bodyLocked = false;
     var savedScrollY = 0;
+    var isSeeking = false;
+    var seekTargetTime = 0;
 
     var audio = document.getElementById("audioEl");
     var searchInput = document.getElementById("searchInput");
@@ -1195,10 +1234,12 @@
     var vidHeadLabel = document.getElementById("vidHeadLabel");
     var closeVideoBtn = document.getElementById("closeVideoBtn");
     var vidTitle = document.getElementById("vidTitle");
+    var vidStage = document.getElementById("vidStage");
     var vidFrame = document.getElementById("vidFrame");
     var vidPrevBtn = document.getElementById("vidPrevBtn");
     var vidShuffleBtn = document.getElementById("vidShuffleBtn");
     var vidNextBtn = document.getElementById("vidNextBtn");
+    var vidFsBtn = document.getElementById("vidFsBtn");
 
     // Inject crisp SVG icons into static controls
     searchClear.innerHTML = ICON_CLOSE;
@@ -1220,6 +1261,7 @@
     vidPrevBtn.innerHTML = ICON_PREV;
     vidShuffleBtn.innerHTML = ICON_SHUFFLE;
     vidNextBtn.innerHTML = ICON_NEXT;
+    vidFsBtn.innerHTML = ICON_MAXIMIZE;
 
     function isOpen(el) {
       return Boolean(el && el.className.indexOf("show") !== -1);
@@ -1499,7 +1541,7 @@
       if (res.synced.length) {
         var html = "";
         for (var i = 0; i < res.synced.length; i++) {
-          html += '<div class="lyr-line" data-lidx="' + i + '">' + escapeHtml(res.synced[i].text) + "</div>";
+          html += '<div class="lyr-line" data-lidx="' + i + '" data-ltime="' + res.synced[i].time + '">' + escapeHtml(res.synced[i].text) + "</div>";
         }
         lyricsBody.innerHTML = html;
         syncLyricsHighlight(audio.currentTime || 0);
@@ -1519,7 +1561,11 @@
         var nextEl = lyricsBody.querySelector('.lyr-line[data-lidx="' + idx + '"]');
         if (nextEl) {
           nextEl.className = "lyr-line active";
-          try { nextEl.scrollIntoView({ block: "center" }); } catch (e) {}
+          try {
+            nextEl.scrollIntoView({ block: "center", behavior: "smooth" });
+          } catch (e) {
+            try { nextEl.scrollIntoView(false); } catch (e2) {}
+          }
         }
       }
     }
@@ -1609,17 +1655,38 @@
       try { audio.pause(); } catch (e) {}
       vidHeadLabel.textContent = videoTab === "live" ? "Live Session" : "Music Video";
       vidTitle.textContent = v.t || "";
-      vidFrame.src = "https://www.youtube.com/embed/" + encodeURIComponent(v.id) + "?autoplay=1&playsinline=1&rel=0";
+      vidFrame.src =
+        "https://www.youtube.com/embed/" + encodeURIComponent(v.id) +
+        "?autoplay=1&playsinline=1&fs=1&rel=0&modestbranding=1&enablejsapi=1" +
+        "&origin=" + encodeURIComponent(window.location.origin) +
+        "&widget_referrer=" + encodeURIComponent(window.location.href);
       videoModal.className = "overlay top show";
       videoModal.setAttribute("aria-hidden", "false");
+      vidFsBtn.innerHTML = ICON_MAXIMIZE;
       syncBodyScrollLock();
     }
 
     function closeVideoModal() {
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen();
+        }
+      } catch (e) {}
       vidFrame.src = "";
       videoModal.className = "overlay top";
       videoModal.setAttribute("aria-hidden", "true");
+      vidFsBtn.innerHTML = ICON_MAXIMIZE;
       syncBodyScrollLock();
+    }
+
+    function toggleVideoFullscreen() {
+      toggleVideoTheater();
+    }
+
+    function toggleVideoTheater() {
+      var isTh = videoModal.className.indexOf("theater") !== -1;
+      videoModal.className = isTh ? "overlay top show" : "overlay top show theater";
+      vidFsBtn.innerHTML = isTh ? ICON_MAXIMIZE : ICON_MINIMIZE;
     }
 
     function selectArtist(name) {
@@ -1925,7 +1992,7 @@
         }
         navigator.mediaSession.setActionHandler("play", function () { audio.play(); });
         navigator.mediaSession.setActionHandler("pause", function () { audio.pause(); });
-        navigator.mediaSession.setActionHandler("previoustrack", function () { stepQueue(-1); });
+        navigator.mediaSession.setActionHandler("previoustrack", handlePrevTrack);
         navigator.mediaSession.setActionHandler("nexttrack", function () { stepQueue(1); });
       } catch (e) {}
     }
@@ -1988,6 +2055,20 @@
     function stepQueue(delta) {
       if (!queue.length) return;
       playQueueIndex(queueIndex + delta);
+    }
+
+    function handlePrevTrack() {
+      if (!currentTrack()) return;
+      if ((audio.currentTime || 0) > 3) {
+        audio.currentTime = 0;
+        miniSeekFill.style.width = "0%";
+        fpSeekFill.style.width = "0%";
+        fpSeekTrack.setAttribute("aria-valuenow", "0");
+        fpCurTime.textContent = "0:00";
+        return;
+      }
+      consecutiveErrors = 0;
+      stepQueue(-1);
     }
 
     function startFromFiltered(idx, useShuffle) {
@@ -2311,6 +2392,18 @@
 
     openLyricsBtn.addEventListener("click", openLyricsModal);
     closeLyricsBtn.addEventListener("click", closeLyricsModal);
+    lyricsBody.addEventListener("click", function (e) {
+      var target = e.target;
+      while (target && target !== lyricsBody && !target.getAttribute("data-ltime")) {
+        target = target.parentNode;
+      }
+      if (!target || target === lyricsBody) return;
+      var tSec = parseFloat(target.getAttribute("data-ltime"));
+      if (!isNaN(tSec) && currentTrack()) {
+        audio.currentTime = tSec;
+        syncLyricsHighlight(tSec);
+      }
+    });
 
     closeVideoBtn.addEventListener("click", closeVideoModal);
     vidPrevBtn.addEventListener("click", function () { openVideoAt(videoIndex - 1); });
@@ -2319,6 +2412,7 @@
       if (!filteredVideos.length) return;
       openVideoAt(Math.floor(Math.random() * filteredVideos.length));
     });
+    vidFsBtn.addEventListener("click", toggleVideoFullscreen);
 
     playBtn.addEventListener("click", togglePlayPause);
     fpPlayBtn.addEventListener("click", togglePlayPause);
@@ -2331,10 +2425,7 @@
       consecutiveErrors = 0;
       stepQueue(1);
     });
-    fpPrevBtn.addEventListener("click", function () {
-      consecutiveErrors = 0;
-      stepQueue(-1);
-    });
+    fpPrevBtn.addEventListener("click", handlePrevTrack);
 
     openQueueBtn.addEventListener("click", openQueueModal);
     closeQueueBtn.addEventListener("click", closeQueueModal);
@@ -2368,9 +2459,64 @@
       fpRepeatBtn.className = repeatOne ? "ctrl-btn ghost on" : "ctrl-btn ghost";
     });
 
+    function activeTrackDuration() {
+      var tr = currentTrack();
+      return (audio.duration && isFinite(audio.duration)) ? audio.duration : (tr ? tr.dur : 0);
+    }
+
+    function previewSeek(clientX) {
+      var dur = activeTrackDuration();
+      if (!dur) return;
+      var rect = fpSeekTrack.getBoundingClientRect();
+      var ratio = Math.max(0, Math.min(1, (clientX - rect.left) / (rect.width || 1)));
+      seekTargetTime = ratio * dur;
+      var pct = ratio * 100;
+      miniSeekFill.style.width = pct + "%";
+      fpSeekFill.style.width = pct + "%";
+      fpSeekTrack.setAttribute("aria-valuenow", String(Math.round(pct)));
+      fpCurTime.textContent = fmtDur(seekTargetTime);
+    }
+
+    function commitSeek() {
+      if (!isSeeking) return;
+      isSeeking = false;
+      fpSeekTrack.className = "seek-track";
+      if (activeTrackDuration()) {
+        audio.currentTime = seekTargetTime;
+        syncLyricsHighlight(seekTargetTime);
+      }
+    }
+
+    fpSeekTrack.addEventListener("touchstart", function (e) {
+      if (!activeTrackDuration() || !e.touches || !e.touches.length) return;
+      isSeeking = true;
+      fpSeekTrack.className = "seek-track dragging";
+      previewSeek(e.touches[0].clientX);
+    }, { passive: true });
+
+    fpSeekTrack.addEventListener("touchmove", function (e) {
+      if (!isSeeking || !e.touches || !e.touches.length) return;
+      e.preventDefault();
+      previewSeek(e.touches[0].clientX);
+    }, { passive: false });
+
+    fpSeekTrack.addEventListener("touchend", commitSeek);
+    fpSeekTrack.addEventListener("touchcancel", commitSeek);
+
+    fpSeekTrack.addEventListener("mousedown", function (e) {
+      if (!activeTrackDuration()) return;
+      isSeeking = true;
+      fpSeekTrack.className = "seek-track dragging";
+      previewSeek(e.clientX);
+    });
+    document.addEventListener("mousemove", function (e) {
+      if (isSeeking) previewSeek(e.clientX);
+    });
+    document.addEventListener("mouseup", commitSeek);
+
     fpSeekTrack.addEventListener("click", function (e) {
-      var dur = audio.duration || (currentTrack() ? currentTrack().dur : 0);
-      if (!dur || !isFinite(dur)) return;
+      var dur = activeTrackDuration();
+      if (!dur) return;
       var rect = fpSeekTrack.getBoundingClientRect();
       var ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / (rect.width || 1)));
       audio.currentTime = ratio * dur;
@@ -2394,9 +2540,9 @@
     });
 
     audio.addEventListener("timeupdate", function () {
+      if (isSeeking) return;
       var curT = audio.currentTime || 0;
-      var tr = currentTrack();
-      var dur = (audio.duration && isFinite(audio.duration)) ? audio.duration : (tr ? tr.dur : 0);
+      var dur = activeTrackDuration();
       var pct = dur > 0 ? Math.max(0, Math.min(100, (curT / dur) * 100)) : 0;
       miniSeekFill.style.width = pct + "%";
       fpSeekFill.style.width = pct + "%";
