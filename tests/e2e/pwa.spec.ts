@@ -30,7 +30,7 @@ test.describe('PWA Architecture, Hidden Scrollbars & Detail Stacking E2E', () =>
     const swRes = await request.get('/sw.js');
     expect(swRes.status()).toBe(200);
     const swText = await swRes.text();
-    expect(swText).toContain('the-song-drop-v147');
+    expect(swText).toContain('the-song-drop-v148');
     expect(swText).toContain('navigationPreload');
     expect(swText).toContain('isImmutableAsset');
   });
@@ -118,6 +118,26 @@ test.describe('PWA Architecture, Hidden Scrollbars & Detail Stacking E2E', () =>
     const audioSrc = await page.locator('#audioEl').getAttribute('src');
     expect(audioSrc).toContain('/api/stream?msg_id=');
     await expect(page.locator('#playerBar')).toHaveClass(/show/);
+
+    // Searchable Playlist Picker modal
+    await page.locator('#openRoomsBtn').click();
+    await expect(page.locator('#roomsModal')).toHaveClass(/show/);
+    await page.locator('#roomSearchInput').fill('Daily');
+    await page.locator('#pickerList .picker-row[data-room="Daily"]').click();
+    await expect(page.locator('#roomsModal')).not.toHaveClass(/show/);
+    await expect(page.locator('#roomLabel')).toHaveText('Daily');
+
+    // Simple Fullscreen Player
+    await page.locator('#openFullPlayerBtn').click();
+    await expect(page.locator('#fullPlayer')).toHaveClass(/show/);
+    const fpOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(fpOverflow).toBe(false);
+    await page.locator('#fpLikeBtn').click();
+    await expect(page.locator('#fpLikeBtn')).toHaveClass(/liked/);
+    await page.locator('#closeFullPlayerBtn').click();
+    await expect(page.locator('#fullPlayer')).not.toHaveClass(/show/);
 
     expect(errors).toEqual([]);
   });
