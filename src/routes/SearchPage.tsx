@@ -424,15 +424,6 @@ export function SearchPage() {
                   }`}
                 >
                   <span>{tab.label}</span>
-                  {tab.count !== undefined && (
-                    <span
-                      className={`text-[10px] font-mono ${
-                        active ? 'text-obsidian-950/70' : 'text-slate-400'
-                      }`}
-                    >
-                      {tab.count}
-                    </span>
-                  )}
                 </button>
               );
             })}
@@ -690,7 +681,6 @@ export function SearchPage() {
                 >
                   {results.playlists.map((pl) => {
                     const cover = catalog?.playlist_config[pl]?.cover;
-                    const count = catalog?.playlists[pl] ?? 0;
                     return (
                       <button
                         key={`pl-${pl}`}
@@ -725,14 +715,13 @@ export function SearchPage() {
                             {pl}
                           </div>
                           <div className="text-[10px] font-mono text-slate-400">
-                            {isEraPlaylist(pl) ? 'Era' : 'Room'} · {count}
+                            {isEraPlaylist(pl) ? 'Era' : 'Room'}
                           </div>
                         </div>
                       </button>
                     );
                   })}
                   {(results.genres ?? []).map((gName) => {
-                    const count = catalog?.genres[gName]?.count ?? 0;
                     return (
                       <button
                         key={`gn-${gName}`}
@@ -745,7 +734,6 @@ export function SearchPage() {
                         className="inline-flex items-center gap-1.5 rounded-2xl border border-white/12 bg-white/[0.04] px-3.5 py-2.5 text-xs font-bold text-slate-200 hover:border-amber-gold/45 hover:text-amber-gold whitespace-nowrap transition-colors flex-shrink-0 cursor-pointer"
                       >
                         <span>{gName}</span>
-                        <span className="text-[10px] font-mono text-slate-400">{count}</span>
                         <ArrowUpRight className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
                       </button>
                     );

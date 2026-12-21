@@ -41,9 +41,9 @@ export function useCatalog(): {
 
 export function useVisuals(enabled: boolean) {
   return useQuery<VisualsCatalog>({
-    queryKey: ['visuals', 'v5'],
+    queryKey: ['visuals', 'v6'],
     queryFn: async () => {
-      const res = await fetch('/data/visuals.json?v=5');
+      const res = await fetch('/data/visuals.json?v=6');
       if (!res.ok) throw new Error('Failed to load visuals');
       return (await res.json()) as VisualsCatalog;
     },

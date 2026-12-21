@@ -549,7 +549,7 @@ export function VaultPage() {
                       : 'border-white/[0.09] bg-white/[0.045] text-slate-300 hover:text-white hover:bg-white/[0.09] hover:border-white/[0.18]'
                   }`}
                 >
-                  All ({allRooms.length})
+                  All
                 </button>
                 {collectionEntries.map(([colName]) => {
                   const active = roomColFilter === colName;
@@ -810,10 +810,6 @@ export function VaultPage() {
               >
                 {(['live', 'videos'] as const).map((cat) => {
                   const active = visualType === cat;
-                  const count =
-                    cat === 'live'
-                      ? (visualsQuery.data?.live.length ?? 0)
-                      : (visualsQuery.data?.videos.length ?? 0);
                   return (
                     <button
                       key={cat}
@@ -843,7 +839,7 @@ export function VaultPage() {
                           : 'text-slate-400 hover:text-white'
                       }`}
                     >
-                      {cat === 'live' ? `Live (${count})` : `Music Videos (${count})`}
+                      {cat === 'live' ? 'Live' : 'Music Videos'}
                     </button>
                   );
                 })}
