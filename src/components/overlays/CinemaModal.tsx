@@ -47,6 +47,7 @@ interface YTNamespace {
       events?: {
         onReady?: (e: { target: YTPlayerInstance }) => void;
         onStateChange?: (e: { data: number; target: YTPlayerInstance }) => void;
+        onError?: (e: { data: number; target: YTPlayerInstance }) => void;
       };
     },
   ) => YTPlayerInstance;
@@ -157,19 +158,48 @@ export function CinemaModal() {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const mountRef = useRef<HTMLDivElement | null>(null);
   const playerRef = useRef<YTPlayerInstance | null>(null);
+  const playerAliveRef = useRef(false);
   const loadedVideoIdRef = useRef<string | null>(null);
+  const pendingVideoIdRef = useRef<string | null>(null);
+  const consecutiveErrorsRef = useRef(0);
+  const curTimeRef = useRef(0);
+  const durationRef = useRef(0);
+  const progressFillRef = useRef<HTMLDivElement | null>(null);
+  const miniProgressFillRef = useRef<HTMLDivElement | null>(null);
+  const timeTextRef = useRef<HTMLSpanElement | null>(null);
+  const sliderRef = useRef<HTMLDivElement | null>(null);
   const fsIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [playerReady, setPlayerReady] = useState(false);
   const [isPlaying, setIsPlaying] = useState(true);
   const [isMuted, setIsMuted] = useState(false);
-  const [curTime, setCurTime] = useState(0);
-  const [duration, setDuration] = useState(0);
   const [apiFallback, setApiFallback] = useState(false);
   const [startVeil, setStartVeil] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isTheaterFs, setIsTheaterFs] = useState(false);
   const [fsControlsVisible, setFsControlsVisible] = useState(true);
+
+  const fallbackDurationLabel = current?.d || '';
+  const syncProgressDom = useCallback(
+    (t: number, d: number, fallbackLabel = fallbackDurationLabel) => {
+      curTimeRef.current = t;
+      if (d > 0) durationRef.current = d;
+      const dur = durationRef.current;
+      const ratio = dur > 0 ? Math.max(0, Math.min(1, t / dur)) : 0;
+      const transform = `scaleX(${ratio})`;
+      if (progressFillRef.current) progressFillRef.current.style.transform = transform;
+      if (miniProgressFillRef.current) miniProgressFillRef.current.style.transform = transform;
+      if (timeTextRef.current) {
+        timeTextRef.current.textContent =
+          dur > 0 ? `${formatDuration(t)} / ${formatDuration(dur)}` : fallbackLabel;
+      }
+      if (sliderRef.current) {
+        sliderRef.current.setAttribute('aria-valuemax', String(Math.round(dur || 0)));
+        sliderRef.current.setAttribute('aria-valuenow', String(Math.round(t || 0)));
+      }
+    },
+    [fallbackDurationLabel],
+  );
 
   const inAnyFullscreen = !isMinimized && (isFullscreen || isTheaterFs);
 
@@ -238,33 +268,21 @@ export function CinemaModal() {
     }
   }, [audioIsPlaying, cinema.open, isPlaying]);
 
-  // Initialize YT.Player once when mounted & open; reuse across video switches & PiP minimize/expand!
+  // Effect 1: Initialize YT.Player ONCE per open session (never depends on current?.id so onStateChange stays alive!)
   useEffect(() => {
-    if (!mounted || !cinema.open || !current?.id) return;
-    let cancelled = false;
-    setCurTime(0);
+    const initialId =
+      pendingVideoIdRef.current ||
+      useUiStore.getState().cinema.items[useUiStore.getState().cinema.index]?.id;
+    if (!mounted || !cinema.open || !initialId || playerRef.current) return;
 
-    if (playerRef.current && loadedVideoIdRef.current !== current.id) {
-      loadedVideoIdRef.current = current.id;
-      setPlayerReady(false);
-      setIsPlaying(true);
-      try {
-        playerRef.current.loadVideoById(current.id);
-        setPlayerReady(true);
-      } catch {
-        // Recreate below if detached
-      }
-      return;
-    }
-
-    if (playerRef.current) return;
-
+    playerAliveRef.current = true;
+    consecutiveErrorsRef.current = 0;
     setPlayerReady(false);
     setApiFallback(false);
 
     void loadYouTubeIframeApi()
       .then((YT) => {
-        if (cancelled || !mountRef.current) return;
+        if (!playerAliveRef.current || !mountRef.current || playerRef.current) return;
         mountRef.current.innerHTML = '';
         const hostDiv = document.createElement('div');
         mountRef.current.appendChild(hostDiv);
@@ -273,11 +291,12 @@ export function CinemaModal() {
         const pxW = Math.max(320, Math.round(rect?.width || 640));
         const pxH = Math.max(180, Math.round(rect?.height || Math.round((pxW * 9) / 16)));
 
-        loadedVideoIdRef.current = current.id;
+        const bootId = pendingVideoIdRef.current || initialId;
+        loadedVideoIdRef.current = bootId;
         const player = new YT.Player(hostDiv, {
           width: pxW,
           height: pxH,
-          videoId: current.id,
+          videoId: bootId,
           playerVars: {
             autoplay: 1,
             controls: 0,
@@ -293,7 +312,7 @@ export function CinemaModal() {
           },
           events: {
             onReady: (e) => {
-              if (cancelled) return;
+              if (!playerAliveRef.current) return;
               const iframe = e.target.getIframe?.();
               if (iframe) {
                 iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
@@ -305,14 +324,21 @@ export function CinemaModal() {
                 // Ignore
               }
               setPlayerReady(true);
+              const targetId = pendingVideoIdRef.current;
+              if (targetId && targetId !== loadedVideoIdRef.current) {
+                loadedVideoIdRef.current = targetId;
+                e.target.loadVideoById(targetId);
+                return;
+              }
               const d = e.target.getDuration?.() || 0;
-              if (d > 0) setDuration(d);
+              syncProgressDom(0, d);
               e.target.playVideo();
             },
             onStateChange: (e) => {
-              if (cancelled) return;
+              if (!playerAliveRef.current) return;
               const st = e.data;
               if (st === 1) {
+                consecutiveErrorsRef.current = 0;
                 setIsPlaying(true);
                 setPlayerReady(true);
                 try {
@@ -321,8 +347,9 @@ export function CinemaModal() {
                 } catch {
                   // Ignore
                 }
+                const t = e.target.getCurrentTime?.() || 0;
                 const d = e.target.getDuration?.() || 0;
-                if (d > 0) setDuration(d);
+                syncProgressDom(t, d);
               } else if (st === 2) {
                 setIsPlaying(false);
                 setFsControlsVisible(true);
@@ -330,25 +357,54 @@ export function CinemaModal() {
                 useUiStore.getState().stepCinema(1);
               }
             },
+            onError: () => {
+              if (!playerAliveRef.current) return;
+              consecutiveErrorsRef.current += 1;
+              const st = useUiStore.getState();
+              if (consecutiveErrorsRef.current <= 3 && st.cinema.items.length > 1) {
+                st.showToast('Video unavailable · Skipping to next');
+                st.stepCinema(1);
+              } else {
+                setPlayerReady(true);
+                setIsPlaying(false);
+                st.showToast('Video unavailable');
+              }
+            },
           },
         });
         playerRef.current = player;
       })
       .catch(() => {
-        if (!cancelled) {
+        if (playerAliveRef.current) {
           setApiFallback(true);
           setPlayerReady(true);
         }
       });
+  }, [mounted, cinema.open, syncProgressDom]);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [mounted, cinema.open, current?.id]);
+  // Effect 2: Switch video cleanly on the persistent YT.Player without tearing down event listeners
+  useEffect(() => {
+    if (!cinema.open || !current?.id) return;
+    pendingVideoIdRef.current = current.id;
+    durationRef.current = 0;
+    syncProgressDom(0, 0, current.d || '');
+
+    if (playerRef.current && loadedVideoIdRef.current !== current.id) {
+      loadedVideoIdRef.current = current.id;
+      setIsPlaying(true);
+      try {
+        playerRef.current.loadVideoById(current.id);
+      } catch {
+        // Ignore if player is still initializing; onReady will pick up pendingVideoIdRef
+      }
+    }
+  }, [cinema.open, current?.id, current?.d, syncProgressDom]);
 
   // Destroy YT.Player & exit fullscreen cleanly once unmounted after exit animation
   useEffect(() => {
     if (!mounted) {
+      playerAliveRef.current = false;
+      pendingVideoIdRef.current = null;
       setIsTheaterFs(false);
       if (document.fullscreenElement) {
         void document.exitFullscreen().catch(() => {});
@@ -365,23 +421,24 @@ export function CinemaModal() {
     }
   }, [mounted]);
 
-  // Poll video playback progress at 4Hz while open
+  // Zero-re-render 2Hz DOM progress updater (runs ONLY while actively playing!)
   useEffect(() => {
-    if (!cinema.open || !playerReady || apiFallback) return;
+    if (!cinema.open || !playerReady || apiFallback || !isPlaying) return;
     const id = setInterval(() => {
       const p = playerRef.current;
       if (!p) return;
       try {
         const t = p.getCurrentTime?.() || 0;
         const d = p.getDuration?.() || 0;
-        if (Number.isFinite(t)) setCurTime(t);
-        if (Number.isFinite(d) && d > 0) setDuration(d);
+        if (Number.isFinite(t)) {
+          syncProgressDom(t, Number.isFinite(d) && d > 0 ? d : durationRef.current);
+        }
       } catch {
         // Ignore while transitioning videos
       }
-    }, 250);
+    }, 500);
     return () => clearInterval(id);
-  }, [cinema.open, playerReady, apiFallback]);
+  }, [cinema.open, playerReady, apiFallback, isPlaying, syncProgressDom]);
 
   // Keyboard shortcuts when expanded
   useEffect(() => {
@@ -431,7 +488,6 @@ export function CinemaModal() {
     typeof window !== 'undefined' ? `&origin=${encodeURIComponent(window.location.origin)}` : '';
   const fallbackEmbedUrl = `https://www.youtube.com/embed/${encodeURIComponent(current.id)}?autoplay=1&controls=0&rel=0&cc_load_policy=0&playsinline=1${originParam}`;
   const idxLabel = `${String(cinema.index + 1).padStart(2, '0')} / ${total}`;
-  const progressRatio = duration > 0 ? Math.max(0, Math.min(1, curTime / duration)) : 0;
 
   const handleTogglePlay = () => {
     const p = playerRef.current;
@@ -528,7 +584,7 @@ export function CinemaModal() {
       <div
         className={
           isMinimized
-            ? `fixed z-[88] bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-3 md:bottom-6 md:right-6 pointer-events-none transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            ? `fixed z-[88] bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-3 md:bottom-6 md:right-6 pointer-events-none transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                 visible ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-4 scale-95'
               }`
             : `fixed inset-0 z-[95] flex items-center justify-center pointer-events-none ${
@@ -541,7 +597,7 @@ export function CinemaModal() {
           role="dialog"
           aria-modal={!isMinimized}
           aria-label={`Screening Room: ${current.t}`}
-          className={`cinema-modal-box pointer-events-auto relative overflow-hidden bg-obsidian-950 text-ivory-bright focus:outline-none transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+          className={`cinema-modal-box pointer-events-auto relative overflow-hidden bg-obsidian-950 text-ivory-bright focus:outline-none [contain:layout_style] transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
             isMinimized
               ? 'w-[228px] sm:w-[304px] rounded-2xl border border-white/15 shadow-[0_22px_56px_rgba(0,0,0,0.92)]'
               : isTheaterFs
@@ -701,8 +757,9 @@ export function CinemaModal() {
               {!apiFallback && (
                 <div className="h-[2px] w-full bg-white/10 overflow-hidden">
                   <div
-                    className="h-full w-full origin-left bg-amber-gold transition-transform duration-200 will-change-transform"
-                    style={{ transform: `scaleX(${progressRatio})` }}
+                    ref={miniProgressFillRef}
+                    className="h-full w-full origin-left bg-amber-gold will-change-transform"
+                    style={{ transform: 'scaleX(0)' }}
                   />
                 </div>
               )}
@@ -785,38 +842,42 @@ export function CinemaModal() {
             >
               {!apiFallback && (
                 <div
+                  ref={sliderRef}
                   role="slider"
                   tabIndex={0}
                   aria-label="Seek video position"
                   aria-valuemin={0}
-                  aria-valuemax={Math.round(duration || 0)}
-                  aria-valuenow={Math.round(curTime || 0)}
+                  aria-valuemax={0}
+                  aria-valuenow={0}
                   onClick={(e) => {
-                    if (!duration || !playerRef.current) return;
+                    const dur = durationRef.current;
+                    if (!dur || !playerRef.current) return;
                     const rect = e.currentTarget.getBoundingClientRect();
                     const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-                    const targetSec = ratio * duration;
-                    setCurTime(targetSec);
+                    const targetSec = ratio * dur;
+                    syncProgressDom(targetSec, dur);
                     playerRef.current.seekTo(targetSec, true);
                     if (inAnyFullscreen) bumpFsControls();
                   }}
                   onKeyDown={(e) => {
-                    if (!duration || !playerRef.current) return;
+                    const dur = durationRef.current;
+                    if (!dur || !playerRef.current) return;
                     if (e.key === 'ArrowRight') {
-                      const t = Math.min(duration, curTime + 5);
-                      setCurTime(t);
+                      const t = Math.min(dur, curTimeRef.current + 5);
+                      syncProgressDom(t, dur);
                       playerRef.current.seekTo(t, true);
                     } else if (e.key === 'ArrowLeft') {
-                      const t = Math.max(0, curTime - 5);
-                      setCurTime(t);
+                      const t = Math.max(0, curTimeRef.current - 5);
+                      syncProgressDom(t, dur);
                       playerRef.current.seekTo(t, true);
                     }
                   }}
                   className="relative h-1.5 w-full bg-white/15 cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:inset-x-0"
                 >
                   <div
-                    className="h-full w-full origin-left bg-gradient-to-r from-amber-gold to-amber-soft transition-transform duration-200 will-change-transform"
-                    style={{ transform: `scaleX(${progressRatio})` }}
+                    ref={progressFillRef}
+                    className="h-full w-full origin-left bg-gradient-to-r from-amber-gold to-amber-soft will-change-transform"
+                    style={{ transform: 'scaleX(0)' }}
                   />
                 </div>
               )}
@@ -886,10 +947,11 @@ export function CinemaModal() {
                     <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
 
-                  <span className="hidden sm:inline ml-1 font-mono text-[11px] tabular-nums text-slate-300">
-                    {duration > 0
-                      ? `${formatDuration(curTime)} / ${formatDuration(duration)}`
-                      : current.d || ''}
+                  <span
+                    ref={timeTextRef}
+                    className="hidden sm:inline ml-1 font-mono text-[11px] tabular-nums text-slate-300"
+                  >
+                    {fallbackDurationLabel}
                   </span>
                 </div>
 
