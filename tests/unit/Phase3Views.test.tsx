@@ -99,6 +99,17 @@ describe('Phase 3 Views (Vault, Detail, Search, Library)', () => {
     expect(screen.getAllByRole('button', { name: /Open Kinetic Indie/i }).length).toBeGreaterThan(
       0,
     );
+
+    // Searching by artist or track title surfaces matching rooms
+    const roomSearch = screen.getByLabelText('Filter listening rooms');
+    fireEvent.change(roomSearch, { target: { value: 'Foals' } });
+    expect(screen.getAllByRole('button', { name: /Open Kinetic Indie/i }).length).toBeGreaterThan(
+      0,
+    );
+    fireEvent.change(roomSearch, { target: { value: 'Spanish Sahara' } });
+    expect(screen.getAllByRole('button', { name: /Open Kinetic Indie/i }).length).toBeGreaterThan(
+      0,
+    );
   });
 
   it('renders PlaylistDetailPage with sub-filter pills and virtualized tracks', () => {

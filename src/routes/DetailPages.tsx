@@ -275,7 +275,7 @@ function useHeroOutOfView(): {
         const entry = entries[0];
         if (entry) setScrolledPast(!entry.isIntersecting);
       },
-      { rootMargin: '-64px 0px 0px 0px', threshold: 0 },
+      { rootMargin: '-60px 0px 0px 0px', threshold: 0 },
     );
     obs.observe(heroEl);
     return () => obs.disconnect();
@@ -1216,7 +1216,6 @@ export function PlaylistDetailPage() {
   return (
     <div className="space-y-4">
       <EditorialDetailHero
-        heroRef={heroRef}
         ambientCover={coverUrl}
         lightboxCover={coverUrl}
         lightboxCaption={
@@ -1450,6 +1449,7 @@ export function PlaylistDetailPage() {
         }
       />
 
+      <div ref={heroRef} aria-hidden="true" className="h-px -mb-px pointer-events-none" />
       <StickyFilterRail
         key={roomName}
         pills={filterPills}
@@ -1738,7 +1738,6 @@ export function ArtistDetailPage() {
   return (
     <div className="space-y-5">
       <EditorialDetailHero
-        heroRef={heroRef}
         ambientCover={coverUrl}
         lightboxCover={coverUrl}
         accentColor="#e4c08a"
@@ -1870,6 +1869,7 @@ export function ArtistDetailPage() {
         </section>
       )}
 
+      <div ref={heroRef} aria-hidden="true" className="h-px -mb-px pointer-events-none" />
       <StickyFilterRail
         key={artistName}
         pills={yearPills}
@@ -2107,7 +2107,6 @@ export function GenreDetailPage() {
   return (
     <div className="space-y-5">
       <EditorialDetailHero
-        heroRef={heroRef}
         ambientCover={primaryCover}
         accentColor="#f6b856"
         title={genreName}
@@ -2203,6 +2202,7 @@ export function GenreDetailPage() {
 
       <RoomPillRail title="Related Rooms" rooms={relatedRooms} catalog={catalog} />
 
+      <div ref={heroRef} aria-hidden="true" className="h-px -mb-px pointer-events-none" />
       <StickyFilterRail
         key={genreName}
         pills={decadePills}

@@ -48,15 +48,6 @@ const SONIC_COMPASS_SPARKS: Array<{ label: string; query: string }> = [
   { label: 'Shoegaze', query: 'Shoegaze' },
 ];
 
-const SPOTLIGHT_ROOM_CANDIDATES = [
-  'Velvet Soul & R&B',
-  'Rain & Cigarettes',
-  'Kinetic Indie',
-  'Jupiter Jazz',
-  'Afterhours 2AM',
-  'Persian Classics',
-];
-
 const GENRE_ACCENT_WASHES = [
   'radial-gradient(circle at 85% 15%, rgba(246,184,86,0.18), transparent 62%)',
   'radial-gradient(circle at 85% 15%, rgba(224,116,96,0.16), transparent 62%)',
@@ -283,27 +274,6 @@ export function SearchPage() {
     playTracks(picked, 0, { sourceLabel: 'Crate Roulette' });
     showToast('Spinning Crate Roulette');
   }, [catalog, playTracks, showToast]);
-
-  const spotlightRooms = useMemo(() => {
-    if (!catalog) return [];
-    const out: Array<{ name: string; count: number; cover?: string }> = [];
-    for (const name of SPOTLIGHT_ROOM_CANDIDATES) {
-      const count = catalog.playlists[name] ?? 0;
-      if (count > 0) {
-        out.push({ name, count, cover: catalog.playlist_config[name]?.cover });
-      }
-    }
-    if (out.length < 6) {
-      for (const [name, count] of Object.entries(catalog.playlists)) {
-        if (out.length >= 6) break;
-        if (count <= 0 || isEraPlaylist(name) || out.some((r) => r.name === name)) continue;
-        if (catalog.playlist_config[name]?.cover) {
-          out.push({ name, count, cover: catalog.playlist_config[name]?.cover });
-        }
-      }
-    }
-    return out;
-  }, [catalog]);
 
   const genreEntries = useMemo(
     () => (catalog ? Object.entries(catalog.genres).sort((a, b) => b[1].count - a[1].count) : []),
@@ -872,60 +842,13 @@ export function SearchPage() {
                     triggerHaptic('light');
                     updateQuery(spark.query);
                   }}
-                  className="inline-flex items-center rounded-full border border-white/[0.09] bg-white/[0.045] backdrop-blur-md px-3.5 min-h-10 text-xs font-bold text-ivory-bright/85 hover:bg-amber-gold/12 hover:border-amber-gold/40 hover:text-amber-gold hover:shadow-[0_0_14px_rgba(246,184,86,0.12)] whitespace-nowrap transition-all flex-shrink-0 cursor-pointer"
+                  className="inline-flex items-center rounded-full border border-white/[0.10] bg-obsidian-900/90 px-3.5 min-h-10 text-xs font-bold text-slate-200 hover:bg-amber-gold/12 hover:border-amber-gold/40 hover:text-amber-gold whitespace-nowrap transition-colors flex-shrink-0 cursor-pointer"
                 >
                   {spark.label}
                 </button>
               ))}
             </div>
           </section>
-
-          {/* Spotlight Rooms Rail */}
-          {spotlightRooms.length > 0 && (
-            <section className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm sm:text-base font-extrabold text-ivory-bright">
-                  Spotlight Rooms
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic('light');
-                    navigate('/vault');
-                  }}
-                  className="text-xs font-bold text-amber-soft hover:text-amber-gold transition-colors cursor-pointer"
-                >
-                  All Rooms →
-                </button>
-              </div>
-              <div className="flex gap-3 overflow-x-auto hide-scrollbar fade-edges-x pr-4">
-                {spotlightRooms.map((room) => (
-                  <button
-                    key={room.name}
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic('light');
-                      navigate(`/playlist/${encodeURIComponent(room.name)}`);
-                    }}
-                    className="group w-32 sm:w-36 flex-shrink-0 text-left space-y-1.5 cursor-pointer"
-                  >
-                    <div className="relative aspect-square overflow-hidden rounded-2xl border border-white/10 bg-obsidian-800 shadow-[0_8px_22px_rgba(0,0,0,0.5)] ring-1 ring-inset ring-white/[0.12]">
-                      <img
-                        loading="lazy"
-                        src={getPlaylistCoverThumbUrl(room.cover)}
-                        onError={(e) => {
-                          const full = getPlaylistCoverUrl(room.cover);
-                          if (e.currentTarget.src !== full) e.currentTarget.src = full;
-                        }}
-                        alt={room.name}
-                        className="h-full w-full object-cover group-hover:scale-[1.035] transition-transform duration-500"
-                      />
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
 
           {/* Chromatic Vinyl-Sleeve Genre Cards */}
           <section className="space-y-3">

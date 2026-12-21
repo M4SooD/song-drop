@@ -256,9 +256,21 @@ export function VaultPage() {
     }
     const q = foldSearchText(deferredRoomQuery);
     if (!q) return pool;
+
+    const matchedByTracks = new Set<string>();
+    for (const t of catalog.tracks) {
+      if (t.hidden) continue;
+      if (foldSearchText(`${t.artist} ${t.title}`).includes(q)) {
+        for (const pl of t.playlists) {
+          matchedByTracks.add(pl);
+        }
+      }
+    }
+
     return pool.filter((r) => {
-      const desc = catalog.playlist_config[r]?.desc ?? '';
-      return foldSearchText(`${r} ${desc}`).includes(q);
+      if (matchedByTracks.has(r)) return true;
+      const cfg = catalog.playlist_config[r];
+      return foldSearchText(`${r} ${cfg?.desc ?? ''} ${cfg?.col ?? ''}`).includes(q);
     });
   }, [allRooms, roomColFilter, deferredRoomQuery, catalog]);
 
@@ -625,28 +637,30 @@ export function VaultPage() {
 
           {/* Focused Collection Editorial Banner when a single Collection is selected */}
           {activeCollectionMeta && roomColFilter !== 'All' && (
-            <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-4 sm:p-5 flex items-start sm:items-center justify-between gap-3">
-              <div className="min-w-0 space-y-1">
-                <div className="text-[10px] font-mono font-bold uppercase tracking-[0.18em] text-amber-gold">
-                  COLLECTION · {filteredRooms.length} ROOMS
+            <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-4 sm:p-5 space-y-2.5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0 space-y-0.5">
+                  <div className="text-[10px] font-mono font-bold uppercase tracking-[0.18em] text-amber-gold">
+                    COLLECTION · {filteredRooms.length} ROOMS
+                  </div>
+                  <h2 className="text-base sm:text-lg font-black text-ivory-bright tracking-tight truncate">
+                    {roomColFilter}
+                  </h2>
                 </div>
-                <h2 className="text-base sm:text-lg font-black text-ivory-bright tracking-tight">
-                  {roomColFilter}
-                </h2>
-                {(activeCollectionTagline || activeCollectionMeta.desc) && (
-                  <p className="text-xs text-slate-300/85 leading-relaxed max-w-2xl">
-                    {activeCollectionTagline || activeCollectionMeta.desc}
-                  </p>
-                )}
+                <button
+                  type="button"
+                  onClick={() => handleShuffleCollection(roomColFilter, filteredRooms)}
+                  className="inline-flex min-h-[38px] flex-shrink-0 items-center gap-1.5 rounded-full bg-matte-ivory px-3.5 py-2 text-xs font-extrabold text-obsidian-950 hover:bg-amber-gold active:scale-95 transition-all cursor-pointer"
+                >
+                  <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Shuffle</span>
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => handleShuffleCollection(roomColFilter, filteredRooms)}
-                className="inline-flex min-h-[40px] flex-shrink-0 items-center gap-2 rounded-full bg-matte-ivory px-4 py-2 text-xs font-extrabold text-obsidian-950 hover:bg-amber-gold active:scale-95 transition-all cursor-pointer"
-              >
-                <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Shuffle</span>
-              </button>
+              {(activeCollectionTagline || activeCollectionMeta.desc) && (
+                <p className="text-xs text-slate-300/85 leading-relaxed max-w-2xl">
+                  {activeCollectionTagline || activeCollectionMeta.desc}
+                </p>
+              )}
             </div>
           )}
 
