@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07080c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Song Drop Lite">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <title>The Song Drop · Lite</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #07080c;
+      color: #efece1;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      -webkit-text-size-adjust: 100%;
+      overflow-x: hidden;
+    }
+    body {
+      min-height: 100vh;
+      padding-bottom: 132px;
+    }
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .wrap {
+      max-width: 560px;
+      margin: 0 auto;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: #07080c;
+      border-bottom: 1px solid #222634;
+      padding: 10px 12px 8px;
+      padding-top: calc(10px + env(safe-area-inset-top));
+    }
+    .head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .badge {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #07080c;
+      background: #f6b856;
+      padding: 2px 6px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    .btn-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid #222634;
+      background: #11131b;
+      color: #efece1;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn-pill.amber {
+      background: #f6b856;
+      border-color: #f6b856;
+      color: #07080c;
+    }
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .search-input {
+      width: 100%;
+      height: 44px;
+      padding: 0 44px 0 12px;
+      border-radius: 10px;
+      border: 1px solid #222634;
+      background: #11131b;
+      color: #efece1;
+      font-size: 16px;
+      outline: none;
+      -webkit-appearance: none;
+    }
+    .search-input:focus {
+      border-color: #f6b856;
+    }
+    .search-input::placeholder {
+      color: #9499ad;
+    }
+    .search-clear {
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 44px;
+      height: 44px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      color: #9499ad;
+      font-size: 20px;
+    }
+    .search-clear.show {
+      display: flex;
+    }
+    .rooms {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .rooms::-webkit-scrollbar { display: none; }
+    .room-btn {
+      flex-shrink: 0;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid #222634;
+      background: #11131b;
+      color: #9499ad;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .room-btn.active {
+      background: #efece1;
+      border-color: #efece1;
+      color: #07080c;
+    }
+    .meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px 4px;
+      font-size: 12px;
+      color: #9499ad;
+    }
+    .list {
+      padding: 0 12px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      border-bottom: 1px solid #222634;
+      min-height: 54px;
+    }
+    .row.playing .row-title {
+      color: #f6b856;
+    }
+    .row-play {
+      flex: 1;
+      min-width: 0;
+      min-height: 54px;
+      padding: 8px 6px 8px 2px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .row-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #efece1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .row-sub {
+      font-size: 12px;
+      color: #9499ad;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .row-like {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      color: #9499ad;
+    }
+    .row-like.liked {
+      color: #f6b856;
+    }
+    .state-box {
+      padding: 36px 16px;
+      text-align: center;
+      color: #9499ad;
+      font-size: 14px;
+    }
+    .load-more-wrap {
+      padding: 14px 12px;
+      text-align: center;
+    }
+    .player {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      background: #11131b;
+      border-top: 1px solid #222634;
+      padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+      display: none;
+    }
+    .player.show {
+      display: block;
+    }
+    .player-inner {
+      max-width: 560px;
+      margin: 0 auto;
+    }
+    .p-info {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .p-text {
+      min-width: 0;
+      flex: 1;
+    }
+    .p-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #efece1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .p-artist {
+      font-size: 12px;
+      color: #9499ad;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .p-status {
+      font-size: 11px;
+      font-weight: 600;
+      color: #f6b856;
+      flex-shrink: 0;
+    }
+    .seek-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .seek-track {
+      flex: 1;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+    .seek-rail {
+      width: 100%;
+      height: 4px;
+      border-radius: 2px;
+      background: #222634;
+      overflow: hidden;
+    }
+    .seek-fill {
+      width: 0%;
+      height: 100%;
+      background: #f6b856;
+    }
+    .p-time {
+      font-size: 11px;
+      color: #9499ad;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    .p-ctrls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .ctrl-btn {
+      min-width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      color: #efece1;
+      background: #07080c;
+      border: 1px solid #222634;
+    }
+    .ctrl-btn.play {
+      background: #f6b856;
+      border-color: #f6b856;
+      color: #07080c;
+      font-weight: 700;
+      min-width: 56px;
+    }
+    .ctrl-btn.on {
+      border-color: #f6b856;
+      color: #f6b856;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="head-row">
+        <div class="brand">
+          <span class="brand-title">The Song Drop</span>
+          <span class="badge">LITE</span>
+        </div>
+        <button type="button" id="shuffleAllBtn" class="btn-pill amber">Shuffle</button>
+      </div>
+      <div class="search-box">
+        <input id="searchInput" class="search-input" type="search" placeholder="Search track or artist..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <button type="button" id="searchClear" class="search-clear" aria-label="Clear search">&times;</button>
+      </div>
+      <div id="roomsBar" class="rooms" role="tablist" aria-label="Rooms"></div>
+    </header>
+
+    <div class="meta-bar">
+      <span id="countLabel">Loading catalog...</span>
+      <span id="roomLabel">All</span>
+    </div>
+
+    <main id="listRoot" class="list">
+      <div class="state-box">Loading tracks...</div>
+    </main>
+
+    <div id="loadMoreWrap" class="load-more-wrap" style="display:none;">
+      <button type="button" id="loadMoreBtn" class="btn-pill">Load more</button>
+    </div>
+  </div>
+
+  <footer id="playerBar" class="player" aria-label="Audio Player">
+    <div class="player-inner">
+      <div class="p-info">
+        <div class="p-text">
+          <div id="pTitle" class="p-title">-</div>
+          <div id="pArtist" class="p-artist">-</div>
+        </div>
+        <div id="pStatus" class="p-status">Ready</div>
+      </div>
+      <div class="seek-row">
+        <div id="seekTrack" class="seek-track" role="slider" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="seek-rail"><div id="seekFill" class="seek-fill"></div></div>
+        </div>
+        <span id="pTime" class="p-time">0:00 / 0:00</span>
+      </div>
+      <div class="p-ctrls">
+        <button type="button" id="prevBtn" class="ctrl-btn" aria-label="Previous">&#9198;</button>
+        <button type="button" id="playBtn" class="ctrl-btn play" aria-label="Play or Pause">&#9654;</button>
+        <button type="button" id="nextBtn" class="ctrl-btn" aria-label="Next">&#9197;</button>
+        <button type="button" id="shuffleToggleBtn" class="ctrl-btn" aria-label="Toggle Shuffle">&#8644;</button>
+      </div>
+    </div>
+  </footer>
+
+  <audio id="audioEl" preload="none" playsinline></audio>
+
+  <script>
+  (function () {
+    "use strict";
+
+    var CATALOG_URL = "/data/catalog.json?v=16";
+    var LIKES_KEY = "sd_lite_likes";
+    var PAGE_SIZE = 40;
+
+    var allTracks = [];
+    var dailyIdSet = {};
+    var playlistNames = [];
+    var filteredTracks = [];
+    var visibleLimit = PAGE_SIZE;
+    var activeRoom = "All";
+    var searchQuery = "";
+    var searchTimer = null;
+
+    var queue = [];
+    var queueIndex = -1;
+    var shuffleOn = false;
+    var consecutiveErrors = 0;
+    var likesMap = loadLikes();
+
+    var audio = document.getElementById("audioEl");
+    var searchInput = document.getElementById("searchInput");
+    var searchClear = document.getElementById("searchClear");
+    var roomsBar = document.getElementById("roomsBar");
+    var countLabel = document.getElementById("countLabel");
+    var roomLabel = document.getElementById("roomLabel");
+    var listRoot = document.getElementById("listRoot");
+    var loadMoreWrap = document.getElementById("loadMoreWrap");
+    var loadMoreBtn = document.getElementById("loadMoreBtn");
+    var shuffleAllBtn = document.getElementById("shuffleAllBtn");
+
+    var playerBar = document.getElementById("playerBar");
+    var pTitle = document.getElementById("pTitle");
+    var pArtist = document.getElementById("pArtist");
+    var pStatus = document.getElementById("pStatus");
+    var pTime = document.getElementById("pTime");
+    var seekTrack = document.getElementById("seekTrack");
+    var seekFill = document.getElementById("seekFill");
+    var prevBtn = document.getElementById("prevBtn");
+    var playBtn = document.getElementById("playBtn");
+    var nextBtn = document.getElementById("nextBtn");
+    var shuffleToggleBtn = document.getElementById("shuffleToggleBtn");
+
+    function loadLikes() {
+      var map = {};
+      try {
+        var raw = localStorage.getItem(LIKES_KEY);
+        if (raw) {
+          var arr = JSON.parse(raw);
+          if (arr && arr.length) {
+            for (var i = 0; i < arr.length; i++) {
+              map[String(arr[i])] = true;
+            }
+          }
+        }
+      } catch (e) {}
+      return map;
+    }
+
+    function saveLikes() {
+      try {
+        var keys = [];
+        for (var k in likesMap) {
+          if (Object.prototype.hasOwnProperty.call(likesMap, k) && likesMap[k]) {
+            keys.push(k);
+          }
+        }
+        localStorage.setItem(LIKES_KEY, JSON.stringify(keys));
+      } catch (e) {}
+    }
+
+    function fmtDur(sec) {
+      var n = Math.max(0, Math.floor(Number(sec) || 0));
+      var m = Math.floor(n / 60);
+      var s = n % 60;
+      return m + ":" + (s < 10 ? "0" + s : String(s));
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function shuffleCopy(list) {
+      var arr = list.slice();
+      for (var i = arr.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = arr[i];
+        arr[i] = arr[j];
+        arr[j] = tmp;
+      }
+      return arr;
+    }
+
+    function currentTrack() {
+      if (queueIndex >= 0 && queueIndex < queue.length) {
+        return queue[queueIndex];
+      }
+      return null;
+    }
+
+    function renderRooms() {
+      var items = ["All", "Daily", "Likes"].concat(playlistNames);
+      var html = "";
+      for (var i = 0; i < items.length; i++) {
+        var name = items[i];
+        var cls = name === activeRoom ? "room-btn active" : "room-btn";
+        html += '<button type="button" class="' + cls + '" data-room="' + escapeHtml(name) + '">' + escapeHtml(name) + "</button>";
+      }
+      roomsBar.innerHTML = html;
+    }
+
+    function applyFilter(resetLimit) {
+      if (resetLimit) visibleLimit = PAGE_SIZE;
+      var q = searchQuery.trim().toLowerCase();
+      var out = [];
+      for (var i = 0; i < allTracks.length; i++) {
+        var t = allTracks[i];
+        if (activeRoom === "Daily") {
+          if (!dailyIdSet[t.id]) continue;
+        } else if (activeRoom === "Likes") {
+          if (!likesMap[t.id]) continue;
+        } else if (activeRoom !== "All") {
+          if (!t.plSet[activeRoom]) continue;
+        }
+        if (q) {
+          var hay = (t.title + " " + t.artist).toLowerCase();
+          if (hay.indexOf(q) === -1) continue;
+        }
+        out.push(t);
+      }
+      filteredTracks = out;
+      renderList();
+    }
+
+    function renderList() {
+      var total = filteredTracks.length;
+      countLabel.textContent = total + (total === 1 ? " track" : " tracks");
+      roomLabel.textContent = activeRoom;
+
+      if (total === 0) {
+        listRoot.innerHTML = '<div class="state-box">No tracks match this filter.</div>';
+        loadMoreWrap.style.display = "none";
+        return;
+      }
+
+      var cur = currentTrack();
+      var curId = cur ? cur.id : "";
+      var limit = Math.min(total, visibleLimit);
+      var html = "";
+
+      for (var i = 0; i < limit; i++) {
+        var t = filteredTracks[i];
+        var isCur = t.id === curId;
+        var isLiked = Boolean(likesMap[t.id]);
+        html +=
+          '<div class="row' + (isCur ? " playing" : "") + '" data-idx="' + i + '">' +
+            '<button type="button" class="row-play" data-action="play" data-idx="' + i + '">' +
+              '<div class="row-title">' + escapeHtml(t.title) + "</div>" +
+              '<div class="row-sub">' + escapeHtml(t.artist) + (t.durFmt ? " &middot; " + escapeHtml(t.durFmt) : "") + "</div>" +
+            "</button>" +
+            '<button type="button" class="row-like' + (isLiked ? " liked" : "") + '" data-action="like" data-id="' + escapeHtml(t.id) + '" aria-label="Toggle like">' +
+              (isLiked ? "&#9829;" : "&#9825;") +
+            "</button>" +
+          "</div>";
+      }
+
+      listRoot.innerHTML = html;
+      loadMoreWrap.style.display = limit < total ? "block" : "none";
+      if (limit < total) {
+        loadMoreBtn.textContent = "Load more (" + (total - limit) + " left)";
+      }
+    }
+
+    function warmNextTrack() {
+      if (!queue.length) return;
+      var nextIdx = (queueIndex + 1) % queue.length;
+      var next = queue[nextIdx];
+      if (!next) return;
+      try {
+        fetch("/api/stream?msg_id=" + encodeURIComponent(String(next.mid)) + "&warm=1").catch(function () {});
+      } catch (e) {}
+    }
+
+    function updateMediaSession(track) {
+      try {
+        if (!navigator.mediaSession) return;
+        if (typeof MediaMetadata !== "undefined") {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: track.title,
+            artist: track.artist,
+            album: "The Song Drop Lite",
+            artwork: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }]
+          });
+        }
+        navigator.mediaSession.setActionHandler("play", function () { audio.play(); });
+        navigator.mediaSession.setActionHandler("pause", function () { audio.pause(); });
+        navigator.mediaSession.setActionHandler("previoustrack", function () { stepQueue(-1); });
+        navigator.mediaSession.setActionHandler("nexttrack", function () { stepQueue(1); });
+      } catch (e) {}
+    }
+
+    function playQueueIndex(idx) {
+      if (!queue.length) return;
+      if (idx < 0) idx = queue.length - 1;
+      if (idx >= queue.length) idx = 0;
+      queueIndex = idx;
+      var track = queue[queueIndex];
+      if (!track) return;
+
+      playerBar.className = "player show";
+      pTitle.textContent = track.title;
+      pArtist.textContent = track.artist;
+      pStatus.textContent = "Loading...";
+      pTime.textContent = "0:00 / " + (track.durFmt || "0:00");
+      seekFill.style.width = "0%";
+      playBtn.innerHTML = "&#9646;&#9646;";
+
+      audio.src = "/api/stream?msg_id=" + encodeURIComponent(String(track.mid));
+      try {
+        var playPromise = audio.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(function () {
+            pStatus.textContent = "Paused";
+            playBtn.innerHTML = "&#9654;";
+          });
+        }
+      } catch (e) {}
+
+      updateMediaSession(track);
+      warmNextTrack();
+      renderList();
+    }
+
+    function stepQueue(delta) {
+      if (!queue.length) return;
+      playQueueIndex(queueIndex + delta);
+    }
+
+    function startFromFiltered(idx, useShuffle) {
+      var chosen = filteredTracks[idx];
+      if (!chosen) return;
+      shuffleOn = Boolean(useShuffle);
+      shuffleToggleBtn.className = shuffleOn ? "ctrl-btn on" : "ctrl-btn";
+
+      if (shuffleOn) {
+        var rest = [];
+        for (var i = 0; i < filteredTracks.length; i++) {
+          if (i !== idx) rest.push(filteredTracks[i]);
+        }
+        queue = [chosen].concat(shuffleCopy(rest));
+        playQueueIndex(0);
+      } else {
+        queue = filteredTracks.slice();
+        playQueueIndex(idx);
+      }
+    }
+
+    function loadCatalog() {
+      listRoot.innerHTML = '<div class="state-box">Loading catalog...</div>';
+      fetch(CATALOG_URL)
+        .then(function (res) {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return res.json();
+        })
+        .then(function (data) {
+          var pNames = data.pl_names || [];
+          var tRows = data.t_rows || [];
+          var dIds = data.daily_ids || [];
+          var plCounts = {};
+          var tracks = [];
+          var i, j, r, pIndices, pls, plSet, dur;
+
+          dailyIdSet = {};
+          for (i = 0; i < dIds.length; i++) {
+            dailyIdSet[String(dIds[i])] = true;
+          }
+
+          for (i = 0; i < tRows.length; i++) {
+            r = tRows[i];
+            if (Boolean(r[12])) continue;
+            pIndices = r[8] || [];
+            pls = [];
+            plSet = {};
+            for (j = 0; j < pIndices.length; j++) {
+              var pName = pNames[pIndices[j]];
+              if (pName) {
+                pls.push(pName);
+                plSet[pName] = true;
+                plCounts[pName] = (plCounts[pName] || 0) + 1;
+              }
+            }
+            dur = Number(r[6]) || 0;
+            tracks.push({
+              id: r[0] || ("track_" + r[1]),
+              mid: r[1],
+              title: r[2] || "",
+              artist: r[3] || "",
+              year: r[5] || "",
+              dur: dur,
+              durFmt: fmtDur(dur),
+              pls: pls,
+              plSet: plSet
+            });
+          }
+
+          allTracks = tracks;
+          playlistNames = [];
+          for (i = 0; i < pNames.length; i++) {
+            if (plCounts[pNames[i]] > 0) {
+              playlistNames.push(pNames[i]);
+            }
+          }
+
+          renderRooms();
+          applyFilter(true);
+        })
+        .catch(function () {
+          countLabel.textContent = "Offline";
+          listRoot.innerHTML =
+            '<div class="state-box">Could not load catalog.<br><br>' +
+            '<button type="button" id="retryBtn" class="btn-pill amber">Retry</button></div>';
+          var retryBtn = document.getElementById("retryBtn");
+          if (retryBtn) retryBtn.addEventListener("click", loadCatalog);
+        });
+    }
+
+    searchInput.addEventListener("input", function () {
+      searchQuery = searchInput.value || "";
+      searchClear.className = searchQuery ? "search-clear show" : "search-clear";
+      if (searchTimer) clearTimeout(searchTimer);
+      searchTimer = setTimeout(function () {
+        applyFilter(true);
+      }, 180);
+    });
+
+    searchClear.addEventListener("click", function () {
+      searchInput.value = "";
+      searchQuery = "";
+      searchClear.className = "search-clear";
+      applyFilter(true);
+    });
+
+    roomsBar.addEventListener("click", function (e) {
+      var target = e.target;
+      while (target && target !== roomsBar && !target.getAttribute("data-room")) {
+        target = target.parentNode;
+      }
+      if (!target || target === roomsBar) return;
+      var room = target.getAttribute("data-room");
+      if (!room || room === activeRoom) return;
+      activeRoom = room;
+      renderRooms();
+      applyFilter(true);
+    });
+
+    listRoot.addEventListener("click", function (e) {
+      var target = e.target;
+      while (target && target !== listRoot && !target.getAttribute("data-action")) {
+        target = target.parentNode;
+      }
+      if (!target || target === listRoot) return;
+      var action = target.getAttribute("data-action");
+      if (action === "play") {
+        var idx = parseInt(target.getAttribute("data-idx"), 10);
+        if (!isNaN(idx)) {
+          consecutiveErrors = 0;
+          startFromFiltered(idx, shuffleOn);
+        }
+      } else if (action === "like") {
+        var id = target.getAttribute("data-id");
+        if (id) {
+          if (likesMap[id]) {
+            delete likesMap[id];
+          } else {
+            likesMap[id] = true;
+          }
+          saveLikes();
+          if (activeRoom === "Likes") {
+            applyFilter(false);
+          } else {
+            renderList();
+          }
+        }
+      }
+    });
+
+    loadMoreBtn.addEventListener("click", function () {
+      visibleLimit += PAGE_SIZE;
+      renderList();
+    });
+
+    shuffleAllBtn.addEventListener("click", function () {
+      if (!filteredTracks.length) return;
+      consecutiveErrors = 0;
+      var startIdx = Math.floor(Math.random() * filteredTracks.length);
+      startFromFiltered(startIdx, true);
+    });
+
+    playBtn.addEventListener("click", function () {
+      if (!currentTrack()) return;
+      if (audio.paused) {
+        audio.play().catch(function () {});
+      } else {
+        audio.pause();
+      }
+    });
+
+    prevBtn.addEventListener("click", function () {
+      consecutiveErrors = 0;
+      stepQueue(-1);
+    });
+
+    nextBtn.addEventListener("click", function () {
+      consecutiveErrors = 0;
+      stepQueue(1);
+    });
+
+    shuffleToggleBtn.addEventListener("click", function () {
+      var cur = currentTrack();
+      shuffleOn = !shuffleOn;
+      shuffleToggleBtn.className = shuffleOn ? "ctrl-btn on" : "ctrl-btn";
+      if (!queue.length) return;
+      if (shuffleOn && cur) {
+        var rest = [];
+        for (var i = 0; i < queue.length; i++) {
+          if (queue[i].id !== cur.id) rest.push(queue[i]);
+        }
+        queue = [cur].concat(shuffleCopy(rest));
+        queueIndex = 0;
+      } else if (!shuffleOn && cur) {
+        queue = filteredTracks.slice();
+        var found = 0;
+        for (var j = 0; j < queue.length; j++) {
+          if (queue[j].id === cur.id) {
+            found = j;
+            break;
+          }
+        }
+        queueIndex = found;
+      }
+    });
+
+    seekTrack.addEventListener("click", function (e) {
+      var dur = audio.duration || (currentTrack() ? currentTrack().dur : 0);
+      if (!dur || !isFinite(dur)) return;
+      var rect = seekTrack.getBoundingClientRect();
+      var ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / (rect.width || 1)));
+      audio.currentTime = ratio * dur;
+    });
+
+    audio.addEventListener("playing", function () {
+      consecutiveErrors = 0;
+      pStatus.textContent = "Playing";
+      playBtn.innerHTML = "&#9646;&#9646;";
+    });
+
+    audio.addEventListener("waiting", function () {
+      pStatus.textContent = "Loading...";
+    });
+
+    audio.addEventListener("pause", function () {
+      if (!audio.ended) {
+        pStatus.textContent = "Paused";
+        playBtn.innerHTML = "&#9654;";
+      }
+    });
+
+    audio.addEventListener("timeupdate", function () {
+      var curT = audio.currentTime || 0;
+      var tr = currentTrack();
+      var dur = (audio.duration && isFinite(audio.duration)) ? audio.duration : (tr ? tr.dur : 0);
+      var pct = dur > 0 ? Math.max(0, Math.min(100, (curT / dur) * 100)) : 0;
+      seekFill.style.width = pct + "%";
+      seekTrack.setAttribute("aria-valuenow", String(Math.round(pct)));
+      pTime.textContent = fmtDur(curT) + " / " + fmtDur(dur);
+    });
+
+    audio.addEventListener("ended", function () {
+      stepQueue(1);
+    });
+
+    audio.addEventListener("error", function () {
+      if (!currentTrack()) return;
+      consecutiveErrors += 1;
+      if (consecutiveErrors <= 3 && queue.length > 1) {
+        pStatus.textContent = "Skipping...";
+        stepQueue(1);
+      } else {
+        pStatus.textContent = "Error";
+        playBtn.innerHTML = "&#9654;";
+      }
+    });
+
+    loadCatalog();
+  })();
+  </script>
+</body>
+</html>

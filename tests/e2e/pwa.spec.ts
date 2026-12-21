@@ -30,7 +30,7 @@ test.describe('PWA Architecture, Hidden Scrollbars & Detail Stacking E2E', () =>
     const swRes = await request.get('/sw.js');
     expect(swRes.status()).toBe(200);
     const swText = await swRes.text();
-    expect(swText).toContain('the-song-drop-v146');
+    expect(swText).toContain('the-song-drop-v147');
     expect(swText).toContain('navigationPreload');
     expect(swText).toContain('isImmutableAsset');
   });
@@ -77,5 +77,48 @@ test.describe('PWA Architecture, Hidden Scrollbars & Detail Stacking E2E', () =>
     await expect(page.getByText(/No tracks match/i)).toBeVisible();
 
     expect(consoleErrors).toEqual([]);
+  });
+
+  test('serves standalone /lite player cleanly at 320x568 with search and audio stream wiring', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+
+    await page.route('**/api/stream*', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'audio/mpeg', body: '' });
+    });
+
+    await page.setViewportSize({ width: 320, height: 568 });
+    const res = await page.goto('/lite/');
+    expect(res?.status()).toBe(200);
+
+    // Wait for catalog tracks to render
+    const firstRowPlay = page.locator('.row-play').first();
+    await expect(firstRowPlay).toBeVisible({ timeout: 15_000 });
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(overflow).toBe(false);
+
+    // Verify search filters the list
+    const initialCount = await page.locator('#countLabel').textContent();
+    await page.locator('#searchInput').fill('Radiohead');
+    await expect(page.locator('#countLabel')).not.toHaveText(initialCount || '', {
+      timeout: 5_000,
+    });
+    await page.locator('#searchClear').click();
+
+    // Clicking a track wires <audio> src directly to /api/stream?msg_id=
+    await page.locator('.row-play').first().click();
+    const audioSrc = await page.locator('#audioEl').getAttribute('src');
+    expect(audioSrc).toContain('/api/stream?msg_id=');
+    await expect(page.locator('#playerBar')).toHaveClass(/show/);
+
+    expect(errors).toEqual([]);
   });
 });
