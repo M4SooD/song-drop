@@ -30,7 +30,7 @@ test.describe('PWA Architecture, Hidden Scrollbars & Detail Stacking E2E', () =>
     const swRes = await request.get('/sw.js');
     expect(swRes.status()).toBe(200);
     const swText = await swRes.text();
-    expect(swText).toContain('the-song-drop-v149');
+    expect(swText).toContain('the-song-drop-v150');
     expect(swText).toContain('navigationPreload');
     expect(swText).toContain('isImmutableAsset');
   });
@@ -106,6 +106,14 @@ test.describe('PWA Architecture, Hidden Scrollbars & Detail Stacking E2E', () =>
       await route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav });
     });
 
+    await page.route('**/api/lyrics*', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ syncedLyrics: '[00:00.50] First line\n[00:04.00] Second line' }),
+      });
+    });
+
     await page.setViewportSize({ width: 320, height: 568 });
     const res = await page.goto('/lite/');
     expect(res?.status()).toBe(200);
@@ -141,15 +149,23 @@ test.describe('PWA Architecture, Hidden Scrollbars & Detail Stacking E2E', () =>
     await expect(page.locator('#roomsModal')).not.toHaveClass(/show/);
     await expect(page.locator('#roomLabel')).toHaveText('Daily');
 
-    // Simple Fullscreen Player
+    // Simple Fullscreen Player + iOS Scroll Lock
     await page.locator('#openFullPlayerBtn').click();
     await expect(page.locator('#fullPlayer')).toHaveClass(/show/);
+    expect(await page.evaluate(() => document.body.style.position)).toBe('fixed');
     const fpOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth,
     );
     expect(fpOverflow).toBe(false);
     await page.locator('#fpLikeBtn').click();
     await expect(page.locator('#fpLikeBtn')).toHaveClass(/liked/);
+
+    // Minimal Lyrics Sheet
+    await page.locator('#openLyricsBtn').click();
+    await expect(page.locator('#lyricsModal')).toHaveClass(/show/);
+    await expect(page.locator('#lyricsBody')).toContainText('First line');
+    await page.locator('#closeLyricsBtn').click();
+    await expect(page.locator('#lyricsModal')).not.toHaveClass(/show/);
 
     // Full Queue Sheet
     await page.locator('#openQueueBtn').click();
@@ -165,8 +181,25 @@ test.describe('PWA Architecture, Hidden Scrollbars & Detail Stacking E2E', () =>
     await expect(page.locator('#queueModal')).not.toHaveClass(/show/);
     await expect(page.locator('#fpTitle')).toHaveText(secondTitle || '');
 
-    await page.locator('#closeFullPlayerBtn').click();
+    // Single-Artist View from Fullscreen Player
+    await page.locator('#fpArtistBtn').click();
     await expect(page.locator('#fullPlayer')).not.toHaveClass(/show/);
+    expect(await page.evaluate(() => document.body.style.position)).toBe('');
+    await expect(page.locator('#artistBanner')).toHaveClass(/show/);
+    await page.locator('#clearArtistBtn').click();
+    await expect(page.locator('#artistBanner')).not.toHaveClass(/show/);
+
+    // Minimal Videos tab & modal
+    await page.locator('#roomsBar .room-btn[data-room="Videos"]').click();
+    await expect(page.locator('#videoTabs')).toHaveClass(/show/);
+    const firstVideoRow = page.locator('#listRoot .row-play[data-action="video"]').first();
+    await expect(firstVideoRow).toBeVisible({ timeout: 15_000 });
+    await firstVideoRow.click();
+    await expect(page.locator('#videoModal')).toHaveClass(/show/);
+    expect(await page.locator('#vidFrame').getAttribute('src')).toContain('youtube.com/embed/');
+    await page.locator('#closeVideoBtn').click();
+    await expect(page.locator('#videoModal')).not.toHaveClass(/show/);
+    expect(await page.evaluate(() => document.body.style.position)).toBe('');
 
     expect(errors).toEqual([]);
   });

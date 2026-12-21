@@ -201,6 +201,67 @@
       font-size: 12px;
       font-weight: 600;
     }
+    .matched-pill.artist {
+      border-color: #394058;
+      color: #f5f1e6;
+    }
+    .artist-banner {
+      display: none;
+      margin: 8px 12px 0;
+      padding: 4px 6px 4px 12px;
+      border-radius: 10px;
+      background: #141722;
+      border: 1px solid #f6b856;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .artist-banner.show {
+      display: flex;
+    }
+    .artist-banner-text {
+      font-size: 13px;
+      font-weight: 600;
+      color: #f5f1e6;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .artist-banner-text span {
+      color: #f6b856;
+    }
+    .artist-clear {
+      width: 44px;
+      height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #f6b856;
+      flex-shrink: 0;
+    }
+    .video-tabs {
+      display: none;
+      padding: 8px 12px 2px;
+      gap: 6px;
+    }
+    .video-tabs.show {
+      display: flex;
+    }
+    .vtab-btn {
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid #232736;
+      background: #10121a;
+      color: #9499ad;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .vtab-btn.active {
+      background: #f6b856;
+      border-color: #f6b856;
+      color: #07080c;
+    }
     .meta-bar {
       display: flex;
       align-items: center;
@@ -414,6 +475,7 @@
       display: none;
       flex-direction: column;
       overflow: hidden;
+      overscroll-behavior: contain;
     }
     .overlay.top {
       z-index: 50;
@@ -436,6 +498,12 @@
       justify-content: space-between;
       gap: 8px;
       min-height: 44px;
+      flex-shrink: 0;
+    }
+    .ov-head-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
       flex-shrink: 0;
     }
     .ov-title {
@@ -473,6 +541,7 @@
       flex: 1;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
       border-top: 1px solid #232736;
       margin-top: 8px;
     }
@@ -622,19 +691,25 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .fp-artist {
+    .fp-artist-btn {
+      max-width: 100%;
+      min-height: 32px;
+      padding: 2px 8px;
+      margin-top: 2px;
       font-size: 13px;
       color: #9499ad;
-      margin-top: 3px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      text-decoration: underline;
+      text-decoration-color: #394058;
+      text-underline-offset: 3px;
     }
     .fp-status {
       font-size: 11px;
       font-weight: 600;
       color: #f6b856;
-      margin-top: 3px;
+      margin-top: 2px;
     }
     .fp-seek {
       padding: 2px 0;
@@ -728,6 +803,71 @@
       font-weight: 600;
       flex-shrink: 0;
     }
+    /* Minimal Lyrics Sheet */
+    .lyrics-body {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      padding: 14px 4px 28px;
+      border-top: 1px solid #232736;
+      margin-top: 8px;
+    }
+    .lyr-line {
+      padding: 7px 4px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #9499ad;
+    }
+    .lyr-line.active {
+      color: #f6b856;
+      font-weight: 700;
+    }
+    .lyr-plain {
+      white-space: pre-wrap;
+      font-size: 15px;
+      line-height: 1.65;
+      color: #f5f1e6;
+    }
+    /* Minimal Video Player Modal */
+    .vid-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px;
+    }
+    .vid-title-full {
+      font-size: 15px;
+      font-weight: 700;
+      color: #f5f1e6;
+      line-height: 1.35;
+      text-align: center;
+      padding: 0 4px;
+    }
+    .vid-stage {
+      position: relative;
+      width: 100%;
+      padding-bottom: 56.25%;
+      background: #000000;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #232736;
+    }
+    .vid-frame {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    .vid-ctrls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
   </style>
 </head>
 <body>
@@ -751,6 +891,17 @@
     </header>
 
     <div id="matchedRooms" class="matched-rooms" aria-label="Matching playlists"></div>
+    <div id="matchedArtists" class="matched-rooms" aria-label="Matching artists"></div>
+
+    <div id="artistBanner" class="artist-banner" aria-label="Active artist filter">
+      <div id="artistBannerText" class="artist-banner-text"></div>
+      <button type="button" id="clearArtistBtn" class="artist-clear" aria-label="Clear artist filter"></button>
+    </div>
+
+    <div id="videoTabs" class="video-tabs" aria-label="Video categories">
+      <button type="button" id="vtabLive" class="vtab-btn active" data-vtab="live">Live</button>
+      <button type="button" id="vtabMv" class="vtab-btn" data-vtab="videos">Music Videos</button>
+    </div>
 
     <div class="meta-bar">
       <span id="countLabel">Loading catalog...</span>
@@ -807,7 +958,10 @@
       <div class="ov-head">
         <button type="button" id="closeFullPlayerBtn" class="icon-btn" aria-label="Minimize player"></button>
         <span id="fpRoom" class="ov-title">All</span>
-        <button type="button" id="fpLikeBtn" class="icon-btn" aria-label="Toggle like"></button>
+        <div class="ov-head-right">
+          <button type="button" id="openLyricsBtn" class="icon-btn" aria-label="Open lyrics"></button>
+          <button type="button" id="fpLikeBtn" class="icon-btn" aria-label="Toggle like"></button>
+        </div>
       </div>
       <div class="fp-body">
         <div class="fp-art-wrap">
@@ -818,7 +972,7 @@
         </div>
         <div class="fp-meta">
           <div id="fpTitle" class="fp-title">-</div>
-          <div id="fpArtist" class="fp-artist">-</div>
+          <button type="button" id="fpArtistBtn" class="fp-artist-btn" aria-label="View artist tracks">-</button>
           <div id="fpStatus" class="fp-status">Ready</div>
         </div>
         <div class="fp-seek">
@@ -859,6 +1013,40 @@
     </div>
   </section>
 
+  <!-- Minimal Lyrics Overlay -->
+  <section id="lyricsModal" class="overlay top" aria-label="Track Lyrics" aria-hidden="true">
+    <div class="ov-wrap">
+      <div class="ov-head">
+        <span id="lyricsHeader" class="ov-title">Lyrics</span>
+        <button type="button" id="closeLyricsBtn" class="icon-btn" aria-label="Close lyrics"></button>
+      </div>
+      <div id="lyricsBody" class="lyrics-body">
+        <div class="state-box">Loading lyrics...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Minimal Video Screening Overlay -->
+  <section id="videoModal" class="overlay top" aria-label="Video Player" aria-hidden="true">
+    <div class="ov-wrap">
+      <div class="ov-head">
+        <span id="vidHeadLabel" class="ov-title">Screening Room</span>
+        <button type="button" id="closeVideoBtn" class="icon-btn" aria-label="Close video"></button>
+      </div>
+      <div class="vid-body">
+        <div id="vidTitle" class="vid-title-full">-</div>
+        <div class="vid-stage">
+          <iframe id="vidFrame" class="vid-frame" title="Video player" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+        </div>
+        <div class="vid-ctrls">
+          <button type="button" id="vidPrevBtn" class="ctrl-btn ghost" aria-label="Previous video"></button>
+          <button type="button" id="vidShuffleBtn" class="ctrl-btn ghost" aria-label="Shuffle video"></button>
+          <button type="button" id="vidNextBtn" class="ctrl-btn ghost" aria-label="Next video"></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <audio id="audioEl" preload="none" playsinline></audio>
 
   <script>
@@ -866,11 +1054,24 @@
     "use strict";
 
     var CATALOG_URL = "/data/catalog.json?v=16";
+    var VISUALS_URL = "/data/visuals.json";
     var LIKES_KEY = "sd_lite_likes";
     var PAGE_SIZE = 40;
     var QUEUE_PAGE_SIZE = 60;
     var DZ1 = "https://cdn-images.dzcdn.net/images/cover/";
     var DZ2 = "https://e-cdns-images.dzcdn.net/images/cover/";
+
+    var COMMA_EXCEPTIONS = [
+      "Tyler, The Creator",
+      "Black Country, New Road",
+      "Earth, Wind & Fire",
+      "Peter, Paul and Mary",
+      "The Good, The Bad & The Queen",
+      "Crosby, Stills, Nash & Young",
+      "Crosby, Stills & Nash",
+      "Emerson, Lake & Palmer",
+      "Blood, Sweat & Tears"
+    ];
 
     var ICON_PLAY = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6,4 20,12 6,20"></polygon></svg>';
     var ICON_PAUSE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>';
@@ -881,10 +1082,12 @@
     var ICON_HEART = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>';
     var ICON_HEART_FILL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>';
     var ICON_QUEUE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>';
+    var ICON_LYRICS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>';
     var ICON_CHEVRON_DOWN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>';
     var ICON_CLOSE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
 
     var allTracks = [];
+    var allArtistNames = [];
     var dailyIdSet = {};
     var dailyCount = 0;
     var playlistNames = [];
@@ -892,8 +1095,19 @@
     var filteredTracks = [];
     var visibleLimit = PAGE_SIZE;
     var activeRoom = "All";
+    var activeArtist = "";
     var searchQuery = "";
     var searchTimer = null;
+
+    var visualsData = null;
+    var visualsLoading = false;
+    var videoTab = "live";
+    var filteredVideos = [];
+    var videoIndex = -1;
+
+    var lyricsCache = {};
+    var activeLyricsState = null;
+    var activeLyricsIdx = -1;
 
     var queue = [];
     var queueIndex = -1;
@@ -903,11 +1117,21 @@
     var consecutiveErrors = 0;
     var likesMap = loadLikes();
 
+    var bodyLocked = false;
+    var savedScrollY = 0;
+
     var audio = document.getElementById("audioEl");
     var searchInput = document.getElementById("searchInput");
     var searchClear = document.getElementById("searchClear");
     var roomsBar = document.getElementById("roomsBar");
     var matchedRooms = document.getElementById("matchedRooms");
+    var matchedArtists = document.getElementById("matchedArtists");
+    var artistBanner = document.getElementById("artistBanner");
+    var artistBannerText = document.getElementById("artistBannerText");
+    var clearArtistBtn = document.getElementById("clearArtistBtn");
+    var videoTabsEl = document.getElementById("videoTabs");
+    var vtabLive = document.getElementById("vtabLive");
+    var vtabMv = document.getElementById("vtabMv");
     var countLabel = document.getElementById("countLabel");
     var roomLabel = document.getElementById("roomLabel");
     var listRoot = document.getElementById("listRoot");
@@ -935,11 +1159,12 @@
     var fullPlayer = document.getElementById("fullPlayer");
     var closeFullPlayerBtn = document.getElementById("closeFullPlayerBtn");
     var fpRoom = document.getElementById("fpRoom");
+    var openLyricsBtn = document.getElementById("openLyricsBtn");
     var fpLikeBtn = document.getElementById("fpLikeBtn");
     var fpArtBox = document.getElementById("fpArtBox");
     var fpCover = document.getElementById("fpCover");
     var fpTitle = document.getElementById("fpTitle");
-    var fpArtist = document.getElementById("fpArtist");
+    var fpArtistBtn = document.getElementById("fpArtistBtn");
     var fpStatus = document.getElementById("fpStatus");
     var fpSeekTrack = document.getElementById("fpSeekTrack");
     var fpSeekFill = document.getElementById("fpSeekFill");
@@ -961,11 +1186,29 @@
     var queueMoreWrap = document.getElementById("queueMoreWrap");
     var queueMoreBtn = document.getElementById("queueMoreBtn");
 
+    var lyricsModal = document.getElementById("lyricsModal");
+    var lyricsHeader = document.getElementById("lyricsHeader");
+    var closeLyricsBtn = document.getElementById("closeLyricsBtn");
+    var lyricsBody = document.getElementById("lyricsBody");
+
+    var videoModal = document.getElementById("videoModal");
+    var vidHeadLabel = document.getElementById("vidHeadLabel");
+    var closeVideoBtn = document.getElementById("closeVideoBtn");
+    var vidTitle = document.getElementById("vidTitle");
+    var vidFrame = document.getElementById("vidFrame");
+    var vidPrevBtn = document.getElementById("vidPrevBtn");
+    var vidShuffleBtn = document.getElementById("vidShuffleBtn");
+    var vidNextBtn = document.getElementById("vidNextBtn");
+
     // Inject crisp SVG icons into static controls
     searchClear.innerHTML = ICON_CLOSE;
+    clearArtistBtn.innerHTML = ICON_CLOSE;
     closeRoomsBtn.innerHTML = ICON_CLOSE;
     closeQueueBtn.innerHTML = ICON_CLOSE;
+    closeLyricsBtn.innerHTML = ICON_CLOSE;
+    closeVideoBtn.innerHTML = ICON_CLOSE;
     closeFullPlayerBtn.innerHTML = ICON_CHEVRON_DOWN;
+    openLyricsBtn.innerHTML = ICON_LYRICS;
     playBtn.innerHTML = ICON_PLAY;
     nextBtn.innerHTML = ICON_NEXT;
     fpShuffleBtn.innerHTML = ICON_SHUFFLE;
@@ -974,6 +1217,87 @@
     fpNextBtn.innerHTML = ICON_NEXT;
     fpRepeatBtn.innerHTML = ICON_REPEAT;
     fpLikeBtn.innerHTML = ICON_HEART;
+    vidPrevBtn.innerHTML = ICON_PREV;
+    vidShuffleBtn.innerHTML = ICON_SHUFFLE;
+    vidNextBtn.innerHTML = ICON_NEXT;
+
+    function isOpen(el) {
+      return Boolean(el && el.className.indexOf("show") !== -1);
+    }
+
+    function syncBodyScrollLock() {
+      var anyOpen =
+        isOpen(fullPlayer) ||
+        isOpen(roomsModal) ||
+        isOpen(queueModal) ||
+        isOpen(lyricsModal) ||
+        isOpen(videoModal);
+
+      if (anyOpen && !bodyLocked) {
+        savedScrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
+        document.body.style.position = "fixed";
+        document.body.style.top = "-" + savedScrollY + "px";
+        document.body.style.left = "0";
+        document.body.style.right = "0";
+        document.body.style.width = "100%";
+        document.body.style.overflow = "hidden";
+        bodyLocked = true;
+      } else if (!anyOpen && bodyLocked) {
+        document.body.style.position = "";
+        document.body.style.top = "";
+        document.body.style.left = "";
+        document.body.style.right = "";
+        document.body.style.width = "";
+        document.body.style.overflow = "";
+        bodyLocked = false;
+        window.scrollTo(0, savedScrollY);
+      }
+    }
+
+    function splitArtists(raw) {
+      var s = String(raw || "").trim();
+      if (!s) return [];
+      var i, p, out = [], seen = {};
+      if (s.indexOf(";") !== -1) {
+        var semi = s.split(";");
+        for (i = 0; i < semi.length; i++) {
+          p = semi[i].trim();
+          if (p && !seen[p]) {
+            seen[p] = true;
+            out.push(p);
+          }
+        }
+        return out;
+      }
+      var masked = s;
+      var tokens = [];
+      for (i = 0; i < COMMA_EXCEPTIONS.length; i++) {
+        var name = COMMA_EXCEPTIONS[i];
+        var idx = masked.toLowerCase().indexOf(name.toLowerCase());
+        if (idx !== -1) {
+          var tok = "__CMA_" + i + "__";
+          tokens.push({ tok: tok, val: masked.slice(idx, idx + name.length) });
+          masked = masked.slice(0, idx) + tok + masked.slice(idx + name.length);
+        }
+      }
+      var parts = masked.split(",");
+      for (i = 0; i < parts.length; i++) {
+        p = parts[i].trim();
+        for (var j = 0; j < tokens.length; j++) {
+          if (p === tokens[j].tok) p = tokens[j].val;
+        }
+        if (p && !seen[p]) {
+          seen[p] = true;
+          out.push(p);
+        }
+      }
+      return out;
+    }
+
+    function primaryArtistName(raw) {
+      var parts = splitArtists(raw);
+      return parts.length ? parts[0] : String(raw || "").trim();
+    }
 
     function loadLikes() {
       var map = {};
@@ -1120,23 +1444,220 @@
       renderQueueList();
       queueModal.className = "overlay top show";
       queueModal.setAttribute("aria-hidden", "false");
+      syncBodyScrollLock();
     }
 
     function closeQueueModal() {
       queueModal.className = "overlay top";
       queueModal.setAttribute("aria-hidden", "true");
+      syncBodyScrollLock();
+    }
+
+    /* Lyrics Parser & Modal */
+    function parseLrc(raw) {
+      var lines = String(raw || "").split(/\r?\n/);
+      var out = [];
+      var re = /^\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]\s*(.*)$/;
+      for (var i = 0; i < lines.length; i++) {
+        var m = re.exec(lines[i].trim());
+        if (!m) continue;
+        var min = parseInt(m[1], 10) || 0;
+        var sec = parseInt(m[2], 10) || 0;
+        var frac = m[3] ? parseInt(m[3].slice(0, 2).length === 1 ? m[3] + "0" : m[3].slice(0, 2), 10) : 0;
+        var txt = (m[4] || "").trim();
+        if (txt) {
+          out.push({ time: min * 60 + sec + frac / 100, text: txt });
+        }
+      }
+      out.sort(function (a, b) { return a.time - b.time; });
+      return out;
+    }
+
+    function findActiveLyric(lines, timeSec) {
+      var idx = -1;
+      for (var i = 0; i < lines.length; i++) {
+        if (lines[i].time <= timeSec + 0.25) idx = i;
+        else break;
+      }
+      return idx;
+    }
+
+    function isRtl(text) {
+      return /[\u0600-\u06FF\u0590-\u05FF]/.test(String(text || ""));
+    }
+
+    function renderLyricsBody(res) {
+      activeLyricsState = res;
+      activeLyricsIdx = -1;
+      if (!res || (!res.synced.length && !res.plain)) {
+        lyricsBody.removeAttribute("dir");
+        lyricsBody.innerHTML = '<div class="state-box">No lyrics found.</div>';
+        return;
+      }
+      var sample = res.synced.length ? res.synced[0].text : res.plain;
+      lyricsBody.setAttribute("dir", isRtl(sample) ? "rtl" : "ltr");
+      if (res.synced.length) {
+        var html = "";
+        for (var i = 0; i < res.synced.length; i++) {
+          html += '<div class="lyr-line" data-lidx="' + i + '">' + escapeHtml(res.synced[i].text) + "</div>";
+        }
+        lyricsBody.innerHTML = html;
+        syncLyricsHighlight(audio.currentTime || 0);
+      } else {
+        lyricsBody.innerHTML = '<div class="lyr-plain">' + escapeHtml(res.plain) + "</div>";
+      }
+    }
+
+    function syncLyricsHighlight(timeSec) {
+      if (!isOpen(lyricsModal) || !activeLyricsState || !activeLyricsState.synced.length) return;
+      var idx = findActiveLyric(activeLyricsState.synced, timeSec);
+      if (idx === activeLyricsIdx) return;
+      var prevEl = activeLyricsIdx >= 0 ? lyricsBody.querySelector('.lyr-line[data-lidx="' + activeLyricsIdx + '"]') : null;
+      if (prevEl) prevEl.className = "lyr-line";
+      activeLyricsIdx = idx;
+      if (idx >= 0) {
+        var nextEl = lyricsBody.querySelector('.lyr-line[data-lidx="' + idx + '"]');
+        if (nextEl) {
+          nextEl.className = "lyr-line active";
+          try { nextEl.scrollIntoView({ block: "center" }); } catch (e) {}
+        }
+      }
+    }
+
+    function openLyricsModal() {
+      var track = currentTrack();
+      if (!track) return;
+      lyricsHeader.textContent = track.title;
+      lyricsModal.className = "overlay top show";
+      lyricsModal.setAttribute("aria-hidden", "false");
+      syncBodyScrollLock();
+
+      if (lyricsCache[track.id]) {
+        renderLyricsBody(lyricsCache[track.id]);
+        return;
+      }
+      activeLyricsState = null;
+      lyricsBody.innerHTML = '<div class="state-box">Loading lyrics...</div>';
+      var url = "/api/lyrics?artist=" + encodeURIComponent(track.artist) +
+        "&title=" + encodeURIComponent(track.title) +
+        (track.dur ? "&duration=" + encodeURIComponent(String(Math.round(track.dur))) : "");
+      fetch(url)
+        .then(function (res) {
+          if (!res.ok) return { syncedLyrics: "", plainLyrics: "" };
+          return res.json();
+        })
+        .then(function (data) {
+          var parsed = {
+            synced: data && data.syncedLyrics ? parseLrc(data.syncedLyrics) : [],
+            plain: (data && data.plainLyrics) ? String(data.plainLyrics) : ""
+          };
+          lyricsCache[track.id] = parsed;
+          if (currentTrack() && currentTrack().id === track.id && isOpen(lyricsModal)) {
+            renderLyricsBody(parsed);
+          }
+        })
+        .catch(function () {
+          if (isOpen(lyricsModal)) {
+            lyricsBody.innerHTML = '<div class="state-box">No lyrics found.</div>';
+          }
+        });
+    }
+
+    function closeLyricsModal() {
+      lyricsModal.className = "overlay top";
+      lyricsModal.setAttribute("aria-hidden", "true");
+      syncBodyScrollLock();
+    }
+
+    /* Minimal Videos Mode */
+    function loadVisuals() {
+      if (visualsData) {
+        applyFilter(true);
+        return;
+      }
+      if (visualsLoading) return;
+      visualsLoading = true;
+      listRoot.innerHTML = '<div class="state-box">Loading videos...</div>';
+      fetch(VISUALS_URL)
+        .then(function (res) {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return res.json();
+        })
+        .then(function (data) {
+          visualsData = {
+            live: (data && data.live) ? data.live : [],
+            videos: (data && data.videos) ? data.videos : []
+          };
+          visualsLoading = false;
+          if (activeRoom === "Videos") applyFilter(true);
+        })
+        .catch(function () {
+          visualsLoading = false;
+          if (activeRoom === "Videos") {
+            listRoot.innerHTML = '<div class="state-box">Could not load videos.</div>';
+          }
+        });
+    }
+
+    function openVideoAt(idx) {
+      if (!filteredVideos.length) return;
+      if (idx < 0) idx = filteredVideos.length - 1;
+      if (idx >= filteredVideos.length) idx = 0;
+      videoIndex = idx;
+      var v = filteredVideos[videoIndex];
+      if (!v) return;
+      try { audio.pause(); } catch (e) {}
+      vidHeadLabel.textContent = videoTab === "live" ? "Live Session" : "Music Video";
+      vidTitle.textContent = v.t || "";
+      vidFrame.src = "https://www.youtube.com/embed/" + encodeURIComponent(v.id) + "?autoplay=1&playsinline=1&rel=0";
+      videoModal.className = "overlay top show";
+      videoModal.setAttribute("aria-hidden", "false");
+      syncBodyScrollLock();
+    }
+
+    function closeVideoModal() {
+      vidFrame.src = "";
+      videoModal.className = "overlay top";
+      videoModal.setAttribute("aria-hidden", "true");
+      syncBodyScrollLock();
+    }
+
+    function selectArtist(name) {
+      activeArtist = name || "";
+      if (activeArtist) {
+        artistBannerText.innerHTML = "Artist: <span>" + escapeHtml(activeArtist) + "</span>";
+        artistBanner.className = "artist-banner show";
+        if (activeRoom === "Videos") {
+          activeRoom = "All";
+          openRoomsBtn.innerHTML = "All &#9662;";
+          fpRoom.textContent = "All";
+          renderRooms();
+        }
+      } else {
+        artistBanner.className = "artist-banner";
+        artistBannerText.innerHTML = "";
+      }
+      applyFilter(true);
     }
 
     function selectRoom(room) {
       activeRoom = room;
+      if (room === "Videos") {
+        activeArtist = "";
+        artistBanner.className = "artist-banner";
+      }
       openRoomsBtn.innerHTML = escapeHtml(room) + " &#9662;";
       fpRoom.textContent = room;
       renderRooms();
-      applyFilter(true);
+      if (room === "Videos") {
+        loadVisuals();
+      } else {
+        applyFilter(true);
+      }
     }
 
     function renderRooms() {
-      var items = ["All", "Daily", "Likes"].concat(playlistNames);
+      var items = ["All", "Daily", "Likes", "Videos"].concat(playlistNames);
       var html = "";
       for (var i = 0; i < items.length; i++) {
         var name = items[i];
@@ -1146,31 +1667,53 @@
       roomsBar.innerHTML = html;
     }
 
-    function renderMatchedRooms(q) {
-      if (!q) {
+    function renderMatchedPills(q) {
+      if (!q || activeRoom === "Videos") {
         matchedRooms.className = "matched-rooms";
         matchedRooms.innerHTML = "";
+        matchedArtists.className = "matched-rooms";
+        matchedArtists.innerHTML = "";
         return;
       }
-      var items = ["All", "Daily", "Likes"].concat(playlistNames);
-      var matches = [];
+      var items = ["All", "Daily", "Likes", "Videos"].concat(playlistNames);
+      var rMatches = [];
       for (var i = 0; i < items.length; i++) {
         if (items[i].toLowerCase().indexOf(q) !== -1 && items[i] !== activeRoom) {
-          matches.push(items[i]);
-          if (matches.length >= 6) break;
+          rMatches.push(items[i]);
+          if (rMatches.length >= 6) break;
         }
       }
-      if (!matches.length) {
+      if (rMatches.length) {
+        var rHtml = '<span class="matched-label">Playlists:</span>';
+        for (var j = 0; j < rMatches.length; j++) {
+          rHtml += '<button type="button" class="matched-pill" data-room="' + escapeHtml(rMatches[j]) + '">' + escapeHtml(rMatches[j]) + "</button>";
+        }
+        matchedRooms.innerHTML = rHtml;
+        matchedRooms.className = "matched-rooms show";
+      } else {
         matchedRooms.className = "matched-rooms";
         matchedRooms.innerHTML = "";
-        return;
       }
-      var html = '<span class="matched-label">Playlists:</span>';
-      for (var j = 0; j < matches.length; j++) {
-        html += '<button type="button" class="matched-pill" data-room="' + escapeHtml(matches[j]) + '">' + escapeHtml(matches[j]) + "</button>";
+
+      var aMatches = [];
+      for (var k = 0; k < allArtistNames.length; k++) {
+        var aname = allArtistNames[k];
+        if (aname.toLowerCase().indexOf(q) !== -1 && aname !== activeArtist) {
+          aMatches.push(aname);
+          if (aMatches.length >= 6) break;
+        }
       }
-      matchedRooms.innerHTML = html;
-      matchedRooms.className = "matched-rooms show";
+      if (aMatches.length) {
+        var aHtml = '<span class="matched-label">Artists:</span>';
+        for (var m = 0; m < aMatches.length; m++) {
+          aHtml += '<button type="button" class="matched-pill artist" data-artist="' + escapeHtml(aMatches[m]) + '">' + escapeHtml(aMatches[m]) + "</button>";
+        }
+        matchedArtists.innerHTML = aHtml;
+        matchedArtists.className = "matched-rooms show";
+      } else {
+        matchedArtists.className = "matched-rooms";
+        matchedArtists.innerHTML = "";
+      }
     }
 
     function renderPickerList() {
@@ -1178,7 +1721,8 @@
       var base = [
         { name: "All", count: allTracks.length },
         { name: "Daily", count: dailyCount },
-        { name: "Likes", count: countLikes() }
+        { name: "Likes", count: countLikes() },
+        { name: "Videos", count: visualsData ? (visualsData.live.length + visualsData.videos.length) : "Live & MV" }
       ];
       for (var i = 0; i < playlistNames.length; i++) {
         var name = playlistNames[i];
@@ -1208,29 +1752,61 @@
       renderPickerList();
       roomsModal.className = "overlay show";
       roomsModal.setAttribute("aria-hidden", "false");
+      syncBodyScrollLock();
     }
 
     function closeRoomsModal() {
       roomsModal.className = "overlay";
       roomsModal.setAttribute("aria-hidden", "true");
+      syncBodyScrollLock();
     }
 
     function openFullPlayer() {
       if (!currentTrack()) return;
       fullPlayer.className = "overlay show";
       fullPlayer.setAttribute("aria-hidden", "false");
+      syncBodyScrollLock();
     }
 
     function closeFullPlayer() {
       fullPlayer.className = "overlay";
       fullPlayer.setAttribute("aria-hidden", "true");
+      syncBodyScrollLock();
     }
 
     function applyFilter(resetLimit) {
       if (resetLimit) visibleLimit = PAGE_SIZE;
       var q = searchQuery.trim().toLowerCase();
-      renderMatchedRooms(q);
+      renderMatchedPills(q);
+
+      if (activeRoom === "Videos") {
+        videoTabsEl.className = "video-tabs show";
+        shuffleAllBtn.textContent = "Random";
+        if (!visualsData) {
+          countLabel.textContent = "Loading...";
+          roomLabel.textContent = "Videos";
+          return;
+        }
+        var pool = visualsData[videoTab] || [];
+        var vOut = [];
+        for (var vi = 0; vi < pool.length; vi++) {
+          var v = pool[vi];
+          if (q) {
+            var vHay = (String(v.t || "") + " " + String(v.g || "")).toLowerCase();
+            if (vHay.indexOf(q) === -1) continue;
+          }
+          vOut.push(v);
+        }
+        filteredVideos = vOut;
+        renderVideoList();
+        return;
+      }
+
+      videoTabsEl.className = "video-tabs";
+      shuffleAllBtn.textContent = "Shuffle";
+
       var out = [];
+      var targetArtistLower = activeArtist.toLowerCase();
       for (var i = 0; i < allTracks.length; i++) {
         var t = allTracks[i];
         if (activeRoom === "Daily") {
@@ -1239,6 +1815,9 @@
           if (!likesMap[t.id]) continue;
         } else if (activeRoom !== "All") {
           if (!t.plSet[activeRoom]) continue;
+        }
+        if (targetArtistLower && !t.artistSet[targetArtistLower]) {
+          continue;
         }
         if (q) {
           var hay = (t.title + " " + t.artist).toLowerCase();
@@ -1250,10 +1829,41 @@
       renderList();
     }
 
+    function renderVideoList() {
+      var total = filteredVideos.length;
+      countLabel.textContent = total + (total === 1 ? " video" : " videos");
+      roomLabel.textContent = videoTab === "live" ? "Videos · Live" : "Videos · MV";
+
+      if (total === 0) {
+        listRoot.innerHTML = '<div class="state-box">No videos match this filter.</div>';
+        loadMoreWrap.style.display = "none";
+        return;
+      }
+
+      var limit = Math.min(total, visibleLimit);
+      var html = "";
+      for (var i = 0; i < limit; i++) {
+        var v = filteredVideos[i];
+        var sub = (v.g || "Video") + (v.d ? " &middot; " + v.d : "");
+        html +=
+          '<div class="row">' +
+            '<button type="button" class="row-play" data-action="video" data-vidx="' + i + '">' +
+              '<div class="row-title">' + escapeHtml(v.t) + "</div>" +
+              '<div class="row-sub">' + sub + "</div>" +
+            "</button>" +
+          "</div>";
+      }
+      listRoot.innerHTML = html;
+      loadMoreWrap.style.display = limit < total ? "block" : "none";
+      if (limit < total) {
+        loadMoreBtn.textContent = "Load more (" + (total - limit) + " left)";
+      }
+    }
+
     function renderList() {
       var total = filteredTracks.length;
       countLabel.textContent = total + (total === 1 ? " track" : " tracks");
-      roomLabel.textContent = activeRoom;
+      roomLabel.textContent = activeArtist ? (activeRoom + " · " + activeArtist) : activeRoom;
 
       if (total === 0) {
         listRoot.innerHTML = '<div class="state-box">No tracks match this filter.</div>';
@@ -1332,7 +1942,7 @@
       pTitle.textContent = track.title;
       pArtist.textContent = track.artist;
       fpTitle.textContent = track.title;
-      fpArtist.textContent = track.year ? (track.artist + " · " + track.year) : track.artist;
+      fpArtistBtn.textContent = track.year ? (track.artist + " · " + track.year) : track.artist;
       fpRoom.textContent = activeRoom;
       setStatus("Loading...");
       setPlayIcon(false);
@@ -1370,10 +1980,9 @@
 
       updateMediaSession(track);
       warmNextTrack();
-      renderList();
-      if (queueModal.className.indexOf("show") !== -1) {
-        renderQueueList();
-      }
+      if (activeRoom !== "Videos") renderList();
+      if (isOpen(queueModal)) renderQueueList();
+      if (isOpen(lyricsModal)) openLyricsModal();
     }
 
     function stepQueue(delta) {
@@ -1411,7 +2020,7 @@
       syncFullPlayerLike();
       if (activeRoom === "Likes") {
         applyFilter(false);
-      } else {
+      } else if (activeRoom !== "Videos") {
         renderList();
       }
     }
@@ -1440,9 +2049,7 @@
         queueIndex = found;
       }
       syncNextUp();
-      if (queueModal.className.indexOf("show") !== -1) {
-        renderQueueList();
-      }
+      if (isOpen(queueModal)) renderQueueList();
     }
 
     function togglePlayPause() {
@@ -1464,10 +2071,21 @@
         .then(function (data) {
           var pNames = data.pl_names || [];
           var tRows = data.t_rows || [];
+          var aRows = data.a_rows || [];
           var dIds = data.daily_ids || [];
           var plCounts = {};
           var tracks = [];
-          var i, j, r, pIndices, pls, plSet, dur, tid;
+          var artistSeen = {};
+          var artistList = [];
+          var i, j, r, pIndices, pls, plSet, dur, tid, aParts, aSet;
+
+          for (i = 0; i < aRows.length; i++) {
+            var an = String(aRows[i][0] || "").trim();
+            if (an && !artistSeen[an.toLowerCase()]) {
+              artistSeen[an.toLowerCase()] = true;
+              artistList.push(an);
+            }
+          }
 
           dailyIdSet = {};
           dailyCount = 0;
@@ -1491,6 +2109,15 @@
                 plCounts[pName] = (plCounts[pName] || 0) + 1;
               }
             }
+            aParts = splitArtists(r[3] || "");
+            aSet = {};
+            for (j = 0; j < aParts.length; j++) {
+              aSet[aParts[j].toLowerCase()] = true;
+              if (!artistSeen[aParts[j].toLowerCase()]) {
+                artistSeen[aParts[j].toLowerCase()] = true;
+                artistList.push(aParts[j]);
+              }
+            }
             dur = Number(r[6]) || 0;
             tracks.push({
               id: tid,
@@ -1502,11 +2129,13 @@
               durFmt: fmtDur(dur),
               cover: unpackCover(r[7] || ""),
               pls: pls,
-              plSet: plSet
+              plSet: plSet,
+              artistSet: aSet
             });
           }
 
           allTracks = tracks;
+          allArtistNames = artistList;
           playlistCounts = plCounts;
           playlistNames = [];
           for (i = 0; i < pNames.length; i++) {
@@ -1577,6 +2206,39 @@
       }
     });
 
+    matchedArtists.addEventListener("click", function (e) {
+      var target = e.target;
+      while (target && target !== matchedArtists && !target.getAttribute("data-artist")) {
+        target = target.parentNode;
+      }
+      if (!target || target === matchedArtists) return;
+      var artist = target.getAttribute("data-artist");
+      if (artist) {
+        searchInput.value = "";
+        searchQuery = "";
+        searchClear.className = "search-clear";
+        selectArtist(artist);
+      }
+    });
+
+    clearArtistBtn.addEventListener("click", function () {
+      selectArtist("");
+    });
+
+    videoTabsEl.addEventListener("click", function (e) {
+      var target = e.target;
+      while (target && target !== videoTabsEl && !target.getAttribute("data-vtab")) {
+        target = target.parentNode;
+      }
+      if (!target || target === videoTabsEl) return;
+      var tab = target.getAttribute("data-vtab");
+      if (!tab || tab === videoTab) return;
+      videoTab = tab;
+      vtabLive.className = tab === "live" ? "vtab-btn active" : "vtab-btn";
+      vtabMv.className = tab === "videos" ? "vtab-btn active" : "vtab-btn";
+      applyFilter(true);
+    });
+
     openRoomsBtn.addEventListener("click", openRoomsModal);
     closeRoomsBtn.addEventListener("click", closeRoomsModal);
     roomSearchInput.addEventListener("input", renderPickerList);
@@ -1608,15 +2270,27 @@
         }
       } else if (action === "like") {
         toggleLikeById(target.getAttribute("data-id"));
+      } else if (action === "video") {
+        var vidx = parseInt(target.getAttribute("data-vidx"), 10);
+        if (!isNaN(vidx)) openVideoAt(vidx);
       }
     });
 
     loadMoreBtn.addEventListener("click", function () {
       visibleLimit += PAGE_SIZE;
-      renderList();
+      if (activeRoom === "Videos") {
+        renderVideoList();
+      } else {
+        renderList();
+      }
     });
 
     shuffleAllBtn.addEventListener("click", function () {
+      if (activeRoom === "Videos") {
+        if (!filteredVideos.length) return;
+        openVideoAt(Math.floor(Math.random() * filteredVideos.length));
+        return;
+      }
       if (!filteredTracks.length) return;
       consecutiveErrors = 0;
       var startIdx = Math.floor(Math.random() * filteredTracks.length);
@@ -1625,6 +2299,26 @@
 
     openFullPlayerBtn.addEventListener("click", openFullPlayer);
     closeFullPlayerBtn.addEventListener("click", closeFullPlayer);
+
+    fpArtistBtn.addEventListener("click", function () {
+      var cur = currentTrack();
+      if (!cur) return;
+      var primary = primaryArtistName(cur.artist);
+      if (!primary) return;
+      closeFullPlayer();
+      selectArtist(primary);
+    });
+
+    openLyricsBtn.addEventListener("click", openLyricsModal);
+    closeLyricsBtn.addEventListener("click", closeLyricsModal);
+
+    closeVideoBtn.addEventListener("click", closeVideoModal);
+    vidPrevBtn.addEventListener("click", function () { openVideoAt(videoIndex - 1); });
+    vidNextBtn.addEventListener("click", function () { openVideoAt(videoIndex + 1); });
+    vidShuffleBtn.addEventListener("click", function () {
+      if (!filteredVideos.length) return;
+      openVideoAt(Math.floor(Math.random() * filteredVideos.length));
+    });
 
     playBtn.addEventListener("click", togglePlayPause);
     fpPlayBtn.addEventListener("click", togglePlayPause);
@@ -1709,6 +2403,7 @@
       fpSeekTrack.setAttribute("aria-valuenow", String(Math.round(pct)));
       fpCurTime.textContent = fmtDur(curT);
       fpDurTime.textContent = fmtDur(dur);
+      syncLyricsHighlight(curT);
     });
 
     audio.addEventListener("ended", function () {
