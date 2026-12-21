@@ -1712,9 +1712,7 @@
       vidTitle.textContent = v.t || "";
       vidFrame.src =
         "https://www.youtube.com/embed/" + encodeURIComponent(v.id) +
-        "?autoplay=1&playsinline=1&fs=1&rel=0&modestbranding=1&enablejsapi=1" +
-        "&origin=" + encodeURIComponent(window.location.origin) +
-        "&widget_referrer=" + encodeURIComponent(window.location.href);
+        "?autoplay=1&playsinline=1&fs=1&rel=0&origin=" + encodeURIComponent(window.location.origin);
       var wasMin = videoModal.className.indexOf("minimized") !== -1;
       videoModal.className = wasMin ? "overlay top show minimized" : "overlay top show";
       videoModal.setAttribute("aria-hidden", "false");
