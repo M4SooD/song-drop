@@ -7,9 +7,11 @@ interface AuthState {
   user: TelegramUser | null;
   sessionToken: string | null;
   lastSyncedAt: number | null;
+  isAdmin: boolean;
 
   setSession: (user: TelegramUser, token?: string | null) => void;
   setLastSyncedAt: (ts: number) => void;
+  setIsAdmin: (isAdmin: boolean) => void;
   logout: () => void;
 }
 
@@ -19,10 +21,12 @@ export const useAuthStore = create<AuthState>()(
       user: typeof window !== 'undefined' ? getTelegramUser() : null,
       sessionToken: null,
       lastSyncedAt: null,
+      isAdmin: false,
 
       setSession: (user, token = null) => set({ user, sessionToken: token }),
       setLastSyncedAt: (ts) => set({ lastSyncedAt: ts }),
-      logout: () => set({ user: null, sessionToken: null, lastSyncedAt: null }),
+      setIsAdmin: (isAdmin) => set({ isAdmin }),
+      logout: () => set({ user: null, sessionToken: null, lastSyncedAt: null, isAdmin: false }),
     }),
     {
       name: 'songdrop_auth_v2',

@@ -1,5 +1,6 @@
 import type { CompactCatalogV3 } from '@shared/types';
 import { describe, expect, it } from 'vitest';
+import { applyCatalogOverrides } from '@/services/catalogOverrides';
 import {
   artistSpacedShuffle,
   foldSearchText,
@@ -165,5 +166,29 @@ describe('catalogEngine', () => {
       'Pharrell Williams',
     ]);
     expect(splitTrackArtists('Radiohead, Thom Yorke')).toEqual(['Radiohead', 'Thom Yorke']);
+  });
+
+  it('applies live KV track overrides for playlists, genres, year and deletion', () => {
+    const hydrated = hydrateCompactCatalog(SAMPLE_COMPACT);
+    const merged = applyCatalogOverrides(hydrated, {
+      track_1: {
+        playlists: ['Velvet Dancefloor'],
+        genres: ['Synth Pop'],
+        year: 2020,
+      },
+      track_3: {
+        hidden: true,
+      },
+    });
+
+    expect(merged.tracks.map((t) => t.id)).toEqual(['track_1', 'track_2']);
+    const t1 = merged.tracks.find((t) => t.id === 'track_1');
+    expect(t1?.playlists).toEqual(['Velvet Dancefloor']);
+    expect(t1?.genres).toEqual(['Synth Pop']);
+    expect(t1?.year).toBe(2020);
+    expect(merged.playlists['Velvet Dancefloor']).toBe(1);
+    expect(merged.playlists['Kinetic Indie']).toBeUndefined();
+    expect(merged.genres['Synth Pop']?.count).toBe(1);
+    expect(merged.years['2020']).toBe(1);
   });
 });

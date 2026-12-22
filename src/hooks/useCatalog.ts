@@ -1,8 +1,9 @@
 import type { HydratedCatalog, Track, VisualsCatalog } from '@shared/types';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { registerBlindCatalogProvider } from '@/services/blindListenEngine';
 import { fetchBootCatalog, fetchFullCatalog } from '@/services/catalogClient';
+import type { CatalogTrackOverride } from '@/services/catalogOverrides';
 
 export function useCatalog(): {
   catalog: HydratedCatalog | undefined;
@@ -22,8 +23,38 @@ export function useCatalog(): {
     staleTime: Number.POSITIVE_INFINITY,
   });
 
-  const catalog = fullQuery.data ?? bootQuery.data;
-  const isFullReady = Boolean(catalog && !catalog.is_boot);
+  const rawCatalog = fullQuery.data ?? bootQuery.data;
+  const isFullReady = Boolean(rawCatalog && !rawCatalog.is_boot);
+
+  const overridesQuery = useQuery<{
+    overrides: Record<string, CatalogTrackOverride>;
+    apply: (cat: HydratedCatalog, ov: Record<string, CatalogTrackOverride>) => HydratedCatalog;
+  } | null>({
+    queryKey: ['catalog', 'overrides'],
+    queryFn: async () => {
+      try {
+        const res = await fetch('/api/new-tracks');
+        if (!res.ok) return null;
+        const data = (await res.json()) as { overrides?: Record<string, CatalogTrackOverride> };
+        const overrides = data.overrides ?? {};
+        if (Object.keys(overrides).length === 0) return null;
+        const { applyCatalogOverrides } = await import('@/services/catalogOverrides');
+        return { overrides, apply: applyCatalogOverrides };
+      } catch {
+        return null;
+      }
+    },
+    enabled: isFullReady,
+    staleTime: 60_000,
+  });
+
+  const catalog = useMemo(
+    () =>
+      rawCatalog && overridesQuery.data
+        ? overridesQuery.data.apply(rawCatalog, overridesQuery.data.overrides)
+        : rawCatalog,
+    [rawCatalog, overridesQuery.data],
+  );
 
   useEffect(() => {
     if (catalog?.tracks.length) {

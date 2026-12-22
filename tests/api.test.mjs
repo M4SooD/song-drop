@@ -234,6 +234,33 @@ test("admin.js restricts CORS origin to trusted origins", async () => {
   assert.equal(evilRes.headers.get("Access-Control-Allow-Origin"), "https://poabm-music.pages.dev");
 });
 
+test("admin.js authenticates owner Telegram Bearer session and rejects non-admin sessions", async () => {
+  const kv = createMemoryKv({
+    "user_session:owner_tok": JSON.stringify({ user_id: 777001, user: { id: 777001, first_name: "Owner" } }),
+    "user_session:guest_tok": JSON.stringify({ user_id: 999888, user: { id: 999888, first_name: "Guest" } })
+  });
+  const env = { ADMIN_USER_ID: "777001", SONGDROP_KV: kv };
+
+  const ownerRes = await adminGet({
+    request: new Request("https://poabm-music.pages.dev/api/admin", {
+      headers: { Authorization: "Bearer owner_tok" }
+    }),
+    env
+  });
+  assert.equal(ownerRes.status, 200);
+  const ownerJson = await ownerRes.json();
+  assert.equal(ownerJson.ok, true);
+  assert.equal(ownerJson.admin.type, "telegram_session");
+
+  const guestRes = await adminGet({
+    request: new Request("https://poabm-music.pages.dev/api/admin", {
+      headers: { Authorization: "Bearer guest_tok" }
+    }),
+    env
+  });
+  assert.equal(guestRes.status, 401);
+});
+
 test("d/t/[id].js renders dynamic OpenGraph tags from compact v3 catalog", async () => {
   const mockCat = {
     v: 3,

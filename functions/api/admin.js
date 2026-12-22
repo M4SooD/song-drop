@@ -116,7 +116,7 @@ export async function onRequestPost(context) {
       artist: artist ? String(artist).trim() : prev.artist,
       title: title ? String(title).trim() : prev.title,
       album: album !== undefined ? (album ? String(album).trim() : undefined) : prev.album,
-      year: year ? Number(year) : prev.year,
+      year: year !== undefined ? (year ? Number(year) : '') : prev.year,
       notes: notes !== undefined ? (notes || undefined) : prev.notes,
       updated_at: Date.now()
     };
@@ -259,6 +259,26 @@ async function checkAuth(request, env) {
 
   if (env.ADMIN_SECRET && providedSecret && timingSafeEqualStr(providedSecret, env.ADMIN_SECRET)) {
     return { ok: true, admin: { type: "secret", name: "Passcode Admin" } };
+  }
+
+  // Check 1-Tap Telegram web session token (Authorization: Bearer <token>) against ADMIN_USER_ID
+  if (bearerToken && env.SONGDROP_KV && env.ADMIN_USER_ID) {
+    try {
+      const rawSession = await env.SONGDROP_KV.get(`user_session:${bearerToken}`);
+      if (rawSession) {
+        const session = JSON.parse(rawSession);
+        if (session && session.user_id && String(session.user_id) === String(env.ADMIN_USER_ID)) {
+          return {
+            ok: true,
+            admin: {
+              type: "telegram_session",
+              id: session.user_id,
+              name: (session.user && session.user.first_name) || "Telegram Admin"
+            }
+          };
+        }
+      }
+    } catch (e) {}
   }
 
   // Check Telegram initData verification (strictly requires ADMIN_USER_ID)

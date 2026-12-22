@@ -1,6 +1,7 @@
 import { Lock, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { useCatalog } from '@/hooks/useCatalog';
+import { useAuthStore } from '@/stores/authStore';
 import { useUiStore } from '@/stores/uiStore';
 
 /**
@@ -34,6 +35,7 @@ export function AdminPage() {
       sessionStorage.setItem('poabm_admin_secret', pass);
       setOverrideCount(Object.keys(data.catalog_overrides?.track_overrides ?? {}).length);
       setNewTrackCount((data.new_tracks ?? []).length);
+      useAuthStore.getState().setIsAdmin(true);
       setUnlocked(true);
       showToast('Curator Console unlocked');
     } catch {

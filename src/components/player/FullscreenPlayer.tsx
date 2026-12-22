@@ -19,12 +19,22 @@ import {
   Shuffle,
   SkipBack,
   SkipForward,
+  SlidersHorizontal,
   Sparkles,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useNavigate } from 'react-router';
 import { CompanionTabs } from '@/components/player/CompanionTabs';
 import { PlayerScrubber } from '@/components/player/PlayerScrubber';
@@ -56,6 +66,13 @@ import {
 } from '@/workers/catalogEngine';
 
 const SLEEP_OPTIONS = [15, 30, 45, 60];
+let adminCheckedKey = '';
+
+const AdminTrackEditorDialog = lazy(() =>
+  import('@/components/overlays/AdminTrackEditorDialog').then((m) => ({
+    default: m.AdminTrackEditorDialog,
+  })),
+);
 
 /** Isolated 4Hz Daily Pressing Stamp badge on FullscreenPlayer artwork (0Hz parent re-renders) */
 function PlayerDailyStampBadge({
@@ -343,6 +360,24 @@ function FullscreenPlayerStage({ track }: { track: Track }) {
   }, []);
 
   const [blindRevealTrackId, setBlindRevealTrackId] = useState<string | null>(null);
+  const [adminEditOpen, setAdminEditOpen] = useState(false);
+  const isAdmin = useAuthStore((s) => s.isAdmin);
+  const authUser = useAuthStore((s) => s.user);
+  const sessionToken = useAuthStore((s) => s.sessionToken);
+  const setIsAdmin = useAuthStore((s) => s.setIsAdmin);
+
+  useEffect(() => {
+    const adminSecret =
+      typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('poabm_admin_secret') : null;
+    if (!authUser && !sessionToken && !adminSecret) return;
+    const key = `${authUser?.id ?? ''}:${sessionToken ?? ''}:${Boolean(adminSecret)}`;
+    if (adminCheckedKey === key) return;
+    adminCheckedKey = key;
+    void import('@/services/adminClient')
+      .then(({ verifyAdminSession }) => verifyAdminSession())
+      .then((ok) => setIsAdmin(ok))
+      .catch(() => {});
+  }, [authUser, sessionToken, setIsAdmin]);
   const [sleepCountdown, setSleepCountdown] = useState('');
   const [isOfflineSaved, setIsOfflineSaved] = useState(false);
   const [downloadingTrackId, setDownloadingTrackId] = useState<string | null>(null);
@@ -505,7 +540,7 @@ function FullscreenPlayerStage({ track }: { track: Track }) {
   // WCAG Focus Trap + Desktop Keyboard Shortcuts (Space, Arrows, Shift+Arrows, L, Escape)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (sleepModalOpen || addToPlaylistTrack) return;
+      if (sleepModalOpen || addToPlaylistTrack || adminEditOpen) return;
 
       if (e.key === 'Tab' && rootRef.current) {
         const focusables = Array.from(
@@ -589,6 +624,7 @@ function FullscreenPlayerStage({ track }: { track: Track }) {
     mobileModalOpen,
     sleepModalOpen,
     addToPlaylistTrack,
+    adminEditOpen,
     handleAnimatedClose,
     togglePlay,
     nextTrack,
@@ -1118,6 +1154,20 @@ function FullscreenPlayerStage({ track }: { track: Track }) {
               </div>
               {!isBlindMasked && (
                 <div className="flex items-center gap-1.5 flex-shrink-0">
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic('light');
+                        setAdminEditOpen(true);
+                      }}
+                      aria-label="Curator edit track"
+                      title="Curator Edit"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-amber-gold/40 bg-amber-gold/15 text-amber-gold hover:bg-amber-gold/25 active:scale-90 transition-all cursor-pointer"
+                    >
+                      <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
@@ -1584,6 +1634,15 @@ function FullscreenPlayerStage({ track }: { track: Track }) {
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
+      {isAdmin && adminEditOpen ? (
+        <Suspense fallback={null}>
+          <AdminTrackEditorDialog
+            open={adminEditOpen}
+            track={track}
+            onClose={() => setAdminEditOpen(false)}
+          />
+        </Suspense>
+      ) : null}
     </div>
   );
 }
