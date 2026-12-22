@@ -2057,6 +2057,20 @@
       } catch (e) {}
     }
 
+    function syncMediaSessionPosition() {
+      try {
+        if (!navigator.mediaSession || typeof navigator.mediaSession.setPositionState !== "function") return;
+        var dur = activeTrackDuration();
+        if (!dur || !isFinite(dur) || dur <= 0) return;
+        var pos = Math.max(0, Math.min(dur, audio.currentTime || 0));
+        navigator.mediaSession.setPositionState({
+          duration: dur,
+          playbackRate: audio.playbackRate || 1,
+          position: pos
+        });
+      } catch (e) {}
+    }
+
     function updateMediaSession(track) {
       try {
         if (!navigator.mediaSession) return;
@@ -2075,6 +2089,30 @@
         navigator.mediaSession.setActionHandler("pause", function () { audio.pause(); });
         navigator.mediaSession.setActionHandler("previoustrack", handlePrevTrack);
         navigator.mediaSession.setActionHandler("nexttrack", function () { stepQueue(1); });
+        navigator.mediaSession.setActionHandler("seekto", function (details) {
+          if (!details || typeof details.seekTime !== "number") return;
+          var dur = activeTrackDuration();
+          var target = dur > 0 ? Math.max(0, Math.min(dur, details.seekTime)) : Math.max(0, details.seekTime);
+          if (details.fastSeek && typeof audio.fastSeek === "function") {
+            audio.fastSeek(target);
+          } else {
+            audio.currentTime = target;
+          }
+          syncMediaSessionPosition();
+        });
+        navigator.mediaSession.setActionHandler("seekbackward", function (details) {
+          var offset = (details && details.seekOffset) ? details.seekOffset : 10;
+          audio.currentTime = Math.max(0, (audio.currentTime || 0) - offset);
+          syncMediaSessionPosition();
+        });
+        navigator.mediaSession.setActionHandler("seekforward", function (details) {
+          var offset = (details && details.seekOffset) ? details.seekOffset : 10;
+          var dur = activeTrackDuration();
+          var next = (audio.currentTime || 0) + offset;
+          audio.currentTime = dur > 0 ? Math.min(dur, next) : next;
+          syncMediaSessionPosition();
+        });
+        syncMediaSessionPosition();
       } catch (e) {}
     }
 
@@ -2149,6 +2187,7 @@
         fpSeekFill.style.width = "0%";
         fpSeekTrack.setAttribute("aria-valuenow", "0");
         fpCurTime.textContent = "0:00";
+        syncMediaSessionPosition();
         return;
       }
       consecutiveErrors = 0;
@@ -2572,6 +2611,7 @@
       if (activeTrackDuration()) {
         audio.currentTime = seekTargetTime;
         syncLyricsHighlight(seekTargetTime);
+        syncMediaSessionPosition();
       }
     }
 
@@ -2614,6 +2654,10 @@
       consecutiveErrors = 0;
       setStatus("Playing");
       setPlayIcon(false);
+      try {
+        if (navigator.mediaSession) navigator.mediaSession.playbackState = "playing";
+      } catch (e) {}
+      syncMediaSessionPosition();
     });
 
     audio.addEventListener("waiting", function () {
@@ -2624,8 +2668,16 @@
       if (!audio.ended) {
         setStatus("Paused");
         setPlayIcon(true);
+        try {
+          if (navigator.mediaSession) navigator.mediaSession.playbackState = "paused";
+        } catch (e) {}
+        syncMediaSessionPosition();
       }
     });
+
+    audio.addEventListener("loadedmetadata", syncMediaSessionPosition);
+    audio.addEventListener("durationchange", syncMediaSessionPosition);
+    audio.addEventListener("seeked", syncMediaSessionPosition);
 
     audio.addEventListener("timeupdate", function () {
       if (isSeeking) return;
