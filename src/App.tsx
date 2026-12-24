@@ -10,7 +10,6 @@ import {
 import { Route, Routes, useLocation } from 'react-router';
 import { AppShell } from '@/components/layout/AppShell';
 import { useDeepLinkTrack } from '@/hooks/useDeepLinkTrack';
-import { useGlobalShortcuts } from '@/hooks/useGlobalShortcuts';
 import { HomePage } from '@/routes/HomePage';
 import { audioEngine } from '@/services/audioEngine';
 import { usePlayerStore } from '@/stores/playerStore';
@@ -72,21 +71,31 @@ function ScrollToTop() {
 /** Idle-warm MiniPlayer, Hero engine, FullscreenPlayer, and PWA lifecycle right after first paint */
 function useIdleWarmPlayer(hasActiveTrack: boolean) {
   useEffect(() => {
+    let disposed = false;
     let cleanupPwa: (() => void) | undefined;
+    let cleanupShortcuts: (() => void) | undefined;
     const t = setTimeout(() => {
       audioEngine.syncOfflineIds();
       void import('@/components/player/MiniPlayer').catch(() => {});
       void import('@/services/heroSessionEngine').catch(() => {});
       void import('@/components/player/FullscreenPlayer').catch(() => {});
+      void import('@/hooks/useGlobalShortcuts')
+        .then(({ registerGlobalShortcuts }) => {
+          if (!disposed) cleanupShortcuts = registerGlobalShortcuts();
+        })
+        .catch(() => {});
       void import('@/services/pwa')
         .then(({ initPwaLifecycle }) => {
-          cleanupPwa = initPwaLifecycle((msg) => useUiStore.getState().showToast(msg));
+          if (!disposed)
+            cleanupPwa = initPwaLifecycle((msg) => useUiStore.getState().showToast(msg));
         })
         .catch(() => {});
     }, 650);
     return () => {
+      disposed = true;
       clearTimeout(t);
       cleanupPwa?.();
+      cleanupShortcuts?.();
     };
   }, []);
 
@@ -141,8 +150,15 @@ class RouteErrorBoundary extends Component<{ children: ReactNode }, { hasError: 
   }
 }
 
+function LazyOverlay({ children }: { children: ReactNode }) {
+  return (
+    <RouteErrorBoundary>
+      <Suspense fallback={null}>{children}</Suspense>
+    </RouteErrorBoundary>
+  );
+}
+
 export function App() {
-  useGlobalShortcuts();
   useDeepLinkTrack();
   const hasActiveTrack = usePlayerStore((s) => s.currentIndex >= 0 && s.queue.length > 0);
   useIdleWarmPlayer(hasActiveTrack);
@@ -177,43 +193,33 @@ export function App() {
       </AppShell>
 
       {hasActiveTrack && (
-        <RouteErrorBoundary>
-          <Suspense fallback={null}>
-            <MiniPlayer />
-          </Suspense>
-        </RouteErrorBoundary>
+        <LazyOverlay>
+          <MiniPlayer />
+        </LazyOverlay>
       )}
 
       {fullscreenOpen && (
-        <RouteErrorBoundary>
-          <Suspense fallback={null}>
-            <FullscreenPlayer />
-          </Suspense>
-        </RouteErrorBoundary>
+        <LazyOverlay>
+          <FullscreenPlayer />
+        </LazyOverlay>
       )}
 
       {(cinemaOpen || cinemaEverOpened) && (
-        <RouteErrorBoundary>
-          <Suspense fallback={null}>
-            <CinemaModal />
-          </Suspense>
-        </RouteErrorBoundary>
+        <LazyOverlay>
+          <CinemaModal />
+        </LazyOverlay>
       )}
 
       {hasAddToPlaylist && (
-        <RouteErrorBoundary>
-          <Suspense fallback={null}>
-            <AddToPlaylistDialog />
-          </Suspense>
-        </RouteErrorBoundary>
+        <LazyOverlay>
+          <AddToPlaylistDialog />
+        </LazyOverlay>
       )}
 
       {profileSheetOpen && (
-        <RouteErrorBoundary>
-          <Suspense fallback={null}>
-            <ProfilePassportSheet />
-          </Suspense>
-        </RouteErrorBoundary>
+        <LazyOverlay>
+          <ProfilePassportSheet />
+        </LazyOverlay>
       )}
     </>
   );

@@ -1,28 +1,61 @@
+const BOT_HEALTH_CACHE_TTL_MS = 60_000;
+let cachedBotHealth = { checkedAt: 0, botReachable: false, botUsername: null };
+
 export async function onRequestGet(context) {
   const { env } = context;
 
-  let botInfo = null;
-  if (env.BOT_TOKEN) {
-    try {
-      const tgServer = (env.TG_BOT_API_URL || "https://api.telegram.org").replace(/\/+$/, "");
-      const res = await fetch(`${tgServer}/bot${env.BOT_TOKEN}/getMe`, { signal: AbortSignal.timeout(5000) });
-      const data = await res.json();
-      if (data.ok) {
-        botInfo = { username: data.result.username, first_name: data.result.first_name };
-      }
-    } catch (e) {}
+  let botReachable = false;
+  let botUsername = null;
+  if (env && env.BOT_TOKEN) {
+    const now = Date.now();
+    if (now - cachedBotHealth.checkedAt < BOT_HEALTH_CACHE_TTL_MS) {
+      botReachable = cachedBotHealth.botReachable;
+      botUsername = cachedBotHealth.botUsername;
+    } else {
+      try {
+        const tgServer = (env.TG_BOT_API_URL || "https://api.telegram.org").replace(/\/+$/, "");
+        const res = await fetch(`${tgServer}/bot${env.BOT_TOKEN}/getMe`, {
+          signal: AbortSignal.timeout(5000),
+        });
+        const data = await res.json();
+        if (data && data.ok && data.result) {
+          botReachable = true;
+          botUsername = `@${data.result.username}`;
+        }
+      } catch (e) {}
+      cachedBotHealth = { checkedAt: now, botReachable, botUsername };
+    }
   }
 
-  return new Response(JSON.stringify({
-    ok: true,
-    bot_token_configured: Boolean(env.BOT_TOKEN),
-    bot_reachable: Boolean(botInfo),
-    bot_username: botInfo ? `@${botInfo.username}` : null,
-    vault_chat_configured: Boolean(env.VAULT_CHAT_ID),
-    kv_bound: Boolean(env.SONGDROP_KV),
-    r2_bound: Boolean(env.R2_BUCKET),
-    admin_configured: Boolean(env.ADMIN_SECRET || env.ADMIN_USER_ID)
-  }, null, 2), {
-    headers: { "Content-Type": "application/json" }
-  });
+  let kvOk = false;
+  if (env && env.SONGDROP_KV) {
+    try {
+      await env.SONGDROP_KV.get("health_ping");
+      kvOk = true;
+    } catch (e) {
+      kvOk = false;
+    }
+  }
+
+  const healthy = kvOk && (!env?.BOT_TOKEN || botReachable);
+  return new Response(
+    JSON.stringify(
+      {
+        ok: healthy,
+        status: healthy ? "healthy" : "degraded",
+        kv_ok: kvOk,
+        bot_reachable: botReachable,
+        bot_username: botUsername,
+      },
+      null,
+      2,
+    ),
+    {
+      status: healthy ? 200 : 503,
+      headers: {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
+      },
+    },
+  );
 }

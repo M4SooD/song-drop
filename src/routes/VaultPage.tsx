@@ -374,6 +374,13 @@ export function VaultPage() {
     openCinema(shuffled, 0, visualType);
   };
 
+  useEffect(() => {
+    document.title = 'Sound Vault — The Song Drop';
+    return () => {
+      document.title = 'The Song Drop';
+    };
+  }, []);
+
   if (isLoading || !catalog) {
     return (
       <div className="space-y-5 animate-pulse">
@@ -604,13 +611,13 @@ export function VaultPage() {
                       setRoomsView('chapters');
                       updateUrlParams({ view: null });
                     }}
-                    className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                    className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
                       roomsView === 'chapters'
                         ? 'bg-matte-ivory text-obsidian-950'
                         : 'text-slate-400 hover:text-white'
                     }`}
                   >
-                    <LayoutList className="h-3.5 w-3.5" aria-hidden="true" />
+                    <LayoutList className="h-4 w-4" aria-hidden="true" />
                   </button>
                   <button
                     type="button"
@@ -622,13 +629,13 @@ export function VaultPage() {
                       setRoomsView('grid');
                       updateUrlParams({ view: 'grid' });
                     }}
-                    className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                    className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
                       roomsView === 'grid'
                         ? 'bg-matte-ivory text-obsidian-950'
                         : 'text-slate-400 hover:text-white'
                     }`}
                   >
-                    <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+                    <LayoutGrid className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>
               )}
@@ -835,10 +842,14 @@ export function VaultPage() {
                         if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
                           e.preventDefault();
                           const nextCat = cat === 'live' ? 'videos' : 'live';
+                          const nextIdx = nextCat === 'live' ? 0 : 1;
                           triggerHaptic('selection');
                           setVisualType(nextCat);
                           setVisualLimit(24);
                           updateUrlParams({ tab: 'visuals', cat: nextCat });
+                          e.currentTarget.parentElement
+                            ?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
+                            [nextIdx]?.focus();
                         }
                       }}
                       onClick={() => {

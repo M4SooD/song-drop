@@ -69,10 +69,12 @@ export async function onRequest(context) {
 
     let meta = null;
     if (env.SONGDROP_KV) {
-      const raw = await env.SONGDROP_KV.get(`meta_${msgId}`);
-      if (raw) {
-        try { meta = JSON.parse(raw); } catch (e) {}
-      }
+      try {
+        const raw = await env.SONGDROP_KV.get(`meta_${msgId}`);
+        if (raw) {
+          meta = JSON.parse(raw);
+        }
+      } catch (e) {}
     }
 
     // Never lock out tracks permanently from old tooLarge flags

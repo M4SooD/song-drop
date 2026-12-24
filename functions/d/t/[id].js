@@ -4,6 +4,8 @@
 
 const DZ1 = "https://cdn-images.dzcdn.net/images/cover/";
 const DZ2 = "https://e-cdns-images.dzcdn.net/images/cover/";
+const CATALOG_MEMO_TTL_MS = 300_000;
+let catalogMemo = { loadedAt: 0, data: null };
 
 function esc(s) {
   return String(s || "")
@@ -37,11 +39,18 @@ export async function onRequestGet(context) {
 
   let found = false;
   try {
-    const assetRes = env && env.ASSETS
-      ? await env.ASSETS.fetch(new Request(`${origin}/data/catalog.json`))
-      : null;
-    if (assetRes && assetRes.ok) {
-      const cat = await assetRes.json();
+    let cat = null;
+    const now = Date.now();
+    if (catalogMemo.data && now - catalogMemo.loadedAt < CATALOG_MEMO_TTL_MS) {
+      cat = catalogMemo.data;
+    } else if (env && env.ASSETS) {
+      const assetRes = await env.ASSETS.fetch(new Request(`${origin}/data/catalog.json`));
+      if (assetRes && assetRes.ok) {
+        cat = await assetRes.json();
+        catalogMemo = { loadedAt: now, data: cat };
+      }
+    }
+    if (cat) {
       if (Array.isArray(cat.t_rows)) {
         for (const r of cat.t_rows) {
           const tid = r[0] || `track_${r[1]}`;
@@ -95,11 +104,14 @@ export async function onRequestGet(context) {
   <meta charset="UTF-8">
   <title>${esc(ogTitle)} · The Song Drop</title>
   <meta name="description" content="${esc(ogDesc)}">
+  <link rel="canonical" href="${esc(targetUrl)}">
   <meta property="og:type" content="music.song">
   <meta property="og:site_name" content="The Song Drop">
   <meta property="og:title" content="${esc(ogTitle)}">
   <meta property="og:description" content="${esc(ogDesc)}">
   <meta property="og:image" content="${esc(cover)}">
+  <meta property="og:image:width" content="500">
+  <meta property="og:image:height" content="500">
   <meta property="og:url" content="${esc(request.url)}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${esc(ogTitle)}">

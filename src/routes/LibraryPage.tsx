@@ -475,7 +475,7 @@ export function LibraryPage() {
                   type="button"
                   onClick={() => handlePlayRoom(room.name)}
                   aria-label={`Play ${room.name}`}
-                  className="absolute top-1.5 right-1.5 z-20 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/65 backdrop-blur-md text-ivory-bright border border-white/15 hover:bg-amber-gold hover:text-obsidian-950 transition-colors cursor-pointer"
+                  className="absolute top-1.5 right-1.5 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/65 backdrop-blur-md text-ivory-bright border border-white/15 hover:bg-amber-gold hover:text-obsidian-950 transition-colors cursor-pointer"
                 >
                   <Play className="h-3.5 w-3.5 fill-current ml-0.5" aria-hidden="true" />
                 </button>
@@ -489,7 +489,7 @@ export function LibraryPage() {
                       showToast(`Unpinned "${room.name}"`);
                     }}
                     aria-label={`Unpin ${room.name}`}
-                    className="absolute top-1.5 left-1.5 z-20 inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/60 backdrop-blur-md text-slate-300 border border-white/10 hover:text-white cursor-pointer"
+                    className="absolute top-1.5 left-1.5 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/60 backdrop-blur-md text-slate-300 border border-white/10 hover:text-white cursor-pointer"
                   >
                     <X className="h-3 w-3" aria-hidden="true" />
                   </button>

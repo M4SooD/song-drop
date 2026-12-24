@@ -62,9 +62,7 @@ export function triggerHaptic(style: HapticStyle = 'light'): void {
       }
       return;
     }
-    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      navigator.vibrate(style === 'heavy' ? 18 : style === 'medium' ? 12 : 6);
-    }
+    navigator.vibrate?.(style === 'heavy' ? 18 : style === 'medium' ? 12 : 6);
   } catch {
     // Haptics unsupported
   }

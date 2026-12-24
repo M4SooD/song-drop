@@ -11,6 +11,7 @@ import { onRequestGet as dropTrackGet } from "../functions/d/t/[id].js";
 import { onRequestGet as tgAuthGet, onRequestPost as tgAuthPost } from "../functions/api/auth/telegram.js";
 import { onRequestGet as userSyncGet, onRequestPut as userSyncPut, onRequestDelete as userSyncDelete } from "../functions/api/user/sync.js";
 import { onRequestPost as webhookPost } from "../functions/api/webhook.js";
+import { onRequestGet as healthGet } from "../functions/api/health.js";
 
 function createMemoryKv(initial = {}) {
   const store = new Map(Object.entries(initial));
@@ -481,4 +482,18 @@ test("webhook.js rejects invalid X-Telegram-Bot-Api-Secret-Token with 401", asyn
     env: { BOT_TOKEN: "123:ABC", TELEGRAM_WEBHOOK_SECRET: "expected_secret_token" }
   });
   assert.equal(res.status, 401);
+});
+
+test("health.js returns 503 when KV is missing and 200 without leaking admin flags when healthy", async () => {
+  const badRes = await healthGet({ env: {} });
+  assert.equal(badRes.status, 503);
+  const badJson = await badRes.json();
+  assert.equal(badJson.ok, false);
+  assert.equal("admin_configured" in badJson, false);
+
+  const okRes = await healthGet({ env: { SONGDROP_KV: createMemoryKv() } });
+  assert.equal(okRes.status, 200);
+  const okJson = await okRes.json();
+  assert.equal(okJson.ok, true);
+  assert.equal(okJson.kv_ok, true);
 });

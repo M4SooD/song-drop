@@ -1012,10 +1012,14 @@ export function PlaylistDetailPage() {
 
   useEffect(() => {
     if (!roomName) return;
+    document.title = `${roomName} — The Song Drop`;
     setActiveSub('All');
     setQuery('');
     dlCancelRef.current = true;
     setDlProgress(null);
+    return () => {
+      document.title = 'The Song Drop';
+    };
   }, [roomName]);
 
   useEffect(() => {
@@ -1544,8 +1548,12 @@ export function ArtistDetailPage() {
 
   useEffect(() => {
     if (!artistName) return;
+    document.title = `${artistName} — The Song Drop`;
     setQuery('');
     setActiveYear('All');
+    return () => {
+      document.title = 'The Song Drop';
+    };
   }, [artistName]);
 
   const artistTracks = useMemo(() => {
@@ -1994,8 +2002,12 @@ export function GenreDetailPage() {
 
   useEffect(() => {
     if (!genreName) return;
+    document.title = `${genreName} — The Song Drop`;
     setQuery('');
     setActiveDecade('All');
+    return () => {
+      document.title = 'The Song Drop';
+    };
   }, [genreName]);
 
   const genreTracks = useMemo(() => {

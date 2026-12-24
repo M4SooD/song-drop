@@ -10,7 +10,7 @@ export const FULL_CATALOG_URL = '/data/catalog.json?v=16';
 
 function hasCachedCatalogFlag(): boolean {
   try {
-    return typeof localStorage !== 'undefined' && localStorage.getItem(CATALOG_CACHED_FLAG) === '1';
+    return localStorage.getItem(CATALOG_CACHED_FLAG) === '1';
   } catch {
     return false;
   }
@@ -18,9 +18,7 @@ function hasCachedCatalogFlag(): boolean {
 
 function markCachedCatalogFlag(): void {
   try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(CATALOG_CACHED_FLAG, '1');
-    }
+    localStorage.setItem(CATALOG_CACHED_FLAG, '1');
   } catch {
     // Ignore private browsing storage error
   }
@@ -52,7 +50,7 @@ function getWorker(): Worker | null {
     };
     workerInstance.onerror = () => {
       for (const [, entry] of pendingRpc) {
-        entry.reject(new Error('Catalog worker error'));
+        entry.reject(new Error('Worker error'));
       }
       pendingRpc.clear();
       workerInstance = null;
@@ -69,9 +67,7 @@ type WorkerRequestPayload =
 
 function callWorker<T>(req: WorkerRequestPayload): Promise<T> {
   const worker = getWorker();
-  if (!worker) {
-    return Promise.reject(new Error('WebWorker unavailable'));
-  }
+  if (!worker) return Promise.reject(new Error('No worker'));
   const id = ++rpcSeq;
   return new Promise<T>((resolve, reject) => {
     pendingRpc.set(id, {
@@ -156,14 +152,13 @@ export async function fetchBootCatalog(): Promise<HydratedCatalog> {
   // Cold visit fast-path: skip Web Worker boot & IndexedDB completely — hydrate 32-track boot.json in <0.5ms!
   if (!hasCachedCatalogFlag()) {
     const res = await fetch(BOOT_CATALOG_URL);
-    if (!res.ok) throw new Error(`Failed to fetch boot catalog (${res.status})`);
-    const raw = (await res.json()) as CompactCatalogV3;
-    return hydrateCompactCatalog(raw);
+    if (!res.ok) throw new Error(`Boot ${res.status}`);
+    return hydrateCompactCatalog((await res.json()) as CompactCatalogV3);
   }
 
   // Repeat visit: hydrate cached full catalog in Worker, with boot.json running in parallel as fallback
   const bootFetchPromise = fetch(BOOT_CATALOG_URL).then(async (res) => {
-    if (!res.ok) throw new Error(`Failed to fetch boot catalog (${res.status})`);
+    if (!res.ok) throw new Error(`Boot ${res.status}`);
     return (await res.json()) as CompactCatalogV3;
   });
 
@@ -200,7 +195,7 @@ export async function fetchFullCatalog(): Promise<HydratedCatalog> {
     return hydrated;
   } catch {
     const res = await fetch(FULL_CATALOG_URL, { priority: 'low' } as RequestInit);
-    if (!res.ok) throw new Error(`Failed to fetch full catalog (${res.status})`);
+    if (!res.ok) throw new Error(`Catalog ${res.status}`);
     const raw = (await res.json()) as CompactCatalogV3;
     const hydrated = await hydrateInWorker(raw);
     void writeCachedCatalog(raw).then(() => markCachedCatalogFlag());

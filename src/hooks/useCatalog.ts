@@ -9,6 +9,7 @@ export function useCatalog(): {
   catalog: HydratedCatalog | undefined;
   isLoading: boolean;
   isFullReady: boolean;
+  isError: boolean;
 } {
   const bootQuery = useQuery({
     queryKey: ['catalog', 'boot'],
@@ -32,17 +33,15 @@ export function useCatalog(): {
   } | null>({
     queryKey: ['catalog', 'overrides'],
     queryFn: async () => {
-      try {
-        const res = await fetch('/api/new-tracks');
-        if (!res.ok) return null;
-        const data = (await res.json()) as { overrides?: Record<string, CatalogTrackOverride> };
-        const overrides = data.overrides ?? {};
-        if (Object.keys(overrides).length === 0) return null;
-        const { applyCatalogOverrides } = await import('@/services/catalogOverrides');
-        return { overrides, apply: applyCatalogOverrides };
-      } catch {
-        return null;
-      }
+      const res = await fetch('/api/new-tracks').catch(() => null);
+      if (!res?.ok) return null;
+      const data = (await res.json().catch(() => ({}))) as {
+        overrides?: Record<string, CatalogTrackOverride>;
+      };
+      const overrides = data.overrides ?? {};
+      if (!Object.keys(overrides).length) return null;
+      const { applyCatalogOverrides } = await import('@/services/catalogOverrides');
+      return { overrides, apply: applyCatalogOverrides };
     },
     enabled: isFullReady,
     staleTime: 60_000,
@@ -67,6 +66,7 @@ export function useCatalog(): {
     catalog,
     isLoading: bootQuery.isLoading && !catalog,
     isFullReady,
+    isError: Boolean(bootQuery.isError && !catalog),
   };
 }
 

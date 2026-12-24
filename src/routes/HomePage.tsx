@@ -155,7 +155,7 @@ let cachedBuildHeroSession: typeof BuildHeroSessionFn | null = null;
 
 export function HomePage() {
   const navigate = useNavigate();
-  const { catalog, isLoading, isFullReady } = useCatalog();
+  const { catalog, isLoading, isFullReady, isError } = useCatalog();
   const showToast = useUiStore((s) => s.showToast);
 
   // Preload heroSessionEngine immediately on mount so Spin Session executes 100% synchronously on tap
@@ -732,8 +732,18 @@ export function HomePage() {
           </div>
         </div>
 
+        {isError && !catalog && (
+          <button
+            type="button"
+            onClick={() => location.reload()}
+            className="mx-auto block rounded-full bg-matte-ivory px-4 py-2 text-xs font-bold text-obsidian-950"
+          >
+            Retry
+          </button>
+        )}
+
         {/* Loading skeleton for below-hero catalog rails on cold boot (Hero is already painted!) */}
-        {(isLoading || !catalog) && (
+        {!isError && (isLoading || !catalog) && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 animate-pulse" aria-busy="true">
             {['sk-1', 'sk-2', 'sk-3', 'sk-4'].map((k) => (
               <div key={k} className="aspect-square rounded-2xl bg-white/5" />
