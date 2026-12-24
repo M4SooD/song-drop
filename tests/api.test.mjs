@@ -8,6 +8,7 @@ import { onRequestGet as coverGet, onRequestOptions as coverOptions } from "../f
 import { onRequestGet as adminGet, onRequestPost as adminPost } from "../functions/api/admin.js";
 import { onRequestPost as sendTrackPost } from "../functions/api/send-track.js";
 import { onRequestGet as dropTrackGet } from "../functions/d/t/[id].js";
+import { onRequestGet as dropOgGet } from "../functions/d/og.js";
 import { onRequestGet as tgAuthGet, onRequestPost as tgAuthPost } from "../functions/api/auth/telegram.js";
 import { onRequestGet as userSyncGet, onRequestPut as userSyncPut, onRequestDelete as userSyncDelete } from "../functions/api/user/sync.js";
 import { onRequestPost as webhookPost } from "../functions/api/webhook.js";
@@ -496,4 +497,48 @@ test("health.js returns 503 when KV is missing and 200 without leaking admin fla
   const okJson = await okRes.json();
   assert.equal(okJson.ok, true);
   assert.equal(okJson.kv_ok, true);
+});
+
+test("d/og.js renders dynamic OpenGraph tags for playlist and artist drop links", async () => {
+  const mockCat = {
+    v: 3,
+    playlists: {
+      "Kinetic Indie": {
+        cover: "assets/covers/kinetic_indie.webp",
+        description: "Razor-sharp indie guitars & nocturnal momentum.",
+        count: 42
+      }
+    },
+    a_rows: [["Pink Floyd", 18, "dz:pf123/500x500.jpg"]]
+  };
+  const env = {
+    ASSETS: {
+      fetch: async () => new Response(JSON.stringify(mockCat), { status: 200, headers: { "Content-Type": "application/json" } })
+    }
+  };
+
+  const plRes = await dropOgGet({
+    request: new Request("https://the-song-drop.masdood123.workers.dev/d/p/Kinetic%20Indie"),
+    params: { kind: "playlist", name: "Kinetic%20Indie" },
+    env
+  });
+  assert.equal(plRes.status, 200);
+  assert.match(plRes.headers.get("Cache-Control") || "", /s-maxage=86400/);
+  const plHtml = await plRes.text();
+  assert.match(plHtml, /Kinetic Indie — The Song Drop/);
+  assert.match(plHtml, /music\.playlist/);
+  assert.match(plHtml, /assets\/covers\/kinetic_indie\.webp/);
+  assert.match(plHtml, /rel="canonical" href="https:\/\/the-song-drop\.masdood123\.workers\.dev\/playlist\/Kinetic%20Indie"/);
+
+  const arRes = await dropOgGet({
+    request: new Request("https://the-song-drop.masdood123.workers.dev/d/a/pink%20floyd"),
+    params: { kind: "artist", name: "pink%20floyd" },
+    env
+  });
+  assert.equal(arRes.status, 200);
+  const arHtml = await arRes.text();
+  assert.match(arHtml, /Pink Floyd — The Song Drop/);
+  assert.match(arHtml, /18 curated tracks by Pink Floyd/);
+  assert.match(arHtml, /https:\/\/cdn-images\.dzcdn\.net\/images\/cover\/pf123\/500x500\.jpg/);
+  assert.match(arHtml, /rel="canonical" href="https:\/\/the-song-drop\.masdood123\.workers\.dev\/artist\/Pink%20Floyd"/);
 });

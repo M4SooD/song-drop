@@ -28,6 +28,17 @@ export default defineConfig({
         viewport: { width: 1440, height: 900 },
       },
     },
+    ...(process.env.CI || process.env.PW_WEBKIT
+      ? [
+          {
+            name: 'mobile-webkit',
+            use: {
+              ...devices['iPhone 13'],
+              viewport: { width: 390, height: 844 },
+            },
+          },
+        ]
+      : []),
   ],
   webServer: {
     command: 'npx vite preview --host 127.0.0.1 --port 4173 --strictPort',

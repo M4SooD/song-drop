@@ -4,6 +4,7 @@ import {
   ArrowUpDown,
   Bookmark,
   Check,
+  Compass,
   Disc3,
   HardDrive,
   Heart,
@@ -54,6 +55,36 @@ function formatTotalMinutes(tracks: Track[]): string {
   const sec = tracks.reduce((sum, t) => sum + (Number(t.duration) || 0), 0);
   const mins = Math.max(1, Math.round(sec / 60));
   return `${mins} min`;
+}
+
+function EmptyLibraryCtas() {
+  const navigate = useNavigate();
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+      <button
+        type="button"
+        onClick={() => {
+          triggerHaptic('light');
+          navigate('/vault');
+        }}
+        className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-amber-gold/35 bg-amber-gold/12 px-4 py-2 text-xs font-bold text-amber-gold hover:bg-amber-gold/20 transition-colors cursor-pointer"
+      >
+        <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+        <span>Explore Sound Vault</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          triggerHaptic('light');
+          navigate('/');
+        }}
+        className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.05] px-4 py-2 text-xs font-bold text-ivory-bright hover:bg-white/10 transition-colors cursor-pointer"
+      >
+        <Disc3 className="h-3.5 w-3.5 text-amber-soft" aria-hidden="true" />
+        <span>Spin Daily Pressing</span>
+      </button>
+    </div>
+  );
 }
 
 function PlaylistCoverMosaic({ tracks }: { tracks: Track[] }) {
@@ -538,6 +569,7 @@ export function LibraryPage() {
             sourceLabel="Liked Songs"
             emptyMessage="Tap the heart on any track to save it to your Liked Songs."
           />
+          {likedTracks.length === 0 && <EmptyLibraryCtas />}
         </Tabs.Content>
 
         {/* TAB 2: PERSONAL CRATES (PLAYLISTS) */}
@@ -842,6 +874,7 @@ export function LibraryPage() {
               sourceLabel="On Repeat"
               emptyMessage="Spin your favorite drops twice or more to build your On Repeat mix."
             />
+            {onRepeatTracks.length === 0 && <EmptyLibraryCtas />}
           </div>
           {forgottenGems.length > 0 && (
             <div className="space-y-3 pt-2 border-t border-white/8">
@@ -895,6 +928,7 @@ export function LibraryPage() {
               showToast(`Removed "${t.title}" from offline`);
             }}
           />
+          {offlineTracks.length === 0 && <EmptyLibraryCtas />}
 
           {(offlineIds.length > 0 || offlineBytes > 0) && (
             <div className="flex items-center gap-2">

@@ -7,6 +7,7 @@ import {
   LogOut,
   RefreshCw,
   Send,
+  Share2,
   Shield,
   Smartphone,
   Upload,
@@ -73,6 +74,7 @@ export function ProfilePassportSheet() {
 
   const [connecting, setConnecting] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [sharingCard, setSharingCard] = useState(false);
   const [failedAvatarUserId, setFailedAvatarUserId] = useState<number | null>(null);
   const [canInstallPwa, setCanInstallPwa] = useState(() => Boolean(getDeferredInstallPrompt()));
   const [standalonePwa, setStandalonePwa] = useState(() => isStandalonePwa());
@@ -320,20 +322,66 @@ export function ProfilePassportSheet() {
                 <div className="text-[10px] text-slate-400">Blinds</div>
               </div>
             </div>
+
+            <button
+              type="button"
+              disabled={sharingCard}
+              onClick={async () => {
+                setSharingCard(true);
+                triggerHaptic('light');
+                try {
+                  const { sharePassportCard } = await import('@/utils/sharePassportCard');
+                  const displayName = user
+                    ? `${user.first_name}${user.last_name ? ` ${user.last_name}` : ''}`
+                    : 'Guest Collector';
+                  const outcome = await sharePassportCard({
+                    displayName,
+                    username: user?.username,
+                    serialNum,
+                    tierName: tier.current.name,
+                    nextTierName: tier.next?.name ?? null,
+                    tierPct: tier.pct,
+                    score: collectorScore,
+                    likedCount: favorites.length,
+                    stampsCount: dailyStamps.length,
+                    cratesCount: personalPlaylists.length,
+                    blindReveals,
+                  });
+                  if (outcome === 'shared') showToast('Passport card shared');
+                  else if (outcome === 'downloaded') showToast('Passport PNG saved');
+                } catch {
+                  showToast('Could not export Passport card');
+                } finally {
+                  setSharingCard(false);
+                }
+              }}
+              className="relative z-10 flex w-full min-h-10 items-center justify-center gap-1.5 rounded-xl border border-amber-gold/30 bg-amber-gold/10 py-2 text-xs font-bold text-amber-gold hover:bg-amber-gold/20 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{sharingCard ? 'Preparing Card…' : 'Share Passport Card'}</span>
+            </button>
           </div>
 
           {/* 1-Tap Telegram Connect & Cloud Sync */}
           <div className="space-y-2">
             {!user ? (
-              <button
-                type="button"
-                disabled={connecting}
-                onClick={() => void handleTelegramConnect()}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-matte-ivory py-3 text-xs font-extrabold text-obsidian-950 hover:bg-white transition-colors cursor-pointer disabled:opacity-50"
-              >
-                <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{connecting ? 'Waiting for Telegram…' : '1-Tap Connect with Telegram'}</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  disabled={connecting}
+                  onClick={() => void handleTelegramConnect()}
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-matte-ivory py-3 text-xs font-extrabold text-obsidian-950 hover:bg-white transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>
+                    {connecting ? 'Waiting for Telegram…' : '1-Tap Connect with Telegram'}
+                  </span>
+                </button>
+                <p className="text-center text-[10px] leading-relaxed text-slate-400">
+                  Syncs your liked drops, crates &amp; collector stamps across devices. No phone
+                  number needed.
+                </p>
+              </>
             ) : (
               <div className="flex gap-2">
                 <button

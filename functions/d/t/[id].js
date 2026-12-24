@@ -32,6 +32,17 @@ export async function onRequestGet(context) {
     return Response.redirect(origin, 302);
   }
 
+  let edgeCache = null;
+  let cacheKey = null;
+  try {
+    if (typeof caches !== "undefined" && caches.default) {
+      edgeCache = caches.default;
+      cacheKey = new Request(request.url, { method: "GET" });
+      const cached = await edgeCache.match(cacheKey);
+      if (cached) return cached;
+    }
+  } catch (_) {}
+
   let title = "The Song Drop";
   let artist = "The Master Vault";
   let album = "";
@@ -125,11 +136,17 @@ export async function onRequestGet(context) {
 </body>
 </html>`;
 
-  return new Response(html, {
+  const res = new Response(html, {
     status: 200,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
-      "Cache-Control": "public, max-age=3600"
+      "Cache-Control": "public, max-age=3600, s-maxage=86400"
     }
   });
+  if (edgeCache && cacheKey) {
+    try {
+      context.waitUntil?.(edgeCache.put(cacheKey, res.clone()));
+    } catch (_) {}
+  }
+  return res;
 }

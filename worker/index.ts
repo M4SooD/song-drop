@@ -8,6 +8,7 @@ import * as sendTrackHandler from '../functions/api/send-track.js';
 import * as streamHandler from '../functions/api/stream.js';
 import * as userSyncHandler from '../functions/api/user/sync.js';
 import * as webhookHandler from '../functions/api/webhook.js';
+import * as dropOgHandler from '../functions/d/og.js';
 import * as dropTrackHandler from '../functions/d/t/[id].js';
 
 interface PagesFunctionContext {
@@ -145,6 +146,21 @@ export default {
               request,
               env,
               params: { id },
+              waitUntil,
+            }),
+          );
+        }
+      }
+
+      if (pathname.startsWith('/d/p/') || pathname.startsWith('/d/a/')) {
+        const kind = pathname.startsWith('/d/a/') ? 'artist' : 'playlist';
+        const name = pathname.slice('/d/p/'.length);
+        if (name && !name.includes('/')) {
+          return withSecurityHeaders(
+            await dispatchHandler(dropOgHandler, {
+              request,
+              env,
+              params: { kind, name },
               waitUntil,
             }),
           );
