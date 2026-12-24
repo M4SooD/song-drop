@@ -46,6 +46,47 @@ const API_ROUTES: Record<string, PagesFunctionModule> = {
   '/api/webhook': webhookHandler,
 };
 
+const RATE_LIMIT_MAP = new Map<string, { count: number; resetAt: number }>();
+
+const RATE_LIMIT_RULES: Record<string, { max: number; windowMs: number }> = {
+  '/api/admin': { max: 30, windowMs: 60_000 },
+  '/api/auth/telegram': { max: 25, windowMs: 60_000 },
+  '/api/send-track': { max: 20, windowMs: 60_000 },
+  '/api/lyrics': { max: 60, windowMs: 60_000 },
+  '/api/stream': { max: 120, windowMs: 60_000 },
+};
+
+function checkRateLimit(ip: string, bucket: string, max: number, windowMs: number): boolean {
+  const now = Date.now();
+  if (RATE_LIMIT_MAP.size > 4000) {
+    for (const [k, v] of RATE_LIMIT_MAP) {
+      if (v.resetAt <= now) RATE_LIMIT_MAP.delete(k);
+    }
+    if (RATE_LIMIT_MAP.size > 4000) RATE_LIMIT_MAP.clear();
+  }
+  const key = `${bucket}:${ip}`;
+  const entry = RATE_LIMIT_MAP.get(key);
+  if (!entry || entry.resetAt <= now) {
+    RATE_LIMIT_MAP.set(key, { count: 1, resetAt: now + windowMs });
+    return true;
+  }
+  entry.count += 1;
+  return entry.count <= max;
+}
+
+function withSecurityHeaders(res: Response): Response {
+  const headers = new Headers(res.headers);
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  return new Response(res.body, {
+    status: res.status,
+    statusText: res.statusText,
+    headers,
+  });
+}
+
 async function dispatchHandler(
   mod: PagesFunctionModule,
   context: PagesFunctionContext,
@@ -73,29 +114,52 @@ export default {
     const waitUntil = (promise: Promise<unknown>) => ctx.waitUntil(promise);
 
     try {
+      const rule = RATE_LIMIT_RULES[pathname];
+      if (rule && request.method.toUpperCase() !== 'OPTIONS') {
+        const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+        if (!checkRateLimit(ip, pathname, rule.max, rule.windowMs)) {
+          return withSecurityHeaders(
+            new Response(JSON.stringify({ ok: false, error: 'Too Many Requests' }), {
+              status: 429,
+              headers: {
+                'Content-Type': 'application/json; charset=utf-8',
+                'Retry-After': '60',
+              },
+            }),
+          );
+        }
+      }
+
       const apiMod = API_ROUTES[pathname];
       if (apiMod) {
-        return await dispatchHandler(apiMod, { request, env, params: {}, waitUntil });
+        return withSecurityHeaders(
+          await dispatchHandler(apiMod, { request, env, params: {}, waitUntil }),
+        );
       }
 
       if (pathname.startsWith('/d/t/')) {
         const id = pathname.slice('/d/t/'.length);
         if (id && !id.includes('/')) {
-          return await dispatchHandler(dropTrackHandler, {
-            request,
-            env,
-            params: { id },
-            waitUntil,
-          });
+          return withSecurityHeaders(
+            await dispatchHandler(dropTrackHandler, {
+              request,
+              env,
+              params: { id },
+              waitUntil,
+            }),
+          );
         }
       }
 
       return await env.ASSETS.fetch(request);
-    } catch {
-      return new Response(JSON.stringify({ ok: false, error: 'Internal server error' }), {
-        status: 500,
-        headers: { 'Content-Type': 'application/json; charset=utf-8' },
-      });
+    } catch (err) {
+      console.error('[worker] unhandled error:', pathname, err);
+      return withSecurityHeaders(
+        new Response(JSON.stringify({ ok: false, error: 'Internal server error' }), {
+          status: 500,
+          headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        }),
+      );
     }
   },
 };

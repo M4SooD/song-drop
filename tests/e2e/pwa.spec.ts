@@ -30,7 +30,7 @@ test.describe('PWA Architecture, Hidden Scrollbars & Detail Stacking E2E', () =>
     const swRes = await request.get('/sw.js');
     expect(swRes.status()).toBe(200);
     const swText = await swRes.text();
-    expect(swText).toContain('the-song-drop-v155');
+    expect(swText).toContain('the-song-drop-v156');
     expect(swText).toContain('navigationPreload');
     expect(swText).toContain('isImmutableAsset');
   });
@@ -222,5 +222,22 @@ test.describe('PWA Architecture, Hidden Scrollbars & Detail Stacking E2E', () =>
     expect(await page.evaluate(() => document.body.style.position)).toBe('');
 
     expect(errors).toEqual([]);
+  });
+
+  test('serves robots.txt, sitemap.xml, and dedicated 404 screen for unknown routes', async ({
+    page,
+    request,
+  }) => {
+    const robotsRes = await request.get('/robots.txt');
+    expect(robotsRes.status()).toBe(200);
+    expect(await robotsRes.text()).toContain('Disallow: /admin');
+
+    const sitemapRes = await request.get('/sitemap.xml');
+    expect(sitemapRes.status()).toBe(200);
+    expect(await sitemapRes.text()).toContain('<urlset');
+
+    await page.goto('/non-existent-route-404');
+    await expect(page.getByText('404 · SIDE B MISSING')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('button', { name: 'Return Home' })).toBeVisible();
   });
 });

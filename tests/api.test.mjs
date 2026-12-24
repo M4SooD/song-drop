@@ -9,7 +9,8 @@ import { onRequestGet as adminGet, onRequestPost as adminPost } from "../functio
 import { onRequestPost as sendTrackPost } from "../functions/api/send-track.js";
 import { onRequestGet as dropTrackGet } from "../functions/d/t/[id].js";
 import { onRequestGet as tgAuthGet, onRequestPost as tgAuthPost } from "../functions/api/auth/telegram.js";
-import { onRequestGet as userSyncGet, onRequestPut as userSyncPut } from "../functions/api/user/sync.js";
+import { onRequestGet as userSyncGet, onRequestPut as userSyncPut, onRequestDelete as userSyncDelete } from "../functions/api/user/sync.js";
+import { onRequestPost as webhookPost } from "../functions/api/webhook.js";
 
 function createMemoryKv(initial = {}) {
   const store = new Map(Object.entries(initial));
@@ -450,4 +451,34 @@ test("user/sync.js persists and retrieves per-user library, pinnedRooms & stamps
   assert.deepEqual(body.data.pinnedRooms, ["Velvet Soul & R&B"]);
   assert.deepEqual(body.data.dailyStamps, ["2026-12-12"]);
   assert.equal(body.data.personalPlaylists[0].name, "Night Vinyl");
+
+  const delUnauthRes = await userSyncDelete({
+    request: new Request("https://the-song-drop.masdood123.workers.dev/api/user/sync", { method: "DELETE" }),
+    env
+  });
+  assert.equal(delUnauthRes.status, 401);
+
+  const delRes = await userSyncDelete({
+    request: new Request("https://the-song-drop.masdood123.workers.dev/api/user/sync", { method: "DELETE", headers }),
+    env
+  });
+  assert.equal(delRes.status, 200);
+  const afterDel = await userSyncGet({
+    request: new Request("https://the-song-drop.masdood123.workers.dev/api/user/sync", { headers }),
+    env
+  });
+  const afterDelJson = await afterDel.json();
+  assert.equal(afterDelJson.data, null);
+});
+
+test("webhook.js rejects invalid X-Telegram-Bot-Api-Secret-Token with 401", async () => {
+  const res = await webhookPost({
+    request: new Request("https://the-song-drop.masdood123.workers.dev/api/webhook", {
+      method: "POST",
+      headers: { "X-Telegram-Bot-Api-Secret-Token": "wrong_secret" },
+      body: JSON.stringify({ message: { chat: { id: 1, type: "private" }, text: "/start" } })
+    }),
+    env: { BOT_TOKEN: "123:ABC", TELEGRAM_WEBHOOK_SECRET: "expected_secret_token" }
+  });
+  assert.equal(res.status, 401);
 });

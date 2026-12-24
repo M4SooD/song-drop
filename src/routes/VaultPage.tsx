@@ -526,8 +526,8 @@ export function VaultPage() {
                 value={roomQuery}
                 onChange={(e) => setRoomQuery(e.target.value)}
                 aria-label="Filter listening rooms"
-                placeholder="Filter 45 rooms by mood, name, or artist…"
-                className="w-full min-h-[42px] rounded-2xl border border-white/10 bg-white/[0.04] pl-10 pr-10 py-2.5 text-xs sm:text-sm text-ivory-bright placeholder:text-slate-400 focus:border-amber-gold/50 focus:outline-none"
+                placeholder={`Filter ${allRooms.length} rooms by mood, name, or artist…`}
+                className="w-full min-h-[42px] rounded-2xl border border-white/10 bg-white/[0.04] pl-10 pr-10 py-2.5 text-base sm:text-sm text-ivory-bright placeholder:text-slate-400 focus:border-amber-gold/50 focus:outline-none"
               />
               {roomQuery && (
                 <button
@@ -801,7 +801,7 @@ export function VaultPage() {
                     ? 'Search artist or music video…'
                     : 'Search artist or live performance…'
                 }
-                className="w-full min-h-[42px] rounded-2xl border border-white/10 bg-white/[0.04] pl-10 pr-10 py-2.5 text-xs sm:text-sm text-ivory-bright placeholder:text-slate-400 focus:border-amber-gold/50 focus:outline-none"
+                className="w-full min-h-[42px] rounded-2xl border border-white/10 bg-white/[0.04] pl-10 pr-10 py-2.5 text-base sm:text-sm text-ivory-bright placeholder:text-slate-400 focus:border-amber-gold/50 focus:outline-none"
               />
               {visualQuery && (
                 <button

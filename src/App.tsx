@@ -37,6 +37,9 @@ const ProfilePassportSheet = lazy(() =>
   })),
 );
 const AdminPage = lazy(() => import('@/routes/AdminPage').then((m) => ({ default: m.AdminPage })));
+const NotFoundPage = lazy(() =>
+  import('@/routes/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
+);
 const VaultPage = lazy(() => import('@/routes/VaultPage').then((m) => ({ default: m.VaultPage })));
 const SearchPage = lazy(() =>
   import('@/routes/SearchPage').then((m) => ({ default: m.SearchPage })),
@@ -101,6 +104,7 @@ class RouteErrorBoundary extends Component<{ children: ReactNode }, { hasError: 
   }
 
   componentDidCatch(error: Error, _info: ErrorInfo): void {
+    console.error('[RouteErrorBoundary]', error);
     // Auto-recover once if a stale lazy chunk 404s right after a new deploy
     const msg = error?.message || '';
     if (
@@ -166,16 +170,18 @@ export function App() {
               <Route path="/artist/:name" element={<ArtistDetailPage />} />
               <Route path="/genre/:name" element={<GenreDetailPage />} />
               <Route path="/admin" element={<AdminPage />} />
-              <Route path="*" element={<HomePage />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>
         </RouteErrorBoundary>
       </AppShell>
 
       {hasActiveTrack && (
-        <Suspense fallback={null}>
-          <MiniPlayer />
-        </Suspense>
+        <RouteErrorBoundary>
+          <Suspense fallback={null}>
+            <MiniPlayer />
+          </Suspense>
+        </RouteErrorBoundary>
       )}
 
       {fullscreenOpen && (
@@ -187,21 +193,27 @@ export function App() {
       )}
 
       {(cinemaOpen || cinemaEverOpened) && (
-        <Suspense fallback={null}>
-          <CinemaModal />
-        </Suspense>
+        <RouteErrorBoundary>
+          <Suspense fallback={null}>
+            <CinemaModal />
+          </Suspense>
+        </RouteErrorBoundary>
       )}
 
       {hasAddToPlaylist && (
-        <Suspense fallback={null}>
-          <AddToPlaylistDialog />
-        </Suspense>
+        <RouteErrorBoundary>
+          <Suspense fallback={null}>
+            <AddToPlaylistDialog />
+          </Suspense>
+        </RouteErrorBoundary>
       )}
 
       {profileSheetOpen && (
-        <Suspense fallback={null}>
-          <ProfilePassportSheet />
-        </Suspense>
+        <RouteErrorBoundary>
+          <Suspense fallback={null}>
+            <ProfilePassportSheet />
+          </Suspense>
+        </RouteErrorBoundary>
       )}
     </>
   );

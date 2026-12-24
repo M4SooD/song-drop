@@ -2,7 +2,7 @@
 // Authenticated via Telegram WebApp initData HMAC-SHA256 OR verified 1-Tap session token.
 
 const ALLOWED_ORIGINS = new Set([
-  'https://poabm-music.pages.dev',
+  'https://the-song-drop.masdood123.workers.dev',
   'http://localhost:5173',
   'http://localhost:8788',
   'http://127.0.0.1:5173',
@@ -15,7 +15,7 @@ function corsHeaders(request, env) {
   const origin = request.headers.get('Origin') || '';
   const reqOrigin = (() => { try { return new URL(request.url).origin; } catch { return ''; } })();
   const envOrigin = env?.APP_URL ? String(env.APP_URL).replace(/\/+$/, '') : '';
-  const fallback = envOrigin || reqOrigin || 'https://poabm-music.pages.dev';
+  const fallback = envOrigin || reqOrigin || 'https://the-song-drop.masdood123.workers.dev';
   const allowed =
     (origin && ALLOWED_ORIGINS.has(origin)) ||
     (origin && envOrigin && origin === envOrigin) ||
@@ -23,7 +23,7 @@ function corsHeaders(request, env) {
   const allowOrigin = allowed ? origin : fallback;
   return {
     'Access-Control-Allow-Origin': allowOrigin,
-    'Access-Control-Allow-Methods': 'GET, PUT, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, X-Telegram-Init-Data, Authorization',
     'Vary': 'Origin',
   };
@@ -196,4 +196,15 @@ export async function onRequestPut({ request, env }) {
 
   await env.SONGDROP_KV.put(`user_sync:${userId}`, JSON.stringify(clean));
   return jsonRes(request, { ok: true, updatedAt: clean.updatedAt }, 200, env);
+}
+
+export async function onRequestDelete({ request, env }) {
+  if (!env?.SONGDROP_KV) return jsonRes(request, { ok: false, error: 'KV unavailable' }, 500, env);
+  const userId = await resolveAuthenticatedUserId(request, env);
+  if (!userId) return jsonRes(request, { ok: false, error: 'Unauthorized' }, 401, env);
+
+  if (typeof env.SONGDROP_KV.delete === 'function') {
+    await env.SONGDROP_KV.delete(`user_sync:${userId}`);
+  }
+  return jsonRes(request, { ok: true, deleted: true }, 200, env);
 }

@@ -61,6 +61,7 @@ export function ProfilePassportSheet() {
   const showToast = useUiStore((s) => s.showToast);
 
   const user = useAuthStore((s) => s.user);
+  const isAdmin = useAuthStore((s) => s.isAdmin);
   const lastSyncedAt = useAuthStore((s) => s.lastSyncedAt);
   const setSession = useAuthStore((s) => s.setSession);
   const logout = useAuthStore((s) => s.logout);
@@ -440,7 +441,7 @@ export function ProfilePassportSheet() {
             />
           </div>
 
-          {user && (
+          {isAdmin && (
             <button
               type="button"
               onClick={() => {

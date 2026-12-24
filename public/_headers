@@ -1,6 +1,9 @@
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: frame-ancestors 'self' https://web.telegram.org https://webk.telegram.org https://webz.telegram.org https://*.telegram.org;
 
 /
   Cache-Control: public, max-age=0, must-revalidate
@@ -24,11 +27,17 @@
 /data/visuals.json
   Cache-Control: public, max-age=300, s-maxage=3600, stale-while-revalidate=86400
 
+/assets/fonts/fonts.css
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/assets/telegram-web-app.js
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/assets/covers/*
+  Cache-Control: public, max-age=2592000, s-maxage=31536000, immutable
+
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
-
-/covers/*
-  Cache-Control: public, max-age=2592000, s-maxage=31536000, immutable
 
 /*.png
   Cache-Control: public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000

@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /lite/
+
+Sitemap: https://the-song-drop.masdood123.workers.dev/sitemap.xml

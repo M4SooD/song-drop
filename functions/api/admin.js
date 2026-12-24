@@ -2,13 +2,12 @@ function getAllowedOrigin(request, env) {
   const origin = request ? (request.headers.get("Origin") || "") : "";
   const reqOrigin = request ? (() => { try { return new URL(request.url).origin; } catch { return ""; } })() : "";
   const envOrigin = env && env.APP_URL ? String(env.APP_URL).replace(/\/+$/, "") : "";
-  const fallback = envOrigin || reqOrigin || "https://poabm-music.pages.dev";
+  const fallback = envOrigin || reqOrigin || "https://the-song-drop.masdood123.workers.dev";
   if (!origin) return fallback;
   if (
     (envOrigin && origin === envOrigin) ||
     (reqOrigin && origin === reqOrigin) ||
-    origin === "https://poabm-music.pages.dev" ||
-    /^https:\/\/[a-z0-9-]+\.poabm-music\.pages\.dev$/i.test(origin) ||
+    origin === "https://the-song-drop.masdood123.workers.dev" ||
     /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)
   ) {
     return origin;

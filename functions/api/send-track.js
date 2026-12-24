@@ -1,10 +1,28 @@
-export async function onRequestOptions() {
+function getAllowedOrigin(request, env) {
+  const origin = request ? (request.headers.get("Origin") || "") : "";
+  const reqOrigin = request ? (() => { try { return new URL(request.url).origin; } catch { return ""; } })() : "";
+  const envOrigin = env && env.APP_URL ? String(env.APP_URL).replace(/\/+$/, "") : "";
+  const fallback = envOrigin || reqOrigin || "https://the-song-drop.masdood123.workers.dev";
+  if (!origin) return fallback;
+  if (
+    (envOrigin && origin === envOrigin) ||
+    (reqOrigin && origin === reqOrigin) ||
+    origin === "https://the-song-drop.masdood123.workers.dev" ||
+    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)
+  ) {
+    return origin;
+  }
+  return fallback;
+}
+
+export async function onRequestOptions({ request, env }) {
   return new Response(null, {
     status: 204,
     headers: {
-      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Origin": getAllowedOrigin(request, env),
       "Access-Control-Allow-Methods": "POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, X-Telegram-Init-Data, Authorization"
+      "Access-Control-Allow-Headers": "Content-Type, X-Telegram-Init-Data, Authorization",
+      "Vary": "Origin"
     }
   });
 }
@@ -38,7 +56,7 @@ export async function onRequestPost(context) {
   const { request, env } = context;
 
   if (!env.BOT_TOKEN) {
-    return jsonResp({ ok: false, error: "BOT_TOKEN not configured" }, 500);
+    return jsonResp({ ok: false, error: "BOT_TOKEN not configured" }, 500, request, env);
   }
 
   try {
@@ -46,7 +64,7 @@ export async function onRequestPost(context) {
     const { msg_id } = body;
 
     if (!msg_id || !/^(?:v_)?\d+$/.test(String(msg_id))) {
-      return jsonResp({ ok: false, error: "Invalid msg_id" }, 400);
+      return jsonResp({ ok: false, error: "Invalid msg_id" }, 400, request, env);
     }
 
     const user = await resolveAuthenticatedUser(request, body, env);
@@ -144,12 +162,13 @@ async function verifyInitData(initData, botToken) {
   }
 }
 
-function jsonResp(obj, status = 200) {
+function jsonResp(obj, status = 200, request = null, env = null) {
   return new Response(JSON.stringify(obj), {
     status,
     headers: {
       "Content-Type": "application/json",
-      "Access-Control-Allow-Origin": "*"
+      "Access-Control-Allow-Origin": getAllowedOrigin(request, env),
+      "Vary": "Origin"
     }
   });
 }
