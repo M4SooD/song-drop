@@ -1,8 +1,8 @@
 import { ChevronRight, Play, RefreshCw } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { useVisuals } from '@/hooks/useCatalog';
 import { useDragScroll } from '@/hooks/useDragScroll';
+import { useVisuals } from '@/hooks/useVisuals';
 import { triggerHaptic } from '@/services/telegram';
 import { useUiStore } from '@/stores/uiStore';
 

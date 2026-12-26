@@ -1,4 +1,4 @@
-const CACHE_NAME = "the-song-drop-v159";
+const CACHE_NAME = "the-song-drop-v160";
 const MEDIA_CACHE = "the-song-drop-media-v1";
 const MAX_MEDIA_ENTRIES = 400;
 // Lean precache (~35 KB): fonts, icons & chunks cache lazily on first demand via SWR
@@ -115,6 +115,12 @@ function openOfflineAudioDb() {
     offlineDbPromise = new Promise((resolve) => {
       try {
         const openReq = indexedDB.open("songdrop_audio_db", 1);
+        openReq.onupgradeneeded = () => {
+          const db = openReq.result;
+          if (!db.objectStoreNames.contains("tracks")) {
+            db.createObjectStore("tracks", { keyPath: "id" });
+          }
+        };
         openReq.onerror = () => {
           offlineDbPromise = null;
           resolve(null);
@@ -167,8 +173,18 @@ async function serveOfflineAudioRange(req, trackId) {
   }
 
   const m = rangeHeader.match(/bytes=(\d*)-(\d*)/);
-  const start = m && m[1] ? Number.parseInt(m[1], 10) : 0;
-  const end = m && m[2] ? Math.min(total - 1, Number.parseInt(m[2], 10)) : Math.min(total - 1, start + 524287);
+  let start = 0;
+  let end = Math.min(total - 1, 524287);
+  if (m) {
+    if (!m[1] && m[2]) {
+      const suffix = Number.parseInt(m[2], 10);
+      start = Math.max(0, total - suffix);
+      end = total - 1;
+    } else {
+      start = m[1] ? Number.parseInt(m[1], 10) : 0;
+      end = m[2] ? Math.min(total - 1, Number.parseInt(m[2], 10)) : Math.min(total - 1, start + 524287);
+    }
+  }
   if (Number.isNaN(start) || Number.isNaN(end) || start > end || start >= total) {
     return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${total}` } });
   }

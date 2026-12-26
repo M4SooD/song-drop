@@ -1,21 +1,18 @@
 import type { TasteProfileV2, Track } from '@shared/types';
 import { getPrimaryRoom } from '@/data/homeContexts';
+import {
+  clearBlindCatalogProvider,
+  getRegisteredBlindCatalog,
+  registerBlindCatalogProvider,
+  registerBlindPivotHandler,
+} from '@/services/blindPivotRegistry';
 import { computeEchoesTracks, isGlobalTrack, splitTrackArtists } from '@/workers/catalogEngine';
+
+export { getRegisteredBlindCatalog, registerBlindCatalogProvider };
 
 type TrackStatsMap = TasteProfileV2['trackStats'];
 
-type CatalogProvider = () => Track[];
-
-let catalogProvider: CatalogProvider | null = null;
 const recentBlindIds = new Set<string>();
-
-export function registerBlindCatalogProvider(provider: CatalogProvider): void {
-  catalogProvider = provider;
-}
-
-export function getRegisteredBlindCatalog(): Track[] {
-  return catalogProvider ? catalogProvider() : [];
-}
 
 export function markBlindTrackSeen(trackId: string): void {
   recentBlindIds.add(trackId);
@@ -27,7 +24,7 @@ export function markBlindTrackSeen(trackId: string): void {
 
 export function resetBlindSessionHistoryForTests(): void {
   recentBlindIds.clear();
-  catalogProvider = null;
+  clearBlindCatalogProvider();
 }
 
 function primaryArtistLower(track: Track): string {
@@ -133,3 +130,12 @@ export function buildBlindQueue(
   );
   return [seed, ...trail];
 }
+
+registerBlindPivotHandler((cur, trackStats) => {
+  markBlindTrackSeen(cur.id);
+  const allTracks = getRegisteredBlindCatalog();
+  const nextBlind = pickContrastBlindTrack(cur, allTracks, trackStats);
+  if (!nextBlind) return null;
+  markBlindTrackSeen(nextBlind.id);
+  return { nextBlind, queue: buildBlindQueue(nextBlind, allTracks, trackStats) };
+});

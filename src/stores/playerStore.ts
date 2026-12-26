@@ -2,12 +2,7 @@ import type { RepeatMode, Track } from '@shared/types';
 import { create } from 'zustand';
 import { getPrimaryRoom } from '@/data/homeContexts';
 import { audioEngine } from '@/services/audioEngine';
-import {
-  buildBlindQueue,
-  getRegisteredBlindCatalog,
-  markBlindTrackSeen,
-  pickContrastBlindTrack,
-} from '@/services/blindListenEngine';
+import { invokeBlindPivot } from '@/services/blindPivotRegistry';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { useUiStore } from '@/stores/uiStore';
 import { artistSpacedShuffle } from '@/workers/catalogEngine';
@@ -206,26 +201,22 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     // Adaptive Blind Listen — Case 1: Skipped BEFORE 30s reveal -> Contrast Pivot (stay Blind, new vibe!)
     if (!isAutoEnded && cur && ui.blindMaskedTrackId === cur.id) {
       useLibraryStore.getState().recordTrackSkip(cur.id);
-      markBlindTrackSeen(cur.id);
-      const allTracks = getRegisteredBlindCatalog();
       const trackStats = useLibraryStore.getState().tasteProfile.trackStats;
-      const nextBlind = pickContrastBlindTrack(cur, allTracks, trackStats);
-      if (nextBlind) {
-        markBlindTrackSeen(nextBlind.id);
-        ui.setBlindMaskedTrackId(nextBlind.id);
-        const blindQueue = buildBlindQueue(nextBlind, allTracks, trackStats);
+      const pivot = invokeBlindPivot(cur, trackStats);
+      if (pivot) {
+        ui.setBlindMaskedTrackId(pivot.nextBlind.id);
         set({
-          queue: blindQueue,
-          originalQueue: [...blindQueue],
+          queue: pivot.queue,
+          originalQueue: [...pivot.queue],
           currentIndex: 0,
           sourceLabel: 'Blind Listen',
-          sourcePlaylist: getPrimaryRoom(nextBlind),
+          sourcePlaylist: getPrimaryRoom(pivot.nextBlind),
           currentTime: 0,
-          duration: nextBlind.duration || 0,
+          duration: pivot.nextBlind.duration || 0,
           isBuffering: true,
         });
         if (typeof window !== 'undefined') {
-          audioEngine.loadTrack(nextBlind, true);
+          audioEngine.loadTrack(pivot.nextBlind, true);
         }
         return;
       }

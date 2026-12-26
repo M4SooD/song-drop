@@ -4,7 +4,7 @@ import { ListMusic, Mic2, Radio, Sparkles } from 'lucide-react';
 import { memo, useState } from 'react';
 import { SyncedLyricsBody } from '@/components/player/SyncedLyricsPanel';
 import { FALLBACK_COVER, getTrackCoverUrl } from '@/data/homeContexts';
-import type { ParsedLyricLine } from '@/hooks/useCatalog';
+import type { ParsedLyricLine } from '@/hooks/useTrackLyrics';
 import { triggerHaptic } from '@/services/telegram';
 import { usePlayerStore } from '@/stores/playerStore';
 import type { FullscreenPanelTab } from '@/stores/uiStore';

@@ -118,6 +118,9 @@ vi.mock('@/hooks/useCatalog', () => ({
     isLoading: false,
     isFullReady: true,
   }),
+}));
+
+vi.mock('@/hooks/useVisuals', () => ({
   useVisuals: () => ({
     data: {
       live: [{ id: 'vid1', t: 'Tyler, The Creator - Tiny Desk Concert', d: '18:00' }],

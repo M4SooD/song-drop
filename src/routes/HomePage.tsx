@@ -2,7 +2,6 @@ import type { Track } from '@shared/types';
 import { ChevronRight, Heart, Pause, Play, RefreshCw } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { DailyPressingCard } from '@/components/cards/DailyPressingCard';
 import { RoomCard } from '@/components/cards/RoomCard';
 import {
   FALLBACK_COVER,
@@ -40,6 +39,11 @@ const ScreeningRoomSection = lazy(() =>
 const BlindListenCard = lazy(() =>
   import('@/components/cards/BlindListenCard').then((m) => ({
     default: m.BlindListenCard,
+  })),
+);
+const DailyPressingCard = lazy(() =>
+  import('@/components/cards/DailyPressingCard').then((m) => ({
+    default: m.DailyPressingCard,
   })),
 );
 
@@ -878,7 +882,11 @@ export function HomePage() {
       {catalog && (
         <>
           {/* 2.5. The Daily Pressing (Editorial Vinyl Liner-Note Card) */}
-          <DailyPressingCard catalog={catalog} />
+          <Suspense
+            fallback={<div className="h-[196px] rounded-3xl bg-white/[0.03] animate-pulse" />}
+          >
+            <DailyPressingCard catalog={catalog} />
+          </Suspense>
 
           {/* 3. Fresh Drops (Diverse 4 Cards + Full 32-Track Queue, Zero Nested Buttons) */}
           <section aria-label="Fresh Drops" className="space-y-3">

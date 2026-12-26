@@ -68,17 +68,16 @@ function ScrollToTop() {
   return null;
 }
 
-/** Idle-warm MiniPlayer, Hero engine, FullscreenPlayer, and PWA lifecycle right after first paint */
+/** Idle-warm MiniPlayer, global shortcuts, and PWA lifecycle after first paint (without competing for LCP) */
 function useIdleWarmPlayer(hasActiveTrack: boolean) {
   useEffect(() => {
     let disposed = false;
     let cleanupPwa: (() => void) | undefined;
     let cleanupShortcuts: (() => void) | undefined;
-    const t = setTimeout(() => {
+    const warm = () => {
+      if (disposed) return;
       audioEngine.syncOfflineIds();
       void import('@/components/player/MiniPlayer').catch(() => {});
-      void import('@/services/heroSessionEngine').catch(() => {});
-      void import('@/components/player/FullscreenPlayer').catch(() => {});
       void import('@/hooks/useGlobalShortcuts')
         .then(({ registerGlobalShortcuts }) => {
           if (!disposed) cleanupShortcuts = registerGlobalShortcuts();
@@ -90,10 +89,16 @@ function useIdleWarmPlayer(hasActiveTrack: boolean) {
             cleanupPwa = initPwaLifecycle((msg) => useUiStore.getState().showToast(msg));
         })
         .catch(() => {});
-    }, 650);
+    };
+
+    const ric = typeof window !== 'undefined' ? window.requestIdleCallback : undefined;
+    const idleId = ric ? ric(warm, { timeout: 1500 }) : undefined;
+    const timerId = ric ? undefined : setTimeout(warm, 900);
+
     return () => {
       disposed = true;
-      clearTimeout(t);
+      if (idleId !== undefined) window.cancelIdleCallback?.(idleId);
+      if (timerId !== undefined) clearTimeout(timerId);
       cleanupPwa?.();
       cleanupShortcuts?.();
     };

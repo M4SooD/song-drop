@@ -21,7 +21,8 @@ import {
   getPlaylistCoverUrl,
   getTrackCoverUrl,
 } from '@/data/homeContexts';
-import { useCatalog, useVisuals } from '@/hooks/useCatalog';
+import { useCatalog } from '@/hooks/useCatalog';
+import { useVisuals } from '@/hooks/useVisuals';
 import { searchInWorker } from '@/services/catalogClient';
 import { triggerHaptic } from '@/services/telegram';
 import { useLibraryStore } from '@/stores/libraryStore';

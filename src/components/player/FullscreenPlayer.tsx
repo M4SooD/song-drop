@@ -40,7 +40,8 @@ import { CompanionTabs } from '@/components/player/CompanionTabs';
 import { PlayerScrubber } from '@/components/player/PlayerScrubber';
 import { MobileLyricWhisper } from '@/components/player/SyncedLyricsPanel';
 import { FALLBACK_COVER, getPrimaryRoom, getTrackCoverUrl } from '@/data/homeContexts';
-import { useCatalog, useTrackLyrics } from '@/hooks/useCatalog';
+import { useCatalog } from '@/hooks/useCatalog';
+import { useTrackLyrics } from '@/hooks/useTrackLyrics';
 import { getAccumulatedListenSeconds } from '@/services/audioBridge';
 import { audioEngine } from '@/services/audioEngine';
 import {

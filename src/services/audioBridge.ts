@@ -65,13 +65,18 @@ export function initAudioBridge(): void {
   bridgeInitialized = true;
   bridgeAbort = new AbortController();
   const { signal } = bridgeAbort;
+  let recoveringStall = false;
 
   const audio = audioEngine.getElement();
 
   audio.addEventListener(
     'playing',
     () => {
+      recoveringStall = false;
       clearStallWatchdog();
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.playbackState = 'playing';
+      }
       const state = usePlayerStore.getState();
       state.setPlaybackFlags({ isPlaying: true, isBuffering: false });
       const cur = state.queue[state.currentIndex];
@@ -88,8 +93,11 @@ export function initAudioBridge(): void {
     'pause',
     () => {
       clearStallWatchdog();
-      // Ignore transient browser pause events fired during src swap while track is still loading
-      if (audioEngine.wantsPlay() && audio.readyState < 2) return;
+      // Ignore transient browser pause events fired during src swap or stall recovery
+      if (recoveringStall || (audioEngine.wantsPlay() && audio.readyState < 2)) return;
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.playbackState = 'paused';
+      }
       usePlayerStore.getState().setPlaybackFlags({ isPlaying: false, isBuffering: false });
     },
     { signal },
@@ -119,13 +127,15 @@ export function initAudioBridge(): void {
         if (!cur || audio.paused || audio.readyState >= 3) return;
         const stalledTrackId = cur.id;
         const resumeAt = audio.currentTime || 0;
+        recoveringStall = true;
         audio.load();
         audio.addEventListener(
           'loadedmetadata',
           () => {
+            recoveringStall = false;
             const latest = usePlayerStore.getState();
             const latestCur = latest.queue[latest.currentIndex];
-            if (!latestCur || latestCur.id !== stalledTrackId || !latest.isPlaying) return;
+            if (!latestCur || latestCur.id !== stalledTrackId || !audioEngine.wantsPlay()) return;
             if (resumeAt > 1 && Number.isFinite(audio.duration) && resumeAt < audio.duration - 1) {
               audio.currentTime = resumeAt;
             }
@@ -245,6 +255,7 @@ export function initAudioBridge(): void {
   audio.addEventListener(
     'error',
     () => {
+      recoveringStall = false;
       clearStallWatchdog();
       audioEngine.clearWantPlay();
       usePlayerStore.getState().setPlaybackFlags({ isPlaying: false, isBuffering: false });

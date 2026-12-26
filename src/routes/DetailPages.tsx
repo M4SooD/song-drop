@@ -36,8 +36,9 @@ import {
   getTrackCoverUrl,
 } from '@/data/homeContexts';
 import { getCoverFeaturedArtists } from '@/data/playlistCoverArtists';
-import { useCatalog, useVisuals } from '@/hooks/useCatalog';
+import { useCatalog } from '@/hooks/useCatalog';
 import { useDragScroll } from '@/hooks/useDragScroll';
+import { useVisuals } from '@/hooks/useVisuals';
 import { fetchFullCatalog } from '@/services/catalogClient';
 import { downloadTrackOffline, listOfflineTrackIds } from '@/services/offlineVault';
 import { triggerHaptic } from '@/services/telegram';

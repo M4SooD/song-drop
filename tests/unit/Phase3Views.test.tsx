@@ -65,6 +65,9 @@ const MOCK_CATALOG: HydratedCatalog = {
 
 vi.mock('@/hooks/useCatalog', () => ({
   useCatalog: () => ({ catalog: MOCK_CATALOG, isLoading: false, isFullReady: true }),
+}));
+
+vi.mock('@/hooks/useVisuals', () => ({
   useVisuals: () => ({ data: { live: [], videos: [] }, isLoading: false }),
 }));
 

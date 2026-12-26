@@ -1,7 +1,7 @@
 import type { Track } from '@shared/types';
 import { Loader2, Mic2, Share2, Sparkles } from 'lucide-react';
 import { memo, useEffect, useRef, useState } from 'react';
-import type { ParsedLyricLine } from '@/hooks/useCatalog';
+import type { ParsedLyricLine } from '@/hooks/useTrackLyrics';
 import { triggerHaptic } from '@/services/telegram';
 import { usePlayerStore } from '@/stores/playerStore';
 import { useUiStore } from '@/stores/uiStore';

@@ -19,8 +19,9 @@ import {
   getPlaylistCoverThumbUrl,
   getPlaylistCoverUrl,
 } from '@/data/homeContexts';
-import { useCatalog, useVisuals } from '@/hooks/useCatalog';
+import { useCatalog } from '@/hooks/useCatalog';
 import { useDragScroll } from '@/hooks/useDragScroll';
+import { useVisuals } from '@/hooks/useVisuals';
 import { triggerHaptic } from '@/services/telegram';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { usePlayerStore } from '@/stores/playerStore';

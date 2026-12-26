@@ -1,5 +1,5 @@
 import { Pause, Play } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { memo, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router';
 import {
   getPlaylistCoverThumbUrl,
@@ -11,18 +11,29 @@ import { triggerHaptic } from '@/services/telegram';
 type CoverArtistMap = Record<string, string | readonly string[]>;
 let cachedCoverArtists: CoverArtistMap | null = null;
 let coverArtistsPromise: Promise<CoverArtistMap> | null = null;
+const coverListeners = new Set<() => void>();
 
-function loadCoverArtists(): Promise<CoverArtistMap> {
-  if (cachedCoverArtists) return Promise.resolve(cachedCoverArtists);
-  if (!coverArtistsPromise) {
-    coverArtistsPromise = import('@/data/playlistCoverArtists')
-      .then((m) => {
-        cachedCoverArtists = m.PLAYLIST_COVER_ARTISTS;
-        return cachedCoverArtists;
-      })
-      .catch(() => ({}));
-  }
-  return coverArtistsPromise;
+function loadCoverArtists(): void {
+  if (cachedCoverArtists || coverArtistsPromise) return;
+  coverArtistsPromise = import('@/data/playlistCoverArtists')
+    .then((m) => {
+      cachedCoverArtists = m.PLAYLIST_COVER_ARTISTS;
+      for (const cb of coverListeners) cb();
+      return cachedCoverArtists;
+    })
+    .catch(() => ({}));
+}
+
+function subscribeCoverArtists(cb: () => void): () => void {
+  coverListeners.add(cb);
+  loadCoverArtists();
+  return () => {
+    coverListeners.delete(cb);
+  };
+}
+
+function getCoverArtistsSnapshot(): CoverArtistMap | null {
+  return cachedCoverArtists;
 }
 
 interface RoomCardProps {
@@ -43,7 +54,7 @@ interface RoomCardProps {
  * - Top-right frosted glass Play/Pause trigger so bottom-left cover typography is NEVER covered.
  * - Restores clickable "Feat. <Artist>" credit beneath the cover art.
  */
-export function RoomCard({
+export const RoomCard = memo(function RoomCard({
   name,
   count,
   cover,
@@ -57,18 +68,11 @@ export function RoomCard({
   const navigate = useNavigate();
   const thumbUrl = getPlaylistCoverThumbUrl(cover);
   const fullUrl = getPlaylistCoverUrl(cover);
-  const [artistMap, setArtistMap] = useState<CoverArtistMap | null>(() => cachedCoverArtists);
-
-  useEffect(() => {
-    if (artistMap) return;
-    let alive = true;
-    void loadCoverArtists().then((map) => {
-      if (alive) setArtistMap(map);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [artistMap]);
+  const artistMap = useSyncExternalStore(
+    subscribeCoverArtists,
+    getCoverArtistsSnapshot,
+    getCoverArtistsSnapshot,
+  );
 
   const rawFeat = artistMap?.[name];
   const featuredArtists = !rawFeat ? [] : typeof rawFeat === 'string' ? [rawFeat] : rawFeat;
@@ -186,4 +190,4 @@ export function RoomCard({
       </div>
     </article>
   );
-}
+});
