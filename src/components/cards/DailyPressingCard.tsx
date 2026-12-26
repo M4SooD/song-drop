@@ -94,9 +94,9 @@ function DailyStampBadge({
           ? 'Daily Pressing stamped — open Vinyl Passport'
           : 'Listen to 90% of today’s pressing to stamp your Passport'
       }
-      className={`relative inline-flex items-center rounded-full px-2.5 py-1 text-[10px] leading-none font-bold uppercase tracking-wider border whitespace-nowrap transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-1.5 ${
+      className={`relative inline-flex items-center rounded-full px-2.5 py-1 text-[10px] leading-none font-bold uppercase tracking-wider border whitespace-nowrap transition-colors active:scale-[0.96] cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-1.5 ${
         isStamped
-          ? 'bg-amber-gold/15 border-amber-gold/45 text-amber-gold hover:bg-amber-gold/25'
+          ? 'wax-stamp-press bg-amber-gold/15 border-amber-gold/45 text-amber-gold hover:bg-amber-gold/25'
           : pct > 0
             ? 'bg-amber-gold/10 border-amber-gold/30 text-amber-soft tabular-nums'
             : 'bg-white/[0.06] border-white/12 text-slate-300 hover:bg-white/12 hover:text-white'
@@ -197,9 +197,9 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
   };
 
   return (
-    <section aria-label="The Daily Pressing">
+    <section aria-label="The Daily Pressing" className="h-full">
       <article
-        className="relative overflow-hidden rounded-3xl border border-amber-gold/22 p-4 sm:p-5 flex flex-col gap-3.5 transition-colors hover:border-amber-gold/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_16px_36px_-14px_rgba(0,0,0,0.75)]"
+        className="relative h-full overflow-hidden rounded-3xl border border-amber-gold/22 p-4 sm:p-5 flex flex-col justify-between gap-3.5 transition-colors hover:border-amber-gold/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_16px_36px_-14px_rgba(0,0,0,0.75)]"
         style={{
           background:
             'radial-gradient(circle at 12% 18%, rgba(246, 184, 86, 0.14) 0%, transparent 52%), linear-gradient(155deg, rgba(18, 20, 29, 0.96) 0%, rgba(10, 11, 16, 0.98) 100%)',
@@ -207,10 +207,10 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
       >
         {/* Top Header Strip */}
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[10px] leading-none font-mono font-bold uppercase tracking-[0.2em] text-amber-gold">
-            THE DAILY PRESSING
+          <span className="text-[10px] leading-none font-mono font-bold uppercase tracking-[0.16em] sm:tracking-[0.2em] text-amber-gold truncate">
+            <span className="hidden min-[400px]:inline">THE </span>DAILY PRESSING
           </span>
-          <div className="flex items-center gap-2 flex-shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
             <span className="text-[10px] leading-none font-mono font-semibold text-slate-400 tabular-nums">
               NO. {String(pick.issue).padStart(3, '0')}
             </span>
@@ -224,6 +224,14 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
                 <span className="sr-only"> streak</span>
               </span>
             )}
+            <button
+              type="button"
+              onClick={() => void handleShare()}
+              aria-label="Share Daily Pressing"
+              className="relative inline-flex h-6 w-6 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-slate-300 hover:bg-white/15 hover:text-amber-gold active:scale-[0.96] transition-all cursor-pointer before:content-[''] before:absolute before:-inset-2"
+            >
+              <Share2 className="h-3 w-3" aria-hidden="true" />
+            </button>
             <DailyStampBadge
               trackId={track.id}
               fallbackDur={track.duration || 180}
@@ -320,14 +328,6 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
           <div className="flex items-center gap-2 flex-shrink-0">
             <button
               type="button"
-              onClick={() => void handleShare()}
-              aria-label="Share Daily Pressing"
-              className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-amber-gold transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-1"
-            >
-              <Share2 className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
               onClick={() => {
                 triggerHaptic('light');
                 const added = toggleFavorite(track.id);
@@ -335,7 +335,7 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
               }}
               aria-label="Save Daily Pressing"
               aria-pressed={isFav}
-              className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-rose-400 transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-1"
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-rose-400 active:scale-[0.96] transition-all cursor-pointer before:content-[''] before:absolute before:-inset-1"
             >
               <Heart
                 className={`h-4 w-4 ${isFav ? 'fill-current text-rose-400' : ''}`}
@@ -346,7 +346,7 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
               type="button"
               onClick={handlePlay}
               aria-label={isThisTrackPlaying ? 'Pause Daily Pressing' : 'Play Daily Pressing'}
-              className={`inline-flex h-[42px] w-[42px] items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 hover:bg-white active:scale-95 transition-all cursor-pointer shadow-lg ${
+              className={`inline-flex h-[42px] w-[42px] items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 hover:bg-white active:scale-[0.96] transition-all cursor-pointer shadow-lg ${
                 isThisTrackPlaying ? 'ring-2 ring-amber-gold/50' : ''
               }`}
             >

@@ -108,7 +108,7 @@ export function ScreeningRoomSection() {
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2 min-w-0">
-          <h2 className="text-sm sm:text-base font-extrabold text-white tracking-tight">
+          <h2 className="text-sm sm:text-base font-extrabold text-ivory-bright tracking-tight">
             Screening Room
           </h2>
           <button
@@ -225,7 +225,7 @@ export function ScreeningRoomSection() {
               }}
               className="group w-60 sm:w-64 md:w-full flex-shrink-0 space-y-1.5 text-left cursor-pointer"
             >
-              <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/10 bg-obsidian-800 shadow-lg">
+              <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/10 bg-obsidian-800 shadow-lg ring-1 ring-inset ring-white/[0.12]">
                 <img
                   loading="lazy"
                   decoding="async"
@@ -264,7 +264,7 @@ export function ScreeningRoomSection() {
               </div>
               <div
                 dir="auto"
-                className="text-xs font-bold text-white group-hover:text-amber-gold line-clamp-1 px-0.5 transition-colors"
+                className="text-xs font-bold text-ivory-bright group-hover:text-amber-gold line-clamp-1 px-0.5 transition-colors"
               >
                 {v.t}
               </div>

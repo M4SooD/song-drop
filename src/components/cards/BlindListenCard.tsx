@@ -1,5 +1,5 @@
 import type { HydratedCatalog, Track } from '@shared/types';
-import { Heart, Pause, Play, RefreshCw } from 'lucide-react';
+import { Heart, Pause, Play, RefreshCw, Share2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { getPrimaryRoom, getTrackCoverUrl } from '@/data/homeContexts';
@@ -73,6 +73,7 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
     return pickInitialBlindTrack(globalPool, lib.tasteProfile.trackStats, lib.favorites);
   });
   const [revealed, setRevealed] = useState(false);
+  const [drawSpinKey, setDrawSpinKey] = useState(0);
 
   // Sync with active Blind Listen track (e.g. Contrast Pivot or route return) or pick initial track
   useEffect(() => {
@@ -143,6 +144,7 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
   const handleDrawAnother = () => {
     if (!globalPool.length) return;
     triggerHaptic('light');
+    setDrawSpinKey((k) => k + 1);
     markBlindTrackSeen(blindTrack.id);
     const lib = useLibraryStore.getState();
     const stats = lib.tasteProfile.trackStats;
@@ -154,10 +156,30 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
     setRevealed(false);
   };
 
+  const handleShareRevealed = async () => {
+    triggerHaptic('light');
+    const url = `${window.location.origin}/d/t/${encodeURIComponent(blindTrack.id)}`;
+    const title = `${blindTrack.title} — ${formattedArtist}`;
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        await navigator.share({ title, text: `Discovered via Blind Listen: ${title}`, url });
+        return;
+      }
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        showToast('Blind Listen link copied');
+        return;
+      }
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+    }
+    showToast('Could not copy link');
+  };
+
   return (
-    <section aria-label="Blind Listen" className="home-defer-section">
+    <section aria-label="Blind Listen" className="h-full">
       <article
-        className={`relative overflow-hidden rounded-3xl border p-4 sm:p-5 transition-colors ${
+        className={`relative h-full flex flex-col justify-center overflow-hidden rounded-3xl border p-4 sm:p-5 transition-colors ${
           revealed
             ? 'border-amber-gold/45 shadow-[0_0_28px_rgba(246,184,86,0.12)]'
             : isSpinningBlind
@@ -286,7 +308,7 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
                   type="button"
                   onClick={handlePrimaryAction}
                   aria-label={isThisTrackPlaying ? 'Pause Blind Listen' : 'Resume Blind Listen'}
-                  className="relative pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 hover:bg-white active:scale-95 transition-all cursor-pointer before:content-[''] before:absolute before:-inset-1"
+                  className="relative pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 hover:bg-white active:scale-[0.96] transition-all cursor-pointer before:content-[''] before:absolute before:-inset-1"
                 >
                   {isThisTrackPlaying ? (
                     <Pause className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
@@ -297,7 +319,7 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
                 <button
                   type="button"
                   onClick={handleManualReveal}
-                  className="relative pointer-events-auto rounded-full border border-white/12 bg-white/10 hover:bg-white/20 px-3 py-2.5 text-xs leading-none font-bold text-slate-100 transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-y-1 before:-inset-x-0.5"
+                  className="relative pointer-events-auto rounded-full border border-white/12 bg-white/10 hover:bg-white/20 active:scale-[0.96] px-3 py-2.5 text-xs leading-none font-bold text-slate-100 transition-all cursor-pointer before:content-[''] before:absolute before:-inset-y-1 before:-inset-x-0.5"
                 >
                   Reveal
                 </button>
@@ -310,7 +332,7 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
                   type="button"
                   onClick={handlePrimaryAction}
                   aria-label={isThisTrackPlaying ? 'Pause revealed track' : 'Play revealed track'}
-                  className="relative pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 hover:bg-white active:scale-95 transition-all cursor-pointer before:content-[''] before:absolute before:-inset-1"
+                  className="relative pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 hover:bg-white active:scale-[0.96] transition-all cursor-pointer before:content-[''] before:absolute before:-inset-1"
                 >
                   {isThisTrackPlaying ? (
                     <Pause className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
@@ -327,7 +349,7 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
                   }}
                   aria-label="Like revealed track"
                   aria-pressed={isFav}
-                  className="relative pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-rose-400 transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-1"
+                  className="relative pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-rose-400 active:scale-[0.96] transition-all cursor-pointer before:content-[''] before:absolute before:-inset-1"
                 >
                   <Heart
                     className={`h-4 w-4 ${isFav ? 'fill-current text-rose-400' : ''}`}
@@ -336,12 +358,24 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
                 </button>
                 <button
                   type="button"
+                  onClick={() => void handleShareRevealed()}
+                  aria-label="Share revealed track"
+                  className="relative pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-amber-gold active:scale-[0.96] transition-all cursor-pointer before:content-[''] before:absolute before:-inset-1"
+                >
+                  <Share2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
                   onClick={handleDrawAnother}
                   aria-label="Draw another blind track"
                   title="Draw Another"
-                  className="relative pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-1"
+                  className="relative pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white active:scale-[0.96] transition-all cursor-pointer before:content-[''] before:absolute before:-inset-1"
                 >
-                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                  <RefreshCw
+                    key={drawSpinKey}
+                    className={`h-4 w-4 ${drawSpinKey > 0 ? 'spin-once' : ''}`}
+                    aria-hidden="true"
+                  />
                 </button>
               </>
             )}
@@ -350,7 +384,7 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
 
         {/* Clean Organized Clickable Artist & Room Liner-Note Bar after Reveal (Mobile + Desktop) */}
         {revealed && (
-          <div className="relative z-20 mt-3 pt-2.5 border-t border-white/[0.08] flex items-center justify-between gap-2 text-[11px]">
+          <div className="hero-swap-in relative z-20 mt-3 pt-2.5 border-t border-white/[0.08] flex items-center justify-between gap-2 text-[11px]">
             <div dir="auto" className="min-w-0 truncate text-slate-300 font-semibold -my-1.5">
               {artists.map((artistName, i) => (
                 <span key={artistName}>

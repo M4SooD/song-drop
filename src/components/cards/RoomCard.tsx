@@ -162,14 +162,14 @@ export const RoomCard = memo(function RoomCard({
       </div>
 
       {/* Editorial "Feat. <Artist>" clickable cover credit (fixed 20px height for zero CLS & WCAG AA contrast) */}
-      <div className="h-5 flex items-center gap-1 px-0.5 text-[11px] leading-none text-slate-400 min-w-0">
+      <div className="h-5 flex items-center gap-1 px-0.5 text-[11px] leading-none text-slate-400 min-w-0 max-w-full overflow-hidden">
         {featuredArtists.length > 0 && (
           <>
             <span className="text-slate-400 font-medium flex-shrink-0">Feat.</span>
-            <div className="min-w-0 flex-1 truncate">
+            <div className="min-w-0 flex-1 flex items-center overflow-hidden">
               {featuredArtists.map((artist, i) => (
-                <span key={artist}>
-                  {i > 0 && <span className="text-slate-400 mx-0.5">&amp;</span>}
+                <span key={artist} className="inline-flex items-center min-w-0 max-w-full">
+                  {i > 0 && <span className="text-slate-400 mx-0.5 flex-shrink-0">&amp;</span>}
                   <button
                     type="button"
                     title={artist}
@@ -178,7 +178,7 @@ export const RoomCard = memo(function RoomCard({
                       triggerHaptic('light');
                       navigate(`/artist/${encodeURIComponent(artist)}`);
                     }}
-                    className="inline py-1 font-semibold text-slate-300 hover:text-amber-gold transition-colors cursor-pointer"
+                    className="block min-w-0 max-w-full truncate py-1 font-semibold text-slate-300 hover:text-amber-gold transition-colors cursor-pointer"
                   >
                     {artist}
                   </button>

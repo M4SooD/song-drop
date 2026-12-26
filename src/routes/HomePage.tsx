@@ -1,6 +1,15 @@
 import type { Track } from '@shared/types';
 import { ChevronRight, Heart, Pause, Play, RefreshCw } from 'lucide-react';
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useNavigate } from 'react-router';
 import { RoomCard } from '@/components/cards/RoomCard';
 import {
@@ -103,14 +112,17 @@ const STAGE_PILLS: Array<{
   { key: 'guitar', label: 'Guitar & Riff' },
 ];
 
-const HERO_MOOD_THEMES: Record<HomeContextKey, { aura1: string; aura2: string; accent: string }> = {
-  auto: { aura1: 'rgba(246,184,86,0.22)', aura2: 'rgba(99,102,241,0.14)', accent: '#f6b856' },
-  focus: { aura1: 'rgba(148,163,184,0.20)', aura2: 'rgba(246,184,86,0.14)', accent: '#e4c08a' },
-  coffee: { aura1: 'rgba(228,192,138,0.26)', aura2: 'rgba(180,120,60,0.15)', accent: '#e4c08a' },
-  drive: { aura1: 'rgba(96,165,250,0.22)', aura2: 'rgba(246,184,86,0.15)', accent: '#93c5fd' },
-  groove: { aura1: 'rgba(246,184,86,0.25)', aura2: 'rgba(236,72,153,0.14)', accent: '#f6b856' },
-  jazz: { aura1: 'rgba(217,119,6,0.24)', aura2: 'rgba(228,192,138,0.14)', accent: '#f59e0b' },
-  guitar: { aura1: 'rgba(248,113,113,0.22)', aura2: 'rgba(246,184,86,0.16)', accent: '#fca5a5' },
+const HERO_MOOD_THEMES: Record<
+  HomeContextKey,
+  { a1: [number, number, number]; a2: [number, number, number]; accent: string }
+> = {
+  auto: { a1: [246, 184, 86], a2: [99, 102, 241], accent: '#f6b856' },
+  focus: { a1: [148, 163, 184], a2: [246, 184, 86], accent: '#e4c08a' },
+  coffee: { a1: [228, 192, 138], a2: [180, 120, 60], accent: '#e4c08a' },
+  drive: { a1: [96, 165, 250], a2: [246, 184, 86], accent: '#93c5fd' },
+  groove: { a1: [246, 184, 86], a2: [236, 72, 153], accent: '#f6b856' },
+  jazz: { a1: [217, 119, 6], a2: [228, 192, 138], accent: '#f59e0b' },
+  guitar: { a1: [248, 113, 113], a2: [246, 184, 86], accent: '#fca5a5' },
 };
 
 function parseFastMsgId(t: Track): number {
@@ -152,27 +164,221 @@ function pickTopFreshTracks(tracks: Track[], limit = 32): Track[] {
 
 let cachedBuildHeroSession: typeof BuildHeroSessionFn | null = null;
 
+/** Isolated Fresh Drops section so currentTrackId changes never re-render the HomePage root. */
+function FreshDropsSection({ freshPool32 }: { freshPool32: Track[] }) {
+  const [expanded, setExpanded] = useState(false);
+  const currentTrackId = usePlayerStore((s) => s.queue[s.currentIndex]?.id ?? null);
+  const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const sourceLabel = usePlayerStore((s) => s.sourceLabel);
+  const playTracks = usePlayerStore((s) => s.playTracks);
+  const togglePlay = usePlayerStore((s) => s.togglePlay);
+  const showToast = useUiStore((s) => s.showToast);
+
+  const freshDiverse8 = useMemo(() => {
+    const diverse: Track[] = [];
+    const seenArtists = new Set<string>();
+    for (const t of freshPool32) {
+      const key = getPrimaryArtistKey(t.artist);
+      if (key && seenArtists.has(key)) continue;
+      if (key) seenArtists.add(key);
+      diverse.push(t);
+      if (diverse.length >= 8) break;
+    }
+    return diverse.length ? diverse : freshPool32.slice(0, 8);
+  }, [freshPool32]);
+
+  const visibleTracks = expanded ? freshDiverse8 : freshDiverse8.slice(0, 4);
+
+  return (
+    <section aria-label="Fresh Drops" className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <h2 className="text-sm sm:text-base font-extrabold text-ivory-bright tracking-tight">
+            Fresh Drops
+          </h2>
+          <span className="hidden sm:inline-flex rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] leading-none font-mono font-bold uppercase tracking-widest text-slate-400">
+            New Pressings
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            if (!freshPool32.length) return;
+            if (sourceLabel === 'Fresh Drops' && usePlayerStore.getState().queue.length > 0) {
+              triggerHaptic('light');
+              void togglePlay();
+              return;
+            }
+            triggerHaptic('medium');
+            playTracks(freshPool32, 0, { sourceLabel: 'Fresh Drops' });
+            showToast(`Spinning ${freshPool32.length} Fresh Drops`);
+          }}
+          className={`relative inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] leading-none font-bold transition-colors active:scale-[0.97] cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-1 ${
+            isPlaying && sourceLabel === 'Fresh Drops'
+              ? 'border-amber-gold/45 bg-amber-gold/15 text-amber-gold'
+              : 'border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.09] hover:text-ivory-bright'
+          }`}
+        >
+          {isPlaying && sourceLabel === 'Fresh Drops' ? (
+            <Pause className="h-3 w-3 fill-current" aria-hidden="true" />
+          ) : (
+            <Play className="h-3 w-3 fill-current" aria-hidden="true" />
+          )}
+          <span>
+            {isPlaying && sourceLabel === 'Fresh Drops'
+              ? 'Spinning'
+              : `Spin ${freshPool32.length} Drops`}
+          </span>
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        {visibleTracks.map((t, idx) => {
+          const active = currentTrackId === t.id;
+          const activeSpinning = active && isPlaying;
+          const room = getPrimaryRoom(t) || String(t.year || '');
+          const formattedArtist = formatArtistList(t.artist);
+          return (
+            <article
+              key={t.id}
+              className={`group relative flex items-center gap-3 rounded-2xl border p-2.5 transition-[colors,transform] active:scale-[0.985] ${
+                active
+                  ? 'border-amber-gold/40 bg-amber-gold/[0.07]'
+                  : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.07] hover:border-white/20'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  if (active) {
+                    triggerHaptic('light');
+                    void togglePlay();
+                    return;
+                  }
+                  const qIdx = freshPool32.findIndex((x) => x.id === t.id);
+                  playTracks(freshPool32, Math.max(qIdx, 0), { sourceLabel: 'Fresh Drops' });
+                }}
+                aria-label={
+                  activeSpinning
+                    ? `Pause ${t.title} by ${formattedArtist}`
+                    : `Play ${t.title} by ${formattedArtist}`
+                }
+                className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer after:content-[''] after:absolute after:inset-0 after:z-10 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/75"
+              >
+                <span className="hidden sm:inline-block w-4 text-[10px] font-mono font-bold text-slate-400 tabular-nums flex-shrink-0">
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+                <div className="relative h-11 w-11 rounded-xl overflow-hidden flex-shrink-0 border border-white/10 bg-obsidian-800">
+                  <img
+                    loading="lazy"
+                    decoding="async"
+                    width={44}
+                    height={44}
+                    src={getTrackCoverUrl(t)}
+                    alt={t.title}
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      if (!img.dataset.fallback) {
+                        img.dataset.fallback = '1';
+                        img.src = FALLBACK_COVER;
+                      }
+                    }}
+                    className="h-full w-full object-cover"
+                  />
+                  {activeSpinning && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 bottom-0 flex items-end justify-center gap-[2px] bg-gradient-to-t from-black/80 to-transparent pb-1 pt-2"
+                    >
+                      <span
+                        className="mini-eq-bar h-2.5 w-[2.5px] rounded-full bg-amber-gold"
+                        style={{ animationDelay: '0ms' }}
+                      />
+                      <span
+                        className="mini-eq-bar h-3.5 w-[2.5px] rounded-full bg-amber-gold"
+                        style={{ animationDelay: '200ms' }}
+                      />
+                      <span
+                        className="mini-eq-bar h-2 w-[2.5px] rounded-full bg-amber-gold"
+                        style={{ animationDelay: '380ms' }}
+                      />
+                    </span>
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div
+                    dir="auto"
+                    className={`text-xs sm:text-[13px] font-bold truncate transition-colors ${
+                      active ? 'text-amber-gold' : 'text-ivory-bright group-hover:text-amber-gold'
+                    }`}
+                  >
+                    {t.title}
+                  </div>
+                  <div dir="auto" className="text-[11px] text-slate-400 truncate mt-0.5">
+                    {formattedArtist}
+                    {room ? ` · ${room}` : ''}
+                  </div>
+                </div>
+              </button>
+              <span className="hidden sm:inline text-[11px] font-mono text-slate-400 tabular-nums">
+                {t.duration_formatted}
+              </span>
+              <FreshDropLikeButton trackId={t.id} title={t.title} />
+            </article>
+          );
+        })}
+      </div>
+
+      {freshDiverse8.length > 4 && (
+        <div className="flex justify-center pt-0.5">
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('light');
+              setExpanded((prev) => !prev);
+            }}
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5 text-[11px] font-semibold text-slate-300 hover:bg-white/[0.08] hover:text-ivory-bright active:scale-[0.97] transition-colors cursor-pointer"
+          >
+            <span>{expanded ? 'Show less' : `Show ${freshDiverse8.length - 4} more`}</span>
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function HomePage() {
   const navigate = useNavigate();
   const { catalog, isLoading, isFullReady, isError } = useCatalog();
   const showToast = useUiStore((s) => s.showToast);
 
-  // Preload heroSessionEngine immediately on mount so Spin Session executes 100% synchronously on tap
+  // Idle-warm heroSessionEngine after first paint so cold-boot LCP is never contended
   useEffect(() => {
     if (cachedBuildHeroSession) return;
-    void import('@/services/heroSessionEngine')
-      .then((m) => {
-        cachedBuildHeroSession = m.buildHeroSession;
-      })
-      .catch(() => {});
+    const warm = () => {
+      void import('@/services/heroSessionEngine')
+        .then((m) => {
+          cachedBuildHeroSession = m.buildHeroSession;
+        })
+        .catch(() => {});
+    };
+    const ric = typeof window !== 'undefined' ? window.requestIdleCallback : undefined;
+    const idleId = ric ? ric(warm, { timeout: 1800 }) : undefined;
+    const timerId = ric ? undefined : setTimeout(warm, 1200);
+    return () => {
+      if (idleId !== undefined) window.cancelIdleCallback?.(idleId);
+      if (timerId !== undefined) clearTimeout(timerId);
+    };
   }, []);
 
-  // Idle-warm the 1st focal cover thumb (~12KB WebP) of all 7 mood tabs once for instant 0ms mood switches
+  // Idle-warm the 1st focal cover thumb (~12KB WebP) of all 7 mood tabs when not on Save-Data
   const warmedMoodsRef = useRef(false);
   useEffect(() => {
     if (!catalog || warmedMoodsRef.current) return;
+    const navConn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (navConn?.saveData) return;
     warmedMoodsRef.current = true;
-    const t = setTimeout(() => {
+    const warmCovers = () => {
       for (const pill of STAGE_PILLS) {
         const s = getActiveContextSpec(pill.key);
         const valid = s.rooms.filter((r) => (catalog.playlists[r] ?? 0) > 0);
@@ -184,16 +390,36 @@ export function HomePage() {
           img.src = getPlaylistCoverThumbUrl(cover);
         }
       }
-    }, 1200);
-    return () => clearTimeout(t);
+    };
+    const ric = typeof window !== 'undefined' ? window.requestIdleCallback : undefined;
+    const idleId = ric ? ric(warmCovers, { timeout: 2400 }) : undefined;
+    const timerId = ric ? undefined : setTimeout(warmCovers, 1500);
+    return () => {
+      if (idleId !== undefined) window.cancelIdleCallback?.(idleId);
+      if (timerId !== undefined) clearTimeout(timerId);
+    };
   }, [catalog]);
 
   const pillsDrag = useDragScroll<HTMLDivElement>();
   const roomsDrag = useDragScroll<HTMLDivElement>();
   const erasDrag = useDragScroll<HTMLDivElement>();
+  const indicatorRef = useRef<HTMLSpanElement | null>(null);
+  const [freshMixSpin, setFreshMixSpin] = useState(false);
 
   const activeContext = useUiStore((s) => s.homeContext);
   const setActiveContext = useUiStore((s) => s.setHomeContext);
+
+  // Glide shared 2px Amber Gold needle indicator under active Mood Tab
+  useLayoutEffect(() => {
+    if (!activeContext) return;
+    const list = pillsDrag.ref.current;
+    const bar = indicatorRef.current;
+    if (!list || !bar) return;
+    const activeBtn = list.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]');
+    if (!activeBtn) return;
+    bar.style.transform = `translate3d(${activeBtn.offsetLeft}px, 0, 0) scaleX(${activeBtn.offsetWidth})`;
+    bar.style.opacity = '1';
+  }, [activeContext, pillsDrag.ref]);
 
   // Smoothly scroll Curated Rooms carousel back to the start whenever the user switches Mood Tabs
   useEffect(() => {
@@ -201,7 +427,10 @@ export function HomePage() {
     const raf = requestAnimationFrame(() => {
       const el = roomsDrag.ref.current;
       if (el && el.scrollLeft > 0) {
-        el.scrollTo({ left: 0, behavior: 'smooth' });
+        const reduced =
+          typeof window !== 'undefined' &&
+          window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        el.scrollTo({ left: 0, behavior: reduced ? 'auto' : 'smooth' });
       }
     });
     return () => cancelAnimationFrame(raf);
@@ -209,10 +438,10 @@ export function HomePage() {
   const [cinemaVisible, setCinemaVisible] = useState(false);
   const cinemaRef = useRef<HTMLDivElement | null>(null);
 
+  const pinnedRooms = useLibraryStore((s) => s.pinnedRooms);
   const recentPlaylists = useLibraryStore((s) => s.recentPlaylists);
   const recordRecentPlaylist = useLibraryStore((s) => s.recordRecentPlaylist);
 
-  const currentTrackId = usePlayerStore((s) => s.queue[s.currentIndex]?.id ?? null);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const sourceLabel = usePlayerStore((s) => s.sourceLabel);
   const sourcePlaylist = usePlayerStore((s) => s.sourcePlaylist);
@@ -265,27 +494,22 @@ export function HomePage() {
 
   const jumpBackRooms = useMemo(() => {
     if (!catalog) return [];
-    // Include user's own recently played rooms (including Persian rooms they chose)
-    return recentPlaylists.filter((p) => (catalog.playlists[p] ?? 0) > 0).slice(0, 4);
-  }, [catalog, recentPlaylists]);
+    // Pinned rooms first (deduped), filled up to 4 slots with recently played rooms
+    const merged: string[] = [];
+    const seen = new Set<string>();
+    for (const p of [...pinnedRooms, ...recentPlaylists]) {
+      if (seen.has(p) || (catalog.playlists[p] ?? 0) <= 0) continue;
+      seen.add(p);
+      merged.push(p);
+      if (merged.length >= 4) break;
+    }
+    return merged;
+  }, [catalog, pinnedRooms, recentPlaylists]);
 
   const freshPool32 = useMemo(() => {
     if (!catalog) return [];
     return pickTopFreshTracks(catalog.tracks, 32);
   }, [catalog]);
-
-  const freshDisplay4 = useMemo(() => {
-    const diverse: Track[] = [];
-    const seenArtists = new Set<string>();
-    for (const t of freshPool32) {
-      const key = getPrimaryArtistKey(t.artist);
-      if (key && seenArtists.has(key)) continue;
-      if (key) seenArtists.add(key);
-      diverse.push(t);
-      if (diverse.length >= 4) break;
-    }
-    return diverse.length ? diverse : freshPool32.slice(0, 4);
-  }, [freshPool32]);
 
   const isHeroSessionLoaded = sourceLabel === spec.title;
   const isHeroPlaying = isPlaying && isHeroSessionLoaded;
@@ -386,7 +610,7 @@ export function HomePage() {
             {...pillsDrag.dragHandlers}
             role="tablist"
             aria-label="Listening Context"
-            className="flex items-center gap-5 sm:gap-6 overflow-x-auto hide-scrollbar fade-edges-x pr-8 cursor-grab active:cursor-grabbing overscroll-x-contain"
+            className="relative flex items-center gap-5 sm:gap-6 overflow-x-auto hide-scrollbar fade-edges-x pr-8 cursor-grab active:cursor-grabbing overscroll-x-contain"
           >
             {STAGE_PILLS.map(({ key, label }, idx) => {
               const active = activeContext === key;
@@ -402,38 +626,50 @@ export function HomePage() {
                     triggerHaptic('selection');
                     setActiveContext(key);
                   }}
-                  className={`relative min-h-[40px] pb-2.5 pt-2 text-[13px] leading-snug tracking-[-0.01em] whitespace-nowrap flex-shrink-0 transition-colors cursor-pointer ${
+                  className={`relative min-h-[40px] pb-2.5 pt-2 text-[13px] leading-snug tracking-[-0.01em] whitespace-nowrap flex-shrink-0 transition-colors active:scale-[0.97] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-gold/70 rounded-md cursor-pointer ${
                     active
                       ? 'font-extrabold text-ivory-bright'
                       : 'font-medium text-slate-400 hover:text-ivory-bright'
                   }`}
                 >
                   <span>{label}</span>
-                  <span
-                    aria-hidden="true"
-                    className={`pointer-events-none absolute inset-x-0 bottom-0 h-[2px] rounded-full transition-all duration-300 ${
-                      active
-                        ? 'opacity-100 scale-x-100 bg-amber-gold shadow-[0_0_10px_rgba(246,184,86,0.75)]'
-                        : 'opacity-0 scale-x-50 bg-transparent'
-                    }`}
-                  />
                 </button>
               );
             })}
+            <span
+              ref={indicatorRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-0 bottom-0 h-[2px] w-px origin-left rounded-full bg-amber-gold shadow-[0_0_10px_rgba(246,184,86,0.75)] opacity-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            />
           </div>
         </div>
 
-        {/* The Vinyl Stage Hero — Mobile-First Intact Vinyl Sleeve + Zero Orphaned Buttons */}
+        {/* The Vinyl Stage Hero — Mobile-First Intact Vinyl Sleeve + Houdini Morphing Aura */}
         <div
-          className="relative overflow-hidden rounded-3xl border border-white/[0.08] shadow-[0_24px_56px_-22px_rgba(0,0,0,0.85)] transition-[background,border-color] duration-700"
-          style={{
-            background: `radial-gradient(ellipse 85% 85% at 88% 22%, ${heroTheme.aura1}, transparent 62%), radial-gradient(ellipse 65% 75% at 10% 95%, ${heroTheme.aura2}, transparent 65%), #0b0d15`,
-          }}
+          className="hero-stage-aura relative overflow-hidden rounded-3xl border border-white/[0.08] shadow-[0_24px_56px_-22px_rgba(0,0,0,0.85)]"
+          style={
+            {
+              '--hero-a1-r': heroTheme.a1[0],
+              '--hero-a1-g': heroTheme.a1[1],
+              '--hero-a1-b': heroTheme.a1[2],
+              '--hero-a2-r': heroTheme.a2[0],
+              '--hero-a2-g': heroTheme.a2[1],
+              '--hero-a2-b': heroTheme.a2[2],
+            } as CSSProperties
+          }
         >
+          {/* Mood-tinted 1px top specular hairline matching EditorialDetailHero */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-px"
+            style={{
+              background: `linear-gradient(to right, transparent, ${heroTheme.accent}66, transparent)`,
+            }}
+          />
           <div className="relative z-10 p-5 sm:p-7">
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start sm:items-center gap-x-4 gap-y-3.5 sm:gap-x-6 sm:gap-y-3">
               {/* Left Editorial Copy */}
-              <div className="min-w-0 space-y-2">
+              <div key={activeContext} className="hero-swap-in min-w-0 space-y-2">
                 <div className="flex items-center gap-2.5 h-4 overflow-hidden whitespace-nowrap">
                   <span
                     className="inline-flex min-w-0 items-center gap-1.5 text-[10px] sm:text-[11px] leading-none font-mono font-bold uppercase tracking-[0.14em] sm:tracking-[0.22em] transition-colors duration-300"
@@ -448,7 +684,7 @@ export function HomePage() {
                       {isHeroPlaying && <span className="hidden sm:inline"> · Spinning</span>}
                     </span>
                   </span>
-                  {isHeroPlaying && (
+                  {isHeroPlaying ? (
                     <span aria-hidden="true" className="inline-flex items-end gap-[2.5px] h-3">
                       {[0, 140, 280].map((delay) => (
                         <span
@@ -458,10 +694,17 @@ export function HomePage() {
                         />
                       ))}
                     </span>
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="hidden sm:inline font-mono text-[9.5px] tracking-[0.16em] text-slate-400/75"
+                    >
+                      33⅓ RPM
+                    </span>
                   )}
                 </div>
 
-                <h1 className="min-h-[54px] sm:min-h-[40px] flex items-end text-[25px] sm:text-[34px] font-black tracking-[-0.03em] text-ivory-bright leading-[1.08]">
+                <h1 className="text-[25px] sm:text-[34px] font-extrabold tracking-[-0.03em] text-ivory-bright leading-[1.08]">
                   {spec.title}
                 </h1>
 
@@ -514,7 +757,7 @@ export function HomePage() {
                             ),
                           )
                         }
-                        className="h-full w-full object-cover"
+                        className="hero-swap-in h-full w-full object-cover"
                       />
                     </div>
                   </>
@@ -635,7 +878,7 @@ export function HomePage() {
                               ),
                             )
                           }
-                          className="h-full w-full object-cover"
+                          className="hero-swap-in h-full w-full object-cover"
                         />
                       </div>
                     )}
@@ -671,21 +914,28 @@ export function HomePage() {
                 {isHeroSessionLoaded && catalog && (
                   <button
                     type="button"
-                    onClick={spinFreshHeroSession}
+                    onClick={() => {
+                      setFreshMixSpin(true);
+                      spinFreshHeroSession();
+                    }}
                     aria-label="Spin a fresh mix for this session"
                     title="Fresh Mix"
-                    className="inline-flex min-h-[42px] items-center gap-1.5 whitespace-nowrap flex-shrink-0 rounded-full border border-white/[0.11] bg-white/[0.06] backdrop-blur-md px-3.5 py-2.5 text-xs leading-none font-bold text-ivory-bright/90 hover:bg-white/[0.11] hover:border-amber-gold/35 hover:text-amber-gold active:scale-[0.97] transition-all cursor-pointer"
+                    className="hero-swap-in inline-flex min-h-[42px] items-center gap-1.5 whitespace-nowrap flex-shrink-0 rounded-full border border-white/[0.11] bg-white/[0.06] px-3.5 py-2.5 text-xs leading-none font-bold text-ivory-bright/90 hover:bg-white/[0.11] hover:border-amber-gold/35 hover:text-amber-gold active:scale-[0.97] transition-colors cursor-pointer"
                   >
-                    <RefreshCw className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
+                    <RefreshCw
+                      onAnimationEnd={() => setFreshMixSpin(false)}
+                      className={`h-3 w-3 flex-shrink-0 ${freshMixSpin ? 'spin-once' : ''}`}
+                      aria-hidden="true"
+                    />
                     <span>Fresh Mix</span>
                   </button>
                 )}
               </div>
             </div>
 
-            {/* Cinematic Mood Sonic Palette (signature clickable genres for this mood) */}
+            {/* Cinematic Mood Sonic Palette (wraps cleanly inside Hero with zero right-edge clipping) */}
             {spec.genres.length > 0 && (
-              <div className="mt-4 pt-3 border-t border-white/[0.08] flex items-center gap-2.5 min-w-0">
+              <div className="mt-4 pt-3 border-t border-white/[0.08] flex flex-wrap items-center gap-2 min-w-0">
                 <span className="hidden sm:inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] leading-none text-slate-400 flex-shrink-0">
                   <span
                     aria-hidden="true"
@@ -694,7 +944,7 @@ export function HomePage() {
                   />
                   Sonic Palette
                 </span>
-                <div className="flex items-center gap-2 overflow-x-auto hide-scrollbar fade-edges-x pr-6 min-w-0 flex-1 py-0.5">
+                <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
                   {spec.genres.map((g) => {
                     const label = typeof g === 'string' ? g : g[0];
                     const slug = typeof g === 'string' ? g : g[1];
@@ -707,7 +957,7 @@ export function HomePage() {
                           triggerHaptic('light');
                           navigate(`/genre/${encodeURIComponent(slug)}`);
                         }}
-                        className="relative group inline-flex items-center gap-1.5 rounded-full border border-white/[0.09] bg-white/[0.045] backdrop-blur-md px-3 py-1.5 text-[11px] leading-none font-semibold text-ivory-bright/90 hover:bg-amber-gold/12 hover:border-amber-gold/40 hover:text-amber-gold hover:shadow-[0_0_16px_rgba(246,184,86,0.14)] active:scale-[0.97] transition-all whitespace-nowrap flex-shrink-0 cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-0.5"
+                        className="relative group inline-flex items-center gap-1.5 rounded-full border border-white/[0.09] bg-white/[0.05] px-2.5 sm:px-3 py-1.5 text-[11px] leading-none font-semibold text-ivory-bright/90 hover:bg-amber-gold/12 hover:border-amber-gold/40 hover:text-amber-gold active:scale-[0.97] transition-colors whitespace-nowrap flex-shrink-0 cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-0.5"
                       >
                         <span
                           aria-hidden="true"
@@ -719,7 +969,7 @@ export function HomePage() {
                         />
                         <span>{label}</span>
                         <ChevronRight
-                          className="h-2.5 w-2.5 text-slate-400/80 group-hover:text-amber-gold group-hover:translate-x-0.5 transition-all flex-shrink-0"
+                          className="h-2.5 w-2.5 text-slate-400/80 group-hover:text-amber-gold group-hover:translate-x-0.5 transition-transform flex-shrink-0"
                           aria-hidden="true"
                         />
                       </button>
@@ -741,12 +991,21 @@ export function HomePage() {
           </button>
         )}
 
-        {/* Loading skeleton for below-hero catalog rails on cold boot (Hero is already painted!) */}
+        {/* Loading skeleton matching horizontal RoomCard rail shape (zero CLS on boot.json resolve) */}
         {!isError && (isLoading || !catalog) && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 animate-pulse" aria-busy="true">
-            {['sk-1', 'sk-2', 'sk-3', 'sk-4'].map((k) => (
-              <div key={k} className="aspect-square rounded-2xl bg-white/5" />
-            ))}
+          <div className="space-y-3 pt-1 animate-pulse" aria-busy="true">
+            <div className="flex items-center justify-between gap-2">
+              <div className="h-5 w-40 rounded bg-white/[0.06]" />
+              <div className="h-4 w-24 rounded bg-white/[0.05]" />
+            </div>
+            <div className="flex gap-3 overflow-hidden">
+              {['sk-1', 'sk-2', 'sk-3', 'sk-4', 'sk-5'].map((k) => (
+                <div key={k} className="w-36 sm:w-44 flex-shrink-0 space-y-1.5">
+                  <div className="aspect-square rounded-2xl bg-white/[0.05]" />
+                  <div className="h-5 w-2/3 rounded bg-white/[0.04]" />
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
@@ -754,13 +1013,13 @@ export function HomePage() {
         {catalog && (
           <div className="space-y-3 pt-1">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm sm:text-base font-extrabold text-white tracking-tight truncate">
+              <h2 className="text-sm sm:text-base font-extrabold text-ivory-bright tracking-tight truncate">
                 {activeContext === 'auto' ? 'Curated for Right Now' : `${spec.eyebrow} Rooms`}
               </h2>
               <button
                 type="button"
                 onClick={() => navigate('/vault?tab=rooms')}
-                className="relative inline-flex items-center gap-1 py-1 text-xs font-semibold leading-none text-slate-400 hover:text-white transition-colors whitespace-nowrap flex-shrink-0 cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-2"
+                className="relative inline-flex items-center gap-1 py-1 text-xs font-semibold leading-none text-slate-400 hover:text-ivory-bright transition-colors whitespace-nowrap flex-shrink-0 cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-2"
               >
                 <span>All {allRoomCount} Rooms</span>
                 <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -788,10 +1047,10 @@ export function HomePage() {
           </div>
         )}
 
-        {/* Jump Back In (Returning Listeners — cleanly below Curated Rooms so Hero & Rooms stay paired) */}
+        {/* Jump Back In (Pinned-first + Recently Played, cleanly below Curated Rooms) */}
         {catalog && jumpBackRooms.length > 0 && (
           <div className="space-y-3 pt-2">
-            <h2 className="text-sm sm:text-base font-extrabold text-white tracking-tight">
+            <h2 className="text-sm sm:text-base font-extrabold text-ivory-bright tracking-tight">
               Jump Back In
             </h2>
             <div
@@ -812,7 +1071,7 @@ export function HomePage() {
                 return (
                   <article
                     key={pl}
-                    className={`group relative flex items-center justify-between gap-2 rounded-2xl border p-1.5 sm:p-2 transition-all ${
+                    className={`group relative flex items-center justify-between gap-2 rounded-2xl border p-1.5 sm:p-2 transition-[colors,transform] active:scale-[0.985] ${
                       spinning
                         ? 'border-amber-gold/45 bg-amber-gold/[0.08]'
                         : 'border-white/10 bg-white/[0.04] hover:bg-white/[0.08] hover:border-white/20'
@@ -825,7 +1084,7 @@ export function HomePage() {
                       className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer after:content-[''] after:absolute after:inset-0 after:z-10 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/75"
                     >
                       <img
-                        loading="eager"
+                        loading="lazy"
                         decoding="async"
                         width={48}
                         height={48}
@@ -840,7 +1099,9 @@ export function HomePage() {
                         <h3
                           dir="auto"
                           className={`text-[11px] sm:text-xs font-bold leading-tight line-clamp-2 transition-colors ${
-                            spinning ? 'text-amber-gold' : 'text-white group-hover:text-amber-gold'
+                            spinning
+                              ? 'text-amber-gold'
+                              : 'text-ivory-bright group-hover:text-amber-gold'
                           }`}
                         >
                           {pl}
@@ -854,7 +1115,7 @@ export function HomePage() {
                       type="button"
                       onClick={() => handlePlayRoomDirectly(pl)}
                       aria-label={spinning ? `Pause ${pl}` : `Play ${pl}`}
-                      className={`relative z-20 inline-flex h-8 w-8 items-center justify-center rounded-full border transition-all flex-shrink-0 cursor-pointer before:content-[''] before:absolute before:-inset-1 ${
+                      className={`relative z-20 inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors active:scale-95 flex-shrink-0 cursor-pointer before:content-[''] before:absolute before:-inset-1 ${
                         spinning
                           ? 'bg-amber-gold text-obsidian-950 border-amber-gold'
                           : 'bg-white/[0.08] text-ivory-bright border-white/12 hover:bg-amber-gold hover:text-obsidian-950 hover:border-amber-gold'
@@ -876,8 +1137,8 @@ export function HomePage() {
 
       {catalog && (
         <>
-          {/* 2.5. Collector's Table: The Daily Pressing + Blind Listen */}
-          <div className="space-y-3">
+          {/* 2.5. Collector's Table Diptych: The Daily Pressing + Blind Listen */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.3fr_1fr] lg:items-stretch">
             <Suspense
               fallback={<div className="h-[196px] rounded-3xl bg-white/[0.03] animate-pulse" />}
             >
@@ -892,152 +1153,14 @@ export function HomePage() {
             </Suspense>
           </div>
 
-          {/* 3. Fresh Drops (Diverse 4 Cards + Full 32-Track Queue, Zero Nested Buttons) */}
-          <section aria-label="Fresh Drops" className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <h2 className="text-sm sm:text-base font-extrabold text-white tracking-tight">
-                  Fresh Drops
-                </h2>
-                <span className="hidden sm:inline-flex rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] leading-none font-mono font-bold uppercase tracking-widest text-slate-400">
-                  New Pressings
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!freshPool32.length) return;
-                  if (sourceLabel === 'Fresh Drops' && usePlayerStore.getState().queue.length > 0) {
-                    triggerHaptic('light');
-                    void togglePlay();
-                    return;
-                  }
-                  triggerHaptic('medium');
-                  playTracks(freshPool32, 0, { sourceLabel: 'Fresh Drops' });
-                  showToast(`Spinning ${freshPool32.length} Fresh Drops`);
-                }}
-                className={`relative inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] leading-none font-bold transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-1 ${
-                  isPlaying && sourceLabel === 'Fresh Drops'
-                    ? 'border-amber-gold/45 bg-amber-gold/15 text-amber-gold'
-                    : 'border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.09] hover:text-white'
-                }`}
-              >
-                {isPlaying && sourceLabel === 'Fresh Drops' ? (
-                  <Pause className="h-3 w-3 fill-current" aria-hidden="true" />
-                ) : (
-                  <Play className="h-3 w-3 fill-current" aria-hidden="true" />
-                )}
-                <span>
-                  {isPlaying && sourceLabel === 'Fresh Drops'
-                    ? 'Spinning'
-                    : `Spin ${freshPool32.length} Drops`}
-                </span>
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {freshDisplay4.map((t, idx) => {
-                const active = currentTrackId === t.id;
-                const activeSpinning = active && isPlaying;
-                const room = getPrimaryRoom(t) || String(t.year || '');
-                const formattedArtist = formatArtistList(t.artist);
-                return (
-                  <article
-                    key={t.id}
-                    className={`group relative flex items-center gap-3 rounded-2xl border p-2.5 transition-colors ${
-                      active
-                        ? 'border-amber-gold/40 bg-amber-gold/[0.07]'
-                        : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.07] hover:border-white/20'
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (active) {
-                          triggerHaptic('light');
-                          void togglePlay();
-                          return;
-                        }
-                        const qIdx = freshPool32.findIndex((x) => x.id === t.id);
-                        playTracks(freshPool32, Math.max(qIdx, 0), { sourceLabel: 'Fresh Drops' });
-                      }}
-                      aria-label={
-                        activeSpinning
-                          ? `Pause ${t.title} by ${formattedArtist}`
-                          : `Play ${t.title} by ${formattedArtist}`
-                      }
-                      className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer after:content-[''] after:absolute after:inset-0 after:z-10 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/75"
-                    >
-                      <span className="hidden sm:inline-block w-4 text-[10px] font-mono font-bold text-slate-400 tabular-nums flex-shrink-0">
-                        {String(idx + 1).padStart(2, '0')}
-                      </span>
-                      <div className="relative h-11 w-11 rounded-xl overflow-hidden flex-shrink-0 border border-white/10 bg-obsidian-800">
-                        <img
-                          loading="lazy"
-                          decoding="async"
-                          width={44}
-                          height={44}
-                          src={getTrackCoverUrl(t)}
-                          alt={t.title}
-                          onError={(e) => {
-                            const img = e.currentTarget;
-                            if (!img.dataset.fallback) {
-                              img.dataset.fallback = '1';
-                              img.src = FALLBACK_COVER;
-                            }
-                          }}
-                          className="h-full w-full object-cover"
-                        />
-                        {activeSpinning && (
-                          <span
-                            aria-hidden="true"
-                            className="absolute inset-x-0 bottom-0 flex items-end justify-center gap-[2px] bg-gradient-to-t from-black/80 to-transparent pb-1 pt-2"
-                          >
-                            <span
-                              className="mini-eq-bar h-2.5 w-[2.5px] rounded-full bg-amber-gold"
-                              style={{ animationDelay: '0ms' }}
-                            />
-                            <span
-                              className="mini-eq-bar h-3.5 w-[2.5px] rounded-full bg-amber-gold"
-                              style={{ animationDelay: '200ms' }}
-                            />
-                            <span
-                              className="mini-eq-bar h-2 w-[2.5px] rounded-full bg-amber-gold"
-                              style={{ animationDelay: '380ms' }}
-                            />
-                          </span>
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div
-                          dir="auto"
-                          className={`text-xs sm:text-[13px] font-bold truncate transition-colors ${
-                            active ? 'text-amber-gold' : 'text-white group-hover:text-amber-gold'
-                          }`}
-                        >
-                          {t.title}
-                        </div>
-                        <div dir="auto" className="text-[11px] text-slate-400 truncate mt-0.5">
-                          {formattedArtist}
-                          {room ? ` · ${room}` : ''}
-                        </div>
-                      </div>
-                    </button>
-                    <span className="hidden sm:inline text-[11px] font-mono text-slate-400 tabular-nums">
-                      {t.duration_formatted}
-                    </span>
-                    <FreshDropLikeButton trackId={t.id} title={t.title} />
-                  </article>
-                );
-              })}
-            </div>
-          </section>
+          {/* 3. Fresh Drops (Isolated currentTrackId subscription + 4->8 Peek) */}
+          <FreshDropsSection freshPool32={freshPool32} />
 
           {/* 4. Screening Room (Lazy-Split Chunk + IntersectionObserver, Native 16:9 Thumbs) */}
           <section
             ref={cinemaRef}
             aria-label="Screening Room"
-            className="min-h-[260px] md:min-h-[460px] home-defer-section"
+            className="min-h-[210px] md:min-h-[460px] home-defer-section"
           >
             {cinemaVisible ? (
               <Suspense fallback={<ScreeningRoomSkeleton />}>
@@ -1051,13 +1174,13 @@ export function HomePage() {
           {/* 5. By Era Strip */}
           <section aria-label="By Era" className="space-y-3 home-defer-section">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm sm:text-base font-extrabold text-white tracking-tight">
+              <h2 className="text-sm sm:text-base font-extrabold text-ivory-bright tracking-tight">
                 By Era
               </h2>
               <button
                 type="button"
                 onClick={() => navigate('/vault?tab=eras')}
-                className="relative inline-flex items-center gap-1 py-1 text-xs font-semibold leading-none text-slate-400 hover:text-white transition-colors whitespace-nowrap cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-2"
+                className="relative inline-flex items-center gap-1 py-1 text-xs font-semibold leading-none text-slate-400 hover:text-ivory-bright transition-colors whitespace-nowrap cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-2"
               >
                 <span>All Eras</span>
                 <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />

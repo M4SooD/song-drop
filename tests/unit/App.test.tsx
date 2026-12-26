@@ -77,7 +77,7 @@ describe('<App /> Phase 2 HomePage & Navigation', () => {
       </QueryClientProvider>,
     );
 
-    expect(await screen.findByText(/THE DAILY PRESSING/i)).toBeTruthy();
+    expect(await screen.findByText(/DAILY PRESSING/i)).toBeTruthy();
     expect(screen.getAllByText('Rockit').length).toBeGreaterThan(0);
     expect(screen.getByText('ROOM')).toBeTruthy();
     expect(screen.getByText('YEAR')).toBeTruthy();

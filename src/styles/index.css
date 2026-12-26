@@ -42,6 +42,36 @@
   inherits: true;
   initial-value: 138;
 }
+@property --hero-a1-r {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 246;
+}
+@property --hero-a1-g {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 184;
+}
+@property --hero-a1-b {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 86;
+}
+@property --hero-a2-r {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 99;
+}
+@property --hero-a2-g {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 102;
+}
+@property --hero-a2-b {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 241;
+}
 
 :root {
   --accent-r: 246;
@@ -322,8 +352,67 @@ body {
   animation: heroSwapIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.hero-stage-aura {
+  --hero-a1-r: 246;
+  --hero-a1-g: 184;
+  --hero-a1-b: 86;
+  --hero-a2-r: 99;
+  --hero-a2-g: 102;
+  --hero-a2-b: 241;
+  background:
+    radial-gradient(
+      ellipse 85% 85% at 88% 22%,
+      rgba(var(--hero-a1-r), var(--hero-a1-g), var(--hero-a1-b), 0.22),
+      transparent 62%
+    ),
+    radial-gradient(
+      ellipse 65% 75% at 10% 95%,
+      rgba(var(--hero-a2-r), var(--hero-a2-g), var(--hero-a2-b), 0.14),
+      transparent 65%
+    ),
+    #0b0d14;
+  transition:
+    --hero-a1-r 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    --hero-a1-g 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    --hero-a1-b 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    --hero-a2-r 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    --hero-a2-g 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    --hero-a2-b 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes waxStampPress {
+  0% {
+    transform: scale(1.18);
+  }
+  55% {
+    transform: scale(0.94);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.wax-stamp-press {
+  animation: waxStampPress 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes spinOnce {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spin-once {
+  animation: spinOnce 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  :root {
+  :root,
+  .hero-stage-aura {
     /* biome-ignore lint/complexity/noImportantStyles: override inline transitions for reduced motion */
     transition: none !important;
   }
@@ -335,7 +424,11 @@ body {
   .player-exit-spring,
   .modal-pop-spring,
   .modal-pop-spring[data-state="open"],
-  .modal-pop-spring[data-state="closed"] {
+  .modal-pop-spring[data-state="closed"],
+  .hero-swap-in,
+  .toast-pop-spring,
+  .wax-stamp-press,
+  .spin-once {
     /* biome-ignore lint/complexity/noImportantStyles: disable keyframe animations for reduced motion */
     animation: none !important;
   }

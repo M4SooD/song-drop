@@ -156,31 +156,21 @@ export async function fetchBootCatalog(): Promise<HydratedCatalog> {
     return hydrateCompactCatalog((await res.json()) as CompactCatalogV3);
   }
 
-  // Repeat visit: hydrate cached full catalog in Worker, with boot.json running in parallel as fallback
-  const bootFetchPromise = fetch(BOOT_CATALOG_URL).then(async (res) => {
-    if (!res.ok) throw new Error(`Boot ${res.status}`);
-    return (await res.json()) as CompactCatalogV3;
-  });
-
+  // Repeat visit: try cached full catalog in Worker/IDB first; only fetch boot.json if IDB misses
   try {
     const cachedHydrated = await callWorker<HydratedCatalog | null>({
       type: 'read_cached_and_hydrate',
       cacheKey: CATALOG_CACHE_KEY,
     });
-    if (cachedHydrated) {
-      bootFetchPromise.catch(() => {});
-      return cachedHydrated;
-    }
+    if (cachedHydrated) return cachedHydrated;
   } catch {
     const cached = await readCachedCatalog();
-    if (cached) {
-      bootFetchPromise.catch(() => {});
-      return hydrateInWorker(cached);
-    }
+    if (cached) return hydrateInWorker(cached);
   }
 
-  const raw = await bootFetchPromise;
-  return hydrateCompactCatalog(raw);
+  const res = await fetch(BOOT_CATALOG_URL);
+  if (!res.ok) throw new Error(`Boot ${res.status}`);
+  return hydrateCompactCatalog((await res.json()) as CompactCatalogV3);
 }
 
 export async function fetchFullCatalog(): Promise<HydratedCatalog> {
