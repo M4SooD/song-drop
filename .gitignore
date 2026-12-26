@@ -1,34 +1,40 @@
+# Secrets & environment
 .env
 .dev.vars
 .secrets.env
+!.secrets.env.example
+
+# Build & platform caches
 .cloudflare/
 .wrangler/
 node_modules/
+dist/
+playwright-report/
+test-results/
+*.log
+
+# Local curation scripts, notebooks & scratch files
 __pycache__/
 *.pyc
-*.log
+*.py
 *.ps1
 *.txt
-*.py
+*.ipynb
+_archive/
+
+# Local catalog dumps, caches & backups
 /assets/
 /catalog.json
 /curated_catalog.json
 /artwork_cache.json
-dist/
-
 release_year_cache.json
-
-_archive/
-
 *_cache.json
 *_backup*
 spotify_*.json
 local_overrides.json
-PLAYER_IDEAS_BACKLOG.md
+*.bak.json
 
+# Local scratch notes
+PLAYER_IDEAS_BACKLOG.md
 LAUNCH_ROADMAP.md
 README_DEPLOY.md
-*.ipynb
-*.bak.json
-playwright-report/
-test-results/

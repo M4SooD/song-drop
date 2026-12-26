@@ -1,11 +1,38 @@
-import { expect, test } from '@playwright/test';
+import { type BrowserContext, expect, test } from '@playwright/test';
 
 const TINY_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
+async function installContextApiMocks(context: BrowserContext) {
+  await context.route('**/api/new-tracks**', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: true, tracks: [], overrides: {} }),
+    });
+  });
+
+  await context.route('**/api/cover**', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'image/png',
+      body: Buffer.from(TINY_PNG_BASE64, 'base64'),
+    });
+  });
+
+  await context.route('**/api/lyrics**', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ syncedLyrics: '', plainLyrics: '' }),
+    });
+  });
+}
+
 test.describe('Polish & Stress E2E — Web Vitals CLS, Rapid Mood Switching & Offline Mode', () => {
   test('maintains CLS <= 0.05 and zero errors during rapid Mood Tab switching on Home', async ({
     page,
+    context,
   }) => {
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
@@ -32,21 +59,7 @@ test.describe('Polish & Stress E2E — Web Vitals CLS, Rapid Mood Switching & Of
       }
     });
 
-    await page.route('**/api/new-tracks**', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ ok: true, tracks: [], overrides: {} }),
-      });
-    });
-
-    await page.route('**/api/cover**', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'image/png',
-        body: Buffer.from(TINY_PNG_BASE64, 'base64'),
-      });
-    });
+    await installContextApiMocks(context);
 
     await page.goto('/');
     await expect(page.getByRole('button', { name: 'Play current session' })).toBeEnabled({
@@ -80,21 +93,7 @@ test.describe('Polish & Stress E2E — Web Vitals CLS, Rapid Mood Switching & Of
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
-    await page.route('**/api/new-tracks**', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ ok: true, tracks: [], overrides: {} }),
-      });
-    });
-
-    await page.route('**/api/cover**', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'image/png',
-        body: Buffer.from(TINY_PNG_BASE64, 'base64'),
-      });
-    });
+    await installContextApiMocks(context);
 
     await page.goto('/');
     await expect(page.getByRole('button', { name: 'Play current session' })).toBeEnabled({
