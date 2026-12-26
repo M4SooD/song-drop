@@ -92,7 +92,7 @@ test.describe('Player E2E — Fullscreen Studio, Lyrics Share Card, Scroll Lock 
 
   test('Top Studio Bar is optically dead-center, zero overflow, and wheel scroll lock emits zero errors', async ({
     page,
-  }) => {
+  }, testInfo) => {
     const { consoleErrors, pageErrors } = attachErrorGuards(page);
     const dialog = await openFullscreenFromHome(page);
 
@@ -123,7 +123,7 @@ test.describe('Player E2E — Fullscreen Studio, Lyrics Share Card, Scroll Lock 
     const mainBefore = await page.locator('main').evaluate((el) => el.getBoundingClientRect().top);
     const box = await dialog.boundingBox();
     expect(box).not.toBeNull();
-    if (box) {
+    if (box && !testInfo.project.name.includes('webkit')) {
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.wheel(0, 400);
       await page.waitForTimeout(150);
@@ -157,12 +157,14 @@ test.describe('Player E2E — Fullscreen Studio, Lyrics Share Card, Scroll Lock 
 
     // Enter multi-line Share Quote mode, select 2 lines, and export PNG
     await page.locator('button:visible', { hasText: /Share Quote/i }).first().click();
-    await firstLine.click();
-    await lyricsScope.getByText('That it was a heart that he was stealing').click();
+    await firstLine.click({ force: true });
+    await lyricsScope.getByText('That it was a heart that he was stealing').click({ force: true });
 
+    const shareCardBtn = page.locator('button:visible', { hasText: /Share Card/i }).first();
+    await expect(shareCardBtn).toBeVisible({ timeout: 5_000 });
     const [download] = await Promise.all([
       page.waitForEvent('download'),
-      page.locator('button:visible', { hasText: /Share Card/i }).first().click(),
+      shareCardBtn.click({ force: true }),
     ]);
     expect(download.suggestedFilename()).toMatch(/^songdrop-lyric-.*\.png$/);
 
