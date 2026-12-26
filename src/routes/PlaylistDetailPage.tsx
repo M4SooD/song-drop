@@ -483,7 +483,7 @@ export function PlaylistDetailPage() {
         }
         chips={
           signatureArtists.length > 0 ? (
-            <div className="flex flex-wrap items-center justify-start gap-1.5 max-w-full">
+            <div className="flex flex-nowrap items-center justify-start gap-1.5 overflow-x-auto no-scrollbar max-w-full">
               {signatureArtists.map((artist) => (
                 <button
                   key={artist.name}
@@ -497,7 +497,7 @@ export function PlaylistDetailPage() {
                     background: `rgba(${rgb}, 0.10)`,
                     color: accentColor,
                   }}
-                  className="inline-flex min-h-[40px] max-w-full items-center rounded-full border px-3 py-1.5 text-[11px] font-semibold hover:brightness-125 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-[transform,filter] cursor-pointer"
+                  className="inline-flex shrink-0 min-h-[40px] max-w-full items-center rounded-full border px-3 py-1.5 text-[11px] font-semibold hover:brightness-125 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-[transform,filter] cursor-pointer"
                 >
                   <span className="truncate">{artist.name}</span>
                 </button>
