@@ -27,6 +27,14 @@ async function installContextApiMocks(context: BrowserContext) {
       body: JSON.stringify({ syncedLyrics: '', plainLyrics: '' }),
     });
   });
+
+  await context.route('**/api/stream**', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: true, warmed: true }),
+    });
+  });
 }
 
 test.describe('Polish & Stress E2E — Web Vitals CLS, Rapid Mood Switching & Offline Mode', () => {
