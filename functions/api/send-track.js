@@ -69,13 +69,13 @@ export async function onRequestPost(context) {
 
     const user = await resolveAuthenticatedUser(request, body, env);
     if (!user || !user.id) {
-      return jsonResp({ ok: false, error: "Please sign in with Telegram to send tracks directly to your chat." }, 401);
+      return jsonResp({ ok: false, error: "Please sign in with Telegram to send tracks directly to your chat." }, 401, request, env);
     }
 
     const strId = String(msg_id);
     const isVaultTrack = strId.startsWith("v_");
     if (isVaultTrack && !env.VAULT_CHAT_ID) {
-      return jsonResp({ ok: false, error: "VAULT_CHAT_ID not configured" }, 500);
+      return jsonResp({ ok: false, error: "VAULT_CHAT_ID not configured" }, 500, request, env);
     }
     const sourceChatId = isVaultTrack ? env.VAULT_CHAT_ID : (env.CHANNEL_ID || "@PicturesOfABrokenMind");
     const numericMsgId = Number(isVaultTrack ? strId.slice(2) : strId);
@@ -94,16 +94,25 @@ export async function onRequestPost(context) {
     const copyData = await copyRes.json();
 
     if (!copyData.ok) {
+      if (copyData.error_code === 429 || copyRes.status === 429) {
+        return jsonResp(
+          { ok: false, error: "Telegram rate limit — please retry shortly." },
+          503,
+          request,
+          env,
+          { "Retry-After": String(copyData?.parameters?.retry_after || 5) }
+        );
+      }
       return jsonResp({
         ok: false,
         error: copyData.description || "Could not send message. Please start the bot in Telegram first."
-      }, 400);
+      }, 400, request, env);
     }
 
-    return jsonResp({ ok: true, message: "Full track sent to your Telegram chat!" });
+    return jsonResp({ ok: true, message: "Full track sent to your Telegram chat!" }, 200, request, env);
 
   } catch (_) {
-    return jsonResp({ ok: false, error: "Failed to deliver track to Telegram" }, 500);
+    return jsonResp({ ok: false, error: "Failed to deliver track to Telegram" }, 500, request, env);
   }
 }
 
@@ -162,13 +171,14 @@ async function verifyInitData(initData, botToken) {
   }
 }
 
-function jsonResp(obj, status = 200, request = null, env = null) {
+function jsonResp(obj, status = 200, request = null, env = null, extraHeaders = {}) {
   return new Response(JSON.stringify(obj), {
     status,
     headers: {
       "Content-Type": "application/json",
       "Access-Control-Allow-Origin": getAllowedOrigin(request, env),
-      "Vary": "Origin"
+      "Vary": "Origin",
+      ...extraHeaders
     }
   });
 }

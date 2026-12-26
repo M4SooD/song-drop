@@ -10,13 +10,13 @@ export async function onRequestPost(context) {
   if (!env.BOT_TOKEN) return new Response("OK", { status: 200 });
 
   const expectedSecret = env.TELEGRAM_WEBHOOK_SECRET || env.WEBHOOK_SECRET;
-  if (expectedSecret) {
-    const providedToken = request.headers.get("X-Telegram-Bot-Api-Secret-Token");
-    if (!timingSafeEqualStr(providedToken, expectedSecret)) {
-      return new Response("Unauthorized", { status: 401 });
-    }
-  } else {
+  if (!expectedSecret) {
     console.error("[webhook] TELEGRAM_WEBHOOK_SECRET is not configured");
+    return new Response("Webhook secret not configured", { status: 503 });
+  }
+  const providedToken = request.headers.get("X-Telegram-Bot-Api-Secret-Token");
+  if (!timingSafeEqualStr(providedToken, expectedSecret)) {
+    return new Response("Unauthorized", { status: 401 });
   }
 
   const reqUrl = new URL(request.url);

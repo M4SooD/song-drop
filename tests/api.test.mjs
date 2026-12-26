@@ -13,6 +13,7 @@ import { onRequestGet as tgAuthGet, onRequestPost as tgAuthPost } from "../funct
 import { onRequestGet as userSyncGet, onRequestPut as userSyncPut, onRequestDelete as userSyncDelete } from "../functions/api/user/sync.js";
 import { onRequestPost as webhookPost } from "../functions/api/webhook.js";
 import { onRequestGet as healthGet } from "../functions/api/health.js";
+import { onRequestGet as newTracksGet } from "../functions/api/new-tracks.js";
 
 function createMemoryKv(initial = {}) {
   const store = new Map(Object.entries(initial));
@@ -541,4 +542,89 @@ test("d/og.js renders dynamic OpenGraph tags for playlist and artist drop links"
   assert.match(arHtml, /18 curated tracks by Pink Floyd/);
   assert.match(arHtml, /https:\/\/cdn-images\.dzcdn\.net\/images\/cover\/pf123\/500x500\.jpg/);
   assert.match(arHtml, /rel="canonical" href="https:\/\/the-song-drop\.masdood123\.workers\.dev\/artist\/Pink%20Floyd"/);
+});
+
+test("webhook.js fails closed with 503 when TELEGRAM_WEBHOOK_SECRET is missing", async () => {
+  const res = await webhookPost({
+    request: new Request("https://the-song-drop.masdood123.workers.dev/api/webhook", {
+      method: "POST",
+      body: JSON.stringify({ message: { chat: { id: 1, type: "private" }, text: "/start" } })
+    }),
+    env: { BOT_TOKEN: "123:ABC" }
+  });
+  assert.equal(res.status, 503);
+});
+
+test("send-track.js uses APP_URL CORS and returns 503 Retry-After on Telegram 429", async () => {
+  const kv = createMemoryKv({
+    "user_session:valid_tok_123456": JSON.stringify({ user_id: 777001 })
+  });
+  const env = {
+    BOT_TOKEN: "123:ABC",
+    APP_URL: "https://thesongdrop.app",
+    SONGDROP_KV: kv
+  };
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = async () =>
+    new Response(
+      JSON.stringify({ ok: false, error_code: 429, parameters: { retry_after: 12 }, description: "Too Many Requests" }),
+      { status: 429, headers: { "Content-Type": "application/json" } }
+    );
+  try {
+    const res = await sendTrackPost({
+      request: new Request("https://thesongdrop.app/api/send-track", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "https://thesongdrop.app",
+          Authorization: "Bearer valid_tok_123456"
+        },
+        body: JSON.stringify({ msg_id: "123" })
+      }),
+      env
+    });
+    assert.equal(res.status, 503);
+    assert.equal(res.headers.get("Access-Control-Allow-Origin"), "https://thesongdrop.app");
+    assert.equal(res.headers.get("Retry-After"), "12");
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
+test("new-tracks.js memoizes KV reads within TTL", async () => {
+  let getCalls = 0;
+  const kv = {
+    async get(key) {
+      getCalls += 1;
+      if (key === "new_tracks_list") return JSON.stringify([{ id: "t_1", title: "Alpha" }]);
+      return null;
+    }
+  };
+  const env = { SONGDROP_KV: kv };
+  const res1 = await newTracksGet({ request: new Request("https://thesongdrop.app/api/new-tracks"), env });
+  const res2 = await newTracksGet({ request: new Request("https://thesongdrop.app/api/new-tracks"), env });
+  assert.equal(res1.status, 200);
+  assert.equal(res2.status, 200);
+  assert.equal(getCalls, 2);
+  const j2 = await res2.json();
+  assert.equal(j2.tracks.length, 1);
+});
+
+test("stream.js returns 503 Retry-After on Telegram forwardMessage 429", async () => {
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = async () =>
+    new Response(
+      JSON.stringify({ ok: false, error_code: 429, parameters: { retry_after: 9 }, description: "Too Many Requests" }),
+      { status: 429, headers: { "Content-Type": "application/json" } }
+    );
+  try {
+    const res = await streamHandler({
+      request: new Request("https://thesongdrop.app/api/stream?msg_id=99999"),
+      env: { BOT_TOKEN: "123:ABC", VAULT_CHAT_ID: "-1001" }
+    });
+    assert.equal(res.status, 503);
+    assert.equal(res.headers.get("Retry-After"), "9");
+  } finally {
+    globalThis.fetch = origFetch;
+  }
 });

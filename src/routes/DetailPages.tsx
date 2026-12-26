@@ -284,8 +284,12 @@ function useHeroOutOfView(): {
   return { heroRef: setHeroEl, scrolledPast };
 }
 
-async function shareDetailPage(title: string, showToast: (msg: string) => void): Promise<void> {
-  const url = typeof window !== 'undefined' ? window.location.href : '';
+async function shareDetailPage(
+  title: string,
+  showToast: (msg: string) => void,
+  customUrl?: string,
+): Promise<void> {
+  const url = customUrl || (typeof window !== 'undefined' ? window.location.href : '');
   triggerHaptic('light');
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
@@ -694,6 +698,7 @@ interface EditorialHeroProps {
   metaLine: ReactNode;
   footerSlot?: ReactNode;
   extraActions?: ReactNode;
+  shareUrl?: string;
   tracks: Track[];
   isFiltered?: boolean;
   sourceLabel: string;
@@ -716,6 +721,7 @@ function EditorialDetailHero({
   metaLine,
   footerSlot,
   extraActions,
+  shareUrl,
   tracks,
   isFiltered = false,
   sourceLabel,
@@ -935,7 +941,7 @@ function EditorialDetailHero({
 
             <button
               type="button"
-              onClick={() => void shareDetailPage(title, showToast)}
+              onClick={() => void shareDetailPage(title, showToast, shareUrl)}
               aria-label={`Share ${title}`}
               title="Share link"
               className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-full border border-white/14 bg-white/[0.06] text-slate-200 hover:border-white/30 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer"
@@ -1239,6 +1245,11 @@ export function PlaylistDetailPage() {
         sourceLabel={roomName}
         sourcePlaylist={roomName}
         pinRoomName={roomName}
+        shareUrl={
+          typeof window !== 'undefined'
+            ? `${window.location.origin}/d/p/${encodeURIComponent(roomName)}`
+            : undefined
+        }
         extraActions={
           <button
             type="button"
@@ -1754,6 +1765,11 @@ export function ArtistDetailPage() {
         tracks={filteredTracks}
         isFiltered={isFiltered}
         sourceLabel={artistName}
+        shareUrl={
+          typeof window !== 'undefined'
+            ? `${window.location.origin}/d/a/${encodeURIComponent(artistName)}`
+            : undefined
+        }
         artwork={
           <div className="relative h-40 w-40 sm:h-48 sm:w-48 overflow-hidden rounded-2xl border border-amber-gold/25 bg-obsidian-800 shadow-[0_24px_56px_rgba(0,0,0,0.8)]">
             <img

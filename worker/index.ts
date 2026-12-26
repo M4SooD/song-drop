@@ -55,6 +55,7 @@ const RATE_LIMIT_RULES: Record<string, { max: number; windowMs: number }> = {
   '/api/send-track': { max: 20, windowMs: 60_000 },
   '/api/lyrics': { max: 60, windowMs: 60_000 },
   '/api/stream': { max: 120, windowMs: 60_000 },
+  '/api/webhook': { max: 120, windowMs: 60_000 },
 };
 
 function checkRateLimit(ip: string, bucket: string, max: number, windowMs: number): boolean {

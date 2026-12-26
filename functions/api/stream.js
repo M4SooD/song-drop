@@ -100,6 +100,19 @@ export async function onRequest(context) {
       const fwdData = await fwdRes.json();
 
       if (!fwdData.ok || !fwdData.result) {
+        if (fwdData.error_code === 429 || fwdRes.status === 429) {
+          return new Response(
+            JSON.stringify({ ok: false, error: "Telegram rate limit — please retry shortly" }),
+            {
+              status: 503,
+              headers: {
+                "Content-Type": "application/json",
+                "Access-Control-Allow-Origin": "*",
+                "Retry-After": String(fwdData?.parameters?.retry_after || 5)
+              }
+            }
+          );
+        }
         return jsonResp({ ok: false, error: fwdData.description || "Message not found" }, 404);
       }
 
