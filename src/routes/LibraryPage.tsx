@@ -429,9 +429,7 @@ export function LibraryPage() {
     <div className="space-y-6 pb-8">
       {!user && (favorites.length >= 2 || personalPlaylists.length >= 1) && (
         <div className="flex items-center justify-between gap-3 rounded-2xl border border-amber-gold/20 bg-amber-gold/[0.07] px-3.5 py-2.5 text-xs">
-          <span className="text-slate-200 truncate">
-            Keep your likes &amp; crates across devices
-          </span>
+          <span className="text-slate-200 truncate">Sync likes &amp; crates across devices</span>
           <button
             type="button"
             onClick={() => {

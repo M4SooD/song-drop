@@ -879,7 +879,7 @@ function EditorialDetailHero({
                     }
                   : undefined
               }
-              className={`inline-flex min-h-[42px] min-w-[92px] sm:min-w-[112px] justify-center items-center gap-1.5 sm:gap-2 rounded-full px-3.5 sm:px-5 py-2.5 text-xs font-extrabold active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all disabled:opacity-40 cursor-pointer ${
+              className={`inline-flex min-h-[42px] min-w-[82px] sm:min-w-[112px] justify-center items-center gap-1.5 sm:gap-2 rounded-full px-3 sm:px-5 py-2.5 text-xs font-extrabold active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all disabled:opacity-40 cursor-pointer ${
                 isContextPlaying
                   ? 'text-obsidian-950'
                   : 'bg-matte-ivory text-obsidian-950 shadow-[0_8px_24px_-4px_rgba(246,184,86,0.26)] hover:bg-white'
@@ -899,7 +899,7 @@ function EditorialDetailHero({
               type="button"
               disabled={!tracks.length}
               onClick={handleShufflePlay}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-white/[0.11] bg-white/[0.06] backdrop-blur-md px-3 sm:px-4 py-2.5 text-xs font-bold text-ivory-bright hover:bg-white/[0.11] hover:border-white/25 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all disabled:opacity-40 cursor-pointer"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-white/[0.11] bg-white/[0.06] backdrop-blur-md px-2.5 sm:px-4 py-2.5 text-xs font-bold text-ivory-bright hover:bg-white/[0.11] hover:border-white/25 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all disabled:opacity-40 cursor-pointer"
             >
               <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Shuffle</span>
@@ -925,7 +925,7 @@ function EditorialDetailHero({
                       }
                     : undefined
                 }
-                className={`inline-flex h-[42px] w-[42px] items-center justify-center rounded-full border active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer ${
+                className={`inline-flex h-10 w-10 sm:h-[42px] sm:w-[42px] items-center justify-center rounded-full border active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer ${
                   isPinned
                     ? ''
                     : 'border-white/14 bg-white/[0.06] text-slate-200 hover:border-white/30 hover:text-white'
@@ -945,7 +945,7 @@ function EditorialDetailHero({
               onClick={() => void shareDetailPage(title, showToast, shareUrl)}
               aria-label={`Share ${title}`}
               title="Share link"
-              className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-full border border-white/14 bg-white/[0.06] text-slate-200 hover:border-white/30 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer"
+              className="inline-flex h-10 w-10 sm:h-[42px] sm:w-[42px] items-center justify-center rounded-full border border-white/14 bg-white/[0.06] text-slate-200 hover:border-white/30 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer"
             >
               <Share2 className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -1294,7 +1294,7 @@ export function PlaylistDetailPage() {
                   }
                 : undefined
             }
-            className={`inline-flex h-[42px] min-w-[42px] items-center justify-center gap-1.5 rounded-full border active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer ${
+            className={`inline-flex h-10 min-w-10 sm:h-[42px] sm:min-w-[42px] items-center justify-center gap-1.5 rounded-full border active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer ${
               dlProgress
                 ? 'px-3'
                 : allOfflineSaved

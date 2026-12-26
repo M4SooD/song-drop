@@ -44,7 +44,7 @@ export function AddToPlaylistDialog() {
     >
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm" />
-        <Dialog.Content className="modal-pop-spring fixed left-1/2 top-1/2 z-[110] w-[92vw] max-w-sm max-h-[85dvh] overflow-y-auto overscroll-contain -translate-x-1/2 -translate-y-1/2 rounded-3xl border border-white/12 bg-obsidian-900 p-5 text-ivory-bright shadow-2xl space-y-4">
+        <Dialog.Content className="modal-pop-spring fixed left-1/2 top-1/2 z-[110] w-[92vw] max-w-sm max-h-[85dvh] overflow-y-auto overscroll-contain rounded-3xl border border-white/12 bg-obsidian-900 p-5 text-ivory-bright shadow-2xl space-y-4">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <Dialog.Title className="text-sm font-extrabold text-white">
