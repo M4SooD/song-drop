@@ -32,6 +32,14 @@ test.describe('Polish & Stress E2E — Web Vitals CLS, Rapid Mood Switching & Of
       }
     });
 
+    await page.route('**/api/new-tracks**', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, tracks: [], overrides: {} }),
+      });
+    });
+
     await page.route('**/api/cover**', async (route) => {
       await route.fulfill({
         status: 200,
@@ -71,6 +79,14 @@ test.describe('Polish & Stress E2E — Web Vitals CLS, Rapid Mood Switching & Of
   }) => {
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.route('**/api/new-tracks**', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, tracks: [], overrides: {} }),
+      });
+    });
 
     await page.route('**/api/cover**', async (route) => {
       await route.fulfill({

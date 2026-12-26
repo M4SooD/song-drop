@@ -1,5 +1,6 @@
-const DZ1 = "https://cdn-images.dzcdn.net/images/cover/";
-const DZ2 = "https://e-cdns-images.dzcdn.net/images/cover/";
+import { timingSafeEqualStr } from "../_shared/auth.js";
+import { unpackCoverUrl } from "../_shared/catalogMemo.js";
+
 const INLINE_CATALOG_MEMO_TTL_MS = 300_000;
 let inlineCatalogMemo = { loadedAt: 0, tracks: null };
 
@@ -8,13 +9,6 @@ function escHtml(s) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
-}
-
-function unpackCoverUrl(u) {
-  if (!u) return "";
-  if (u.startsWith("dz:")) return DZ1 + u.slice(3);
-  if (u.startsWith("ez:")) return DZ2 + u.slice(3);
-  return u;
 }
 
 async function getInlineCatalogTracks(env, appUrl) {
@@ -132,13 +126,6 @@ async function handleInlineQuery(env, inlineQuery, tgApiBase, appUrl) {
       is_personal: false,
     }),
   }).catch(() => {});
-}
-
-function timingSafeEqualStr(a, b) {
-  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
 }
 
 export async function onRequestPost(context) {

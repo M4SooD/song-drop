@@ -54,7 +54,7 @@ const RATE_LIMIT_RULES: Record<string, { max: number; windowMs: number }> = {
   '/api/auth/telegram': { max: 25, windowMs: 60_000 },
   '/api/send-track': { max: 20, windowMs: 60_000 },
   '/api/user/sync': { max: 60, windowMs: 60_000 },
-  '/api/cover': { max: 180, windowMs: 60_000 },
+  '/api/cover': { max: 600, windowMs: 60_000 },
   '/api/new-tracks': { max: 60, windowMs: 60_000 },
   '/api/health': { max: 60, windowMs: 60_000 },
   '/api/lyrics': { max: 60, windowMs: 60_000 },
@@ -132,9 +132,10 @@ export default {
     const waitUntil = (promise: Promise<unknown>) => ctx.waitUntil(promise);
 
     try {
+      const isLocalhost = url.hostname === '127.0.0.1' || url.hostname === 'localhost';
       const rateBucket = pathname.startsWith('/d/') ? '/d/*' : pathname;
       const rule = pathname.startsWith('/d/') ? DROP_RATE_LIMIT : RATE_LIMIT_RULES[pathname];
-      if (rule && request.method.toUpperCase() !== 'OPTIONS') {
+      if (rule && !isLocalhost && request.method.toUpperCase() !== 'OPTIONS') {
         const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
         if (!checkRateLimit(ip, rateBucket, rule.max, rule.windowMs)) {
           return withSecurityHeaders(
