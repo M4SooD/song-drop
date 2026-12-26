@@ -26,6 +26,20 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const authUser = useAuthStore((s) => s.user);
   const [failedAvatarUserId, setFailedAvatarUserId] = useState<number | null>(null);
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true,
+  );
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
 
   // Sync Telegram Mini App native BackButton with React Router
   useEffect(() => {
@@ -71,7 +85,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={() => {
                   triggerHaptic('light');
-                  navigate(-1);
+                  if (location.key === 'default') navigate('/');
+                  else navigate(-1);
                 }}
                 aria-label="Go back"
                 className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-200 transition-colors hover:bg-white/10 hover:text-white cursor-pointer before:content-[''] before:absolute before:-inset-1"
@@ -169,6 +184,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
+
+      {!isOnline && (
+        <div className="relative z-20 border-b border-amber-gold/20 bg-amber-gold/10 px-4 py-1.5 text-center text-[11px] font-semibold text-amber-soft">
+          <span>Offline mode · </span>
+          <Link to="/library?tab=offline" className="underline text-amber-gold font-bold">
+            Open Offline Vault
+          </Link>
+        </div>
+      )}
 
       {/* Main Content Area */}
       <main

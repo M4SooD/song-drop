@@ -107,6 +107,7 @@ export function CinemaModal() {
   const showToast = useUiStore((s) => s.showToast);
   const setPlaybackFlags = usePlayerStore((s) => s.setPlaybackFlags);
   const audioIsPlaying = usePlayerStore((s) => s.isPlaying);
+  const hasActiveTrack = usePlayerStore((s) => s.currentIndex >= 0 && s.queue.length > 0);
 
   const current = cinema.items[cinema.index] ?? null;
   const total = cinema.items.length;
@@ -604,7 +605,11 @@ export function CinemaModal() {
       <div
         className={
           isMinimized
-            ? `fixed z-[88] bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-3 md:bottom-6 md:right-6 pointer-events-none transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            ? `fixed z-[88] ${
+                hasActiveTrack
+                  ? 'bottom-[calc(8.75rem+env(safe-area-inset-bottom))]'
+                  : 'bottom-[calc(5.25rem+env(safe-area-inset-bottom))]'
+              } right-3 md:bottom-6 md:right-6 pointer-events-none transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                 visible ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-4 scale-95'
               }`
             : `fixed inset-0 z-[95] flex items-center justify-center pointer-events-none ${
@@ -802,7 +807,7 @@ export function CinemaModal() {
                       type="button"
                       onClick={handleTogglePlay}
                       aria-label={isPlaying ? 'Pause mini video' : 'Play mini video'}
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 hover:bg-white cursor-pointer"
+                      className="relative inline-flex h-7 w-7 items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 hover:bg-white cursor-pointer before:content-[''] before:absolute before:-inset-1.5"
                     >
                       {isPlaying ? (
                         <Pause className="h-3 w-3 fill-current" aria-hidden="true" />
@@ -819,7 +824,7 @@ export function CinemaModal() {
                         stepCinema(1);
                       }}
                       aria-label="Next mini video"
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-slate-200 hover:bg-white/15 cursor-pointer"
+                      className="relative inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-slate-200 hover:bg-white/15 cursor-pointer before:content-[''] before:absolute before:-inset-1.5"
                     >
                       <SkipForward className="h-3 w-3" aria-hidden="true" />
                     </button>
@@ -829,7 +834,7 @@ export function CinemaModal() {
                     onClick={handleExpand}
                     aria-label="Expand video player"
                     title="Expand"
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-slate-200 hover:bg-white/15 hover:text-amber-gold cursor-pointer"
+                    className="relative inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-slate-200 hover:bg-white/15 hover:text-amber-gold cursor-pointer before:content-[''] before:absolute before:-inset-1.5"
                   >
                     <Maximize2 className="h-3 w-3" aria-hidden="true" />
                   </button>
@@ -841,7 +846,7 @@ export function CinemaModal() {
                     }}
                     aria-label="Close mini video"
                     title="Close"
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-slate-300 hover:bg-white/15 hover:text-white cursor-pointer"
+                    className="relative inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-slate-300 hover:bg-white/15 hover:text-white cursor-pointer before:content-[''] before:absolute before:-inset-1.5"
                   >
                     <X className="h-3 w-3" aria-hidden="true" />
                   </button>

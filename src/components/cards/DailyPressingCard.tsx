@@ -99,7 +99,8 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
   const track = pick?.track ?? null;
   const todayKey = getTodayUtcKey();
 
-  const isStamped = useLibraryStore((s) => s.dailyStamps.includes(todayKey));
+  const dailyStamps = useLibraryStore((s) => s.dailyStamps);
+  const isStamped = dailyStamps.includes(todayKey);
   const isFav = useLibraryStore((s) => (track ? s.favorites.includes(track.id) : false));
   const toggleFavorite = useLibraryStore((s) => s.toggleFavorite);
 
@@ -179,6 +180,12 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
             />
           </div>
         </div>
+
+        {!isStamped && dailyStamps.length === 0 && (
+          <p className="text-[10px] font-mono text-amber-soft/75">
+            Spin 90% to earn today’s Passport wax seal
+          </p>
+        )}
 
         {/* Vinyl-Sleeve Focal Stage (Zero Nested Buttons) */}
         <div className="flex items-center justify-between gap-3 min-w-0">

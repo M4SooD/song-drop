@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import { useCatalog } from '@/hooks/useCatalog';
 import { getTelegramWebApp } from '@/services/telegram';
+import { useLibraryStore } from '@/stores/libraryStore';
 import { usePlayerStore } from '@/stores/playerStore';
 import { useUiStore } from '@/stores/uiStore';
 
@@ -40,6 +41,25 @@ export function useDeepLinkTrack(): void {
     handledRef.current = paramTrack;
     playTracks([found], 0, { sourceLabel: 'Shared Drop' });
     openFullscreen();
+
+    if (catalog.tracks.length > 1) {
+      const allTracks = catalog.tracks;
+      const trackStats = useLibraryStore.getState().tasteProfile.trackStats;
+      void import('@/workers/catalogEngine')
+        .then(({ computeEchoesTracks }) => {
+          const st = usePlayerStore.getState();
+          const cur = st.queue[st.currentIndex];
+          if (!cur || cur.id !== found.id || st.queue.length !== 1) return;
+          const echoes = computeEchoesTracks(found, allTracks, trackStats, 15).filter(
+            (t) => t.id !== found.id,
+          );
+          if (echoes.length > 0) {
+            const nextQueue = [found, ...echoes];
+            usePlayerStore.setState({ queue: nextQueue, originalQueue: [...nextQueue] });
+          }
+        })
+        .catch(() => {});
+    }
 
     if (searchParams.has('track')) {
       const next = new URLSearchParams(searchParams);

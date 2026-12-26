@@ -427,6 +427,23 @@ export function LibraryPage() {
 
   return (
     <div className="space-y-6 pb-8">
+      {!user && (favorites.length >= 2 || personalPlaylists.length >= 1) && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-amber-gold/20 bg-amber-gold/[0.07] px-3.5 py-2.5 text-xs">
+          <span className="text-slate-200 truncate">
+            Keep your likes &amp; crates across devices
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('light');
+              setProfileSheetOpen(true);
+            }}
+            className="flex-shrink-0 rounded-full bg-amber-gold px-3 py-1.5 text-[11px] font-extrabold text-obsidian-950 hover:brightness-110 cursor-pointer"
+          >
+            1-Tap Connect
+          </button>
+        </div>
+      )}
       {/* Collector Passport Header Strip */}
       <div
         className="relative overflow-hidden rounded-3xl border border-amber-gold/20 p-4 sm:p-5"

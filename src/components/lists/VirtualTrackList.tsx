@@ -198,7 +198,7 @@ const VirtualTrackRow = memo(function VirtualTrackRow({
           onClick={() => onPlayNextRow(track)}
           aria-label={`Play ${track.title} next`}
           title="Play Next"
-          className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-slate-400 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 hover:bg-white/10 hover:text-amber-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer before:content-[''] before:absolute before:-inset-0.5"
+          className="relative hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-full text-slate-400 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 hover:bg-white/10 hover:text-amber-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer before:content-[''] before:absolute before:-inset-0.5"
         >
           <ListStart className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -220,7 +220,7 @@ const VirtualTrackRow = memo(function VirtualTrackRow({
           aria-pressed={fav}
           className={`relative inline-flex h-9 w-9 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-0.5 ${
             fav
-              ? 'text-amber-gold hover:bg-amber-gold/10'
+              ? 'text-rose-400 hover:bg-rose-400/10'
               : 'text-slate-400 hover:bg-white/10 hover:text-white'
           }`}
         >

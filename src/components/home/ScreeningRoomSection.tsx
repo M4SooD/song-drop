@@ -1,6 +1,7 @@
 import { ChevronRight, Play, RefreshCw } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { FALLBACK_COVER } from '@/data/homeContexts';
 import { useDragScroll } from '@/hooks/useDragScroll';
 import { useVisuals } from '@/hooks/useVisuals';
 import { triggerHaptic } from '@/services/telegram';
@@ -277,7 +278,7 @@ export function ScreeningRoomSection() {
                       img.src = `https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/hqdefault.jpg`;
                     } else if (!img.dataset.fb2) {
                       img.dataset.fb2 = '1';
-                      img.src = '/assets/logo.png?v=6';
+                      img.src = FALLBACK_COVER;
                     }
                   }}
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
@@ -285,7 +286,7 @@ export function ScreeningRoomSection() {
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/25" />
                 <div className="absolute top-2 inset-x-2 flex items-center justify-between text-[10px] leading-none font-mono font-bold text-white">
                   <span className="rounded-full bg-black/70 backdrop-blur-sm px-2 py-0.5 tracking-widest">
-                    {cinemaTab === 'videos' ? 'FILM' : 'LIVE'}
+                    {cinemaTab === 'videos' ? 'MV' : 'LIVE'}
                   </span>
                   {v.d && (
                     <span className="rounded-full bg-black/70 backdrop-blur-sm px-2 py-0.5 tabular-nums">

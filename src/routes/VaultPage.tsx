@@ -226,7 +226,7 @@ export function VaultPage() {
     setSearchParams(next, { replace: true });
   };
 
-  const { catalog, isLoading, isFullReady } = useCatalog();
+  const { catalog, isLoading, isFullReady, isError } = useCatalog();
   const visualsQuery = useVisuals(activeTab === 'visuals');
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const sourcePlaylist = usePlayerStore((s) => s.sourcePlaylist);
@@ -382,6 +382,21 @@ export function VaultPage() {
     };
   }, []);
 
+  if (isError && !catalog) {
+    return (
+      <div className="rounded-3xl border border-white/10 bg-obsidian-900/90 p-6 text-center space-y-3">
+        <p className="text-xs font-semibold text-slate-300">Could not load Sound Vault.</p>
+        <button
+          type="button"
+          onClick={() => location.reload()}
+          className="inline-flex min-h-10 items-center rounded-full bg-matte-ivory px-4 py-2 text-xs font-extrabold text-obsidian-950 hover:bg-white cursor-pointer"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
   if (isLoading || !catalog) {
     return (
       <div className="space-y-5 animate-pulse">
@@ -534,7 +549,7 @@ export function VaultPage() {
                 value={roomQuery}
                 onChange={(e) => setRoomQuery(e.target.value)}
                 aria-label="Filter listening rooms"
-                placeholder={`Filter ${allRooms.length} rooms by mood, name, or artist…`}
+                placeholder={`Filter ${allRooms.length} rooms, moods, artists…`}
                 className="w-full min-h-[42px] rounded-2xl border border-white/10 bg-white/[0.04] pl-10 pr-10 py-2.5 text-base sm:text-sm text-ivory-bright placeholder:text-slate-400 focus:border-amber-gold/50 focus:outline-none"
               />
               {roomQuery && (
@@ -563,7 +578,7 @@ export function VaultPage() {
                     setRoomColFilter('All');
                     updateUrlParams({ col: null });
                   }}
-                  className={`min-h-[36px] rounded-full px-3.5 py-1.5 text-[11px] leading-none font-bold whitespace-nowrap flex-shrink-0 border transition-all cursor-pointer ${
+                  className={`min-h-[40px] rounded-full px-3.5 py-1.5 text-[11px] leading-none font-bold whitespace-nowrap flex-shrink-0 border transition-all cursor-pointer ${
                     roomColFilter === 'All'
                       ? 'bg-matte-ivory text-obsidian-950 border-matte-ivory shadow-[0_4px_14px_rgba(246,184,86,0.16)]'
                       : 'border-white/[0.09] bg-white/[0.045] text-slate-300 hover:text-white hover:bg-white/[0.09] hover:border-white/[0.18]'
@@ -583,7 +598,7 @@ export function VaultPage() {
                         setRoomColFilter(colName);
                         updateUrlParams({ col: colName });
                       }}
-                      className={`min-h-[36px] rounded-full px-3.5 py-1.5 text-[11px] leading-none font-bold whitespace-nowrap flex-shrink-0 border transition-all cursor-pointer ${
+                      className={`min-h-[40px] rounded-full px-3.5 py-1.5 text-[11px] leading-none font-bold whitespace-nowrap flex-shrink-0 border transition-all cursor-pointer ${
                         active
                           ? 'bg-amber-gold/15 text-amber-gold border-amber-gold/40 shadow-[0_0_14px_rgba(246,184,86,0.14)]'
                           : 'border-white/[0.09] bg-white/[0.045] text-slate-300 hover:text-white hover:bg-white/[0.09] hover:border-white/[0.18]'

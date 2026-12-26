@@ -826,7 +826,7 @@ function EditorialDetailHero({
               {artwork}
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute right-2 bottom-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-obsidian-950/70 border border-white/15 text-ivory-bright/85 opacity-0 group-hover:opacity-100 backdrop-blur-md transition-opacity"
+                className="pointer-events-none absolute right-2 bottom-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-obsidian-950/70 border border-white/15 text-ivory-bright/85 opacity-75 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 backdrop-blur-md transition-opacity"
               >
                 <Maximize2 className="h-3.5 w-3.5" />
               </span>
@@ -866,7 +866,7 @@ function EditorialDetailHero({
           </div>
 
           {/* Action Bar */}
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2 pt-1">
             <button
               type="button"
               disabled={!tracks.length}
@@ -879,7 +879,7 @@ function EditorialDetailHero({
                     }
                   : undefined
               }
-              className={`inline-flex min-h-[42px] min-w-[112px] justify-center items-center gap-2 rounded-full px-5 py-2.5 text-xs font-extrabold active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all disabled:opacity-40 cursor-pointer ${
+              className={`inline-flex min-h-[42px] min-w-[92px] sm:min-w-[112px] justify-center items-center gap-1.5 sm:gap-2 rounded-full px-3.5 sm:px-5 py-2.5 text-xs font-extrabold active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all disabled:opacity-40 cursor-pointer ${
                 isContextPlaying
                   ? 'text-obsidian-950'
                   : 'bg-matte-ivory text-obsidian-950 shadow-[0_8px_24px_-4px_rgba(246,184,86,0.26)] hover:bg-white'
@@ -899,7 +899,7 @@ function EditorialDetailHero({
               type="button"
               disabled={!tracks.length}
               onClick={handleShufflePlay}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-white/[0.11] bg-white/[0.06] backdrop-blur-md px-4 py-2.5 text-xs font-bold text-ivory-bright hover:bg-white/[0.11] hover:border-white/25 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all disabled:opacity-40 cursor-pointer"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-white/[0.11] bg-white/[0.06] backdrop-blur-md px-3 sm:px-4 py-2.5 text-xs font-bold text-ivory-bright hover:bg-white/[0.11] hover:border-white/25 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all disabled:opacity-40 cursor-pointer"
             >
               <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Shuffle</span>
@@ -996,7 +996,7 @@ export function PlaylistDetailPage() {
   const { name } = useParams();
   const navigate = useNavigate();
   const roomName = safeDecodeParam(name);
-  const { catalog, isLoading, isFullReady } = useCatalog();
+  const { catalog, isLoading, isFullReady, isError } = useCatalog();
   const recordRecentPlaylist = useLibraryStore((s) => s.recordRecentPlaylist);
   const currentTrackId = usePlayerStore((s) => s.queue[s.currentIndex]?.id ?? null);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
@@ -1196,6 +1196,21 @@ export function PlaylistDetailPage() {
     roomTracks.length,
     catalog?.playlists,
   ]);
+
+  if (isError && !catalog) {
+    return (
+      <div className="rounded-3xl border border-white/10 bg-obsidian-900/90 p-6 text-center space-y-3">
+        <p className="text-xs font-semibold text-slate-300">Could not load catalog.</p>
+        <button
+          type="button"
+          onClick={() => location.reload()}
+          className="inline-flex min-h-10 items-center rounded-full bg-matte-ivory px-4 py-2 text-xs font-extrabold text-obsidian-950 hover:bg-white cursor-pointer"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   if (isLoading || !catalog || (!isFullReady && roomTracks.length === 0)) {
     return <DetailLoadingSkeleton />;
@@ -1538,7 +1553,7 @@ export function ArtistDetailPage() {
   const { name } = useParams();
   const navigate = useNavigate();
   const artistName = safeDecodeParam(name);
-  const { catalog, isLoading, isFullReady } = useCatalog();
+  const { catalog, isLoading, isFullReady, isError } = useCatalog();
   const visualsQuery = useVisuals(true);
   const openCinema = useUiStore((s) => s.openCinema);
   const currentTrackId = usePlayerStore((s) => s.queue[s.currentIndex]?.id ?? null);
@@ -1730,6 +1745,21 @@ export function ArtistDetailPage() {
     triggerHaptic('medium');
     playTracks(filteredTracks, 0, { sourceLabel: artistName, shuffle: false });
   }, [filteredTracks, isFiltered, artistName, togglePlay, playTracks]);
+
+  if (isError && !catalog) {
+    return (
+      <div className="rounded-3xl border border-white/10 bg-obsidian-900/90 p-6 text-center space-y-3">
+        <p className="text-xs font-semibold text-slate-300">Could not load catalog.</p>
+        <button
+          type="button"
+          onClick={() => location.reload()}
+          className="inline-flex min-h-10 items-center rounded-full bg-matte-ivory px-4 py-2 text-xs font-extrabold text-obsidian-950 hover:bg-white cursor-pointer"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   if (isLoading || !catalog || (!isFullReady && artistTracks.length === 0)) {
     return <DetailLoadingSkeleton />;
@@ -2000,7 +2030,7 @@ export function GenreDetailPage() {
   const { name } = useParams();
   const navigate = useNavigate();
   const genreName = safeDecodeParam(name);
-  const { catalog, isLoading, isFullReady } = useCatalog();
+  const { catalog, isLoading, isFullReady, isError } = useCatalog();
   const currentTrackId = usePlayerStore((s) => s.queue[s.currentIndex]?.id ?? null);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const activeSourceLabel = usePlayerStore((s) => s.sourceLabel);
@@ -2119,6 +2149,21 @@ export function GenreDetailPage() {
     triggerHaptic('medium');
     playTracks(filteredTracks, 0, { sourceLabel: genreName, shuffle: false });
   }, [filteredTracks, isFiltered, genreName, togglePlay, playTracks]);
+
+  if (isError && !catalog) {
+    return (
+      <div className="rounded-3xl border border-white/10 bg-obsidian-900/90 p-6 text-center space-y-3">
+        <p className="text-xs font-semibold text-slate-300">Could not load catalog.</p>
+        <button
+          type="button"
+          onClick={() => location.reload()}
+          className="inline-flex min-h-10 items-center rounded-full bg-matte-ivory px-4 py-2 text-xs font-extrabold text-obsidian-950 hover:bg-white cursor-pointer"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   if (isLoading || !catalog || (!isFullReady && genreTracks.length === 0)) {
     return <DetailLoadingSkeleton />;
