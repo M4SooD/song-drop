@@ -1,5 +1,6 @@
 import * as Slider from '@radix-ui/react-slider';
 import { useEffect, useState } from 'react';
+import { audioEngine } from '@/services/audioEngine';
 import { usePlayerStore } from '@/stores/playerStore';
 import { formatDuration } from '@/workers/catalogEngine';
 
@@ -30,6 +31,24 @@ export function PlayerScrubber({
   const maxDur = duration > 0 ? duration : fallbackDuration || 1;
   const pct = Math.max(0, Math.min(100, (displayTime / maxDur) * 100));
   const isDragging = !locked && scrubPreview !== null;
+
+  let bufferedEnd = 0;
+  try {
+    const { buffered } = audioEngine.getElement();
+    if (buffered && buffered.length > 0) {
+      for (let i = 0; i < buffered.length; i++) {
+        if (buffered.start(i) <= currentTime + 0.5 && buffered.end(i) >= bufferedEnd) {
+          bufferedEnd = buffered.end(i);
+        }
+      }
+      if (bufferedEnd === 0) {
+        bufferedEnd = buffered.end(buffered.length - 1);
+      }
+    }
+  } catch {
+    bufferedEnd = 0;
+  }
+  const bufferedPct = Math.max(0, Math.min(100, (bufferedEnd / maxDur) * 100));
 
   return (
     <div className="relative w-full space-y-1.5 pt-1" data-no-dismiss="true">
@@ -70,6 +89,13 @@ export function PlayerScrubber({
             isDragging ? 'h-2' : 'h-1.5 group-hover:h-2'
           }`}
         >
+          {bufferedPct > 0 && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-0 rounded-full bg-white/18 transition-[width] duration-300"
+              style={{ width: `${bufferedPct.toFixed(1)}%` }}
+            />
+          )}
           <Slider.Range
             className="absolute h-full rounded-full"
             style={{ background: 'var(--player-accent)' }}

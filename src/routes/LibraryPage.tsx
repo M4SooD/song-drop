@@ -216,6 +216,7 @@ export function LibraryPage() {
   const [renameDraft, setRenameDraft] = useState('');
   const [confirmDeletePlId, setConfirmDeletePlId] = useState<string | null>(null);
   const [confirmClearOffline, setConfirmClearOffline] = useState(false);
+  const [editingPinned, setEditingPinned] = useState(false);
   const [offlineIds, setOfflineIds] = useState<string[]>([]);
   const [offlineBytes, setOfflineBytes] = useState(0);
   const detailPanelRef = useRef<HTMLDivElement>(null);
@@ -483,14 +484,33 @@ export function LibraryPage() {
       {/* Pinned Rooms / Recently Visited Vinyl Shelf */}
       {shelfRooms.items.length > 0 && (
         <section className="space-y-2.5">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-400">
               <Bookmark className="h-3.5 w-3.5 text-amber-gold" aria-hidden="true" />
               <span>{shelfRooms.isPinnedMode ? 'Pinned Rooms' : 'Recently Spun Rooms'}</span>
             </h2>
-            <span className="text-[10px] font-mono text-slate-500">
-              {shelfRooms.items.length} {shelfRooms.items.length === 1 ? 'room' : 'rooms'}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-mono text-slate-500">
+                {shelfRooms.items.length} {shelfRooms.items.length === 1 ? 'room' : 'rooms'}
+              </span>
+              {shelfRooms.isPinnedMode && (
+                <button
+                  type="button"
+                  aria-pressed={editingPinned}
+                  onClick={() => {
+                    triggerHaptic('selection');
+                    setEditingPinned((prev) => !prev);
+                  }}
+                  className={`relative inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] leading-none font-bold transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-1 ${
+                    editingPinned
+                      ? 'border-amber-gold/45 bg-amber-gold/15 text-amber-gold'
+                      : 'border-white/10 bg-white/[0.04] text-slate-300 hover:border-white/25 hover:text-white'
+                  }`}
+                >
+                  {editingPinned ? 'Done' : 'Edit'}
+                </button>
+              )}
+            </div>
           </div>
           <div className="flex gap-3 overflow-x-auto hide-scrollbar fade-edges-x pr-4">
             {shelfRooms.items.map((room) => (
@@ -518,28 +538,31 @@ export function LibraryPage() {
                   aria-label={`Open ${room.name}`}
                   className="absolute inset-0 z-10 cursor-pointer"
                 />
-                {/* Quick Shuffle Play */}
-                <button
-                  type="button"
-                  onClick={() => handlePlayRoom(room.name)}
-                  aria-label={`Play ${room.name}`}
-                  className="absolute top-1.5 right-1.5 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/65 backdrop-blur-md text-ivory-bright border border-white/15 hover:bg-amber-gold hover:text-obsidian-950 transition-colors cursor-pointer"
-                >
-                  <Play className="h-3.5 w-3.5 fill-current ml-0.5" aria-hidden="true" />
-                </button>
-                {/* Unpin button (Pinned Rooms mode only) */}
-                {shelfRooms.isPinnedMode && (
+                {/* Quick Shuffle Play (hidden while editing pins so unpin is unmistakable) */}
+                {!(shelfRooms.isPinnedMode && editingPinned) && (
+                  <button
+                    type="button"
+                    onClick={() => handlePlayRoom(room.name)}
+                    aria-label={`Play ${room.name}`}
+                    className="absolute top-1.5 right-1.5 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/65 backdrop-blur-md text-ivory-bright border border-white/15 hover:bg-amber-gold hover:text-obsidian-950 transition-colors cursor-pointer"
+                  >
+                    <Play className="h-3.5 w-3.5 fill-current ml-0.5" aria-hidden="true" />
+                  </button>
+                )}
+                {/* Unpin button (revealed only when Edit mode is active) */}
+                {shelfRooms.isPinnedMode && editingPinned && (
                   <button
                     type="button"
                     onClick={() => {
                       triggerHaptic('light');
                       togglePinnedRoom(room.name);
+                      if (pinnedRooms.length <= 1) setEditingPinned(false);
                       showToast(`Unpinned "${room.name}"`);
                     }}
                     aria-label={`Unpin ${room.name}`}
-                    className="absolute top-1.5 left-1.5 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/60 backdrop-blur-md text-slate-300 border border-white/10 hover:text-white cursor-pointer"
+                    className="absolute top-1.5 right-1.5 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full bg-obsidian-950/85 backdrop-blur-md text-rose-300 border border-rose-400/35 hover:bg-rose-500/25 hover:text-white transition-colors cursor-pointer"
                   >
-                    <X className="h-3 w-3" aria-hidden="true" />
+                    <X className="h-4 w-4" aria-hidden="true" />
                   </button>
                 )}
               </div>
@@ -897,7 +920,7 @@ export function LibraryPage() {
             <div className="space-y-3 pt-2 border-t border-white/8">
               <h2 className="text-sm font-extrabold text-ivory-bright">Forgotten Gems</h2>
               <CrateActionBar
-                title="Forgotten Gems"
+                title="Deep Cuts to Revisit"
                 subtitle="Loved drops untouched for 14+ days — drop the needle again"
                 tracks={forgottenGems}
                 sourceLabel="Forgotten Gems"

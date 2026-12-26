@@ -5,6 +5,10 @@ export interface CoverAccent {
   r: number;
   g: number;
   b: number;
+  /** Secondary shifted orb RGB channels for smooth Houdini @property interpolation */
+  r2?: number;
+  g2?: number;
+  b2?: number;
   /** Main legible UI accent (progress bar, active pills, lyric glow) */
   accentCss: string;
   /** Translucent accent for buffered range bar */
@@ -71,6 +75,9 @@ function buildAccent(rawH: number, rawS: number, rawL: number): CoverAccent {
   const glowS = Math.max(44, Math.min(70, s));
   const glowL = Math.max(36, Math.min(48, l - 18));
   const h2 = (h + 28) % 360;
+  const s2 = Math.max(38, glowS - 8);
+  const l2 = Math.max(28, glowL - 6);
+  const [r2, g2, b2] = hslToRgb(h2, s2, l2);
 
   return {
     h,
@@ -79,10 +86,13 @@ function buildAccent(rawH: number, rawS: number, rawL: number): CoverAccent {
     r,
     g,
     b,
-    accentCss: `hsl(${h} ${s}% ${l}%)`,
-    bufferedCss: `hsla(${h}, ${s}%, ${l}%, 0.32)`,
-    glowCss: `hsla(${h}, ${glowS}%, ${glowL}%, 0.42)`,
-    glowSecondaryCss: `hsla(${h2}, ${Math.max(38, glowS - 8)}%, ${Math.max(28, glowL - 6)}%, 0.30)`,
+    r2,
+    g2,
+    b2,
+    accentCss: 'rgb(var(--accent-r) var(--accent-g) var(--accent-b))',
+    bufferedCss: 'rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.32)',
+    glowCss: 'rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.42)',
+    glowSecondaryCss: 'rgba(var(--accent2-r), var(--accent2-g), var(--accent2-b), 0.22)',
     rgbTriplet: `${r}, ${g}, ${b}`,
   };
 }
@@ -179,9 +189,20 @@ export function extractCoverAccentFromImage(trackId: string, img: HTMLImageEleme
 export function applyCoverAccentToRoot(accent: CoverAccent): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement.style;
+  const [r2, g2, b2] =
+    accent.r2 !== undefined && accent.g2 !== undefined && accent.b2 !== undefined
+      ? [accent.r2, accent.g2, accent.b2]
+      : hslToRgb(
+          (accent.h + 28) % 360,
+          Math.max(38, Math.min(70, accent.s) - 8),
+          Math.max(28, Math.min(48, accent.l - 18) - 6),
+        );
   root.setProperty('--accent-r', String(accent.r));
   root.setProperty('--accent-g', String(accent.g));
   root.setProperty('--accent-b', String(accent.b));
+  root.setProperty('--accent2-r', String(r2));
+  root.setProperty('--accent2-g', String(g2));
+  root.setProperty('--accent2-b', String(b2));
   root.setProperty('--accent-rgb', accent.rgbTriplet);
   root.setProperty('--player-accent', accent.accentCss);
   root.setProperty('--player-accent-buffered', accent.bufferedCss);

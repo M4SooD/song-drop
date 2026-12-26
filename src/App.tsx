@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { Route, Routes, useLocation } from 'react-router';
 import { AppShell } from '@/components/layout/AppShell';
-import { useDeepLinkTrack } from '@/hooks/useDeepLinkTrack';
+import { useDeepLinkTrack, useSealedDrop } from '@/hooks/useDeepLinkTrack';
 import { HomePage } from '@/routes/HomePage';
 import { audioEngine } from '@/services/audioEngine';
 import { usePlayerStore } from '@/stores/playerStore';
@@ -33,6 +33,11 @@ const AddToPlaylistDialog = lazy(() =>
 const ProfilePassportSheet = lazy(() =>
   import('@/components/overlays/ProfilePassportSheet').then((m) => ({
     default: m.ProfilePassportSheet,
+  })),
+);
+const SealedDropOverlay = lazy(() =>
+  import('@/components/overlays/SealedDropOverlay').then((m) => ({
+    default: m.SealedDropOverlay,
   })),
 );
 const AdminPage = lazy(() => import('@/routes/AdminPage').then((m) => ({ default: m.AdminPage })));
@@ -183,6 +188,7 @@ export function App() {
   }, [cinemaOpen]);
   const hasAddToPlaylist = useUiStore((s) => Boolean(s.addToPlaylistTrack));
   const profileSheetOpen = useUiStore((s) => s.profileSheetOpen);
+  const hasSealedDrop = Boolean(useSealedDrop());
 
   return (
     <>
@@ -232,6 +238,12 @@ export function App() {
       {profileSheetOpen && (
         <LazyOverlay>
           <ProfilePassportSheet />
+        </LazyOverlay>
+      )}
+
+      {hasSealedDrop && (
+        <LazyOverlay>
+          <SealedDropOverlay />
         </LazyOverlay>
       )}
     </>

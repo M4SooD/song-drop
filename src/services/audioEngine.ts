@@ -18,6 +18,7 @@ class AudioEngine {
   private offlineSynced = false;
   private warmedMsgIds = new Set<string>();
   private wantPlay = false;
+  private volumeWritable: boolean | null = null;
 
   public wantsPlay(): boolean {
     return this.wantPlay;
@@ -187,13 +188,33 @@ class AudioEngine {
     if (this.el) this.el.volume = this.targetVolume;
   }
 
+  private isVolumeWritable(audio: HTMLAudioElement): boolean {
+    if (this.volumeWritable !== null) return this.volumeWritable;
+    try {
+      const prev = audio.volume;
+      const probe = prev > 0.5 ? 0.5 : 0.75;
+      audio.volume = probe;
+      const writable = Math.abs(audio.volume - probe) < 0.01;
+      audio.volume = prev;
+      this.volumeWritable = writable;
+      return writable;
+    } catch {
+      this.volumeWritable = false;
+      return false;
+    }
+  }
+
   /**
-   * Smooth volume micro-ramp (e.g. 120ms pause fade or 3000ms sleep-timer fade)
-   * purely via HTMLAudioElement.volume (100% iOS lock-screen safe).
+   * Smooth perceptual equal-power / quadratic volume micro-ramp (e.g. 120ms pause fade
+   * or 3000ms sleep-timer fade) purely via HTMLAudioElement.volume (100% iOS lock-screen safe).
+   * Skips no-op fade timers on iOS Safari where HTMLAudioElement.volume is read-only.
    */
   public rampVolume(to: number, durationMs = 120): Promise<void> {
     const audio = this.getElement();
     this.cancelRamp();
+    if (!this.isVolumeWritable(audio)) {
+      return Promise.resolve();
+    }
     const startVol = audio.volume;
     const clampedTo = Math.max(0, Math.min(1, to));
     const isHidden = typeof document !== 'undefined' && document.hidden;
@@ -206,7 +227,10 @@ class AudioEngine {
       const startTs = performance.now();
       this.rampTimer = setInterval(() => {
         const progress = Math.min(1, (performance.now() - startTs) / durationMs);
-        audio.volume = startVol + (clampedTo - startVol) * progress;
+        // Quadratic perceptual curve: gentle swell on fade-in, silky tail on fade-out
+        const shaped =
+          clampedTo < startVol ? 1 - (1 - progress) * (1 - progress) : progress * progress;
+        audio.volume = startVol + (clampedTo - startVol) * shaped;
         if (progress >= 1) {
           this.cancelRamp();
         }
@@ -218,11 +242,15 @@ class AudioEngine {
     const audio = this.getElement();
     this.wantPlay = true;
     const seq = ++this.rampSeq;
-    audio.volume = Math.min(audio.volume, 0.15);
+    if (this.isVolumeWritable(audio)) {
+      audio.volume = Math.min(audio.volume, 0.15);
+    }
     try {
       await audio.play();
     } catch (err) {
       if (err instanceof Error && err.name === 'AbortError') return;
+      this.wantPlay = false;
+      audio.volume = this.targetVolume;
       throw err;
     }
     if (seq !== this.rampSeq || !this.wantPlay) return;

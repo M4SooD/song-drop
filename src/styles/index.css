@@ -27,20 +27,41 @@
   inherits: true;
   initial-value: 86;
 }
+@property --accent2-r {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 228;
+}
+@property --accent2-g {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 192;
+}
+@property --accent2-b {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 138;
+}
 
 :root {
   --accent-r: 246;
   --accent-g: 184;
   --accent-b: 86;
+  --accent2-r: 228;
+  --accent2-g: 192;
+  --accent2-b: 138;
   --accent-rgb: 246, 184, 86;
-  --player-accent: #f6b856;
-  --player-accent-buffered: rgba(246, 184, 86, 0.32);
-  --player-accent-glow: rgba(246, 184, 86, 0.36);
-  --player-accent-glow-2: rgba(228, 192, 138, 0.24);
+  --player-accent: rgb(var(--accent-r) var(--accent-g) var(--accent-b));
+  --player-accent-buffered: rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.32);
+  --player-accent-glow: rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.36);
+  --player-accent-glow-2: rgba(var(--accent2-r), var(--accent2-g), var(--accent2-b), 0.22);
   transition:
     --accent-r 900ms cubic-bezier(0.22, 1, 0.36, 1),
     --accent-g 900ms cubic-bezier(0.22, 1, 0.36, 1),
-    --accent-b 900ms cubic-bezier(0.22, 1, 0.36, 1);
+    --accent-b 900ms cubic-bezier(0.22, 1, 0.36, 1),
+    --accent2-r 900ms cubic-bezier(0.22, 1, 0.36, 1),
+    --accent2-g 900ms cubic-bezier(0.22, 1, 0.36, 1),
+    --accent2-b 900ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html {

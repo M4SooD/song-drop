@@ -22,6 +22,7 @@ interface TelegramWebAppInstance {
   setBackgroundColor?: (color: string) => void;
   HapticFeedback?: TelegramHapticFeedback;
   BackButton?: TelegramBackButton;
+  shareToStory?: (mediaUrl: string, params?: { text?: string }) => void;
 }
 
 declare global {

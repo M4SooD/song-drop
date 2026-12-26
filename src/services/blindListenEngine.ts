@@ -6,29 +6,103 @@ import {
   registerBlindCatalogProvider,
   registerBlindPivotHandler,
 } from '@/services/blindPivotRegistry';
-import { computeEchoesTracks, isGlobalTrack, splitTrackArtists } from '@/workers/catalogEngine';
+import { computeEchoesTracks, getPrimaryArtistKey, isGlobalTrack } from '@/workers/catalogEngine';
 
 export { getRegisteredBlindCatalog, registerBlindCatalogProvider };
 
 type TrackStatsMap = TasteProfileV2['trackStats'];
 
+const RECENT_BLIND_CAP = 40;
+const RECENT_BLIND_STORAGE_KEY = 'sd_blind_recent_v1';
 const recentBlindIds = new Set<string>();
+let recentBlindLoaded = false;
+
+function ensureRecentBlindLoaded(): void {
+  if (recentBlindLoaded) return;
+  recentBlindLoaded = true;
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    const raw = window.localStorage.getItem(RECENT_BLIND_STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as unknown;
+    if (Array.isArray(parsed)) {
+      for (const id of parsed) {
+        if (typeof id === 'string' && id) recentBlindIds.add(id);
+      }
+    }
+  } catch {
+    // Ignore storage errors in private browsing
+  }
+}
+
+function persistRecentBlindIds(): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(RECENT_BLIND_STORAGE_KEY, JSON.stringify([...recentBlindIds]));
+  } catch {
+    // Non-fatal quota error
+  }
+}
 
 export function markBlindTrackSeen(trackId: string): void {
+  ensureRecentBlindLoaded();
+  if (recentBlindIds.has(trackId)) recentBlindIds.delete(trackId);
   recentBlindIds.add(trackId);
-  if (recentBlindIds.size > 40) {
+  while (recentBlindIds.size > RECENT_BLIND_CAP) {
     const first = recentBlindIds.values().next().value;
-    if (first) recentBlindIds.delete(first);
+    if (!first) break;
+    recentBlindIds.delete(first);
   }
+  persistRecentBlindIds();
 }
 
 export function resetBlindSessionHistoryForTests(): void {
   recentBlindIds.clear();
+  recentBlindLoaded = true;
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      window.localStorage.removeItem(RECENT_BLIND_STORAGE_KEY);
+    } catch {
+      // Ignore
+    }
+  }
   clearBlindCatalogProvider();
 }
 
-function primaryArtistLower(track: Track): string {
-  return (splitTrackArtists(track.artist)[0] ?? track.artist).toLowerCase();
+/**
+ * Unheard-First Mystery Deck: prioritizes unplayed, unskipped, non-favorited
+ * global tracks outside the persisted recentBlindIds ring buffer.
+ */
+export function pickInitialBlindTrack(
+  allTracks: Track[],
+  trackStats: TrackStatsMap = {},
+  favorites: readonly string[] = [],
+  excludeIds: Set<string> = recentBlindIds,
+): Track | null {
+  if (excludeIds === recentBlindIds) ensureRecentBlindLoaded();
+  const favSet = new Set(favorites);
+  const globalPool = allTracks.filter((t) => isGlobalTrack(t) && Boolean(getPrimaryRoom(t)));
+  if (!globalPool.length) return null;
+
+  const tier1: Track[] = [];
+  const tier2: Track[] = [];
+  const tier3: Track[] = [];
+
+  for (const t of globalPool) {
+    if (excludeIds.has(t.id)) continue;
+    tier3.push(t);
+    const stat = trackStats[t.id];
+    const skips = stat?.skips ?? 0;
+    const plays = stat?.plays ?? 0;
+    if (skips === 0 && !favSet.has(t.id)) {
+      tier2.push(t);
+      if (plays === 0) tier1.push(t);
+    }
+  }
+
+  const chosenPool =
+    tier1.length > 0 ? tier1 : tier2.length > 0 ? tier2 : tier3.length > 0 ? tier3 : globalPool;
+  return chosenPool[Math.floor(Math.random() * chosenPool.length)] ?? null;
 }
 
 /**
@@ -42,9 +116,10 @@ export function pickContrastBlindTrack(
   trackStats: TrackStatsMap = {},
   excludeIds: Set<string> = recentBlindIds,
 ): Track | null {
+  if (excludeIds === recentBlindIds) ensureRecentBlindLoaded();
   const rejectedRoom = getPrimaryRoom(rejected);
   const rejectedGenres = new Set(rejected.genres.map((g) => g.toLowerCase()));
-  const rejectedArtist = primaryArtistLower(rejected);
+  const rejectedArtist = getPrimaryArtistKey(rejected.artist);
   const rejectedYear = Number(rejected.year) || 0;
   const rejectedDecade = rejectedYear ? Math.floor(rejectedYear / 10) : 0;
 
@@ -74,7 +149,7 @@ export function pickContrastBlindTrack(
     if (!hasGenreOverlap && cand.genres.length > 0) score += 3;
     else if (hasGenreOverlap) score -= 2.5;
 
-    if (primaryArtistLower(cand) !== rejectedArtist) score += 2;
+    if (getPrimaryArtistKey(cand.artist) !== rejectedArtist) score += 2;
     else score -= 6;
 
     const candYear = Number(cand.year) || 0;
@@ -105,6 +180,7 @@ export function pickMatchingBlindTrack(
   trackStats: TrackStatsMap = {},
   excludeIds: Set<string> = recentBlindIds,
 ): Track | null {
+  if (excludeIds === recentBlindIds) ensureRecentBlindLoaded();
   const echoes = computeEchoesTracks(seed, allTracks, trackStats, 18).filter(
     (t) => t.id !== seed.id && !excludeIds.has(t.id) && isGlobalTrack(t),
   );

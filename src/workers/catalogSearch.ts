@@ -275,6 +275,28 @@ export function searchCatalog(
         }
       }
     }
+    if (!didYouMean) {
+      for (const g of idx.genres) {
+        if (Math.abs(g.nameF.length - q.length) > 2) continue;
+        const d = levenshtein(q, g.nameF);
+        if (d < bestDist) {
+          bestDist = d;
+          didYouMean = g.name;
+        }
+      }
+    }
+    if (!didYouMean) {
+      let bestTrackDist = q.length >= 6 ? 4 : 3;
+      for (const t of idx.tracks) {
+        if (Math.abs(t.titleF.length - q.length) >= bestTrackDist) continue;
+        const d = levenshtein(q, t.titleF);
+        if (d < bestTrackDist) {
+          bestTrackDist = d;
+          didYouMean = t.track.title;
+          if (d === 1) break;
+        }
+      }
+    }
   }
 
   return {

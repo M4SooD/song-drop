@@ -58,7 +58,7 @@ export const MobileLyricWhisper = memo(function MobileLyricWhisper({
     : null;
 
   if (!isLoading && hasLyrics) {
-    const displayText = activeLine ? activeLine.text : 'Liner notes & lyrics';
+    const displayText = activeLine ? activeLine.text || '• • •' : 'Liner notes & lyrics';
     const rtl = isRtlText(displayText);
     return (
       <button
@@ -168,7 +168,7 @@ export const SyncedLyricsBody = memo(function SyncedLyricsBody({
   const showToast = useUiStore((s) => s.showToast);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const activeRef = useRef<HTMLButtonElement | null>(null);
+  const activeRef = useRef<HTMLElement | null>(null);
   const userScrollUntilRef = useRef<number>(0);
   const [isUserBrowsing, setIsUserBrowsing] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
@@ -274,6 +274,39 @@ export const SyncedLyricsBody = memo(function SyncedLyricsBody({
         >
           {syncedLines.map((line, i) => {
             const isActive = i === activeLyricIdx;
+            if (!line.text) {
+              if (selectMode) return null;
+              return (
+                <div
+                  // biome-ignore lint/suspicious/noArrayIndexKey: static parsed LRC interlude per track
+                  key={`interlude-${line.time}-${i}`}
+                  ref={
+                    isActive
+                      ? (el) => {
+                          activeRef.current = el;
+                        }
+                      : undefined
+                  }
+                  role="img"
+                  aria-label="Instrumental interlude"
+                  className={`flex items-center gap-2 pl-3.5 py-2 transition-[opacity,transform] duration-[480ms] ease-[cubic-bezier(0.19,1,0.22,1)] ${
+                    isActive ? 'opacity-100 scale-100' : 'opacity-20 scale-90'
+                  }`}
+                >
+                  {[0, 180, 360].map((delay) => (
+                    <span
+                      key={delay}
+                      aria-hidden="true"
+                      className={`h-2 w-2 rounded-full ${isActive ? 'animate-pulse' : ''}`}
+                      style={{
+                        background: isActive ? 'var(--player-accent)' : 'rgba(248, 244, 236, 0.5)',
+                        animationDelay: `${delay}ms`,
+                      }}
+                    />
+                  ))}
+                </div>
+              );
+            }
             const dist = activeLyricIdx >= 0 ? i - activeLyricIdx : 99;
             const absDist = Math.abs(dist);
             const isNext = dist === 1;
@@ -288,7 +321,13 @@ export const SyncedLyricsBody = memo(function SyncedLyricsBody({
               <button
                 // biome-ignore lint/suspicious/noArrayIndexKey: static parsed LRC lines per track
                 key={`${line.time}-${i}`}
-                ref={isActive ? activeRef : null}
+                ref={
+                  isActive
+                    ? (el) => {
+                        activeRef.current = el;
+                      }
+                    : undefined
+                }
                 type="button"
                 dir={rtl ? 'rtl' : 'ltr'}
                 onClick={() => {
@@ -406,7 +445,9 @@ export const SyncedLyricsBody = memo(function SyncedLyricsBody({
               onClick={() => {
                 triggerHaptic('light');
                 setSelectMode(true);
-                if (activeLyricIdx >= 0) setSelectedIndices([activeLyricIdx]);
+                if (activeLyricIdx >= 0 && syncedLines[activeLyricIdx]?.text) {
+                  setSelectedIndices([activeLyricIdx]);
+                }
               }}
               className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-obsidian-950/88 px-3.5 py-1.5 text-[11px] font-bold text-slate-200 hover:border-white/25 hover:text-white backdrop-blur-xl shadow-lg transition-colors cursor-pointer"
             >

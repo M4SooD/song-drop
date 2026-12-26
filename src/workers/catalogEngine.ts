@@ -204,10 +204,26 @@ const STRUCTURAL_ROOMS = new Set([
   'Cinema & Scores',
 ]);
 
+const genreDfCache = new WeakMap<Track[], Map<string, number>>();
+
+function getGenreDf(allTracks: Track[]): Map<string, number> {
+  const cached = genreDfCache.get(allTracks);
+  if (cached) return cached;
+  const df = new Map<string, number>();
+  for (const t of allTracks) {
+    if (t.hidden) continue;
+    for (const g of t.genres) {
+      df.set(g, (df.get(g) ?? 0) + 1);
+    }
+  }
+  genreDfCache.set(allTracks, df);
+  return df;
+}
+
 /**
- * Echoes 3.1 â€” Genre-first + Mood-Room + Sub-filter + Era-proximity Sonic Graph.
- * Down-weights structural/format rooms (e.g. Grand Odysseys) so a 7-min dance-punk track
- * never matches metal or psytrance purely for being >7 minutes long.
+ * Echoes 3.2 — IDF Genre-first + Mood-Room + Sub-filter + Era-proximity Sonic Graph.
+ * Down-weights structural/format rooms (e.g. Grand Odysseys, Cinema & Scores) so a 7-min
+ * dance-punk track never matches metal or psytrance purely for being >7 minutes long.
  */
 export function computeEchoesTracks(
   seed: Track,
@@ -221,6 +237,8 @@ export function computeEchoesTracks(
   const seedSubfilters = seed.playlist_subfilters ?? {};
   const seedYear = Number(seed.year) || 0;
   const seedArtist = getPrimaryArtistKey(seed.artist);
+  const genreDf = getGenreDf(allTracks);
+  const totalN = Math.max(1, allTracks.length);
 
   const scored: Array<{ track: Track; score: number }> = [];
   for (const t of allTracks) {
@@ -229,8 +247,13 @@ export function computeEchoesTracks(
     if (isPersian !== seedIsPersian) continue;
 
     let genreMatches = 0;
+    let genreScore = 0;
     for (const g of t.genres) {
-      if (seedGenres.has(g)) genreMatches++;
+      if (seedGenres.has(g)) {
+        genreMatches++;
+        const df = genreDf.get(g) ?? 1;
+        genreScore += 1 + Math.log(totalN / (1 + df));
+      }
     }
 
     let moodRoomScore = 0;
@@ -252,7 +275,7 @@ export function computeEchoesTracks(
     // Require at least 1 shared genre OR 1 shared mood room (never match solely on structural room)
     if (genreMatches === 0 && moodRoomScore < 3.5) continue;
 
-    let score = genreMatches * 4 + moodRoomScore;
+    let score = genreScore + moodRoomScore;
     if (structuralMatch && genreMatches > 0) score += 1;
 
     const tYear = Number(t.year) || 0;
@@ -356,6 +379,13 @@ export function foldSearchText(input: string): string {
     .replace(/[\u0629\u06C0]/g, '\u0647')
     .replace(/\u0624/g, '\u0648')
     .replace(/\u200c/g, ' ')
+    .replace(/['\u2018\u2019`]/g, '')
+    .replace(/\br\s*&\s*b\b/g, 'rnb')
+    .replace(/&/g, ' and ')
+    .replace(
+      /(^|\s)([a-z](?:\.[a-z])+\.?)(?=\s|$)/g,
+      (_, sp: string, acro: string) => sp + acro.replace(/\./g, ''),
+    )
     .replace(/\s+/g, ' ')
     .trim();
 }

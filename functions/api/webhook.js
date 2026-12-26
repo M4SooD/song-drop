@@ -1,3 +1,139 @@
+const DZ1 = "https://cdn-images.dzcdn.net/images/cover/";
+const DZ2 = "https://e-cdns-images.dzcdn.net/images/cover/";
+const INLINE_CATALOG_MEMO_TTL_MS = 300_000;
+let inlineCatalogMemo = { loadedAt: 0, tracks: null };
+
+function escHtml(s) {
+  return String(s || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function unpackCoverUrl(u) {
+  if (!u) return "";
+  if (u.startsWith("dz:")) return DZ1 + u.slice(3);
+  if (u.startsWith("ez:")) return DZ2 + u.slice(3);
+  return u;
+}
+
+async function getInlineCatalogTracks(env, appUrl) {
+  const now = Date.now();
+  if (inlineCatalogMemo.tracks && now - inlineCatalogMemo.loadedAt < INLINE_CATALOG_MEMO_TTL_MS) {
+    return inlineCatalogMemo.tracks;
+  }
+  if (!env || !env.ASSETS) return [];
+  try {
+    const assetRes = await env.ASSETS.fetch(new Request(`${appUrl}/data/catalog.json`));
+    if (!assetRes || !assetRes.ok) return [];
+    const cat = await assetRes.json();
+    let tracks = [];
+    if (Array.isArray(cat.t_rows)) {
+      const dailyOrder = new Map();
+      if (Array.isArray(cat.daily_ids)) {
+        cat.daily_ids.forEach((id, idx) => dailyOrder.set(String(id), idx));
+      }
+      tracks = [];
+      for (const r of cat.t_rows) {
+        if (!Array.isArray(r) || r[12]) continue; // skip hidden tracks
+        const id = String(r[0] || `track_${r[1]}`);
+        const title = String(r[2] || "Unknown Track");
+        const artist = String(r[3] || "Unknown Artist");
+        const album = String(r[4] || "");
+        const cover = unpackCoverUrl(String(r[7] || ""));
+        tracks.push({
+          id,
+          title,
+          artist,
+          album,
+          cover: cover.startsWith("https://") ? cover : "",
+          haystack: `${title} ${artist} ${album}`.toLowerCase(),
+          dailyRank: dailyOrder.has(id) ? dailyOrder.get(id) : 999999,
+        });
+      }
+    } else if (Array.isArray(cat.tracks)) {
+      tracks = cat.tracks
+        .filter((t) => t && !t.hidden)
+        .map((t) => {
+          const id = String(t.id || `track_${t.message_id}`);
+          const title = String(t.title || "Unknown Track");
+          const artist = String(t.artist || "Unknown Artist");
+          const album = String(t.album || "");
+          const cover = unpackCoverUrl(String(t.cover_url || ""));
+          return {
+            id,
+            title,
+            artist,
+            album,
+            cover: cover.startsWith("https://") ? cover : "",
+            haystack: `${title} ${artist} ${album}`.toLowerCase(),
+            dailyRank: 999999,
+          };
+        });
+    }
+    inlineCatalogMemo = { loadedAt: now, tracks };
+    return tracks;
+  } catch {
+    return [];
+  }
+}
+
+async function handleInlineQuery(env, inlineQuery, tgApiBase, appUrl) {
+  const queryId = inlineQuery && inlineQuery.id;
+  if (!queryId) return;
+  const rawQuery = String(inlineQuery.query || "").trim().toLowerCase();
+  const baseUrl = String(appUrl || "").replace(/\/+$/, "");
+  const fallbackThumb = `${baseUrl}/assets/icon-512.png?v=6`;
+  const tracks = await getInlineCatalogTracks(env, baseUrl);
+
+  let matched = [];
+  if (!rawQuery) {
+    matched = tracks
+      .slice()
+      .sort((a, b) => a.dailyRank - b.dailyRank)
+      .slice(0, 15);
+  } else {
+    const tokens = rawQuery.split(/\s+/).filter(Boolean).slice(0, 6);
+    for (const t of tracks) {
+      if (tokens.every((tok) => t.haystack.includes(tok))) {
+        matched.push(t);
+        if (matched.length >= 15) break;
+      }
+    }
+  }
+
+  const results = matched.map((t) => {
+    const dropUrl = `${baseUrl}/d/t/${encodeURIComponent(t.id)}`;
+    const desc = t.album ? `${t.artist} · ${t.album}` : t.artist;
+    return {
+      type: "article",
+      id: t.id.slice(0, 64),
+      title: t.title.slice(0, 120),
+      description: desc.slice(0, 160),
+      thumbnail_url: t.cover || fallbackThumb,
+      input_message_content: {
+        message_text: `🎧 <b>${escHtml(t.title)}</b> — ${escHtml(t.artist)}\n${dropUrl}`,
+        parse_mode: "HTML",
+      },
+      reply_markup: {
+        inline_keyboard: [[{ text: "▶️ Listen on The Song Drop", url: dropUrl }]],
+      },
+    };
+  });
+
+  await fetch(`${tgApiBase}/answerInlineQuery`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(4000),
+    body: JSON.stringify({
+      inline_query_id: queryId,
+      results,
+      cache_time: 300,
+      is_personal: false,
+    }),
+  }).catch(() => {});
+}
+
 function timingSafeEqualStr(a, b) {
   if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
   let diff = 0;
@@ -26,6 +162,12 @@ export async function onRequestPost(context) {
 
   try {
     const update = await request.json();
+
+    // 0. Handle Telegram Inline Queries (@bot <query>)
+    if (update.inline_query) {
+      await handleInlineQuery(env, update.inline_query, tgApiBase, appUrl);
+      return new Response("OK", { status: 200 });
+    }
 
     // 1. Handle direct/private messages to the bot
     const dmOrGroup = update.message || update.edited_message;
@@ -99,7 +241,7 @@ export async function onRequestPost(context) {
           const welcome =
             `🎧 <b>The Song Drop</b>\n\n` +
             `Welcome to the Master Vault.\n` +
-            `Browse 8,900+ curated tracks, 43 listening rooms, and 650+ live performances directly inside Telegram.`;
+            `Browse 8,900+ curated tracks, 45 listening rooms, and 650+ live performances directly inside Telegram.`;
 
           await fetch(`${tgApiBase}/sendMessage`, {
             method: "POST",

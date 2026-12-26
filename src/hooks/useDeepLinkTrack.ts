@@ -1,20 +1,57 @@
-import { useEffect, useRef } from 'react';
+import type { Track } from '@shared/types';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useSearchParams } from 'react-router';
 import { useCatalog } from '@/hooks/useCatalog';
 import { getTelegramWebApp } from '@/services/telegram';
-import { useLibraryStore } from '@/stores/libraryStore';
-import { usePlayerStore } from '@/stores/playerStore';
 import { useUiStore } from '@/stores/uiStore';
 
+export interface SealedDropState {
+  track: Track;
+  from?: string;
+  note?: string;
+}
+
+let currentSealedDrop: SealedDropState | null = null;
+const sealedDropListeners = new Set<() => void>();
+
+function emitSealedDrop(): void {
+  for (const listener of sealedDropListeners) listener();
+}
+
+export function setSealedDrop(drop: SealedDropState | null): void {
+  currentSealedDrop = drop;
+  emitSealedDrop();
+}
+
+export function clearSealedDrop(): void {
+  if (!currentSealedDrop) return;
+  currentSealedDrop = null;
+  emitSealedDrop();
+}
+
+function subscribeSealedDrop(listener: () => void): () => void {
+  sealedDropListeners.add(listener);
+  return () => {
+    sealedDropListeners.delete(listener);
+  };
+}
+
+function getSealedDropSnapshot(): SealedDropState | null {
+  return currentSealedDrop;
+}
+
+export function useSealedDrop(): SealedDropState | null {
+  return useSyncExternalStore(subscribeSealedDrop, getSealedDropSnapshot, () => null);
+}
+
 /**
- * Handles shared OpenGraph drop links (/?track=<id>) and Telegram Mini App
- * start_param deep links once the catalog hydrates.
+ * Handles shared OpenGraph drop links (/?track=<id>&n=<note>&from=<sender>) and
+ * Telegram Mini App start_param deep links once the catalog hydrates, opening
+ * the Sealed Pressing Envelope so playback begins cleanly inside a user gesture.
  */
 export function useDeepLinkTrack(): void {
   const [searchParams, setSearchParams] = useSearchParams();
   const { catalog, isFullReady } = useCatalog();
-  const playTracks = usePlayerStore((s) => s.playTracks);
-  const openFullscreen = useUiStore((s) => s.openFullscreen);
   const handledRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -25,46 +62,30 @@ export function useDeepLinkTrack(): void {
 
     const cleanId = paramTrack.startsWith('track_') ? paramTrack : `track_${paramTrack}`;
     const found = catalog.tracks.find((t) => t.id === paramTrack || t.id === cleanId);
+
+    const clearDeepLinkParams = () => {
+      if (searchParams.has('track') || searchParams.has('n') || searchParams.has('from')) {
+        const next = new URLSearchParams(searchParams);
+        next.delete('track');
+        next.delete('n');
+        next.delete('from');
+        setSearchParams(next, { replace: true });
+      }
+    };
+
     if (!found) {
       if (isFullReady) {
         handledRef.current = paramTrack;
         useUiStore.getState().showToast('Track not found');
-        if (searchParams.has('track')) {
-          const next = new URLSearchParams(searchParams);
-          next.delete('track');
-          setSearchParams(next, { replace: true });
-        }
+        clearDeepLinkParams();
       }
       return;
     }
 
     handledRef.current = paramTrack;
-    playTracks([found], 0, { sourceLabel: 'Shared Drop' });
-    openFullscreen();
-
-    if (catalog.tracks.length > 1) {
-      const allTracks = catalog.tracks;
-      const trackStats = useLibraryStore.getState().tasteProfile.trackStats;
-      void import('@/workers/catalogEngine')
-        .then(({ computeEchoesTracks }) => {
-          const st = usePlayerStore.getState();
-          const cur = st.queue[st.currentIndex];
-          if (!cur || cur.id !== found.id || st.queue.length !== 1) return;
-          const echoes = computeEchoesTracks(found, allTracks, trackStats, 15).filter(
-            (t) => t.id !== found.id,
-          );
-          if (echoes.length > 0) {
-            const nextQueue = [found, ...echoes];
-            usePlayerStore.setState({ queue: nextQueue, originalQueue: [...nextQueue] });
-          }
-        })
-        .catch(() => {});
-    }
-
-    if (searchParams.has('track')) {
-      const next = new URLSearchParams(searchParams);
-      next.delete('track');
-      setSearchParams(next, { replace: true });
-    }
-  }, [catalog, isFullReady, searchParams, setSearchParams, playTracks, openFullscreen]);
+    const note = (searchParams.get('n') || '').trim().slice(0, 140) || undefined;
+    const from = (searchParams.get('from') || '').trim().slice(0, 40) || undefined;
+    setSealedDrop({ track: found, from, note });
+    clearDeepLinkParams();
+  }, [catalog, isFullReady, searchParams, setSearchParams]);
 }

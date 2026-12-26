@@ -14,8 +14,10 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { getPrimaryRoom, resolveTrackEraPlaylist } from '@/data/homeContexts';
+import { useCatalog } from '@/hooks/useCatalog';
 import { exportLocalSyncPayload, syncWithCloud } from '@/services/cloudSync';
 import {
   getDeferredInstallPrompt,
@@ -38,6 +40,70 @@ const TIERS = [
   { name: 'Curator', min: 150 },
   { name: 'Vault Keeper', min: 400 },
 ] as const;
+
+const DAY_MS = 86_400_000;
+const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'] as const;
+
+function formatUtcDateKey(d: Date): string {
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+}
+
+function parseUtcDateKey(key: string): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
+  if (!m) return null;
+  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+function computeStampStreaks(stamps: string[]) {
+  const uniqueSet = new Set(stamps);
+  const now = new Date();
+  const todayUtcMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const todayKey = formatUtcDateKey(new Date(todayUtcMs));
+
+  // Last 7 UTC days (oldest -> today)
+  const last7Days = Array.from({ length: 7 }, (_, i) => {
+    const ms = todayUtcMs - (6 - i) * DAY_MS;
+    const d = new Date(ms);
+    const key = formatUtcDateKey(d);
+    return {
+      key,
+      label: WEEKDAY_LETTERS[d.getUTCDay()] ?? '·',
+      stamped: uniqueSet.has(key),
+      isToday: key === todayKey,
+    };
+  });
+
+  // Current streak (anchored at today, or yesterday if today not yet stamped)
+  let cursorMs = todayUtcMs;
+  if (!uniqueSet.has(todayKey)) {
+    cursorMs -= DAY_MS;
+  }
+  let currentStreak = 0;
+  while (uniqueSet.has(formatUtcDateKey(new Date(cursorMs)))) {
+    currentStreak += 1;
+    cursorMs -= DAY_MS;
+  }
+
+  // Best historical streak across all recorded stamps
+  const sortedMs = [...uniqueSet]
+    .map(parseUtcDateKey)
+    .filter((v): v is number => v !== null)
+    .sort((a, b) => a - b);
+  let bestStreak = 0;
+  let run = 0;
+  for (let i = 0; i < sortedMs.length; i++) {
+    const cur = sortedMs[i];
+    const prev = i > 0 ? sortedMs[i - 1] : null;
+    if (cur !== undefined && prev !== null && prev !== undefined && cur - prev === DAY_MS) {
+      run += 1;
+    } else {
+      run = 1;
+    }
+    if (run > bestStreak) bestStreak = run;
+  }
+
+  return { last7Days, currentStreak, bestStreak };
+}
 
 function computeCollectorTier(score: number) {
   let current: (typeof TIERS)[number] = TIERS[0];
@@ -68,9 +134,11 @@ export function ProfilePassportSheet() {
   const logout = useAuthStore((s) => s.logout);
 
   const favorites = useLibraryStore((s) => s.favorites);
+  const recentPlaylists = useLibraryStore((s) => s.recentPlaylists);
   const personalPlaylists = useLibraryStore((s) => s.personalPlaylists);
   const dailyStamps = useLibraryStore((s) => s.dailyStamps);
   const tasteProfile = useLibraryStore((s) => s.tasteProfile);
+  const { catalog } = useCatalog();
 
   const [connecting, setConnecting] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -113,6 +181,49 @@ export function ProfilePassportSheet() {
     };
   }, [open]);
 
+  const { last7Days, currentStreak, bestStreak } = useMemo(
+    () => computeStampStreaks(dailyStamps),
+    [dailyStamps],
+  );
+
+  const collectorIdentity = useMemo(() => {
+    const roomScores = new Map<string, number>();
+    const eraScores = new Map<string, number>();
+    if (catalog) {
+      const favSet = new Set(favorites);
+      for (const track of catalog.tracks) {
+        const plays = tasteProfile.trackStats[track.id]?.plays ?? 0;
+        const weight = plays + (favSet.has(track.id) ? 2 : 0);
+        if (weight <= 0) continue;
+        const room = getPrimaryRoom(track);
+        if (room) roomScores.set(room, (roomScores.get(room) ?? 0) + weight);
+        const era = resolveTrackEraPlaylist(track);
+        if (era) eraScores.set(era, (eraScores.get(era) ?? 0) + weight);
+      }
+    }
+    let topRoom: string | undefined;
+    let bestRoomScore = 0;
+    for (const [room, sc] of roomScores) {
+      if (sc > bestRoomScore) {
+        bestRoomScore = sc;
+        topRoom = room;
+      }
+    }
+    if (!topRoom && recentPlaylists.length > 0) {
+      topRoom = recentPlaylists[0];
+    }
+
+    let signatureEra: string | undefined;
+    let bestEraScore = 0;
+    for (const [era, sc] of eraScores) {
+      if (sc > bestEraScore) {
+        bestEraScore = sc;
+        signatureEra = era;
+      }
+    }
+    return { topRoom, signatureEra };
+  }, [catalog, favorites, recentPlaylists, tasteProfile.trackStats]);
+
   if (!open) return null;
 
   const totalPlays = Object.values(tasteProfile.trackStats).reduce((s, x) => s + x.plays, 0);
@@ -120,6 +231,7 @@ export function ProfilePassportSheet() {
   const collectorScore =
     favorites.length * 2 + dailyStamps.length * 5 + blindReveals * 3 + totalPlays;
   const tier = computeCollectorTier(collectorScore);
+  const isPrestigeTier = collectorScore >= 50;
   const serialNum = user ? `SD-${String(user.id).slice(-4).padStart(4, '0')}` : 'SD-GUEST';
 
   // 1-Tap Telegram App Connect (/api/auth/telegram start → t.me deep-link → poll)
@@ -236,7 +348,7 @@ export function ProfilePassportSheet() {
             </div>
             <Dialog.Close
               aria-label="Close profile"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white cursor-pointer"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white cursor-pointer"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </Dialog.Close>
@@ -244,10 +356,15 @@ export function ProfilePassportSheet() {
 
           {/* Cinematic Vinyl Passport Card */}
           <div
-            className="relative overflow-hidden rounded-2xl border border-amber-gold/25 p-4 space-y-4"
+            className={`relative overflow-hidden rounded-2xl border p-4 space-y-4 ${
+              isPrestigeTier
+                ? 'border-amber-gold/55 shadow-[inset_0_1px_0_rgba(246,184,86,0.38),0_0_32px_-8px_rgba(246,184,86,0.28)]'
+                : 'border-amber-gold/25'
+            }`}
             style={{
-              background:
-                'radial-gradient(circle at 90% 10%, rgba(246,184,86,0.16), transparent 55%), linear-gradient(155deg, #131622 0%, #090a0f 100%)',
+              background: isPrestigeTier
+                ? 'linear-gradient(135deg, rgba(246,184,86,0.14) 0%, transparent 42%), radial-gradient(circle at 90% 10%, rgba(246,184,86,0.22), transparent 55%), linear-gradient(155deg, #171a28 0%, #090a0f 100%)'
+                : 'radial-gradient(circle at 90% 10%, rgba(246,184,86,0.16), transparent 55%), linear-gradient(155deg, #131622 0%, #090a0f 100%)',
             }}
           >
             {/* Concentric Vinyl Grooves */}
@@ -303,22 +420,71 @@ export function ProfilePassportSheet() {
               </div>
             </div>
 
+            {/* 7-Day Tactile Wax Seal Strip */}
+            <div className="relative z-10 space-y-2 pt-2 border-t border-white/10">
+              <div className="flex items-center justify-between text-[10px] font-mono">
+                <span className="font-bold uppercase tracking-[0.14em] text-amber-soft/90">
+                  7-Day Wax Seals
+                </span>
+                <span className="text-slate-400 tabular-nums">
+                  {currentStreak > 0 ? `🔥 ${currentStreak}d` : '0d'} · Best {bestStreak}d
+                </span>
+              </div>
+              <ul
+                className="grid grid-cols-7 gap-1.5"
+                aria-label="Last 7 days Daily Pressing seals"
+              >
+                {last7Days.map((day) => (
+                  <li key={day.key} className="flex flex-col items-center gap-1">
+                    <span
+                      title={`${day.key}${day.stamped ? ' — Stamped' : ' — Open'}`}
+                      className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition-all ${
+                        day.stamped
+                          ? 'bg-gradient-to-br from-amber-gold to-amber-soft text-obsidian-950 shadow-[0_0_12px_rgba(246,184,86,0.42)] ring-1 ring-amber-gold/70'
+                          : day.isToday
+                            ? 'border border-amber-gold/40 bg-white/[0.03] shadow-[inset_0_1px_2px_rgba(0,0,0,0.65)]'
+                            : 'border border-white/12 bg-white/[0.02] shadow-[inset_0_1px_2px_rgba(0,0,0,0.65)]'
+                      }`}
+                    >
+                      {day.stamped ? (
+                        <Check className="h-3.5 w-3.5 stroke-[3]" aria-hidden="true" />
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            day.isToday ? 'bg-amber-gold/55' : 'bg-white/12'
+                          }`}
+                        />
+                      )}
+                    </span>
+                    <span
+                      className={`text-[9px] font-mono font-bold ${
+                        day.isToday ? 'text-amber-gold' : 'text-slate-400'
+                      }`}
+                    >
+                      {day.label}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
             {/* Passport Stats */}
             <div className="relative z-10 grid grid-cols-4 gap-2 pt-2 border-t border-white/10 text-center">
               <div>
-                <div className="text-sm font-black text-white">{favorites.length}</div>
+                <div className="text-sm font-extrabold text-white">{favorites.length}</div>
                 <div className="text-[10px] text-slate-400">Liked</div>
               </div>
               <div>
-                <div className="text-sm font-black text-amber-gold">{dailyStamps.length}</div>
+                <div className="text-sm font-extrabold text-amber-gold">{dailyStamps.length}</div>
                 <div className="text-[10px] text-slate-400">Stamps</div>
               </div>
               <div>
-                <div className="text-sm font-black text-white">{personalPlaylists.length}</div>
+                <div className="text-sm font-extrabold text-white">{personalPlaylists.length}</div>
                 <div className="text-[10px] text-slate-400">Crates</div>
               </div>
               <div>
-                <div className="text-sm font-black text-amber-soft">{blindReveals}</div>
+                <div className="text-sm font-extrabold text-amber-soft">{blindReveals}</div>
                 <div className="text-[10px] text-slate-400">Blinds</div>
               </div>
             </div>
@@ -346,6 +512,9 @@ export function ProfilePassportSheet() {
                     stampsCount: dailyStamps.length,
                     cratesCount: personalPlaylists.length,
                     blindReveals,
+                    topRoom: collectorIdentity.topRoom,
+                    signatureEra: collectorIdentity.signatureEra,
+                    streak: currentStreak,
                   });
                   if (outcome === 'shared') showToast('Passport card shared');
                   else if (outcome === 'downloaded') showToast('Passport PNG saved');
@@ -450,7 +619,7 @@ export function ProfilePassportSheet() {
                       }
                     });
                   }}
-                  className="flex-shrink-0 rounded-full bg-amber-gold px-3 py-1.5 text-[11px] font-extrabold text-obsidian-950 hover:brightness-110 transition-all cursor-pointer"
+                  className="flex-shrink-0 min-h-10 rounded-full bg-amber-gold px-3.5 py-2 text-[11px] font-extrabold text-obsidian-950 hover:brightness-110 transition-all cursor-pointer"
                 >
                   Install
                 </button>
@@ -463,7 +632,7 @@ export function ProfilePassportSheet() {
             <button
               type="button"
               onClick={handleExportBackup}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] py-2 text-xs font-bold text-slate-200 hover:bg-white/10 cursor-pointer"
+              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] py-2 text-xs font-bold text-slate-200 hover:bg-white/10 cursor-pointer"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Export JSON</span>
@@ -471,7 +640,7 @@ export function ProfilePassportSheet() {
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] py-2 text-xs font-bold text-slate-200 hover:bg-white/10 cursor-pointer"
+              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] py-2 text-xs font-bold text-slate-200 hover:bg-white/10 cursor-pointer"
             >
               <Upload className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Restore JSON</span>

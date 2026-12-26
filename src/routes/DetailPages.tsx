@@ -810,9 +810,9 @@ function EditorialDetailHero({
         </div>
       )}
 
-      <div className="relative z-10 flex flex-col sm:flex-row items-center sm:items-center gap-4 sm:gap-7 text-center sm:text-left">
+      <div className="relative z-10 grid grid-cols-[auto_minmax(0,1fr)] items-center sm:items-start gap-x-3.5 gap-y-3 sm:gap-x-7 sm:gap-y-2.5 text-left">
         {/* Artwork Stage (Click to Enlarge Lightbox when lightboxCover is set) */}
-        <div className="relative z-0 flex-shrink-0">
+        <div className="relative z-0 flex-shrink-0 sm:row-span-2 sm:self-center">
           {lightboxCover ? (
             <button
               type="button"
@@ -826,9 +826,9 @@ function EditorialDetailHero({
               {artwork}
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute right-2 bottom-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-obsidian-950/70 border border-white/15 text-ivory-bright/85 opacity-75 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 backdrop-blur-md transition-opacity"
+                className="pointer-events-none absolute right-1.5 bottom-1.5 sm:right-2 sm:bottom-2 inline-flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full bg-obsidian-950/70 border border-white/15 text-ivory-bright/85 opacity-75 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 backdrop-blur-md transition-opacity"
               >
-                <Maximize2 className="h-3.5 w-3.5" />
+                <Maximize2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
               </span>
             </button>
           ) : (
@@ -836,37 +836,38 @@ function EditorialDetailHero({
           )}
         </div>
 
-        {/* Editorial Typography & Controls */}
-        <div className="relative z-10 min-w-0 flex-1 flex flex-col items-center sm:items-start space-y-2 sm:space-y-2.5 w-full">
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-            {eyebrow}
-          </div>
+        {/* Top Lockup: Eyebrow, Title & Meta (side-by-side with 96px sleeve on mobile) */}
+        <div className="relative z-10 min-w-0 flex flex-col items-start space-y-1 sm:space-y-2 w-full">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">{eyebrow}</div>
 
           <h1
             dir="auto"
-            className="text-2xl sm:text-3xl font-black tracking-[-0.03em] text-ivory-bright leading-[1.1] max-w-full"
+            className="text-xl sm:text-3xl font-extrabold tracking-[-0.03em] text-ivory-bright leading-[1.12] max-w-full"
           >
             {title}
           </h1>
 
+          <div className="flex flex-wrap items-center gap-x-1.5 sm:gap-x-2 gap-y-0.5 text-[11px] font-mono text-slate-400 tabular-nums">
+            {metaLine}
+          </div>
+        </div>
+
+        {/* Lower Editorial Body: Liner Note, Chips & Single-Row Action Bar */}
+        <div className="relative z-10 col-span-2 sm:col-span-1 sm:col-start-2 min-w-0 flex flex-col items-start space-y-2.5 w-full">
           {linerNote && (
             <p
               dir="auto"
-              className="text-xs sm:text-[13px] italic text-slate-300/90 leading-relaxed max-w-xl sm:border-l-2 sm:pl-3"
+              className="text-xs sm:text-[13px] italic text-slate-300/90 leading-relaxed max-w-xl border-l-2 pl-2.5 sm:pl-3"
               style={{ borderColor: `rgba(${rgb}, 0.65)` }}
             >
               “{linerNote}”
             </p>
           )}
 
-          {chips && <div className="w-full pt-0.5">{chips}</div>}
+          {chips && <div className="w-full">{chips}</div>}
 
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2 gap-y-1 text-[11px] font-mono text-slate-400 tabular-nums">
-            {metaLine}
-          </div>
-
-          {/* Action Bar */}
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2 pt-1">
+          {/* Action Bar (all 5 buttons fit cleanly on one row at 390px) */}
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-0.5">
             <button
               type="button"
               disabled={!tracks.length}
@@ -879,7 +880,7 @@ function EditorialDetailHero({
                     }
                   : undefined
               }
-              className={`inline-flex min-h-[42px] min-w-[82px] sm:min-w-[112px] justify-center items-center gap-1.5 sm:gap-2 rounded-full px-3 sm:px-5 py-2.5 text-xs font-extrabold active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all disabled:opacity-40 cursor-pointer ${
+              className={`inline-flex min-h-[40px] sm:min-h-[42px] min-w-[78px] sm:min-w-[112px] justify-center items-center gap-1.5 sm:gap-2 rounded-full px-3 sm:px-5 py-2 sm:py-2.5 text-xs font-extrabold active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all disabled:opacity-40 cursor-pointer ${
                 isContextPlaying
                   ? 'text-obsidian-950'
                   : 'bg-matte-ivory text-obsidian-950 shadow-[0_8px_24px_-4px_rgba(246,184,86,0.26)] hover:bg-white'
@@ -899,7 +900,7 @@ function EditorialDetailHero({
               type="button"
               disabled={!tracks.length}
               onClick={handleShufflePlay}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-white/[0.11] bg-white/[0.06] backdrop-blur-md px-2.5 sm:px-4 py-2.5 text-xs font-bold text-ivory-bright hover:bg-white/[0.11] hover:border-white/25 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all disabled:opacity-40 cursor-pointer"
+              className="inline-flex min-h-[40px] sm:min-h-[42px] items-center gap-1.5 rounded-full border border-white/[0.11] bg-white/[0.06] backdrop-blur-md px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs font-bold text-ivory-bright hover:bg-white/[0.11] hover:border-white/25 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all disabled:opacity-40 cursor-pointer"
             >
               <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Shuffle</span>
@@ -951,7 +952,7 @@ function EditorialDetailHero({
             </button>
           </div>
 
-          {footerSlot && <div className="w-full pt-2">{footerSlot}</div>}
+          {footerSlot && <div className="w-full pt-1">{footerSlot}</div>}
         </div>
       </div>
 
@@ -1359,7 +1360,7 @@ export function PlaylistDetailPage() {
           ) : undefined
         }
         artwork={
-          <div className="relative h-40 w-40 sm:h-52 sm:w-52 overflow-hidden rounded-2xl border border-white/15 bg-obsidian-800 shadow-[0_14px_32px_rgba(0,0,0,0.58)] ring-1 ring-inset ring-white/[0.14]">
+          <div className="relative h-24 w-24 sm:h-52 sm:w-52 overflow-hidden rounded-2xl border border-white/15 bg-obsidian-800 shadow-[0_14px_32px_rgba(0,0,0,0.58)] ring-1 ring-inset ring-white/[0.14]">
             <img
               src={coverUrl}
               alt={roomName}
@@ -1434,7 +1435,7 @@ export function PlaylistDetailPage() {
         }
         chips={
           signatureArtists.length > 0 ? (
-            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
+            <div className="flex flex-wrap items-center justify-start gap-1.5">
               {signatureArtists.map((artist) => (
                 <button
                   key={artist.name}
@@ -1802,7 +1803,7 @@ export function ArtistDetailPage() {
             : undefined
         }
         artwork={
-          <div className="relative h-40 w-40 sm:h-48 sm:w-48 overflow-hidden rounded-2xl border border-amber-gold/25 bg-obsidian-800 shadow-[0_24px_56px_rgba(0,0,0,0.8)]">
+          <div className="relative h-24 w-24 sm:h-48 sm:w-48 overflow-hidden rounded-2xl border border-amber-gold/25 bg-obsidian-800 shadow-[0_24px_56px_rgba(0,0,0,0.8)]">
             <img
               src={coverUrl}
               alt={artistName}
@@ -1822,7 +1823,7 @@ export function ArtistDetailPage() {
         }
         chips={
           topGenres.length > 0 ? (
-            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
+            <div className="flex flex-wrap items-center justify-start gap-1.5">
               {topGenres.map((g) => (
                 <button
                   key={g}
@@ -2190,7 +2191,7 @@ export function GenreDetailPage() {
         sourceLabel={genreName}
         artwork={
           mosaicCovers.length >= 4 ? (
-            <div className="grid grid-cols-2 gap-[2px] h-40 w-40 sm:h-48 sm:w-48 overflow-hidden rounded-2xl border border-white/15 bg-obsidian-950 shadow-[0_24px_56px_rgba(0,0,0,0.8)]">
+            <div className="grid grid-cols-2 gap-[2px] h-24 w-24 sm:h-48 sm:w-48 overflow-hidden rounded-2xl border border-white/15 bg-obsidian-950 shadow-[0_24px_56px_rgba(0,0,0,0.8)]">
               {mosaicCovers.map((src) => (
                 <img
                   key={src}
@@ -2206,7 +2207,7 @@ export function GenreDetailPage() {
               ))}
             </div>
           ) : (
-            <div className="h-40 w-40 sm:h-48 sm:w-48 overflow-hidden rounded-2xl border border-white/15 bg-obsidian-800 shadow-[0_24px_56px_rgba(0,0,0,0.8)]">
+            <div className="h-24 w-24 sm:h-48 sm:w-48 overflow-hidden rounded-2xl border border-white/15 bg-obsidian-800 shadow-[0_24px_56px_rgba(0,0,0,0.8)]">
               <img
                 src={getTrackCoverUrl(genreTracks[0])}
                 alt={genreName}

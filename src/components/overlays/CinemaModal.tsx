@@ -11,7 +11,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
 import { useCatalog } from '@/hooks/useCatalog';
@@ -121,10 +121,14 @@ export function CinemaModal() {
   useEffect(() => {
     if (cinema.open) {
       setMounted(true);
+      let raf2 = 0;
       const raf1 = requestAnimationFrame(() => {
-        requestAnimationFrame(() => setVisible(true));
+        raf2 = requestAnimationFrame(() => setVisible(true));
       });
-      return () => cancelAnimationFrame(raf1);
+      return () => {
+        cancelAnimationFrame(raf1);
+        if (raf2) cancelAnimationFrame(raf2);
+      };
     }
     setVisible(false);
     // Pause audio immediately on close while exit animation plays
@@ -156,6 +160,8 @@ export function CinemaModal() {
   }, [current?.t, catalog?.all_artists]);
 
   const modalBoxRef = useRef<HTMLDivElement | null>(null);
+  const prevBoxRectRef = useRef<DOMRect | null>(null);
+  const prevMinimizedRef = useRef(isMinimized);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const mountRef = useRef<HTMLDivElement | null>(null);
   const playerRef = useRef<YTPlayerInstance | null>(null);
@@ -420,6 +426,36 @@ export function CinemaModal() {
     }
   }, [cinema.open, current?.id, current?.d, syncProgressDom]);
 
+  // WAAPI FLIP transition for smooth Modal <-> Corner PiP glide (zero iframe reload)
+  useLayoutEffect(() => {
+    if (prevMinimizedRef.current === isMinimized) return;
+    prevMinimizedRef.current = isMinimized;
+    const first = prevBoxRectRef.current;
+    prevBoxRectRef.current = null;
+    const el = modalBoxRef.current;
+    if (!first || !el || typeof el.animate !== 'function') return;
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+    const last = el.getBoundingClientRect();
+    if (!first.width || !first.height || !last.width || !last.height) return;
+    const dx = first.left + first.width / 2 - (last.left + last.width / 2);
+    const dy = first.top + first.height / 2 - (last.top + last.height / 2);
+    const sx = first.width / last.width;
+    const sy = first.height / last.height;
+    el.animate(
+      [
+        { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})` },
+        { transform: 'translate3d(0, 0, 0) scale(1, 1)' },
+      ],
+      { duration: 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+    );
+  }, [isMinimized]);
+
   // Destroy YT.Player & exit fullscreen cleanly once unmounted after exit animation
   useEffect(() => {
     if (!mounted) {
@@ -545,6 +581,9 @@ export function CinemaModal() {
 
   const handleMinimize = () => {
     triggerHaptic('light');
+    if (modalBoxRef.current) {
+      prevBoxRectRef.current = modalBoxRef.current.getBoundingClientRect();
+    }
     if (document.fullscreenElement) {
       void document.exitFullscreen().catch(() => {});
     }
@@ -554,6 +593,9 @@ export function CinemaModal() {
 
   const handleExpand = () => {
     triggerHaptic('light');
+    if (modalBoxRef.current) {
+      prevBoxRectRef.current = modalBoxRef.current.getBoundingClientRect();
+    }
     setCinemaMinimized(false);
   };
 

@@ -8,6 +8,7 @@ import {
   buildBlindQueue,
   markBlindTrackSeen,
   pickContrastBlindTrack,
+  pickInitialBlindTrack,
   pickMatchingBlindTrack,
 } from '@/services/blindListenEngine';
 import { triggerHaptic } from '@/services/telegram';
@@ -68,9 +69,8 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
     if (blindMaskedTrackId && currentTrack?.id === blindMaskedTrackId) {
       return currentTrack;
     }
-    return globalPool.length > 0
-      ? (globalPool[Math.floor(Math.random() * globalPool.length)] ?? null)
-      : null;
+    const lib = useLibraryStore.getState();
+    return pickInitialBlindTrack(globalPool, lib.tasteProfile.trackStats, lib.favorites);
   });
   const [revealed, setRevealed] = useState(false);
 
@@ -94,7 +94,8 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
       return;
     }
     if (!blindTrack && globalPool.length > 0) {
-      setBlindTrack(globalPool[Math.floor(Math.random() * globalPool.length)] ?? null);
+      const lib = useLibraryStore.getState();
+      setBlindTrack(pickInitialBlindTrack(globalPool, lib.tasteProfile.trackStats, lib.favorites));
     }
   }, [blindMaskedTrackId, currentTrack, sourceLabel, blindTrack, revealed, globalPool]);
 
@@ -143,12 +144,12 @@ export function BlindListenCard({ catalog }: { catalog: HydratedCatalog }) {
     if (!globalPool.length) return;
     triggerHaptic('light');
     markBlindTrackSeen(blindTrack.id);
-    const stats = useLibraryStore.getState().tasteProfile.trackStats;
-    const smartNext =
-      revealed && isFav
-        ? pickMatchingBlindTrack(blindTrack, globalPool, stats)
-        : pickContrastBlindTrack(blindTrack, globalPool, stats);
-    const next = smartNext ?? globalPool[Math.floor(Math.random() * globalPool.length)] ?? null;
+    const lib = useLibraryStore.getState();
+    const stats = lib.tasteProfile.trackStats;
+    const smartNext = revealed
+      ? pickMatchingBlindTrack(blindTrack, globalPool, stats)
+      : pickContrastBlindTrack(blindTrack, globalPool, stats);
+    const next = smartNext ?? pickInitialBlindTrack(globalPool, stats, lib.favorites);
     setBlindTrack(next);
     setRevealed(false);
   };

@@ -1,4 +1,5 @@
 import type { UserSyncPayload } from '@shared/types';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -8,6 +9,17 @@ import type { BeforeInstallPromptEvent } from '@/services/pwa';
 import { useAuthStore } from '@/stores/authStore';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { useUiStore } from '@/stores/uiStore';
+
+function renderPassportSheet() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        <ProfilePassportSheet />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
 
 afterEach(() => {
   window.__sdInstallPrompt = null;
@@ -70,11 +82,7 @@ describe('Phase 4 — Cloud Sync Merge & Vinyl Passport ProfileSheet', () => {
     });
     useUiStore.setState({ profileSheetOpen: true });
 
-    render(
-      <MemoryRouter>
-        <ProfilePassportSheet />
-      </MemoryRouter>,
-    );
+    renderPassportSheet();
 
     expect(screen.getByText(/VINYL PASSPORT/i)).toBeTruthy();
     expect(screen.getByText(/1-Tap Connect with Telegram/i)).toBeTruthy();
@@ -91,11 +99,7 @@ describe('Phase 4 — Cloud Sync Merge & Vinyl Passport ProfileSheet', () => {
     useAuthStore.setState({ user: null, sessionToken: null, lastSyncedAt: null });
     useUiStore.setState({ profileSheetOpen: true });
 
-    const { unmount } = render(
-      <MemoryRouter>
-        <ProfilePassportSheet />
-      </MemoryRouter>,
-    );
+    const { unmount } = renderPassportSheet();
 
     expect(screen.getByText('Install Song Drop App')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Install' }));
@@ -111,11 +115,7 @@ describe('Phase 4 — Cloud Sync Merge & Vinyl Passport ProfileSheet', () => {
       WebApp: { initData: 'user=123' },
     };
 
-    render(
-      <MemoryRouter>
-        <ProfilePassportSheet />
-      </MemoryRouter>,
-    );
+    renderPassportSheet();
     expect(screen.queryByText('Install Song Drop App')).toBeNull();
   });
 });

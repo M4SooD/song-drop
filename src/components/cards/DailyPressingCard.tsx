@@ -15,9 +15,29 @@ import {
   splitTrackArtists,
 } from '@/workers/catalogEngine';
 
-function getTodayUtcKey(): string {
-  const d = new Date();
+function formatUtcKey(d: Date): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+}
+
+function getTodayUtcKey(): string {
+  return formatUtcKey(new Date());
+}
+
+function computeCurrentUtcStreak(stamps: string[], todayKey: string): number {
+  if (!stamps.length) return 0;
+  const set = new Set(stamps);
+  const now = new Date();
+  let cursor = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  if (!set.has(todayKey)) {
+    cursor = new Date(cursor.getTime() - 86_400_000);
+    if (!set.has(formatUtcKey(cursor))) return 0;
+  }
+  let streak = 0;
+  while (set.has(formatUtcKey(cursor))) {
+    streak += 1;
+    cursor = new Date(cursor.getTime() - 86_400_000);
+  }
+  return streak;
 }
 
 /** Isolated 4Hz GPU-composited progress bar leaf so DailyPressingCard stays at 0Hz re-renders */
@@ -102,6 +122,10 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
 
   const dailyStamps = useLibraryStore((s) => s.dailyStamps);
   const isStamped = dailyStamps.includes(todayKey);
+  const currentStreak = useMemo(
+    () => computeCurrentUtcStreak(dailyStamps, todayKey),
+    [dailyStamps, todayKey],
+  );
   const isFav = useLibraryStore((s) => (track ? s.favorites.includes(track.id) : false));
   const toggleFavorite = useLibraryStore((s) => s.toggleFavorite);
 
@@ -190,6 +214,16 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
             <span className="text-[10px] leading-none font-mono font-semibold text-slate-400 tabular-nums">
               NO. {String(pick.issue).padStart(3, '0')}
             </span>
+            {currentStreak >= 1 && (
+              <span
+                title={`${currentStreak}-day streak`}
+                className="inline-flex items-center gap-0.5 rounded-full border border-amber-gold/35 bg-amber-gold/12 px-2 py-0.5 text-[10px] leading-none font-mono font-bold text-amber-gold tabular-nums whitespace-nowrap"
+              >
+                <span aria-hidden="true">🔥</span>
+                <span>{currentStreak}d</span>
+                <span className="sr-only"> streak</span>
+              </span>
+            )}
             <DailyStampBadge
               trackId={track.id}
               fallbackDur={track.duration || 180}

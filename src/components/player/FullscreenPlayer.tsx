@@ -878,15 +878,18 @@ function FullscreenPlayerStage({ track }: { track: Track }) {
       } fixed inset-0 z-[60] flex flex-col h-[100dvh] overflow-hidden overscroll-contain bg-obsidian-950 text-ivory-bright pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]`}
     >
       {/* Cinematic 3-Layer Ambient Theater Lighting (0Hz GPU wash + dual-orb halo + contrast scrim) */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden [contain:strict]"
+      >
         <img
           src={getTrackCoverUrl(track)}
           alt=""
           aria-hidden="true"
-          className="absolute inset-0 h-full w-full object-cover blur-[64px] saturate-[1.45] transition-opacity duration-700"
+          className="absolute inset-0 h-full w-full object-cover blur-2xl saturate-[1.45] transition-opacity duration-700"
           style={{
             opacity: isBlindMasked ? 0 : isPlaying ? 0.36 : 0.22,
-            transform: 'translate3d(0, 0, 0) scale(1.25)',
+            transform: 'translate3d(0, 0, 0) scale(1.22)',
           }}
         />
         <div

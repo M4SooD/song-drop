@@ -13,6 +13,11 @@ let lastWarmedMsgId: string | null = null;
 let trackedId: string | null = null;
 let lastTickPos = 0;
 let accumulatedSec = 0;
+let lastPositionSyncTs = 0;
+let recoveryTrackId: string | null = null;
+let recoveryAttempts = 0;
+
+const MAX_RECOVERY_ATTEMPTS = 2;
 
 export function getAccumulatedListenSeconds(trackId: string | undefined): number {
   return trackId && trackId === trackedId ? accumulatedSec : 0;
@@ -69,10 +74,59 @@ export function initAudioBridge(): void {
 
   const audio = audioEngine.getElement();
 
+  const syncRecoveryTrack = (trackId: string | undefined) => {
+    if (trackId && trackId !== recoveryTrackId) {
+      recoveryTrackId = trackId;
+      recoveryAttempts = 0;
+    }
+  };
+
+  const attemptRecovery = (isErrorRetry: boolean): boolean => {
+    const state = usePlayerStore.getState();
+    const cur = state.queue[state.currentIndex];
+    if (!cur || !audioEngine.wantsPlay()) return false;
+    syncRecoveryTrack(cur.id);
+    if (recoveryAttempts >= MAX_RECOVERY_ATTEMPTS) return false;
+    if (!isErrorRetry && (audio.paused || audio.readyState >= 3)) return false;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+
+    recoveryAttempts += 1;
+    const stalledTrackId = cur.id;
+    const resumeAt = audio.currentTime || 0;
+    recoveringStall = true;
+    audio.load();
+    audio.addEventListener(
+      'loadedmetadata',
+      () => {
+        recoveringStall = false;
+        const latest = usePlayerStore.getState();
+        const latestCur = latest.queue[latest.currentIndex];
+        if (!latestCur || latestCur.id !== stalledTrackId || !audioEngine.wantsPlay()) return;
+        if (resumeAt > 1 && Number.isFinite(audio.duration) && resumeAt < audio.duration - 1) {
+          audio.currentTime = resumeAt;
+        }
+        void Promise.resolve(audio.play()).catch(() => {});
+      },
+      { once: true, signal },
+    );
+    return true;
+  };
+
+  const armStallWatchdog = () => {
+    usePlayerStore.getState().setPlaybackFlags({ isBuffering: true });
+    clearStallWatchdog();
+    // iOS Stall Watchdog: if stalled > 8s while user expects playback, gently recover (max 2 attempts)
+    stallWatchdogTimer = setTimeout(() => {
+      attemptRecovery(false);
+    }, 8000);
+  };
+
   audio.addEventListener(
     'playing',
     () => {
       recoveringStall = false;
+      recoveryAttempts = 0;
+      lastPositionSyncTs = 0;
       clearStallWatchdog();
       if ('mediaSession' in navigator) {
         navigator.mediaSession.playbackState = 'playing';
@@ -80,10 +134,13 @@ export function initAudioBridge(): void {
       const state = usePlayerStore.getState();
       state.setPlaybackFlags({ isPlaying: true, isBuffering: false });
       const cur = state.queue[state.currentIndex];
-      if (cur && cur.id !== trackedId) {
-        trackedId = cur.id;
-        accumulatedSec = 0;
-        lastTickPos = audio.currentTime || 0;
+      if (cur) {
+        recoveryTrackId = cur.id;
+        if (cur.id !== trackedId) {
+          trackedId = cur.id;
+          accumulatedSec = 0;
+          lastTickPos = audio.currentTime || 0;
+        }
       }
     },
     { signal },
@@ -115,38 +172,8 @@ export function initAudioBridge(): void {
     { signal },
   );
 
-  audio.addEventListener(
-    'waiting',
-    () => {
-      usePlayerStore.getState().setPlaybackFlags({ isBuffering: true });
-      clearStallWatchdog();
-      // iOS Stall Watchdog: if stalled > 8s while user expects playback, gently recover
-      stallWatchdogTimer = setTimeout(() => {
-        const state = usePlayerStore.getState();
-        const cur = state.queue[state.currentIndex];
-        if (!cur || audio.paused || audio.readyState >= 3) return;
-        const stalledTrackId = cur.id;
-        const resumeAt = audio.currentTime || 0;
-        recoveringStall = true;
-        audio.load();
-        audio.addEventListener(
-          'loadedmetadata',
-          () => {
-            recoveringStall = false;
-            const latest = usePlayerStore.getState();
-            const latestCur = latest.queue[latest.currentIndex];
-            if (!latestCur || latestCur.id !== stalledTrackId || !audioEngine.wantsPlay()) return;
-            if (resumeAt > 1 && Number.isFinite(audio.duration) && resumeAt < audio.duration - 1) {
-              audio.currentTime = resumeAt;
-            }
-            void Promise.resolve(audio.play()).catch(() => {});
-          },
-          { once: true, signal },
-        );
-      }, 8000);
-    },
-    { signal },
-  );
+  audio.addEventListener('waiting', armStallWatchdog, { signal });
+  audio.addEventListener('stalled', armStallWatchdog, { signal });
 
   audio.addEventListener(
     'timeupdate',
@@ -200,12 +227,15 @@ export function initAudioBridge(): void {
         }
       }
 
-      // Update lock-screen position scrubber
+      // Update lock-screen position scrubber (throttled to ~1Hz)
+      const nowTs = Date.now();
       if (
+        nowTs - lastPositionSyncTs >= 1000 &&
         'mediaSession' in navigator &&
         typeof navigator.mediaSession.setPositionState === 'function'
       ) {
         if (Number.isFinite(dur) && dur > 0 && pos <= dur) {
+          lastPositionSyncTs = nowTs;
           try {
             navigator.mediaSession.setPositionState({
               duration: dur,
@@ -257,6 +287,13 @@ export function initAudioBridge(): void {
     () => {
       recoveringStall = false;
       clearStallWatchdog();
+      // Bounded 1-shot auto-retry on transient network / expired-path MediaError (codes 2 or 4)
+      const errCode = audio.error?.code;
+      const isTransientError = errCode === 2 || errCode === 4;
+      if (isTransientError && recoveryAttempts < 1 && attemptRecovery(true)) {
+        usePlayerStore.getState().setPlaybackFlags({ isBuffering: true });
+        return;
+      }
       audioEngine.clearWantPlay();
       usePlayerStore.getState().setPlaybackFlags({ isPlaying: false, isBuffering: false });
       useUiStore.getState().showToast('Stream unavailable — try skipping');
@@ -277,11 +314,26 @@ export function initAudioBridge(): void {
           void audioEngine.pauseWithFade(120).catch(() => {});
         }
       });
+      navigator.mediaSession.setActionHandler('stop', () => {
+        void audioEngine.pauseWithFade(80).catch(() => {});
+        usePlayerStore.getState().setPlaybackFlags({ isPlaying: false, isBuffering: false });
+      });
       navigator.mediaSession.setActionHandler('previoustrack', () => {
         usePlayerStore.getState().prevTrack();
       });
       navigator.mediaSession.setActionHandler('nexttrack', () => {
         usePlayerStore.getState().nextTrack();
+      });
+      navigator.mediaSession.setActionHandler('seekbackward', (details) => {
+        const offset = typeof details?.seekOffset === 'number' ? details.seekOffset : 10;
+        const curPos = audio.currentTime || 0;
+        usePlayerStore.getState().seek(Math.max(0, curPos - offset));
+      });
+      navigator.mediaSession.setActionHandler('seekforward', (details) => {
+        const offset = typeof details?.seekOffset === 'number' ? details.seekOffset : 10;
+        const curPos = audio.currentTime || 0;
+        const dur = Number.isFinite(audio.duration) ? audio.duration : curPos + offset;
+        usePlayerStore.getState().seek(Math.min(dur, curPos + offset));
       });
       navigator.mediaSession.setActionHandler('seekto', (details) => {
         if (typeof details.seekTime === 'number') {
@@ -321,4 +373,7 @@ export function teardownAudioBridgeForTests(): void {
   trackedId = null;
   lastTickPos = 0;
   accumulatedSec = 0;
+  lastPositionSyncTs = 0;
+  recoveryTrackId = null;
+  recoveryAttempts = 0;
 }

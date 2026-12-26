@@ -13,21 +13,38 @@ export interface LyricsResult {
 
 function parseLrc(lrc: string): ParsedLyricLine[] {
   const out: ParsedLyricLine[] = [];
+  const offsetMatch = lrc.match(/\[offset:\s*([+-]?\d+)\s*\]/i);
+  const offsetSec = offsetMatch?.[1] ? (Number(offsetMatch[1]) || 0) / 1000 : 0;
   const tagRe = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g;
   for (const line of lrc.split('\n')) {
     const matches = [...line.matchAll(tagRe)];
     if (!matches.length) continue;
     const text = line.replace(tagRe, '').trim();
-    if (!text) continue;
     for (const match of matches) {
       const min = Number(match[1] ?? 0);
       const sec = Number(match[2] ?? 0);
       const msRaw = match[3] ?? '0';
       const ms = Number(msRaw.padEnd(3, '0').slice(0, 3));
-      out.push({ time: min * 60 + sec + ms / 1000, text });
+      const shifted = Math.max(0, min * 60 + sec + ms / 1000 - offsetSec);
+      out.push({ time: shifted, text });
     }
   }
-  return out.sort((a, b) => a.time - b.time);
+  out.sort((a, b) => a.time - b.time);
+  const cleaned: ParsedLyricLine[] = [];
+  for (let i = 0; i < out.length; i++) {
+    const entry = out[i];
+    if (!entry) continue;
+    if (!entry.text) {
+      const hasNext = i < out.length - 1;
+      const prev = cleaned[cleaned.length - 1];
+      if (hasNext && prev && prev.text !== '') {
+        cleaned.push(entry);
+      }
+      continue;
+    }
+    cleaned.push(entry);
+  }
+  return cleaned;
 }
 
 export function useTrackLyrics(track: Track | null | undefined, enabled: boolean) {

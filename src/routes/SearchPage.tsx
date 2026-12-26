@@ -281,6 +281,37 @@ export function SearchPage() {
     [catalog],
   );
 
+  // Pick up to 2 distinct track covers per genre from already-loaded catalog.tracks (zero extra fetches)
+  const genreCoversMap = useMemo(() => {
+    const map = new Map<string, string[]>();
+    if (!catalog) return map;
+    const seenArtistsByGenre = new Map<string, Set<string>>();
+    for (const t of catalog.tracks) {
+      if (t.hidden || !t.cover_url) continue;
+      const coverUrl = getTrackCoverUrl(t);
+      if (!coverUrl || coverUrl.includes('/assets/logo.png')) continue;
+      const leadArtist = foldSearchText(splitTrackArtists(t.artist)[0] ?? '');
+      for (const g of t.genres) {
+        if (!g) continue;
+        let list = map.get(g);
+        if (!list) {
+          list = [];
+          map.set(g, list);
+        }
+        if (list.length >= 2 || list.includes(coverUrl)) continue;
+        let seenArtists = seenArtistsByGenre.get(g);
+        if (!seenArtists) {
+          seenArtists = new Set();
+          seenArtistsByGenre.set(g, seenArtists);
+        }
+        if (leadArtist && seenArtists.has(leadArtist)) continue;
+        if (leadArtist) seenArtists.add(leadArtist);
+        list.push(coverUrl);
+      }
+    }
+    return map;
+  }, [catalog]);
+
   const scopeTabs = useMemo(() => {
     const roomsAndGenres = results.playlists.length + (results.genres?.length ?? 0);
     const tabs: Array<{ id: ScopeTab; label: string; count?: number }> = [
@@ -388,7 +419,7 @@ export function SearchPage() {
                     triggerHaptic('light');
                     setScope(tab.id);
                   }}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 min-h-9 text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 min-h-10 text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                     active
                       ? 'bg-matte-ivory text-obsidian-950 shadow-[0_4px_14px_rgba(246,184,86,0.16)]'
                       : 'border border-white/[0.09] bg-white/[0.045] text-slate-300 hover:text-white hover:bg-white/[0.09] hover:border-white/[0.18]'
@@ -416,7 +447,7 @@ export function SearchPage() {
                     triggerHaptic('light');
                     updateQuery(term);
                   }}
-                  className="pl-3 pr-1.5 py-2 text-xs font-semibold text-slate-200 hover:text-white whitespace-nowrap cursor-pointer"
+                  className="inline-flex min-h-10 items-center pl-3.5 pr-1.5 py-2 text-xs font-semibold text-slate-200 hover:text-white whitespace-nowrap cursor-pointer"
                 >
                   {term}
                 </button>
@@ -424,16 +455,16 @@ export function SearchPage() {
                   type="button"
                   onClick={() => removeRecentSearch(term)}
                   aria-label={`Remove ${term} from recent searches`}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:text-white cursor-pointer"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full text-slate-500 hover:text-white cursor-pointer"
                 >
-                  <X className="h-3 w-3" aria-hidden="true" />
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
             ))}
             <button
               type="button"
               onClick={clearRecentSearches}
-              className="text-[11px] font-bold text-slate-400 hover:text-white px-2.5 py-2 whitespace-nowrap cursor-pointer"
+              className="inline-flex min-h-10 items-center text-[11px] font-bold text-slate-400 hover:text-white px-3 py-2 whitespace-nowrap cursor-pointer"
             >
               Clear all
             </button>
@@ -454,7 +485,7 @@ export function SearchPage() {
                   triggerHaptic('light');
                   updateQuery(results.didYouMean ?? '');
                 }}
-                className="font-extrabold text-amber-gold underline underline-offset-2 cursor-pointer"
+                className="relative font-extrabold text-amber-gold underline underline-offset-2 cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-1"
               >
                 {results.didYouMean}
               </button>
@@ -577,7 +608,7 @@ export function SearchPage() {
                   <button
                     type="button"
                     onClick={() => setScope('artists')}
-                    className="text-[11px] font-bold text-amber-soft hover:text-amber-gold cursor-pointer"
+                    className="relative inline-flex min-h-10 items-center px-1 text-[11px] font-bold text-amber-soft hover:text-amber-gold cursor-pointer"
                   >
                     See all {results.artists.length}
                   </button>
@@ -702,7 +733,7 @@ export function SearchPage() {
                           triggerHaptic('light');
                           navigate(`/genre/${encodeURIComponent(gName)}`);
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-2xl border border-white/12 bg-white/[0.04] px-3.5 py-2.5 text-xs font-bold text-slate-200 hover:border-amber-gold/45 hover:text-amber-gold whitespace-nowrap transition-colors flex-shrink-0 cursor-pointer"
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-2xl border border-white/12 bg-white/[0.04] px-3.5 py-2 text-xs font-bold text-slate-200 hover:border-amber-gold/45 hover:text-amber-gold whitespace-nowrap transition-colors flex-shrink-0 cursor-pointer"
                       >
                         <span>{gName}</span>
                         <ArrowUpRight className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
@@ -828,7 +859,7 @@ export function SearchPage() {
               <button
                 type="button"
                 onClick={handleCrateRoulette}
-                className="inline-flex items-center gap-1.5 rounded-full bg-amber-gold/15 border border-amber-gold/35 px-3 py-1.5 text-[11px] font-extrabold text-amber-soft hover:bg-amber-gold hover:text-obsidian-950 transition-colors cursor-pointer"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-amber-gold/15 border border-amber-gold/35 px-3.5 py-2 text-[11px] font-extrabold text-amber-soft hover:bg-amber-gold hover:text-obsidian-950 transition-colors cursor-pointer"
               >
                 <Shuffle className="h-3 w-3" aria-hidden="true" />
                 <span>Crate Roulette</span>
@@ -862,33 +893,81 @@ export function SearchPage() {
               </span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-              {genreEntries.map(([gName, info], idx) => (
-                <button
-                  key={gName}
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic('light');
-                    navigate(`/genre/${encodeURIComponent(gName)}`);
-                  }}
-                  style={{
-                    backgroundImage: GENRE_ACCENT_WASHES[idx % GENRE_ACCENT_WASHES.length],
-                  }}
-                  className="group relative overflow-hidden rounded-2xl border border-white/10 bg-obsidian-900/95 p-3.5 sm:p-4 min-h-[112px] flex flex-col justify-between text-left hover:border-amber-gold/40 transition-all cursor-pointer"
-                >
-                  <div className="flex items-center justify-between w-full gap-2">
-                    <span className="rounded-full bg-amber-gold/[0.09] border border-amber-gold/20 px-2.5 py-0.5 text-[10px] font-mono font-bold text-amber-soft">
-                      {info.count} drops
-                    </span>
-                    <ArrowUpRight
-                      className="h-4 w-4 text-slate-400 group-hover:text-amber-gold group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all flex-shrink-0"
+              {genreEntries.map(([gName, info], idx) => {
+                const covers = genreCoversMap.get(gName) ?? [];
+                return (
+                  <button
+                    key={gName}
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      navigate(`/genre/${encodeURIComponent(gName)}`);
+                    }}
+                    style={{
+                      backgroundImage: GENRE_ACCENT_WASHES[idx % GENRE_ACCENT_WASHES.length],
+                    }}
+                    className="group relative overflow-hidden rounded-2xl border border-white/10 bg-obsidian-900/95 p-3.5 sm:p-4 min-h-[120px] flex flex-col justify-between text-left hover:border-amber-gold/40 transition-all cursor-pointer"
+                  >
+                    {/* Peeking 2-sleeve angled record-store crate fan */}
+                    {covers.length > 0 && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none select-none absolute right-2 top-3 flex items-center"
+                      >
+                        {covers[1] && (
+                          <img
+                            loading="lazy"
+                            decoding="async"
+                            width={56}
+                            height={56}
+                            src={covers[1]}
+                            alt=""
+                            className="h-12 w-12 sm:h-14 sm:w-14 -mr-7 rounded-lg object-cover border border-white/15 bg-obsidian-800 opacity-60 -rotate-12 group-hover:-rotate-[15deg] group-hover:-translate-y-0.5 transition-transform duration-300 shadow-lg"
+                          />
+                        )}
+                        <img
+                          loading="lazy"
+                          decoding="async"
+                          width={56}
+                          height={56}
+                          src={covers[0]}
+                          alt=""
+                          className="relative z-10 h-12 w-12 sm:h-14 sm:w-14 rounded-lg object-cover border border-white/20 bg-obsidian-800 opacity-85 rotate-6 group-hover:rotate-[9deg] group-hover:-translate-y-1 transition-transform duration-300 shadow-[0_8px_20px_rgba(0,0,0,0.65)]"
+                        />
+                      </div>
+                    )}
+
+                    {/* Matte-obsidian crate index tab scrim so title & count stay WCAG crisp */}
+                    <div
                       aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-obsidian-950 via-obsidian-950/80 to-transparent"
                     />
-                  </div>
-                  <div className="text-[13px] sm:text-sm font-black text-ivory-bright group-hover:text-amber-gold line-clamp-2 leading-snug transition-colors mt-2">
-                    {gName}
-                  </div>
-                </button>
-              ))}
+
+                    <div className="relative z-10 flex items-center justify-between w-full gap-2">
+                      <span className="rounded-full bg-obsidian-950/80 backdrop-blur-sm border border-amber-gold/25 px-2.5 py-0.5 text-[10px] font-mono font-bold text-amber-soft tabular-nums">
+                        {info.count} drops
+                      </span>
+                      {covers.length === 0 && (
+                        <ArrowUpRight
+                          className="h-4 w-4 text-slate-400 group-hover:text-amber-gold group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all flex-shrink-0"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </div>
+                    <div className="relative z-10 flex items-end justify-between gap-2 mt-6">
+                      <div className="text-[13px] sm:text-sm font-extrabold text-ivory-bright group-hover:text-amber-gold line-clamp-2 leading-snug transition-colors">
+                        {gName}
+                      </div>
+                      {covers.length > 0 && (
+                        <ArrowUpRight
+                          className="h-3.5 w-3.5 text-slate-400 group-hover:text-amber-gold group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all flex-shrink-0 mb-0.5"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </section>
         </div>

@@ -28,6 +28,10 @@ function buildCanonicalCacheUrl(rawUrl) {
     const lower = key.toLowerCase();
     if (lower.startsWith("utm_") || lower === "fbclid" || lower === "gclid") {
       u.searchParams.delete(key);
+    } else if (key === "n" || key === "from") {
+      const trimmed = (u.searchParams.get(key) || "").trim().slice(0, key === "n" ? 140 : 40);
+      if (trimmed) u.searchParams.set(key, trimmed);
+      else u.searchParams.delete(key);
     }
   }
   return u.toString();
@@ -35,8 +39,11 @@ function buildCanonicalCacheUrl(rawUrl) {
 
 export async function onRequestGet(context) {
   const { request, params, env } = context;
-  const origin = new URL(request.url).origin;
+  const reqUrl = new URL(request.url);
+  const origin = reqUrl.origin;
   const fallbackImg = `${origin}/assets/icon-512.png?v=6`;
+  const note = (reqUrl.searchParams.get("n") || "").trim().slice(0, 140);
+  const from = (reqUrl.searchParams.get("from") || "").trim().slice(0, 40);
   let rawId = "";
   try {
     rawId = decodeURIComponent((params && params.id) || "").trim();
@@ -119,11 +126,22 @@ export async function onRequestGet(context) {
     }
   } catch (_) {}
 
-  const targetUrl = `${origin}/?track=${encodeURIComponent(rawId)}`;
+  const targetParams = new URLSearchParams({ track: rawId });
+  if (note) targetParams.set("n", note);
+  if (from) targetParams.set("from", from);
+  const targetUrl = `${origin}/?${targetParams.toString()}`;
   const ogTitle = `${title} — ${artist}`;
-  const ogDesc = album
+  const baseDesc = album
     ? `Listen to "${title}" by ${artist} (${album}) on The Song Drop — The Master Vault.`
     : `Listen to "${title}" by ${artist} on The Song Drop — The Master Vault.`;
+  let ogDesc = baseDesc;
+  if (note && from) {
+    ogDesc = `"${note}" — from ${from} · ${baseDesc}`;
+  } else if (note) {
+    ogDesc = `"${note}" · ${baseDesc}`;
+  } else if (from) {
+    ogDesc = `Shared by ${from} · ${baseDesc}`;
+  }
 
   const html = `<!DOCTYPE html>
 <html lang="en">

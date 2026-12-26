@@ -71,6 +71,7 @@ export function MiniPlayer() {
   const nextTrack = usePlayerStore((s) => s.nextTrack);
   const prevTrack = usePlayerStore((s) => s.prevTrack);
 
+  const fullscreenOpen = useUiStore((s) => s.fullscreenOpen);
   const openFullscreen = useUiStore((s) => s.openFullscreen);
   const blindMaskedTrackId = useUiStore((s) => s.blindMaskedTrackId);
 
@@ -121,8 +122,8 @@ export function MiniPlayer() {
       rafId.current = null;
     }
     if (barRef.current) {
-      barRef.current.style.transition = 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)';
-      barRef.current.style.transform = 'translate3d(0, 0, 0)';
+      barRef.current.style.transition = '';
+      barRef.current.style.transform = '';
     }
   };
 
@@ -161,7 +162,11 @@ export function MiniPlayer() {
       style={{
         borderColor: 'rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.24)',
       }}
-      className="fixed inset-x-2 sm:inset-x-4 bottom-[calc(66px+env(safe-area-inset-bottom))] md:bottom-4 z-40 mx-auto max-w-4xl overflow-hidden rounded-2xl border bg-obsidian-900/95 shadow-[0_14px_40px_rgba(0,0,0,0.65)] backdrop-blur-xl will-change-transform"
+      className={`fixed inset-x-2 sm:inset-x-4 bottom-[calc(66px+env(safe-area-inset-bottom))] md:bottom-4 z-40 mx-auto max-w-4xl overflow-hidden rounded-2xl border bg-obsidian-900/95 shadow-[0_14px_40px_rgba(0,0,0,0.65)] backdrop-blur-xl transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        fullscreenOpen
+          ? 'opacity-0 translate-y-3 scale-[0.97] pointer-events-none'
+          : 'opacity-100 translate-y-0 scale-100'
+      }`}
     >
       <MiniProgressBar locked={isBlindMasked} />
 
