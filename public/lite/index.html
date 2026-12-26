@@ -1134,7 +1134,9 @@
   (function () {
     "use strict";
 
+    var BOOT_URL = "/data/boot.json?v=2";
     var CATALOG_URL = "/data/catalog.json?v=16";
+    var fullCatalogLoaded = false;
     var VISUALS_URL = "/data/visuals.json";
     var LIKES_KEY = "sd_lite_likes";
     var PAGE_SIZE = 40;
@@ -2266,93 +2268,117 @@
       }
     }
 
+    function applyCatalogData(data, resetLimit) {
+      var pNames = data.pl_names || [];
+      var tRows = data.t_rows || [];
+      var aRows = data.a_rows || [];
+      var dIds = data.daily_ids || [];
+      var plCounts = {};
+      var tracks = [];
+      var artistSeen = {};
+      var artistList = [];
+      var i, j, r, pIndices, pls, plSet, dur, tid, aParts, aSet;
+
+      for (i = 0; i < aRows.length; i++) {
+        var an = String(aRows[i][0] || "").trim();
+        if (an && !artistSeen[an.toLowerCase()]) {
+          artistSeen[an.toLowerCase()] = true;
+          artistList.push(an);
+        }
+      }
+
+      dailyIdSet = {};
+      dailyCount = 0;
+      for (i = 0; i < dIds.length; i++) {
+        dailyIdSet[String(dIds[i])] = true;
+      }
+
+      for (i = 0; i < tRows.length; i++) {
+        r = tRows[i];
+        if (Boolean(r[12])) continue;
+        tid = r[0] || ("track_" + r[1]);
+        if (dailyIdSet[tid]) dailyCount += 1;
+        pIndices = r[8] || [];
+        pls = [];
+        plSet = {};
+        for (j = 0; j < pIndices.length; j++) {
+          var pName = pNames[pIndices[j]];
+          if (pName) {
+            pls.push(pName);
+            plSet[pName] = true;
+            plCounts[pName] = (plCounts[pName] || 0) + 1;
+          }
+        }
+        aParts = splitArtists(r[3] || "");
+        aSet = {};
+        for (j = 0; j < aParts.length; j++) {
+          aSet[aParts[j].toLowerCase()] = true;
+          if (!artistSeen[aParts[j].toLowerCase()]) {
+            artistSeen[aParts[j].toLowerCase()] = true;
+            artistList.push(aParts[j]);
+          }
+        }
+        dur = Number(r[6]) || 0;
+        tracks.push({
+          id: tid,
+          mid: r[1],
+          title: r[2] || "",
+          artist: r[3] || "",
+          year: r[5] || "",
+          dur: dur,
+          durFmt: fmtDur(dur),
+          cover: unpackCover(r[7] || ""),
+          pls: pls,
+          plSet: plSet,
+          artistSet: aSet
+        });
+      }
+
+      allTracks = tracks;
+      allArtistNames = artistList;
+      playlistCounts = plCounts;
+      playlistNames = [];
+      for (i = 0; i < pNames.length; i++) {
+        if (plCounts[pNames[i]] > 0) {
+          playlistNames.push(pNames[i]);
+        }
+      }
+
+      renderRooms();
+      applyFilter(Boolean(resetLimit));
+    }
+
     function loadCatalog() {
+      fullCatalogLoaded = false;
       listRoot.innerHTML = '<div class="state-box">Loading catalog...</div>';
+
+      // Fast-path: render first 32 tracks from boot.json immediately while full catalog streams in
+      fetch(BOOT_URL)
+        .then(function (res) {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return res.json();
+        })
+        .then(function (bootData) {
+          if (!fullCatalogLoaded && bootData && bootData.t_rows) {
+            applyCatalogData(bootData, true);
+          }
+        })
+        .catch(function () {
+          // Ignore boot failure; full catalog fetch below handles full load & error UI
+        });
+
       fetch(CATALOG_URL)
         .then(function (res) {
           if (!res.ok) throw new Error("HTTP " + res.status);
           return res.json();
         })
         .then(function (data) {
-          var pNames = data.pl_names || [];
-          var tRows = data.t_rows || [];
-          var aRows = data.a_rows || [];
-          var dIds = data.daily_ids || [];
-          var plCounts = {};
-          var tracks = [];
-          var artistSeen = {};
-          var artistList = [];
-          var i, j, r, pIndices, pls, plSet, dur, tid, aParts, aSet;
-
-          for (i = 0; i < aRows.length; i++) {
-            var an = String(aRows[i][0] || "").trim();
-            if (an && !artistSeen[an.toLowerCase()]) {
-              artistSeen[an.toLowerCase()] = true;
-              artistList.push(an);
-            }
-          }
-
-          dailyIdSet = {};
-          dailyCount = 0;
-          for (i = 0; i < dIds.length; i++) {
-            dailyIdSet[String(dIds[i])] = true;
-          }
-
-          for (i = 0; i < tRows.length; i++) {
-            r = tRows[i];
-            if (Boolean(r[12])) continue;
-            tid = r[0] || ("track_" + r[1]);
-            if (dailyIdSet[tid]) dailyCount += 1;
-            pIndices = r[8] || [];
-            pls = [];
-            plSet = {};
-            for (j = 0; j < pIndices.length; j++) {
-              var pName = pNames[pIndices[j]];
-              if (pName) {
-                pls.push(pName);
-                plSet[pName] = true;
-                plCounts[pName] = (plCounts[pName] || 0) + 1;
-              }
-            }
-            aParts = splitArtists(r[3] || "");
-            aSet = {};
-            for (j = 0; j < aParts.length; j++) {
-              aSet[aParts[j].toLowerCase()] = true;
-              if (!artistSeen[aParts[j].toLowerCase()]) {
-                artistSeen[aParts[j].toLowerCase()] = true;
-                artistList.push(aParts[j]);
-              }
-            }
-            dur = Number(r[6]) || 0;
-            tracks.push({
-              id: tid,
-              mid: r[1],
-              title: r[2] || "",
-              artist: r[3] || "",
-              year: r[5] || "",
-              dur: dur,
-              durFmt: fmtDur(dur),
-              cover: unpackCover(r[7] || ""),
-              pls: pls,
-              plSet: plSet,
-              artistSet: aSet
-            });
-          }
-
-          allTracks = tracks;
-          allArtistNames = artistList;
-          playlistCounts = plCounts;
-          playlistNames = [];
-          for (i = 0; i < pNames.length; i++) {
-            if (plCounts[pNames[i]] > 0) {
-              playlistNames.push(pNames[i]);
-            }
-          }
-
-          renderRooms();
-          applyFilter(true);
+          var hadBoot = allTracks.length > 0;
+          fullCatalogLoaded = true;
+          applyCatalogData(data, !hadBoot);
         })
         .catch(function () {
+          if (allTracks.length > 0) return;
           countLabel.textContent = "Offline";
           listRoot.innerHTML =
             '<div class="state-box">Could not load catalog.<br><br>' +

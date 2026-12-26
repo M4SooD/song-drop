@@ -35,6 +35,19 @@ const DEFAULT_TASTE: TasteProfileV2 = {
   dailyStamps: 0,
 };
 
+const TRACK_STATS_PRUNE_THRESHOLD = 2200;
+const TRACK_STATS_MAX_ENTRIES = 2000;
+
+function pruneTrackStats(stats: TasteProfileV2['trackStats']): TasteProfileV2['trackStats'] {
+  const keys = Object.keys(stats);
+  if (keys.length <= TRACK_STATS_PRUNE_THRESHOLD) return stats;
+  const sorted = keys
+    .map((id) => [id, stats[id]] as const)
+    .sort((a, b) => (b[1]?.lastPlayedAt ?? 0) - (a[1]?.lastPlayedAt ?? 0))
+    .slice(0, TRACK_STATS_MAX_ENTRIES);
+  return Object.fromEntries(sorted) as TasteProfileV2['trackStats'];
+}
+
 export const useLibraryStore = create<LibraryState>()(
   persist(
     (set, get) => ({
@@ -116,17 +129,18 @@ export const useLibraryStore = create<LibraryState>()(
             lastPlayedAt: 0,
             skips: 0,
           };
+          const nextStats = pruneTrackStats({
+            ...state.tasteProfile.trackStats,
+            [trackId]: {
+              ...prev,
+              plays: prev.plays + 1,
+              lastPlayedAt: Date.now(),
+            },
+          });
           return {
             tasteProfile: {
               ...state.tasteProfile,
-              trackStats: {
-                ...state.tasteProfile.trackStats,
-                [trackId]: {
-                  ...prev,
-                  plays: prev.plays + 1,
-                  lastPlayedAt: Date.now(),
-                },
-              },
+              trackStats: nextStats,
             },
           };
         });
@@ -139,16 +153,17 @@ export const useLibraryStore = create<LibraryState>()(
             lastPlayedAt: 0,
             skips: 0,
           };
+          const nextStats = pruneTrackStats({
+            ...state.tasteProfile.trackStats,
+            [trackId]: {
+              ...prev,
+              skips: prev.skips + 1,
+            },
+          });
           return {
             tasteProfile: {
               ...state.tasteProfile,
-              trackStats: {
-                ...state.tasteProfile.trackStats,
-                [trackId]: {
-                  ...prev,
-                  skips: prev.skips + 1,
-                },
-              },
+              trackStats: nextStats,
             },
           };
         });

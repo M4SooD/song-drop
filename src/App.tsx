@@ -7,7 +7,7 @@ import {
   useEffect,
   useState,
 } from 'react';
-import { Route, Routes, useLocation } from 'react-router';
+import { Route, Routes, useLocation, useNavigationType } from 'react-router';
 import { AppShell } from '@/components/layout/AppShell';
 import { useDeepLinkTrack, useSealedDrop } from '@/hooks/useDeepLinkTrack';
 import { HomePage } from '@/routes/HomePage';
@@ -52,13 +52,13 @@ const LibraryPage = lazy(() =>
   import('@/routes/LibraryPage').then((m) => ({ default: m.LibraryPage })),
 );
 const PlaylistDetailPage = lazy(() =>
-  import('@/routes/DetailPages').then((m) => ({ default: m.PlaylistDetailPage })),
+  import('@/routes/PlaylistDetailPage').then((m) => ({ default: m.PlaylistDetailPage })),
 );
 const ArtistDetailPage = lazy(() =>
-  import('@/routes/DetailPages').then((m) => ({ default: m.ArtistDetailPage })),
+  import('@/routes/ArtistDetailPage').then((m) => ({ default: m.ArtistDetailPage })),
 );
 const GenreDetailPage = lazy(() =>
-  import('@/routes/DetailPages').then((m) => ({ default: m.GenreDetailPage })),
+  import('@/routes/GenreDetailPage').then((m) => ({ default: m.GenreDetailPage })),
 );
 
 function RouteFallback() {
@@ -67,9 +67,10 @@ function RouteFallback() {
 
 function ScrollToTop() {
   const { pathname } = useLocation();
+  const navigationType = useNavigationType();
   useEffect(() => {
-    if (pathname) window.scrollTo(0, 0);
-  }, [pathname]);
+    if (pathname && navigationType !== 'POP') window.scrollTo(0, 0);
+  }, [pathname, navigationType]);
   return null;
 }
 

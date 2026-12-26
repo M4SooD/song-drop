@@ -68,6 +68,7 @@ export function AdminPage() {
             type="password"
             value={secret}
             onChange={(e) => setSecret(e.target.value)}
+            aria-label="Admin access secret"
             placeholder="Enter admin passcode…"
             className="w-full rounded-xl border border-white/12 bg-white/5 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder:text-slate-500 focus:border-amber-gold/50 focus:outline-none"
           />

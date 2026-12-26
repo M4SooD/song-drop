@@ -1,28 +1,15 @@
 // Cloudflare Pages Function: Cross-Device User Cloud Sync (SONGDROP_KV)
 // Authenticated via Telegram WebApp initData HMAC-SHA256 OR verified 1-Tap session token.
 
-const ALLOWED_ORIGINS = new Set([
-  'https://the-song-drop.masdood123.workers.dev',
-  'http://localhost:5173',
-  'http://localhost:8788',
-  'http://127.0.0.1:5173',
-  'http://127.0.0.1:8788',
-]);
+import { getAllowedOrigin, verifyInitData } from '../../_shared/auth.js';
 
 const MAX_PAYLOAD_BYTES = 256 * 1024; // 256 KB safety cap per user
+const MAX_TRACK_STATS_KEYS = 5000;
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 function corsHeaders(request, env) {
-  const origin = request.headers.get('Origin') || '';
-  const reqOrigin = (() => { try { return new URL(request.url).origin; } catch { return ''; } })();
-  const envOrigin = env?.APP_URL ? String(env.APP_URL).replace(/\/+$/, '') : '';
-  const fallback = envOrigin || reqOrigin || 'https://the-song-drop.masdood123.workers.dev';
-  const allowed =
-    (origin && ALLOWED_ORIGINS.has(origin)) ||
-    (origin && envOrigin && origin === envOrigin) ||
-    (origin && reqOrigin && origin === reqOrigin);
-  const allowOrigin = allowed ? origin : fallback;
   return {
-    'Access-Control-Allow-Origin': allowOrigin,
+    'Access-Control-Allow-Origin': getAllowedOrigin(request, env),
     'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, X-Telegram-Init-Data, Authorization',
     'Vary': 'Origin',
@@ -40,64 +27,10 @@ function jsonRes(request, body, status = 200, env = null) {
   });
 }
 
-async function verifyTelegramInitData(initData, botToken) {
-  if (!initData || !botToken) return null;
-  try {
-    const params = new URLSearchParams(initData);
-    const hash = params.get('hash');
-    if (!hash) return null;
-    const authDate = Number.parseInt(params.get('auth_date') || '0', 10);
-    if (!authDate || Math.abs(Math.floor(Date.now() / 1000) - authDate) > 86400 * 7) {
-      return null;
-    }
-
-    const pairs = [];
-    for (const [k, v] of params.entries()) {
-      if (k !== 'hash') pairs.push(`${k}=${v}`);
-    }
-    pairs.sort();
-    const dataCheckString = pairs.join('\n');
-
-    const enc = new TextEncoder();
-    const secretKey = await crypto.subtle.importKey(
-      'raw',
-      enc.encode('WebAppData'),
-      { name: 'HMAC', hash: 'SHA-256' },
-      false,
-      ['sign'],
-    );
-    const secretBytes = await crypto.subtle.sign('HMAC', secretKey, enc.encode(botToken));
-    const hmacKey = await crypto.subtle.importKey(
-      'raw',
-      secretBytes,
-      { name: 'HMAC', hash: 'SHA-256' },
-      false,
-      ['sign'],
-    );
-    const sig = await crypto.subtle.sign('HMAC', hmacKey, enc.encode(dataCheckString));
-    const computed = Array.from(new Uint8Array(sig))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
-
-    if (computed.length !== hash.length) return null;
-    let diff = 0;
-    for (let i = 0; i < computed.length; i++) {
-      diff |= computed.charCodeAt(i) ^ hash.charCodeAt(i);
-    }
-    if (diff !== 0) return null;
-    const userRaw = params.get('user');
-    if (!userRaw) return null;
-    const user = JSON.parse(userRaw);
-    return user && typeof user.id === 'number' ? user : null;
-  } catch {
-    return null;
-  }
-}
-
 async function resolveAuthenticatedUserId(request, env) {
   const initData = request.headers.get('X-Telegram-Init-Data') || '';
   if (initData && env.BOT_TOKEN) {
-    const user = await verifyTelegramInitData(initData, env.BOT_TOKEN);
+    const user = await verifyInitData(initData, env.BOT_TOKEN);
     if (user?.id) return String(user.id);
   }
   const authHeader = request.headers.get('Authorization') || '';
@@ -117,6 +50,27 @@ async function resolveAuthenticatedUserId(request, env) {
     }
   }
   return null;
+}
+
+function sanitizeTrackStats(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const clean = {};
+  let count = 0;
+  for (const [key, val] of Object.entries(raw)) {
+    if (count >= MAX_TRACK_STATS_KEYS) break;
+    if (typeof key !== 'string' || !key || key.length > 80 || FORBIDDEN_KEYS.has(key)) continue;
+    if (!val || typeof val !== 'object' || Array.isArray(val)) continue;
+    const plays = Number(val.plays);
+    const skips = Number(val.skips);
+    const lastPlayedAt = Number(val.lastPlayedAt);
+    clean[key] = {
+      plays: Number.isFinite(plays) && plays > 0 ? Math.floor(plays) : 0,
+      skips: Number.isFinite(skips) && skips > 0 ? Math.floor(skips) : 0,
+      lastPlayedAt: Number.isFinite(lastPlayedAt) && lastPlayedAt > 0 ? Math.floor(lastPlayedAt) : 0,
+    };
+    count += 1;
+  }
+  return clean;
 }
 
 function validateSyncPayload(body) {
@@ -144,10 +98,7 @@ function validateSyncPayload(body) {
       body.tasteProfile && typeof body.tasteProfile === 'object'
         ? {
             version: 2,
-            trackStats:
-              body.tasteProfile.trackStats && typeof body.tasteProfile.trackStats === 'object'
-                ? body.tasteProfile.trackStats
-                : {},
+            trackStats: sanitizeTrackStats(body.tasteProfile.trackStats),
             blindReveals: Number(body.tasteProfile.blindReveals) || 0,
             dailyStamps: Number(body.tasteProfile.dailyStamps) || 0,
           }

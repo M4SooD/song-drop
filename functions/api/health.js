@@ -1,5 +1,7 @@
 const BOT_HEALTH_CACHE_TTL_MS = 60_000;
+const KV_HEALTH_CACHE_TTL_MS = 30_000;
 let cachedBotHealth = { checkedAt: 0, botReachable: false, botUsername: null };
+const kvHealthMemo = new WeakMap();
 
 export async function onRequestGet(context) {
   const { env } = context;
@@ -29,11 +31,18 @@ export async function onRequestGet(context) {
 
   let kvOk = false;
   if (env && env.SONGDROP_KV) {
-    try {
-      await env.SONGDROP_KV.get("health_ping");
-      kvOk = true;
-    } catch (e) {
-      kvOk = false;
+    const now = Date.now();
+    const cachedKv = kvHealthMemo.get(env.SONGDROP_KV);
+    if (cachedKv && now - cachedKv.checkedAt < KV_HEALTH_CACHE_TTL_MS) {
+      kvOk = cachedKv.kvOk;
+    } else {
+      try {
+        await env.SONGDROP_KV.get("health_ping");
+        kvOk = true;
+      } catch (e) {
+        kvOk = false;
+      }
+      kvHealthMemo.set(env.SONGDROP_KV, { checkedAt: now, kvOk });
     }
   }
 

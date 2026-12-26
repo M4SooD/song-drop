@@ -407,14 +407,32 @@ export function SearchPage() {
             aria-label="Filter search results"
             className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-0.5"
           >
-            {scopeTabs.map((tab) => {
+            {scopeTabs.map((tab, idx) => {
               const active = scope === tab.id;
               return (
                 <button
                   key={tab.id}
                   type="button"
                   role="tab"
+                  tabIndex={active ? 0 : -1}
                   aria-selected={active}
+                  onKeyDown={(e) => {
+                    let nextIdx = -1;
+                    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % scopeTabs.length;
+                    else if (e.key === 'ArrowLeft')
+                      nextIdx = (idx - 1 + scopeTabs.length) % scopeTabs.length;
+                    else if (e.key === 'Home') nextIdx = 0;
+                    else if (e.key === 'End') nextIdx = scopeTabs.length - 1;
+                    if (nextIdx < 0) return;
+                    e.preventDefault();
+                    const nextTab = scopeTabs[nextIdx];
+                    if (!nextTab) return;
+                    triggerHaptic('light');
+                    setScope(nextTab.id);
+                    e.currentTarget.parentElement
+                      ?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
+                      [nextIdx]?.focus();
+                  }}
                   onClick={() => {
                     triggerHaptic('light');
                     setScope(tab.id);

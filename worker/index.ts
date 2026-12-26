@@ -53,10 +53,15 @@ const RATE_LIMIT_RULES: Record<string, { max: number; windowMs: number }> = {
   '/api/admin': { max: 30, windowMs: 60_000 },
   '/api/auth/telegram': { max: 25, windowMs: 60_000 },
   '/api/send-track': { max: 20, windowMs: 60_000 },
+  '/api/user/sync': { max: 60, windowMs: 60_000 },
+  '/api/cover': { max: 180, windowMs: 60_000 },
+  '/api/new-tracks': { max: 60, windowMs: 60_000 },
+  '/api/health': { max: 60, windowMs: 60_000 },
   '/api/lyrics': { max: 60, windowMs: 60_000 },
   '/api/stream': { max: 120, windowMs: 60_000 },
   '/api/webhook': { max: 120, windowMs: 60_000 },
 };
+const DROP_RATE_LIMIT = { max: 90, windowMs: 60_000 };
 
 function checkRateLimit(ip: string, bucket: string, max: number, windowMs: number): boolean {
   const now = Date.now();
@@ -64,7 +69,14 @@ function checkRateLimit(ip: string, bucket: string, max: number, windowMs: numbe
     for (const [k, v] of RATE_LIMIT_MAP) {
       if (v.resetAt <= now) RATE_LIMIT_MAP.delete(k);
     }
-    if (RATE_LIMIT_MAP.size > 4000) RATE_LIMIT_MAP.clear();
+    if (RATE_LIMIT_MAP.size > 4000) {
+      let toEvict = RATE_LIMIT_MAP.size - 3500;
+      for (const k of RATE_LIMIT_MAP.keys()) {
+        RATE_LIMIT_MAP.delete(k);
+        toEvict -= 1;
+        if (toEvict <= 0) break;
+      }
+    }
   }
   const key = `${bucket}:${ip}`;
   const entry = RATE_LIMIT_MAP.get(key);
@@ -82,6 +94,10 @@ function withSecurityHeaders(res: Response): Response {
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  headers.set(
+    'Content-Security-Policy',
+    "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org; object-src 'none'; base-uri 'self'",
+  );
   return new Response(res.body, {
     status: res.status,
     statusText: res.statusText,
@@ -116,10 +132,11 @@ export default {
     const waitUntil = (promise: Promise<unknown>) => ctx.waitUntil(promise);
 
     try {
-      const rule = RATE_LIMIT_RULES[pathname];
+      const rateBucket = pathname.startsWith('/d/') ? '/d/*' : pathname;
+      const rule = pathname.startsWith('/d/') ? DROP_RATE_LIMIT : RATE_LIMIT_RULES[pathname];
       if (rule && request.method.toUpperCase() !== 'OPTIONS') {
         const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-        if (!checkRateLimit(ip, pathname, rule.max, rule.windowMs)) {
+        if (!checkRateLimit(ip, rateBucket, rule.max, rule.windowMs)) {
           return withSecurityHeaders(
             new Response(JSON.stringify({ ok: false, error: 'Too Many Requests' }), {
               status: 429,

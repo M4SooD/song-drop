@@ -1,4 +1,4 @@
-const CACHE_NAME = "the-song-drop-v165";
+const CACHE_NAME = "the-song-drop-v166";
 const MEDIA_CACHE = "the-song-drop-media-v1";
 const MAX_MEDIA_ENTRIES = 400;
 // Lean precache (~35 KB): fonts, icons & chunks cache lazily on first demand via SWR
@@ -237,8 +237,12 @@ self.addEventListener("fetch", (event) => {
   // Never intercept other API calls (protects iOS/Safari <audio> streaming & admin mutations)
   if (url.pathname.startsWith("/api/")) return;
 
-  // Never hijack standalone /lite player or /d/ track share redirects with the main SPA shell
-  if (url.pathname === "/lite" || url.pathname.startsWith("/lite/") || url.pathname.startsWith("/d/")) return;
+  // Never hijack /d/ track share redirects; cache standalone /lite player via isolated SWR for offline access
+  if (url.pathname.startsWith("/d/")) return;
+  if (url.pathname === "/lite" || url.pathname === "/lite/" || url.pathname === "/lite/index.html") {
+    staleWhileRevalidate(event, req);
+    return;
+  }
 
   // Cache-First for content-hashed Vite chunks & immutable woff2 fonts (saves cellular bandwidth)
   if (isImmutableAsset(url.pathname)) {

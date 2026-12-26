@@ -1,10 +1,7 @@
 // Dynamic OpenGraph Drop Links for shared playlists (/d/p/<name>) and artists (/d/a/<name>)
 // Serves rich OG tags for Telegram/WhatsApp/X previews and redirects human visitors into the SPA.
 
-const DZ1 = "https://cdn-images.dzcdn.net/images/cover/";
-const DZ2 = "https://e-cdns-images.dzcdn.net/images/cover/";
-const CATALOG_MEMO_TTL_MS = 300_000;
-let catalogMemo = { loadedAt: 0, data: null };
+import { getCatalogIndex, unpackCoverUrl } from "../_shared/catalogMemo.js";
 
 function esc(s) {
   return String(s || "")
@@ -14,34 +11,11 @@ function esc(s) {
     .replace(/"/g, "&quot;");
 }
 
-function unpackUrl(u) {
-  if (!u) return "";
-  if (u.startsWith("dz:")) return DZ1 + u.slice(3);
-  if (u.startsWith("ez:")) return DZ2 + u.slice(3);
-  return u;
-}
-
 function resolveCover(raw, origin, fallbackImg) {
-  const unpacked = unpackUrl(raw || "");
+  const unpacked = unpackCoverUrl(raw || "");
   if (!unpacked) return fallbackImg;
   if (unpacked.startsWith("https://") || unpacked.startsWith("http://")) return unpacked;
   return `${origin}/${unpacked.replace(/^\/+/, "")}`;
-}
-
-async function getCatalog(env, origin) {
-  const now = Date.now();
-  if (catalogMemo.data && now - catalogMemo.loadedAt < CATALOG_MEMO_TTL_MS) {
-    return catalogMemo.data;
-  }
-  if (env && env.ASSETS) {
-    const assetRes = await env.ASSETS.fetch(new Request(`${origin}/data/catalog.json`));
-    if (assetRes && assetRes.ok) {
-      const cat = await assetRes.json();
-      catalogMemo = { loadedAt: now, data: cat };
-      return cat;
-    }
-  }
-  return null;
 }
 
 function buildCanonicalCacheUrl(rawUrl) {
@@ -91,34 +65,27 @@ export async function onRequestGet(context) {
   let cover = fallbackImg;
 
   try {
-    const cat = await getCatalog(env, origin);
-    if (cat) {
+    const index = await getCatalogIndex(env, origin);
+    if (index) {
       const needle = rawName.toLowerCase();
-      if (kind === "playlist" && cat.playlists && typeof cat.playlists === "object") {
-        const key = Object.prototype.hasOwnProperty.call(cat.playlists, rawName)
-          ? rawName
-          : Object.keys(cat.playlists).find((k) => k.toLowerCase() === needle);
-        if (key) {
-          const meta = cat.playlists[key];
-          displayName = key;
-          cover = resolveCover(meta?.cover, origin, fallbackImg);
-          const count = Number(meta?.count) || 0;
-          if (meta?.description) {
+      if (kind === "playlist") {
+        const meta = index.playlistsByLower.get(needle);
+        if (meta) {
+          displayName = meta.key;
+          cover = resolveCover(meta.cover, origin, fallbackImg);
+          if (meta.description) {
             ogDesc = meta.description;
-          } else if (count > 0) {
-            ogDesc = `${count} hand-curated tracks in "${key}" on The Song Drop — The Master Vault.`;
+          } else if (meta.count > 0) {
+            ogDesc = `${meta.count} hand-curated tracks in "${meta.key}" on The Song Drop — The Master Vault.`;
           }
         }
-      } else if (kind === "artist" && Array.isArray(cat.a_rows)) {
-        const hit = cat.a_rows.find(
-          (a) => Array.isArray(a) && typeof a[0] === "string" && a[0].toLowerCase() === needle,
-        );
+      } else if (kind === "artist") {
+        const hit = index.artistsByLower.get(needle);
         if (hit) {
-          displayName = hit[0];
-          const count = Number(hit[1]) || 0;
-          cover = resolveCover(hit[2], origin, fallbackImg);
-          if (count > 0) {
-            ogDesc = `${count} curated tracks by ${displayName} in The Master Vault.`;
+          displayName = hit.name;
+          cover = resolveCover(hit.cover, origin, fallbackImg);
+          if (hit.count > 0) {
+            ogDesc = `${hit.count} curated tracks by ${displayName} in The Master Vault.`;
           }
         }
       }

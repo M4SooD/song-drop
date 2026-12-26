@@ -1,19 +1,4 @@
-function getAllowedOrigin(request, env) {
-  const origin = request ? (request.headers.get("Origin") || "") : "";
-  const reqOrigin = request ? (() => { try { return new URL(request.url).origin; } catch { return ""; } })() : "";
-  const envOrigin = env && env.APP_URL ? String(env.APP_URL).replace(/\/+$/, "") : "";
-  const fallback = envOrigin || reqOrigin || "https://the-song-drop.masdood123.workers.dev";
-  if (!origin) return fallback;
-  if (
-    (envOrigin && origin === envOrigin) ||
-    (reqOrigin && origin === reqOrigin) ||
-    origin === "https://the-song-drop.masdood123.workers.dev" ||
-    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)
-  ) {
-    return origin;
-  }
-  return fallback;
-}
+import { getAllowedOrigin, timingSafeEqualStr, verifyInitData } from "../_shared/auth.js";
 
 export async function onRequestOptions(context) {
   return new Response(null, {
@@ -243,13 +228,6 @@ export async function onRequestPost(context) {
   return respond({ ok: false, error: `Unknown action: ${action}` }, 400);
 }
 
-function timingSafeEqualStr(a, b) {
-  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
 async function checkAuth(request, env) {
   const secretHeader = request.headers.get("x-admin-secret");
   const authHeader = request.headers.get("authorization");
@@ -292,59 +270,12 @@ async function checkAuth(request, env) {
   return { ok: false, error: "Invalid admin passcode or unauthorized Telegram session" };
 }
 
-async function verifyInitData(initData, botToken) {
-  if (!initData) return null;
-  try {
-    const params = new URLSearchParams(initData);
-    const hash = params.get("hash");
-    if (!hash) return null;
-
-    params.delete("hash");
-    const keys = Array.from(params.keys()).sort();
-    const dataCheckString = keys.map(k => `${k}=${params.get(k)}`).join("\n");
-
-    const enc = new TextEncoder();
-    const secretKey = await crypto.subtle.importKey(
-      "raw",
-      enc.encode("WebAppData"),
-      { name: "HMAC", hash: "SHA-256" },
-      false,
-      ["sign"]
-    );
-    const secretHash = await crypto.subtle.sign("HMAC", secretKey, enc.encode(botToken));
-
-    const dataKey = await crypto.subtle.importKey(
-      "raw",
-      secretHash,
-      { name: "HMAC", hash: "SHA-256" },
-      false,
-      ["sign"]
-    );
-    const signature = await crypto.subtle.sign("HMAC", dataKey, enc.encode(dataCheckString));
-
-    const computedHex = Array.from(new Uint8Array(signature))
-      .map(b => b.toString(16).padStart(2, "0"))
-      .join("");
-
-    if (!timingSafeEqualStr(computedHex, hash)) return null;
-
-    const authDate = Number(params.get("auth_date") || 0);
-    if (!authDate || Math.abs(Math.floor(Date.now() / 1000) - authDate) > 86400) {
-      return null;
-    }
-
-    const userJson = params.get("user");
-    return userJson ? JSON.parse(userJson) : null;
-  } catch (e) {
-    return null;
-  }
-}
-
 function jsonResp(obj, status = 200, request = null, env = null) {
   return new Response(JSON.stringify(obj), {
     status,
     headers: {
       "Content-Type": "application/json",
+      "Cache-Control": "no-store",
       "Access-Control-Allow-Origin": getAllowedOrigin(request, env),
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type, Authorization, x-admin-secret, x-telegram-init-data",

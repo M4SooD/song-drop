@@ -2,10 +2,7 @@
 // Serves rich OG tags (real track title, artist, album cover) for Telegram/WhatsApp/X previews
 // and redirects human visitors directly into /?track=<track_id>.
 
-const DZ1 = "https://cdn-images.dzcdn.net/images/cover/";
-const DZ2 = "https://e-cdns-images.dzcdn.net/images/cover/";
-const CATALOG_MEMO_TTL_MS = 300_000;
-let catalogMemo = { loadedAt: 0, data: null };
+import { getCatalogIndex } from "../../_shared/catalogMemo.js";
 
 function esc(s) {
   return String(s || "")
@@ -13,13 +10,6 @@ function esc(s) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
-}
-
-function unpackUrl(u) {
-  if (!u) return "";
-  if (u.startsWith("dz:")) return DZ1 + u.slice(3);
-  if (u.startsWith("ez:")) return DZ2 + u.slice(3);
-  return u;
 }
 
 function buildCanonicalCacheUrl(rawUrl) {
@@ -73,41 +63,14 @@ export async function onRequestGet(context) {
 
   let found = false;
   try {
-    let cat = null;
-    const now = Date.now();
-    if (catalogMemo.data && now - catalogMemo.loadedAt < CATALOG_MEMO_TTL_MS) {
-      cat = catalogMemo.data;
-    } else if (env && env.ASSETS) {
-      const assetRes = await env.ASSETS.fetch(new Request(`${origin}/data/catalog.json`));
-      if (assetRes && assetRes.ok) {
-        cat = await assetRes.json();
-        catalogMemo = { loadedAt: now, data: cat };
-      }
-    }
-    if (cat) {
-      if (Array.isArray(cat.t_rows)) {
-        for (const r of cat.t_rows) {
-          const tid = r[0] || `track_${r[1]}`;
-          if (tid === rawId) {
-            title = r[2] || title;
-            artist = r[3] || artist;
-            album = r[4] || "";
-            const cov = unpackUrl(r[7] || "");
-            if (cov && cov.startsWith("https://")) cover = cov;
-            found = true;
-            break;
-          }
-        }
-      } else if (Array.isArray(cat.tracks)) {
-        const hit = cat.tracks.find((t) => t && t.id === rawId);
-        if (hit) {
-          title = hit.title || title;
-          artist = hit.artist || artist;
-          album = hit.album || "";
-          if (hit.cover_url && hit.cover_url.startsWith("https://")) cover = hit.cover_url;
-          found = true;
-        }
-      }
+    const index = await getCatalogIndex(env, origin);
+    const hit = index ? index.tracksById.get(rawId) : null;
+    if (hit) {
+      title = hit.title || title;
+      artist = hit.artist || artist;
+      album = hit.album || "";
+      if (hit.cover && hit.cover.startsWith("https://")) cover = hit.cover;
+      found = true;
     }
     if (!found && env && env.SONGDROP_KV) {
       const rawNew = await env.SONGDROP_KV.get("new_tracks_list");

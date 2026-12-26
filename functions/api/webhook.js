@@ -180,11 +180,11 @@ export async function onRequestPost(context) {
         // Helper for finding Vault chat ID by forwarding a message from Vault to bot
         if (msg.forward_origin && msg.forward_origin.chat) {
           const fwdChat = msg.forward_origin.chat;
-          await sendMsg(tgApiBase, chatId, `Forwarded Chat ID:\n<code>${fwdChat.id}</code>\nTitle: ${fwdChat.title || ""}`);
+          await sendMsg(tgApiBase, chatId, `Forwarded Chat ID:\n<code>${escHtml(fwdChat.id)}</code>\nTitle: ${escHtml(fwdChat.title || "")}`);
           return new Response("OK", { status: 200 });
         }
         if (msg.forward_from_chat) {
-          await sendMsg(tgApiBase, chatId, `Forwarded Chat ID:\n<code>${msg.forward_from_chat.id}</code>\nTitle: ${msg.forward_from_chat.title || ""}`);
+          await sendMsg(tgApiBase, chatId, `Forwarded Chat ID:\n<code>${escHtml(msg.forward_from_chat.id)}</code>\nTitle: ${escHtml(msg.forward_from_chat.title || "")}`);
           return new Response("OK", { status: 200 });
         }
 
@@ -271,23 +271,24 @@ export async function onRequestPost(context) {
         }
       } else if (env.VAULT_CHAT_ID && String(chatId) === String(env.VAULT_CHAT_ID)) {
         // Handle supergroup Vault uploads/edits cleanly
-        await handleChannelOrVaultPost(env, msg, tgApiBase, Boolean(update.edited_message));
+        await handleChannelOrVaultPost(env, msg, tgApiBase, Boolean(update.edited_message), context.waitUntil);
       }
     }
 
     // 2. Handle channel posts & edits (main channel OR private channel Vault)
     const post = update.channel_post || update.edited_channel_post;
     if (post) {
-      await handleChannelOrVaultPost(env, post, tgApiBase, Boolean(update.edited_channel_post));
+      await handleChannelOrVaultPost(env, post, tgApiBase, Boolean(update.edited_channel_post), context.waitUntil);
     }
 
     return new Response("OK", { status: 200 });
   } catch (err) {
+    console.error("[webhook] unhandled error:", err);
     return new Response("OK", { status: 200 });
   }
 }
 
-async function handleChannelOrVaultPost(env, post, tgApiBase, isEdit) {
+async function handleChannelOrVaultPost(env, post, tgApiBase, isEdit, waitUntil) {
   if (post.from && post.from.is_bot) return;
 
   const channelUsername = (post.chat.username || "").toLowerCase();
@@ -320,7 +321,12 @@ async function handleChannelOrVaultPost(env, post, tgApiBase, isEdit) {
   };
 
   await env.SONGDROP_KV.put(`meta_${msgKey}`, JSON.stringify(metaVal));
-  await recordNewTrackInKV(env.SONGDROP_KV, { ...post, audio: audioMedia }, isVault);
+  const recordPromise = recordNewTrackInKV(env.SONGDROP_KV, { ...post, audio: audioMedia }, isVault);
+  if (typeof waitUntil === "function") {
+    waitUntil(recordPromise);
+  } else {
+    await recordPromise;
+  }
 }
 
 async function sendMsg(apiBase, chatId, text) {
@@ -639,7 +645,7 @@ async function handleVaultCommand(kv, post, postText, tgApiBase) {
       return true;
     }
     const lines = list.slice(0, 15).map(t =>
-      `• <code>${t.message_id}</code> — ${t.artist} - ${t.title}`
+      `• <code>${escHtml(t.message_id)}</code> — ${escHtml(t.artist)} - ${escHtml(t.title)}`
     );
     await sendMsg(tgApiBase, post.chat.id, `<b>Latest KV Tracks (${list.length}):</b>\n${lines.join("\n")}\n\nTo remove one: <code>/del ID</code>`);
     return true;
@@ -678,13 +684,13 @@ async function handleVaultCommand(kv, post, postText, tgApiBase) {
       (post.reply_to_message && String(t.message_id) === String(post.reply_to_message.message_id))
     );
     if (idx === -1) {
-      await sendMsg(tgApiBase, post.chat.id, `Track <code>${targetArg}</code> not found in KV list.`);
+      await sendMsg(tgApiBase, post.chat.id, `Track <code>${escHtml(targetArg)}</code> not found in KV list.`);
       return true;
     }
     const [removedItem] = list.splice(idx, 1);
     await kv.put("new_tracks_list", JSON.stringify(list));
     if (kv.delete) await kv.delete(`meta_${removedItem.message_id}`).catch(() => {});
-    await sendMsg(tgApiBase, post.chat.id, `Deleted <b>${removedItem.artist} - ${removedItem.title}</b> (<code>${removedItem.message_id}</code>).`);
+    await sendMsg(tgApiBase, post.chat.id, `Deleted <b>${escHtml(removedItem.artist)} - ${escHtml(removedItem.title)}</b> (<code>${escHtml(removedItem.message_id)}</code>).`);
     return true;
   }
 
@@ -754,5 +760,7 @@ async function recordNewTrackInKV(kv, post, isVault = false) {
       return String(b.message_id).localeCompare(String(a.message_id), undefined, { numeric: true });
     });
     await kv.put("new_tracks_list", JSON.stringify(filtered.slice(0, 1000)));
-  } catch (e) {}
+  } catch (e) {
+    console.error("[webhook] recordNewTrackInKV failed:", e);
+  }
 }
