@@ -139,7 +139,7 @@ export function PlaylistDetailPage() {
       .sort((a, b) => getEraSortKey(a) - getEraSortKey(b));
   }, [catalog]);
 
-  const signatureArtists = useMemo(() => getSignatureArtists(roomTracks, 4), [roomTracks]);
+  const signatureArtists = useMemo(() => getSignatureArtists(roomTracks, 3), [roomTracks]);
   const primaryGenre = useMemo(() => getTopGenres(roomTracks, 1)[0] ?? '', [roomTracks]);
   const runtime = useMemo(() => formatTotalRuntime(roomTracks), [roomTracks]);
   const yearSpan = useMemo(() => getYearSpan(roomTracks), [roomTracks]);
@@ -483,7 +483,7 @@ export function PlaylistDetailPage() {
         }
         chips={
           signatureArtists.length > 0 ? (
-            <div className="flex flex-nowrap items-center justify-start gap-1.5 overflow-x-auto no-scrollbar max-w-full">
+            <div className="flex flex-nowrap items-center justify-start gap-1.5 overflow-x-auto no-scrollbar max-w-full py-1">
               {signatureArtists.map((artist) => (
                 <button
                   key={artist.name}
@@ -497,7 +497,7 @@ export function PlaylistDetailPage() {
                     background: `rgba(${rgb}, 0.10)`,
                     color: accentColor,
                   }}
-                  className="inline-flex shrink-0 min-h-[40px] max-w-full items-center rounded-full border px-3 py-1.5 text-[11px] font-semibold hover:brightness-125 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-[transform,filter] cursor-pointer"
+                  className="relative inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 text-[10.5px] leading-tight font-semibold before:absolute before:-inset-y-2 before:inset-x-0 hover:brightness-125 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-[transform,filter] cursor-pointer"
                 >
                   <span className="truncate">{artist.name}</span>
                 </button>

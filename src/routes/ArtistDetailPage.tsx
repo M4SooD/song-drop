@@ -312,7 +312,7 @@ export function ArtistDetailPage() {
         }
         chips={
           topGenres.length > 0 ? (
-            <div className="flex flex-wrap items-center justify-start gap-1.5">
+            <div className="flex flex-nowrap items-center justify-start gap-1.5 overflow-x-auto no-scrollbar max-w-full py-1">
               {topGenres.map((g) => (
                 <button
                   key={g}
@@ -321,7 +321,7 @@ export function ArtistDetailPage() {
                     triggerHaptic('light');
                     navigate(`/genre/${encodeURIComponent(g)}`);
                   }}
-                  className="inline-flex min-h-[40px] max-w-full min-w-0 items-center rounded-full border border-white/12 bg-white/[0.05] px-3 py-1.5 text-[11px] font-semibold text-slate-200 hover:border-amber-gold/45 hover:text-amber-gold active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-[transform,background-color,border-color,color] cursor-pointer"
+                  className="relative inline-flex shrink-0 items-center rounded-full border border-white/12 bg-white/[0.05] px-2.5 py-1 text-[10.5px] leading-tight font-semibold text-slate-200 before:absolute before:-inset-y-2 before:inset-x-0 hover:border-amber-gold/45 hover:text-amber-gold active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-[transform,background-color,border-color,color] cursor-pointer"
                 >
                   <span className="truncate">{g}</span>
                 </button>
