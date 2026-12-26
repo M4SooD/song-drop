@@ -2,9 +2,9 @@
 // reach synced lyrics reliably with zero catalog bloat.
 export async function onRequestGet({ request, waitUntil }) {
   const url = new URL(request.url);
-  const artist = (url.searchParams.get("artist") || "").trim();
-  const title = (url.searchParams.get("title") || "").trim();
-  const duration = (url.searchParams.get("duration") || "").trim();
+  const artist = (url.searchParams.get("artist") || "").trim().slice(0, 160);
+  const title = (url.searchParams.get("title") || "").trim().slice(0, 160);
+  const duration = (url.searchParams.get("duration") || "").trim().slice(0, 16);
 
   if (!artist || !title) {
     return Response.json({ error: "Missing artist or title" }, { status: 400 });
@@ -21,8 +21,9 @@ export async function onRequestGet({ request, waitUntil }) {
     } catch {}
   }
 
-  const headers = { "User-Agent": "SongDrop/1.0" };
+  const headers = { "User-Agent": "TheSongDrop/2.0 (+https://the-song-drop.masdood123.workers.dev)" };
   let found = null;
+  let upstreamError = false;
 
   try {
     const qs = new URLSearchParams({ artist_name: artist, track_name: title });
@@ -34,8 +35,12 @@ export async function onRequestGet({ request, waitUntil }) {
     if (r.ok) {
       const d = await r.json();
       if (d && (d.syncedLyrics || d.plainLyrics)) found = d;
+    } else if (r.status >= 500 || r.status === 429) {
+      upstreamError = true;
     }
-  } catch {}
+  } catch {
+    upstreamError = true;
+  }
 
   if (!found) {
     try {
@@ -49,8 +54,25 @@ export async function onRequestGet({ request, waitUntil }) {
         if (Array.isArray(arr) && arr.length > 0) {
           found = arr.find((x) => x.syncedLyrics) || arr.find((x) => x.plainLyrics) || null;
         }
+      } else if (r2.status >= 500 || r2.status === 429) {
+        upstreamError = true;
       }
-    } catch {}
+    } catch {
+      upstreamError = true;
+    }
+  }
+
+  if (!found && upstreamError) {
+    return Response.json(
+      { error: "Lyrics upstream unavailable" },
+      {
+        status: 502,
+        headers: {
+          "Cache-Control": "no-store",
+          "Access-Control-Allow-Origin": "*",
+        },
+      }
+    );
   }
 
   const res = Response.json(

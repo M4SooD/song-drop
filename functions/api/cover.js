@@ -1,3 +1,4 @@
+const MAX_COVER_BYTES = 5 * 1024 * 1024;
 const ALLOWED_COVER_HOSTS = new Set([
   "cdn-images.dzcdn.net",
   "e-cdns-images.dzcdn.net",
@@ -65,12 +66,17 @@ export async function onRequestGet(context) {
 
   try {
     const upstream = await fetch(targetUrl.toString(), {
+      redirect: "manual",
       headers: {
         "User-Agent": "Mozilla/5.0 (compatible; TheSongDrop/1.0)",
         "Accept": "image/webp,image/jpeg,*/*;q=0.8"
       },
       signal: AbortSignal.timeout(8000)
     });
+
+    if (upstream.status >= 300 && upstream.status < 400) {
+      return new Response("Redirect not allowed", { status: 403 });
+    }
 
     if (!upstream.ok) {
       return new Response("Upstream cover unavailable", { status: upstream.status });
@@ -81,13 +87,17 @@ export async function onRequestGet(context) {
       return new Response("Invalid content type", { status: 502 });
     }
 
+    const contentLength = upstream.headers.get("Content-Length");
+    if (contentLength && Number(contentLength) > MAX_COVER_BYTES) {
+      return new Response("Cover too large", { status: 413 });
+    }
+
     const respHeaders = new Headers({
       "Content-Type": contentType,
       "Cache-Control": "public, max-age=2592000, s-maxage=2592000, immutable",
       "Access-Control-Allow-Origin": "*",
       "X-Cover-Cache": "MISS"
     });
-    const contentLength = upstream.headers.get("Content-Length");
     if (contentLength) respHeaders.set("Content-Length", contentLength);
 
     if (edgeCache && upstream.body) {

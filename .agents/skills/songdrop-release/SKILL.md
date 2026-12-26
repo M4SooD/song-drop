@@ -1,26 +1,34 @@
 ---
 name: songdrop-release
-description: Standard build, cache-bust, test, and Cloudflare Pages deploy workflow for The Song Drop. Activate whenever preparing a build, bumping cache versions, or pushing changes to GitHub.
+description: Standard build, cache-bust, test, Cloudflare Workers deploy, and rollback workflow for The Song Drop (v2). Activate whenever preparing a build, bumping cache versions, deploying, or pushing changes to GitHub.
 ---
 
-# The Song Drop — Release & Deploy Runbook
+# The Song Drop — Release, Deploy & Rollback Runbook (Workers v2)
 
 ## 1. Version Bumps (Only Bump What Changed)
-- **HTML / CSS / JS / SW changed:** Increment `CACHE_NAME` in `public/sw.js` (`the-song-drop-vXX`).
-- **`public/assets/app.css` changed:** Increment `app.css?v=N` in both `build_cloudflare_public.py` and `public/sw.js`.
-- **`curated_catalog.json` changed:** Increment `catalog.json?v=N` (preload + fetch), `catalog_vN` (IndexedDB get/put) in `build_cloudflare_public.py`, and the regex assertion in `tests/api.test.mjs`.
-- **Playlist covers changed:** Increment `COVER_VERSION = 'v=N'` in `build_cloudflare_public.py`.
+- **UI / JS / CSS / SW changed:** Increment `CACHE_NAME` in `public/sw.js` (`the-song-drop-vXXX`) and update the matching assertion in `tests/e2e/pwa.spec.ts`.
+- **Catalog (`public/data/catalog.json`) changed:** Increment `catalog.json?v=N`, `CATALOG_CACHE_KEY`, and `CATALOG_CACHED_FLAG` in `src/services/catalogClient.ts`.
+- **Playlist covers changed:** Increment `COVER_VERSION` in `src/data/homeContexts.ts`.
 
-## 2. Mandatory Verification Gate (Windows PowerShell 5.1)
+## 2. Mandatory Pre-Push Verification Gate (Windows PowerShell 5.1)
 ```powershell
-python build_cloudflare_public.py
-python test_js_syntax.py
-node --test tests/api.test.mjs
+npm run check
+npm run build
+npm run budget
+npx playwright test --workers=2
 ```
-All 3 commands MUST succeed with 0 failures before committing.
+All 4 commands MUST exit `0` before committing (`App JS gzip <= 30 KB`, `Total initial JS gzip <= 120 KB`).
 
-## 3. Clean Commit & Push
-- Check `git status -s` — never stage `.bak.json`, `.ipynb`, or orphaned cover files.
+## 3. Commit, Push & Deploy
+- Check `git status -s` — never commit `.secrets.env`, `.bak.json`, or temporary artifacts.
 - Use Conventional Commits (`feat(...)`, `fix(...)`, `perf(...)`, `chore(...)`).
-- Push to `origin main` → Cloudflare Pages auto-deploys in ~30 seconds.
-- For UI/layout changes, verify live on `https://poabm-music.pages.dev` at both mobile (`390×844`) and desktop (`1280×800`).
+- Push to `origin main`, then deploy to Cloudflare Workers:
+  ```powershell
+  cf deploy --secrets-file .secrets.env
+  ```
+- Verify live healthcheck after deploy: `GET https://the-song-drop.masdood123.workers.dev/api/health` (or custom domain) returns `200` with `{ "ok": true, "kv_ok": true }`.
+
+## 4. Instant Rollback Procedure
+1. **Worker Rollback:** Open Cloudflare Dashboard → Workers & Pages → `the-song-drop` → **Deployments** → **Rollback** to the previous known-good Version ID.
+2. **Client SW Cache Healing:** If a broken client bundle was cached by `public/sw.js`, increment `CACHE_NAME` in `public/sw.js` and push/deploy a hotfix (`sw.js` is served with `max-age=0, must-revalidate` and calls `skipWaiting()` + `clients.claim()`).
+3. **Post-Rollback Verification:** Confirm `GET /api/health` returns `200 { ok: true }` and verify Home renders on mobile (`390×844`) and desktop (`1440×900`).
