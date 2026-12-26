@@ -161,28 +161,106 @@ export function hydrateCompactCatalog(raw: CompactCatalogV3): HydratedCatalog {
 }
 
 /**
- * Unbiased Fisher-Yates shuffle with artist anti-clumping pass so the same
- * primary artist never appears back-to-back when alternatives exist.
+ * Jittered Balanced Artist-Spread Shuffle (Spotify-style):
+ * Groups tracks by primary artist, Fisher-Yates shuffles each artist bucket,
+ * assigns evenly-spaced jittered slots in [0, 1) with a random per-artist phase,
+ * sorts by slot, and runs an adjacent collision pass (also avoiding
+ * `avoidFirstArtistKey` at index 0 when alternatives exist).
  */
-export function artistSpacedShuffle(tracks: Track[]): Track[] {
-  const arr = [...tracks];
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    const tmp = arr[i];
-    const swap = arr[j];
-    if (tmp && swap) {
-      arr[i] = swap;
-      arr[j] = tmp;
+export function artistSpacedShuffle(tracks: Track[], avoidFirstArtistKey?: string): Track[] {
+  if (tracks.length <= 1) return [...tracks];
+
+  const buckets = new Map<string, Track[]>();
+  for (const t of tracks) {
+    const key = getPrimaryArtistKey(t.artist);
+    let list = buckets.get(key);
+    if (!list) {
+      list = [];
+      buckets.set(key, list);
+    }
+    list.push(t);
+  }
+
+  const slotted: Array<{ track: Track; pos: number }> = [];
+  for (const group of buckets.values()) {
+    // Fisher-Yates inside each artist's bucket
+    for (let i = group.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = group[i];
+      const swap = group[j];
+      if (tmp && swap) {
+        group[i] = swap;
+        group[j] = tmp;
+      }
+    }
+    const k = group.length;
+    if (k === 1 && group[0]) {
+      slotted.push({ track: group[0], pos: Math.random() });
+      continue;
+    }
+    const phase = Math.random() / k;
+    for (let idx = 0; idx < k; idx++) {
+      const item = group[idx];
+      if (!item) continue;
+      const jitter = 0.15 + Math.random() * 0.7;
+      const pos = ((idx + jitter) / k + phase) % 1;
+      slotted.push({ track: item, pos });
     }
   }
-  for (let i = 1; i < arr.length - 1; i++) {
+
+  slotted.sort((a, b) => a.pos - b.pos);
+  const arr = slotted.map((s) => s.track);
+
+  // Avoid matching the currently playing track's artist at index 0
+  if (avoidFirstArtistKey && arr[0] && getPrimaryArtistKey(arr[0].artist) === avoidFirstArtistKey) {
+    for (let k = 1; k < arr.length; k++) {
+      const cand = arr[k];
+      if (cand && getPrimaryArtistKey(cand.artist) !== avoidFirstArtistKey) {
+        const first = arr[0];
+        arr[0] = cand;
+        arr[k] = first;
+        break;
+      }
+    }
+  }
+
+  // Adjacent anti-clumping pass across the full queue (including the tail element)
+  for (let i = 1; i < arr.length; i++) {
     const prev = arr[i - 1];
     const cur = arr[i];
     if (!prev || !cur) continue;
-    if (getPrimaryArtistKey(prev.artist) === getPrimaryArtistKey(cur.artist)) {
-      for (let k = i + 1; k < Math.min(arr.length, i + 12); k++) {
+    const prevKey = getPrimaryArtistKey(prev.artist);
+    const curKey = getPrimaryArtistKey(cur.artist);
+    if (prevKey !== curKey) continue;
+
+    let swapped = false;
+    for (let k = i + 1; k < arr.length; k++) {
+      const cand = arr[k];
+      if (!cand) continue;
+      const candKey = getPrimaryArtistKey(cand.artist);
+      if (candKey === prevKey) continue;
+      const leftOk = k - 1 === i || getPrimaryArtistKey(arr[k - 1]?.artist ?? '') !== curKey;
+      const rightOk =
+        k + 1 >= arr.length || getPrimaryArtistKey(arr[k + 1]?.artist ?? '') !== curKey;
+      if (leftOk && rightOk) {
+        arr[i] = cand;
+        arr[k] = cur;
+        swapped = true;
+        break;
+      }
+    }
+    if (!swapped) {
+      // Fallback: swap with any safe earlier slot (index >= 1) that won't create a new clump
+      for (let k = 1; k < i - 1; k++) {
         const cand = arr[k];
-        if (cand && getPrimaryArtistKey(cand.artist) !== getPrimaryArtistKey(prev.artist)) {
+        if (!cand) continue;
+        const candKey = getPrimaryArtistKey(cand.artist);
+        if (candKey === prevKey) continue;
+        const nextOk =
+          i + 1 >= arr.length || candKey !== getPrimaryArtistKey(arr[i + 1]?.artist ?? '');
+        const leftOk = getPrimaryArtistKey(arr[k - 1]?.artist ?? '') !== curKey;
+        const rightOk = getPrimaryArtistKey(arr[k + 1]?.artist ?? '') !== curKey;
+        if (nextOk && leftOk && rightOk) {
           arr[i] = cand;
           arr[k] = cur;
           break;

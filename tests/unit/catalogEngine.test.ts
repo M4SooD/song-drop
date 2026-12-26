@@ -158,6 +158,35 @@ describe('catalogEngine', () => {
     expect(sampleRandomTracks(hydrated.tracks, 2)).toHaveLength(2);
   });
 
+  it('evenly spreads dominant artists and avoids avoidFirstArtistKey at index 0', () => {
+    const base = hydrateCompactCatalog(SAMPLE_COMPACT).tracks[0];
+    expect(base).toBeDefined();
+    if (!base) return;
+    const pool = [
+      ...Array.from({ length: 10 }, (_, i) => ({
+        ...base,
+        id: `a_${i}`,
+        artist: 'Dominant Artist',
+      })),
+      ...Array.from({ length: 20 }, (_, i) => ({
+        ...base,
+        id: `b_${i}`,
+        artist: `Other Artist ${i}`,
+      })),
+    ];
+    for (let run = 0; run < 10; run++) {
+      const shuffled = artistSpacedShuffle(pool, 'dominant artist');
+      expect(shuffled).toHaveLength(30);
+      expect(shuffled[0]?.artist).not.toBe('Dominant Artist');
+      for (let i = 1; i < shuffled.length; i++) {
+        expect(
+          shuffled[i]?.artist === 'Dominant Artist' &&
+            shuffled[i - 1]?.artist === 'Dominant Artist',
+        ).toBe(false);
+      }
+    }
+  });
+
   it('preserves comma-bearing artist names like Tyler, The Creator and Black Country, New Road', () => {
     expect(splitTrackArtists('Tyler, The Creator')).toEqual(['Tyler, The Creator']);
     expect(splitTrackArtists('Black Country, New Road')).toEqual(['Black Country, New Road']);

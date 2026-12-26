@@ -5,7 +5,7 @@ import { audioEngine } from '@/services/audioEngine';
 import { invokeBlindPivot } from '@/services/blindPivotRegistry';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { useUiStore } from '@/stores/uiStore';
-import { artistSpacedShuffle } from '@/workers/catalogEngine';
+import { artistSpacedShuffle, getPrimaryArtistKey } from '@/workers/catalogEngine';
 
 export interface PlayerState {
   queue: Track[];
@@ -91,7 +91,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
         finalIdx = 0;
       } else {
         const rest = uniqueTracks.filter((t) => t.id !== chosen.id);
-        finalQueue = [chosen, ...artistSpacedShuffle(rest)];
+        finalQueue = [chosen, ...artistSpacedShuffle(rest, getPrimaryArtistKey(chosen.artist))];
         finalIdx = 0;
       }
     }
@@ -301,7 +301,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       const rest = originalQueue.filter((t) => t.id !== cur.id);
       set({
         isShuffle: true,
-        queue: [cur, ...artistSpacedShuffle(rest)],
+        queue: [cur, ...artistSpacedShuffle(rest, getPrimaryArtistKey(cur.artist))],
         currentIndex: 0,
       });
     } else {
