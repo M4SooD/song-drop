@@ -55,6 +55,12 @@ async function writeCachedRaw(cacheKey: string, raw: CompactCatalogV3): Promise<
   try {
     const db = await getDb();
     await db.put('kv', raw, cacheKey);
+    const keys = await db.getAllKeys('kv');
+    for (const key of keys) {
+      if (typeof key === 'string' && key.startsWith('catalog_v') && key !== cacheKey) {
+        await db.delete('kv', key);
+      }
+    }
   } catch {
     // Non-fatal quota error
   }

@@ -201,6 +201,7 @@ const STRUCTURAL_ROOMS = new Set([
   'Cover Versions',
   'Duets & Broken Hearts',
   'Soundtracks',
+  'Cinema & Scores',
 ]);
 
 /**
@@ -276,7 +277,7 @@ export function computeEchoesTracks(
     const aKey = getPrimaryArtistKey(t.artist);
     if (aKey && seenArtists.has(aKey)) continue;
     if (aKey && aKey === seedArtist && picked.length < 5) {
-      deferredSeedArtist.push(t);
+      if (deferredSeedArtist.length === 0) deferredSeedArtist.push(t);
       continue;
     }
     if (aKey) seenArtists.add(aKey);
@@ -285,9 +286,17 @@ export function computeEchoesTracks(
   }
   for (const t of deferredSeedArtist) {
     if (picked.length >= limit) break;
+    const aKey = getPrimaryArtistKey(t.artist);
+    if (aKey && seenArtists.has(aKey)) continue;
+    if (aKey) seenArtists.add(aKey);
     picked.push(t);
   }
-  return artistSpacedShuffle(picked);
+  // Banded shuffle: preserve top-5 sonic fidelity (and seed-artist exclusion) while keeping spins fresh
+  return [
+    ...artistSpacedShuffle(picked.slice(0, 5)),
+    ...artistSpacedShuffle(picked.slice(5, 12)),
+    ...artistSpacedShuffle(picked.slice(12)),
+  ];
 }
 
 /**

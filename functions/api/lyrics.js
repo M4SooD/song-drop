@@ -12,7 +12,7 @@ export async function onRequestGet({ request, waitUntil }) {
 
   const edgeCache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
   const cacheReq = edgeCache
-    ? new Request(`https://lyrics-cache.internal/v1?a=${encodeURIComponent(artist.toLowerCase())}&t=${encodeURIComponent(title.toLowerCase())}&d=${encodeURIComponent(duration)}`)
+    ? new Request(`${url.origin}/__cache/lyrics/v1?a=${encodeURIComponent(artist.toLowerCase())}&t=${encodeURIComponent(title.toLowerCase())}&d=${encodeURIComponent(duration)}`)
     : null;
   if (edgeCache && cacheReq) {
     try {

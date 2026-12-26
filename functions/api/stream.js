@@ -11,6 +11,7 @@ export async function onRequest(context) {
     });
   }
   const url = new URL(request.url);
+  const origin = url.origin;
   const msgId = url.searchParams.get("msg_id");
   const isWarm = url.searchParams.get("warm") === "1";
 
@@ -35,7 +36,7 @@ export async function onRequest(context) {
       const capSize = 524288; // 512 KB initial & seek chunk so ID3v2 + embedded cover never starves canplay
       const rEnd = rMatch[2] !== "" ? parseInt(rMatch[2], 10) : (rStart + capSize - 1);
       if (rEnd >= rStart && (rEnd - rStart + 1) <= 1048576) {
-        boundedCacheReq = new Request(`https://stream-cache.internal/v2/${msgId}?r=${rStart}-${rEnd}`, { method: "GET" });
+        boundedCacheReq = new Request(`${origin}/__cache/stream/v2/${msgId}?r=${rStart}-${rEnd}`, { method: "GET" });
         try {
           const cachedHit = await edgeCache.match(boundedCacheReq);
           if (cachedHit) {
@@ -182,7 +183,7 @@ export async function onRequest(context) {
     if (isWarm) {
       // Also pre-populate the first 512 KB chunk into Cloudflare Edge Cache in the background
       if (edgeCache) {
-        const warmCacheReq = new Request(`https://stream-cache.internal/v2/${msgId}?r=0-524287`, { method: "GET" });
+        const warmCacheReq = new Request(`${origin}/__cache/stream/v2/${msgId}?r=0-524287`, { method: "GET" });
         context.waitUntil(
           (async () => {
             try {
@@ -309,10 +310,10 @@ export async function onRequest(context) {
         }
 
         // Case C: Large Bounded Range (e.g. iOS AVPlayer asking for bytes=0-8230912)
-        // Check & populate Edge Cache for the first 1MB slice so iOS starts playing instantly!
-        const firstEnd = start + INTERNAL_CHUNK - 1;
+        // Check & populate Edge Cache for the first 512KB slice (matching ?warm=1) so iOS starts playing instantly!
+        const firstEnd = start + CHROME_CAP - 1;
         const firstChunkCacheReq = (edgeCache && request.method === "GET" && !isDownload)
-          ? new Request(`https://stream-cache.internal/v2/${msgId}?r=${start}-${firstEnd}`, { method: "GET" })
+          ? new Request(`${origin}/__cache/stream/v2/${msgId}?r=${start}-${firstEnd}`, { method: "GET" })
           : null;
         let firstRes = null;
         let firstFromCache = false;

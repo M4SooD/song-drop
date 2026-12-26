@@ -303,20 +303,31 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   :root {
-    transition: none;
+    /* biome-ignore lint/complexity/noImportantStyles: override inline transitions for reduced motion */
+    transition: none !important;
   }
   .animate-vinyl-spin,
   .mini-eq-bar,
   .player-halo-breathe,
-  .title-marquee-active {
-    animation: none;
+  .title-marquee-active,
+  .player-enter-spring,
+  .player-exit-spring,
+  .modal-pop-spring,
+  .modal-pop-spring[data-state="open"],
+  .modal-pop-spring[data-state="closed"] {
+    /* biome-ignore lint/complexity/noImportantStyles: disable keyframe animations for reduced motion */
+    animation: none !important;
   }
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms;
-    animation-iteration-count: 1;
-    transition-duration: 0.01ms;
-    scroll-behavior: auto;
+    /* biome-ignore lint/complexity/noImportantStyles: enforce reduced motion over inline styles */
+    animation-duration: 0.01ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: enforce reduced motion over inline styles */
+    animation-iteration-count: 1 !important;
+    /* biome-ignore lint/complexity/noImportantStyles: enforce reduced motion over inline styles */
+    transition-duration: 0.01ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: enforce reduced motion over inline styles */
+    scroll-behavior: auto !important;
   }
 }

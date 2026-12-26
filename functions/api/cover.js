@@ -48,7 +48,7 @@ export async function onRequestGet(context) {
   }
 
   const edgeCache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
-  const cacheKey = new Request(`https://cover-cache.internal/v1?url=${encodeURIComponent(targetUrl.toString())}`, {
+  const cacheKey = new Request(`${reqUrl.origin}/__cache/cover/v1?url=${encodeURIComponent(targetUrl.toString())}`, {
     method: "GET"
   });
 

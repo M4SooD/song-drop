@@ -7,15 +7,6 @@ import { useVisuals } from '@/hooks/useVisuals';
 import { triggerHaptic } from '@/services/telegram';
 import { useUiStore } from '@/stores/uiStore';
 
-const CINEMA_GENRES = [
-  'All',
-  'Indie & Alt',
-  'Pop & Electronic',
-  'Hip-Hop & R&B',
-  'Rock & Metal',
-  'Jazz, Soul & Folk',
-] as const;
-
 function getVisualArtistKey(title: string): string {
   const raw = title.split(/\s[-–:|]\s/)[0] ?? title;
   return raw.trim().toLowerCase().slice(0, 22);
@@ -46,7 +37,6 @@ export function ScreeningRoomSection() {
   const cinemaDrag = useDragScroll<HTMLDivElement>();
 
   const [cinemaTab, setCinemaTab] = useState<'live' | 'videos'>('live');
-  const [cinemaGenre, setCinemaGenre] = useState<string>('All');
   const [cinemaSeed, setCinemaSeed] = useState(() => Math.floor(Math.random() * 10_000));
 
   const visualsQuery = useVisuals(true);
@@ -54,10 +44,8 @@ export function ScreeningRoomSection() {
   const cinemaFullPool = useMemo(() => {
     const data = visualsQuery.data;
     if (!data) return [];
-    const base = cinemaTab === 'videos' ? data.videos : data.live;
-    if (cinemaGenre === 'All') return base;
-    return base.filter((v) => v.g === cinemaGenre);
-  }, [visualsQuery.data, cinemaTab, cinemaGenre]);
+    return cinemaTab === 'videos' ? data.videos : data.live;
+  }, [visualsQuery.data, cinemaTab]);
 
   const cinemaItems = useMemo(() => {
     const pool = cinemaFullPool;
@@ -103,8 +91,8 @@ export function ScreeningRoomSection() {
   const totalVisuals =
     (visualsQuery.data?.live.length ?? 0) + (visualsQuery.data?.videos.length ?? 0);
 
-  // Smoothly scroll Screening Room rail back to start when tab, genre, or seed changes
-  const railResetKey = `${cinemaTab}:${cinemaGenre}:${cinemaSeed}`;
+  // Smoothly scroll Screening Room rail back to start when tab or seed changes
+  const railResetKey = `${cinemaTab}:${cinemaSeed}`;
   useEffect(() => {
     if (!railResetKey) return;
     const raf = requestAnimationFrame(() => {
@@ -188,7 +176,6 @@ export function ScreeningRoomSection() {
             type="button"
             onClick={() => {
               const params = new URLSearchParams({ tab: 'visuals', cat: cinemaTab });
-              if (cinemaGenre !== 'All') params.set('genre', cinemaGenre);
               navigate(`/vault?${params.toString()}`);
             }}
             className="relative inline-flex items-center gap-1 py-1 text-xs font-semibold leading-none text-slate-400 hover:text-white transition-colors whitespace-nowrap cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-2"
@@ -197,31 +184,6 @@ export function ScreeningRoomSection() {
             <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
-      </div>
-
-      {/* Compact Single-Row Genre Filter Strip */}
-      <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar fade-edges-x pr-6">
-        {CINEMA_GENRES.map((genre) => {
-          const active = cinemaGenre === genre;
-          return (
-            <button
-              key={genre}
-              type="button"
-              aria-pressed={active}
-              onClick={() => {
-                triggerHaptic('selection');
-                setCinemaGenre(genre);
-              }}
-              className={`rounded-full border px-3.5 py-1.5 min-h-[36px] text-[11.5px] leading-none whitespace-nowrap flex-shrink-0 transition-all cursor-pointer ${
-                active
-                  ? 'border-amber-gold/40 bg-amber-gold/15 text-amber-gold font-bold shadow-[0_0_16px_rgba(246,184,86,0.14)]'
-                  : 'border-white/[0.08] bg-white/[0.04] text-slate-300 font-semibold hover:bg-white/[0.09] hover:text-white hover:border-white/[0.16]'
-              }`}
-            >
-              {genre}
-            </button>
-          );
-        })}
       </div>
 
       {/* Mobile Horizontal Rail · Desktop 3x2 Boutique Cinema Wall */}

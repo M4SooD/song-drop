@@ -286,7 +286,9 @@ export function LibraryPage() {
 
   const trackMap = useMemo(() => {
     const map = new Map<string, Track>();
-    for (const t of catalog?.tracks ?? []) map.set(t.id, t);
+    for (const t of catalog?.tracks ?? []) {
+      if (!t.hidden) map.set(t.id, t);
+    }
     return map;
   }, [catalog]);
 

@@ -1,5 +1,5 @@
 import * as Slider from '@radix-ui/react-slider';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { usePlayerStore } from '@/stores/playerStore';
 import { formatDuration } from '@/workers/catalogEngine';
 
@@ -17,8 +17,15 @@ export function PlayerScrubber({
   const currentTime = usePlayerStore((s) => s.currentTime);
   const duration = usePlayerStore((s) => s.duration);
   const seek = usePlayerStore((s) => s.seek);
+  const trackId = usePlayerStore((s) => s.queue[s.currentIndex]?.id ?? '');
 
   const [scrubPreview, setScrubPreview] = useState<number | null>(null);
+
+  useEffect(() => {
+    void trackId;
+    void locked;
+    setScrubPreview(null);
+  }, [trackId, locked]);
   const displayTime = locked ? currentTime : (scrubPreview ?? currentTime);
   const maxDur = duration > 0 ? duration : fallbackDuration || 1;
   const pct = Math.max(0, Math.min(100, (displayTime / maxDur) * 100));

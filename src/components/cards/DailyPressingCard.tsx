@@ -1,5 +1,5 @@
 import type { HydratedCatalog } from '@shared/types';
-import { Heart, Pause, Play } from 'lucide-react';
+import { Heart, Pause, Play, Share2 } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { getPrimaryRoom, getTrackCoverUrl, resolveTrackEraPlaylist } from '@/data/homeContexts';
@@ -12,6 +12,7 @@ import {
   computeEchoesTracks,
   formatArtistList,
   selectDailyPressing,
+  splitTrackArtists,
 } from '@/workers/catalogEngine';
 
 function getTodayUtcKey(): string {
@@ -128,8 +129,32 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
   const hasValidEra = Boolean(eraPl && (catalog.playlists[eraPl] ?? 0) > 0);
   const yrLabel = track.year ? String(track.year) : eraPl;
   const genre = track.genres[0] ?? '';
-  const primaryArtist = track.artist.split(/[;,]/)[0]?.trim() || track.artist;
+  const primaryArtist = splitTrackArtists(track.artist)[0] || track.artist;
   const formattedArtist = formatArtistList(track.artist);
+
+  const handleShare = async () => {
+    triggerHaptic('light');
+    const url = `${window.location.origin}/d/t/${encodeURIComponent(track.id)}`;
+    const shareTitle = `${track.title} — ${formattedArtist}`;
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        await navigator.share({
+          title: shareTitle,
+          text: `The Daily Pressing No. ${String(pick.issue).padStart(3, '0')}: ${shareTitle}`,
+          url,
+        });
+        return;
+      }
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        showToast('Daily Pressing link copied');
+        return;
+      }
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+    }
+    showToast('Could not copy link');
+  };
 
   const handlePlay = () => {
     if (isThisTrackActive) {
@@ -259,6 +284,14 @@ export function DailyPressingCard({ catalog }: { catalog: HydratedCatalog }) {
           </div>
 
           <div className="flex items-center gap-2 flex-shrink-0">
+            <button
+              type="button"
+              onClick={() => void handleShare()}
+              aria-label="Share Daily Pressing"
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-amber-gold transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-1"
+            >
+              <Share2 className="h-4 w-4" aria-hidden="true" />
+            </button>
             <button
               type="button"
               onClick={() => {

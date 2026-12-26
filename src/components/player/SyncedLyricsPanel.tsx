@@ -49,9 +49,8 @@ export const MobileLyricWhisper = memo(function MobileLyricWhisper({
   hasPlainLyrics?: boolean;
   onOpenLyrics: () => void;
 }) {
-  const currentTime = usePlayerStore((s) => s.currentTime);
+  const activeIdx = usePlayerStore((s) => findActiveLyricIndex(syncedLines, s.currentTime));
   const hasLyrics = syncedLines.length > 0 || hasPlainLyrics;
-  const activeIdx = findActiveLyricIndex(syncedLines, currentTime);
   const activeLine = syncedLines.length
     ? activeIdx >= 0
       ? syncedLines[activeIdx]
@@ -164,7 +163,7 @@ export const SyncedLyricsBody = memo(function SyncedLyricsBody({
   syncedLines: ParsedLyricLine[];
   plainLyrics: string | null;
 }) {
-  const currentTime = usePlayerStore((s) => s.currentTime);
+  const activeLyricIdx = usePlayerStore((s) => findActiveLyricIndex(syncedLines, s.currentTime));
   const seek = usePlayerStore((s) => s.seek);
   const showToast = useUiStore((s) => s.showToast);
 
@@ -175,8 +174,6 @@ export const SyncedLyricsBody = memo(function SyncedLyricsBody({
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
   const [sharing, setSharing] = useState(false);
-
-  const activeLyricIdx = findActiveLyricIndex(syncedLines, currentTime);
 
   useEffect(() => {
     void track.id;

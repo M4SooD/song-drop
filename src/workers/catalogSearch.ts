@@ -106,7 +106,7 @@ function getSearchIndex(catalog: HydratedCatalog): CatalogSearchIndex {
 function expandTermAliases(term: string): string[] {
   const out = new Set<string>([term]);
   for (const [fa, aliases] of FOLDED_PERSIAN_ALIASES) {
-    if (term.includes(fa)) {
+    if (term === fa) {
       for (const a of aliases) out.add(a);
     }
   }

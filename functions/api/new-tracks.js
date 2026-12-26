@@ -1,6 +1,17 @@
 const MEMO_TTL_MS = 30_000;
 const kvMemoMap = new WeakMap();
 
+function buildCanonicalCacheUrl(rawUrl) {
+  const u = new URL(rawUrl);
+  for (const key of Array.from(u.searchParams.keys())) {
+    const lower = key.toLowerCase();
+    if (lower.startsWith("utm_") || lower === "fbclid" || lower === "gclid") {
+      u.searchParams.delete(key);
+    }
+  }
+  return u.toString();
+}
+
 export async function onRequestGet(context) {
   const { request, env } = context;
 
@@ -9,7 +20,7 @@ export async function onRequestGet(context) {
   try {
     if (request && typeof caches !== "undefined" && caches.default) {
       edgeCache = caches.default;
-      cacheKey = new Request(request.url, { method: "GET" });
+      cacheKey = new Request(buildCanonicalCacheUrl(request.url), { method: "GET" });
       const cached = await edgeCache.match(cacheKey);
       if (cached) return cached;
     }

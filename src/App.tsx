@@ -164,7 +164,15 @@ function LazyOverlay({ children }: { children: ReactNode }) {
 }
 
 export function App() {
+  const { pathname } = useLocation();
   useDeepLinkTrack();
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem('sd_chunk_reload');
+    } catch {
+      // Ignore storage access errors in restricted contexts
+    }
+  }, []);
   const hasActiveTrack = usePlayerStore((s) => s.currentIndex >= 0 && s.queue.length > 0);
   useIdleWarmPlayer(hasActiveTrack);
   const fullscreenOpen = useUiStore((s) => s.fullscreenOpen);
@@ -180,7 +188,7 @@ export function App() {
     <>
       <ScrollToTop />
       <AppShell>
-        <RouteErrorBoundary>
+        <RouteErrorBoundary key={pathname}>
           <Suspense fallback={<RouteFallback />}>
             <Routes>
               <Route path="/" element={<HomePage />} />

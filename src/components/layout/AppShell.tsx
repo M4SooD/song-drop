@@ -50,12 +50,15 @@ export function AppShell({ children }: { children: ReactNode }) {
       return;
     }
     tg.BackButton.show();
-    const onBack = () => navigate(-1);
+    const onBack = () => {
+      if (location.key === 'default') navigate('/');
+      else navigate(-1);
+    };
     tg.BackButton.onClick(onBack);
     return () => {
       tg.BackButton?.offClick(onBack);
     };
-  }, [isRootRoute, navigate]);
+  }, [isRootRoute, location.key, navigate]);
 
   return (
     <div className="min-h-screen bg-obsidian-950 text-ivory-bright relative">

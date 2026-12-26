@@ -22,11 +22,27 @@ function unpackUrl(u) {
   return u;
 }
 
+function buildCanonicalCacheUrl(rawUrl) {
+  const u = new URL(rawUrl);
+  for (const key of Array.from(u.searchParams.keys())) {
+    const lower = key.toLowerCase();
+    if (lower.startsWith("utm_") || lower === "fbclid" || lower === "gclid") {
+      u.searchParams.delete(key);
+    }
+  }
+  return u.toString();
+}
+
 export async function onRequestGet(context) {
   const { request, params, env } = context;
-  const rawId = decodeURIComponent((params && params.id) || "").trim();
   const origin = new URL(request.url).origin;
   const fallbackImg = `${origin}/assets/icon-512.png?v=6`;
+  let rawId = "";
+  try {
+    rawId = decodeURIComponent((params && params.id) || "").trim();
+  } catch {
+    return Response.redirect(origin, 302);
+  }
 
   if (!rawId || !/^[a-zA-Z0-9_-]{2,64}$/.test(rawId)) {
     return Response.redirect(origin, 302);
@@ -37,7 +53,7 @@ export async function onRequestGet(context) {
   try {
     if (typeof caches !== "undefined" && caches.default) {
       edgeCache = caches.default;
-      cacheKey = new Request(request.url, { method: "GET" });
+      cacheKey = new Request(buildCanonicalCacheUrl(request.url), { method: "GET" });
       const cached = await edgeCache.match(cacheKey);
       if (cached) return cached;
     }

@@ -214,6 +214,15 @@ export async function shareLyricQuoteCard(
   ctx.fillText(truncateToWidth(ctx, subline, maxFooterW), footerX, 938);
   ctx.restore();
 
+  // Subtle branded attribution footer
+  ctx.save();
+  ctx.direction = 'ltr';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(239, 236, 225, 0.48)';
+  ctx.font = '700 18px monospace';
+  ctx.fillText('THE SONG DROP · @PicturesOfABrokenMind', 96, 1004);
+  ctx.restore();
+
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (!blob) {
     await navigator.clipboard?.writeText(`"${quoteText}" — ${displayArtist} (${track.title})`);

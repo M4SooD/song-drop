@@ -140,22 +140,20 @@ class AudioEngine {
           const name = err instanceof Error ? err.name : '';
           if (name === 'NotAllowedError') {
             this.wantPlay = false;
-            return;
           }
-          // Transient AbortError during src swap / cold stream — auto-resume on canplay!
-          const onReady = () => {
-            if (seq === this.loadSeq && this.wantPlay && audio.paused) {
-              void Promise.resolve(audio.play()).catch(() => {});
-            }
-          };
-          audio.addEventListener('canplay', onReady, { once: true });
+          // Transient AbortError during src swap / cold stream is auto-resumed by audioBridge's canplay listener
         });
       }
     };
 
     // Synchronous 0ms fast-path for non-offline tracks (preserves mobile user-gesture autoplay!)
     const isOfflineMode = typeof navigator !== 'undefined' && navigator.onLine === false;
-    if (!this.offlineIds.has(track.id) && !isOfflineMode) {
+    if (isOfflineMode && !this.offlineIds.has(track.id)) {
+      this.wantPlay = false;
+      useUiStore.getState().showToast('Not saved in Offline Vault');
+      return;
+    }
+    if (!this.offlineIds.has(track.id)) {
       this.syncOfflineIds();
       applySource(streamUrl);
       return;
@@ -183,6 +181,8 @@ class AudioEngine {
   }
 
   public setTargetVolume(vol: number): void {
+    this.rampSeq++;
+    this.cancelRamp();
     this.targetVolume = Math.max(0, Math.min(1, vol));
     if (this.el) this.el.volume = this.targetVolume;
   }

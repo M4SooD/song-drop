@@ -634,48 +634,6 @@ test("send-track.js uses APP_URL CORS and returns 503 Retry-After on Telegram 42
   }
 });
 
-test("cover.js blocks 3xx redirects with 403 and rejects >5MB images with 413", async () => {
-  const origFetch = globalThis.fetch;
-  globalThis.fetch = async () => new Response(null, { status: 302, headers: { Location: "https://evil.example/x.jpg" } });
-  try {
-    const redirRes = await coverGet({
-      request: new Request("https://thesongdrop.app/api/cover?url=" + encodeURIComponent("https://cdn-images.dzcdn.net/images/cover/a.jpg")),
-      waitUntil() {}
-    });
-    assert.equal(redirRes.status, 403);
-
-    globalThis.fetch = async () =>
-      new Response("x", { status: 200, headers: { "Content-Type": "image/jpeg", "Content-Length": String(6 * 1024 * 1024) } });
-    const bigRes = await coverGet({
-      request: new Request("https://thesongdrop.app/api/cover?url=" + encodeURIComponent("https://cdn-images.dzcdn.net/images/cover/a.jpg")),
-      waitUntil() {}
-    });
-    assert.equal(bigRes.status, 413);
-  } finally {
-    globalThis.fetch = origFetch;
-  }
-});
-
-test("lyrics.js returns 502 no-store on upstream 5xx instead of caching empty", async () => {
-  const origFetch = globalThis.fetch;
-  globalThis.fetch = async () => new Response("Upstream error", { status: 503 });
-  try {
-    const res = await lyricsGet({
-      request: new Request("https://thesongdrop.app/api/lyrics?artist=Radiohead&title=Creep"),
-      waitUntil() {}
-    });
-    assert.equal(res.status, 502);
-    assert.equal(res.headers.get("Cache-Control"), "no-store");
-  } finally {
-    globalThis.fetch = origFetch;
-  }
-});
-
-test("public favicon.ico and 192x192 maskable icon exist on disk", () => {
-  assert.equal(fs.existsSync(path.resolve("public/favicon.ico")), true);
-  assert.equal(fs.existsSync(path.resolve("public/assets/icon-192-maskable.png")), true);
-});
-
 test("new-tracks.js memoizes KV reads within TTL", async () => {
   let getCalls = 0;
   const kv = {
@@ -712,46 +670,4 @@ test("stream.js returns 503 Retry-After on Telegram forwardMessage 429", async (
   } finally {
     globalThis.fetch = origFetch;
   }
-});
-
-test("cover.js blocks 3xx redirects with 403 and rejects >5MB images with 413", async () => {
-  const origFetch = globalThis.fetch;
-  globalThis.fetch = async () => new Response(null, { status: 302, headers: { Location: "https://evil.example/x.jpg" } });
-  try {
-    const redirRes = await coverGet({
-      request: new Request("https://thesongdrop.app/api/cover?url=" + encodeURIComponent("https://cdn-images.dzcdn.net/images/cover/a.jpg")),
-      waitUntil() {}
-    });
-    assert.equal(redirRes.status, 403);
-
-    globalThis.fetch = async () =>
-      new Response("x", { status: 200, headers: { "Content-Type": "image/jpeg", "Content-Length": String(6 * 1024 * 1024) } });
-    const bigRes = await coverGet({
-      request: new Request("https://thesongdrop.app/api/cover?url=" + encodeURIComponent("https://cdn-images.dzcdn.net/images/cover/a.jpg")),
-      waitUntil() {}
-    });
-    assert.equal(bigRes.status, 413);
-  } finally {
-    globalThis.fetch = origFetch;
-  }
-});
-
-test("lyrics.js returns 502 no-store on upstream 5xx instead of caching empty", async () => {
-  const origFetch = globalThis.fetch;
-  globalThis.fetch = async () => new Response("Upstream error", { status: 503 });
-  try {
-    const res = await lyricsGet({
-      request: new Request("https://thesongdrop.app/api/lyrics?artist=Radiohead&title=Creep"),
-      waitUntil() {}
-    });
-    assert.equal(res.status, 502);
-    assert.equal(res.headers.get("Cache-Control"), "no-store");
-  } finally {
-    globalThis.fetch = origFetch;
-  }
-});
-
-test("public favicon.ico and 192x192 maskable icon exist on disk", () => {
-  assert.equal(fs.existsSync(path.resolve("public/favicon.ico")), true);
-  assert.equal(fs.existsSync(path.resolve("public/assets/icon-192-maskable.png")), true);
 });

@@ -78,11 +78,6 @@ function ScreeningRoomSkeleton() {
         <div className="h-5 w-36 rounded bg-white/[0.06]" />
         <div className="h-7 w-28 rounded-full bg-white/[0.05]" />
       </div>
-      <div className="flex gap-1.5 overflow-hidden">
-        {['g1', 'g2', 'g3', 'g4'].map((k) => (
-          <div key={k} className="h-9 w-20 rounded-full bg-white/[0.04] flex-shrink-0" />
-        ))}
-      </div>
       <div className="flex gap-3 overflow-hidden md:grid md:grid-cols-3 md:gap-4">
         {['sk-a', 'sk-b', 'sk-c', 'sk-d', 'sk-e', 'sk-f'].map((skKey) => (
           <div key={skKey} className="w-60 sm:w-64 md:w-auto flex-shrink-0 space-y-2">
@@ -881,12 +876,21 @@ export function HomePage() {
 
       {catalog && (
         <>
-          {/* 2.5. The Daily Pressing (Editorial Vinyl Liner-Note Card) */}
-          <Suspense
-            fallback={<div className="h-[196px] rounded-3xl bg-white/[0.03] animate-pulse" />}
-          >
-            <DailyPressingCard catalog={catalog} />
-          </Suspense>
+          {/* 2.5. Collector's Table: The Daily Pressing + Blind Listen */}
+          <div className="space-y-3">
+            <Suspense
+              fallback={<div className="h-[196px] rounded-3xl bg-white/[0.03] animate-pulse" />}
+            >
+              <DailyPressingCard catalog={catalog} />
+            </Suspense>
+            <Suspense
+              fallback={
+                <div className="h-[104px] rounded-3xl border border-white/10 bg-white/[0.03] animate-pulse" />
+              }
+            >
+              <BlindListenCard catalog={catalog} />
+            </Suspense>
+          </div>
 
           {/* 3. Fresh Drops (Diverse 4 Cards + Full 32-Track Queue, Zero Nested Buttons) */}
           <section aria-label="Fresh Drops" className="space-y-3">
@@ -1079,15 +1083,6 @@ export function HomePage() {
               ))}
             </div>
           </section>
-
-          {/* 6. Closing Ritual: Blind Listen */}
-          <Suspense
-            fallback={
-              <div className="h-[104px] rounded-3xl border border-white/10 bg-white/[0.03] animate-pulse" />
-            }
-          >
-            <BlindListenCard catalog={catalog} />
-          </Suspense>
         </>
       )}
     </div>
