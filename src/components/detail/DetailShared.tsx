@@ -324,16 +324,16 @@ export function isQueueMatchingContext(
 export function DetailLoadingSkeleton() {
   return (
     <div className="space-y-5 animate-pulse">
-      <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-5 sm:p-6 flex flex-col sm:flex-row items-center gap-5">
-        <div className="h-40 w-40 sm:h-48 sm:w-48 rounded-2xl bg-white/[0.06] flex-shrink-0" />
-        <div className="w-full flex-1 space-y-3 flex flex-col items-center sm:items-start">
-          <div className="h-4 w-32 rounded-full bg-white/[0.06]" />
-          <div className="h-7 w-56 rounded-lg bg-white/[0.08]" />
-          <div className="h-4 w-64 rounded bg-white/[0.05]" />
-          <div className="flex gap-2 pt-2">
-            <div className="h-10 w-28 rounded-full bg-white/[0.08]" />
-            <div className="h-10 w-28 rounded-full bg-white/[0.06]" />
-          </div>
+      <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-4 sm:p-7 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3.5 gap-y-3 sm:gap-x-7">
+        <div className="h-24 w-24 sm:h-48 sm:w-48 sm:row-span-2 rounded-2xl bg-white/[0.06] flex-shrink-0" />
+        <div className="w-full space-y-2.5 flex flex-col items-start">
+          <div className="h-4 w-28 rounded-full bg-white/[0.06]" />
+          <div className="h-6 sm:h-7 w-44 sm:w-56 rounded-lg bg-white/[0.08]" />
+          <div className="h-3.5 w-36 rounded bg-white/[0.05]" />
+        </div>
+        <div className="col-span-2 sm:col-span-1 sm:col-start-2 flex gap-2 pt-1">
+          <div className="h-10 w-24 rounded-full bg-white/[0.08]" />
+          <div className="h-10 w-24 rounded-full bg-white/[0.06]" />
         </div>
       </div>
       <div className="space-y-2.5">
@@ -451,7 +451,7 @@ export function StickyFilterRail({
                   background: `rgba(${rgb}, 0.14)`,
                   color: safeAccent,
                 }}
-                className="inline-flex min-h-[40px] sm:min-h-[36px] items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-mono font-bold hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer"
+                className="inline-flex min-h-[40px] items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-mono font-bold hover:brightness-110 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-[transform,background-color,border-color,color] cursor-pointer"
               >
                 <span
                   className="h-1.5 w-1.5 rounded-full animate-pulse"
@@ -466,7 +466,7 @@ export function StickyFilterRail({
               onClick={onMiniPlayToggle}
               aria-label={miniIsPlaying ? `Pause ${miniTitle}` : `Play ${miniTitle}`}
               style={{ background: safeAccent }}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-obsidian-950 shadow-md hover:brightness-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-obsidian-950 shadow-md hover:brightness-110 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-[transform,background-color,border-color,color] cursor-pointer"
             >
               {miniIsPlaying ? (
                 <Pause className="h-4 w-4 fill-current" aria-hidden="true" />
@@ -500,7 +500,7 @@ export function StickyFilterRail({
                 }}
                 aria-label="Filter tracks"
                 placeholder={placeholder ?? `Filter ${totalCount} tracks…`}
-                className="w-full min-h-[40px] rounded-full border border-white/12 bg-white/[0.05] pl-10 pr-11 py-2 text-base sm:text-sm text-ivory-bright placeholder:text-slate-400 focus:border-white/30 focus:outline-none"
+                className="w-full min-h-[40px] rounded-full border border-white/12 bg-white/[0.05] pl-10 pr-11 py-2 text-base sm:text-sm text-ivory-bright placeholder:text-slate-400 focus:border-white/30 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
               />
               {(searchQuery || hasPills) && (
                 <button
@@ -510,7 +510,7 @@ export function StickyFilterRail({
                     setSearchExpanded(false);
                   }}
                   aria-label={searchQuery ? 'Clear filter' : 'Close filter search'}
-                  className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-full text-slate-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 cursor-pointer"
+                  className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-full text-slate-400 hover:text-ivory-bright active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-[transform,color] cursor-pointer"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -536,7 +536,7 @@ export function StickyFilterRail({
                   background: `rgba(${rgb}, 0.15)`,
                   color: safeAccent,
                 }}
-                className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold hover:brightness-115 transition-all cursor-pointer"
+                className="relative inline-flex min-h-[30px] items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold hover:brightness-115 active:scale-[0.97] transition-[transform,background-color,border-color,color] cursor-pointer before:content-[''] before:absolute before:-inset-y-1.5 before:-inset-x-1"
               >
                 <span>{activePillObj?.label ?? activePill}</span>
                 <X className="h-3 w-3" aria-hidden="true" />
@@ -572,10 +572,10 @@ export function StickyFilterRail({
                         }
                       : undefined
                   }
-                  className={`inline-flex min-h-[40px] sm:min-h-[36px] items-center rounded-full px-3.5 py-1.5 text-[11px] leading-none font-bold whitespace-nowrap flex-shrink-0 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer ${
+                  className={`inline-flex min-h-[40px] items-center rounded-full px-3.5 py-1.5 text-[11px] leading-none font-bold whitespace-nowrap flex-shrink-0 border active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-[transform,background-color,border-color,color] cursor-pointer ${
                     active
                       ? ''
-                      : 'border-white/[0.09] bg-white/[0.045] text-slate-300 hover:text-white hover:bg-white/[0.09] hover:border-white/[0.18]'
+                      : 'border-white/[0.09] bg-white/[0.045] text-slate-300 hover:text-ivory-bright hover:bg-white/[0.09] hover:border-white/[0.18]'
                   }`}
                 >
                   <span>{p.label}</span>
@@ -591,7 +591,7 @@ export function StickyFilterRail({
             }}
             aria-label="Search within list"
             title="Filter tracks"
-            className="inline-flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/12 bg-white/[0.05] text-slate-300 hover:border-white/30 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-colors cursor-pointer"
+            className="inline-flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/12 bg-white/[0.05] text-slate-300 hover:border-white/30 hover:text-ivory-bright active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-[transform,background-color,border-color,color] cursor-pointer"
           >
             <Search className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -644,7 +644,7 @@ export function RoomPillRail({
               triggerHaptic('light');
               navigate(`/playlist/${encodeURIComponent(room)}`);
             }}
-            className="group inline-flex min-h-[40px] items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] pl-1.5 pr-3.5 py-1 hover:border-amber-gold/40 hover:bg-amber-gold/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-colors flex-shrink-0 cursor-pointer"
+            className="group inline-flex min-h-[40px] items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] pl-1.5 pr-3.5 py-1 hover:border-amber-gold/40 hover:bg-amber-gold/10 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-[transform,background-color,border-color,color] flex-shrink-0 cursor-pointer"
           >
             <img
               loading="lazy"
@@ -766,7 +766,7 @@ export function EditorialDetailHero({
       aria-label={title}
       className="relative overflow-hidden rounded-3xl border border-white/10 p-4 sm:p-7 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)]"
       style={{
-        background: `radial-gradient(ellipse 90% 75% at 50% -10%, rgba(${rgb}, 0.24), transparent 66%), radial-gradient(ellipse 60% 60% at 95% 95%, rgba(${rgb}, 0.12), transparent 70%), #0b0d15`,
+        background: `radial-gradient(ellipse 90% 75% at 50% -10%, rgba(${rgb}, 0.24), transparent 66%), radial-gradient(ellipse 60% 60% at 95% 95%, rgba(${rgb}, 0.12), transparent 70%), #0b0d14`,
       }}
     >
       {/* Subtle 0Hz Blurred Cover Atmospheric Wash + Accent Top Specular Hairline */}
@@ -791,7 +791,7 @@ export function EditorialDetailHero({
       {watermark && (
         <div
           aria-hidden="true"
-          className="pointer-events-none select-none absolute -right-3 -bottom-6 font-black text-[110px] sm:text-[156px] leading-none tracking-[-0.04em] text-white/[0.04] tabular-nums"
+          className="pointer-events-none select-none absolute -right-3 -bottom-6 font-extrabold text-[110px] sm:text-[156px] leading-none tracking-[-0.04em] text-white/[0.04] tabular-nums"
         >
           {watermark}
         </div>
@@ -808,7 +808,7 @@ export function EditorialDetailHero({
                 setLightboxOpen(true);
               }}
               aria-label={`View full cover artwork for ${title}`}
-              className="group relative block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 cursor-zoom-in"
+              className="group relative block rounded-2xl active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-transform cursor-zoom-in"
             >
               {artwork}
               <span
@@ -853,8 +853,8 @@ export function EditorialDetailHero({
 
           {chips && <div className="w-full">{chips}</div>}
 
-          {/* Action Bar (all 5 buttons fit cleanly on one row at 390px) */}
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-0.5">
+          {/* Action Bar (all 5 buttons stay strictly single-row on 390px) */}
+          <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2 pt-0.5 max-w-full">
             <button
               type="button"
               disabled={!tracks.length}
@@ -867,7 +867,7 @@ export function EditorialDetailHero({
                     }
                   : undefined
               }
-              className={`inline-flex min-h-[40px] sm:min-h-[42px] min-w-[78px] sm:min-w-[112px] justify-center items-center gap-1.5 sm:gap-2 rounded-full px-3 sm:px-5 py-2 sm:py-2.5 text-xs font-extrabold active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all disabled:opacity-40 cursor-pointer ${
+              className={`inline-flex flex-shrink-0 min-h-[40px] sm:min-h-[42px] min-w-[78px] sm:min-w-[112px] justify-center items-center gap-1.5 sm:gap-2 rounded-full px-3 sm:px-5 py-2 sm:py-2.5 text-xs font-extrabold whitespace-nowrap active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-[transform,background-color,border-color,color] disabled:opacity-40 cursor-pointer ${
                 isContextPlaying
                   ? 'text-obsidian-950'
                   : 'bg-matte-ivory text-obsidian-950 shadow-[0_8px_24px_-4px_rgba(246,184,86,0.26)] hover:bg-white'
@@ -887,7 +887,7 @@ export function EditorialDetailHero({
               type="button"
               disabled={!tracks.length}
               onClick={handleShufflePlay}
-              className="inline-flex min-h-[40px] sm:min-h-[42px] items-center gap-1.5 rounded-full border border-white/[0.11] bg-white/[0.06] backdrop-blur-md px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs font-bold text-ivory-bright hover:bg-white/[0.11] hover:border-white/25 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all disabled:opacity-40 cursor-pointer"
+              className="inline-flex flex-shrink-0 min-h-[40px] sm:min-h-[42px] items-center gap-1.5 rounded-full border border-white/[0.11] bg-white/[0.06] backdrop-blur-md px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs font-bold whitespace-nowrap text-ivory-bright hover:bg-white/[0.11] hover:border-white/25 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-[transform,background-color,border-color,color] disabled:opacity-40 cursor-pointer"
             >
               <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Shuffle</span>
@@ -913,10 +913,10 @@ export function EditorialDetailHero({
                       }
                     : undefined
                 }
-                className={`inline-flex h-10 w-10 sm:h-[42px] sm:w-[42px] items-center justify-center rounded-full border active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer ${
+                className={`inline-flex flex-shrink-0 h-10 w-10 sm:h-[42px] sm:w-[42px] items-center justify-center rounded-full border active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-[transform,background-color,border-color,color] cursor-pointer ${
                   isPinned
                     ? ''
-                    : 'border-white/14 bg-white/[0.06] text-slate-200 hover:border-white/30 hover:text-white'
+                    : 'border-white/14 bg-white/[0.06] text-slate-200 hover:border-white/30 hover:text-ivory-bright'
                 }`}
               >
                 <Bookmark
@@ -933,7 +933,7 @@ export function EditorialDetailHero({
               onClick={() => void shareDetailPage(title, showToast, shareUrl)}
               aria-label={`Share ${title}`}
               title="Share link"
-              className="inline-flex h-10 w-10 sm:h-[42px] sm:w-[42px] items-center justify-center rounded-full border border-white/14 bg-white/[0.06] text-slate-200 hover:border-white/30 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer"
+              className="inline-flex flex-shrink-0 h-10 w-10 sm:h-[42px] sm:w-[42px] items-center justify-center rounded-full border border-white/14 bg-white/[0.06] text-slate-200 hover:border-white/30 hover:text-ivory-bright active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-[transform,background-color,border-color,color] cursor-pointer"
             >
               <Share2 className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -961,7 +961,7 @@ export function EditorialDetailHero({
                 />
                 <Dialog.Close
                   aria-label="Close cover preview"
-                  className="absolute top-3 right-3 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-obsidian-950/75 text-ivory-bright hover:bg-obsidian-900 backdrop-blur-md transition-colors cursor-pointer"
+                  className="absolute top-3 right-3 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-obsidian-950/75 text-ivory-bright hover:bg-obsidian-900 active:scale-[0.97] backdrop-blur-md transition-[transform,background-color] cursor-pointer"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </Dialog.Close>

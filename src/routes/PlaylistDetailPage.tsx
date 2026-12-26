@@ -237,6 +237,15 @@ export function PlaylistDetailPage() {
     catalog?.playlists,
   ]);
 
+  const handleJumpToActive = useCallback(() => {
+    scrollToIndexRef.current?.(activeTrackIndexInList);
+  }, [activeTrackIndexInList]);
+
+  const handleEmptyReset = useCallback(() => {
+    setQuery('');
+    setActiveSub('All');
+  }, []);
+
   if (isError && !catalog) {
     return (
       <div className="rounded-3xl border border-white/10 bg-obsidian-900/90 p-6 text-center space-y-3">
@@ -244,7 +253,7 @@ export function PlaylistDetailPage() {
         <button
           type="button"
           onClick={() => location.reload()}
-          className="inline-flex min-h-10 items-center rounded-full bg-matte-ivory px-4 py-2 text-xs font-extrabold text-obsidian-950 hover:bg-white cursor-pointer"
+          className="inline-flex min-h-10 items-center rounded-full bg-matte-ivory px-4 py-2 text-xs font-extrabold text-obsidian-950 hover:bg-ivory-bright active:scale-[0.97] transition-[transform,background-color] cursor-pointer"
         >
           Retry
         </button>
@@ -334,12 +343,12 @@ export function PlaylistDetailPage() {
                   }
                 : undefined
             }
-            className={`inline-flex h-10 min-w-10 sm:h-[42px] sm:min-w-[42px] items-center justify-center gap-1.5 rounded-full border active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer ${
+            className={`inline-flex h-10 min-w-10 sm:h-[42px] sm:min-w-[42px] items-center justify-center gap-1.5 rounded-full border active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-[transform,background-color,border-color,color] cursor-pointer ${
               dlProgress
                 ? 'px-3'
                 : allOfflineSaved
                   ? 'border-emerald-400/40 bg-emerald-400/15 text-emerald-400'
-                  : 'border-white/14 bg-white/[0.06] text-slate-200 hover:border-white/30 hover:text-white'
+                  : 'border-white/14 bg-white/[0.06] text-slate-200 hover:border-white/30 hover:text-ivory-bright'
             }`}
           >
             {dlProgress ? (
@@ -366,7 +375,7 @@ export function PlaylistDetailPage() {
                     triggerHaptic('selection');
                     navigate(`/playlist/${encodeURIComponent(prevEra)}`);
                   }}
-                  className="inline-flex min-h-[40px] sm:min-h-[34px] items-center gap-1 rounded-full px-3 py-1 font-bold text-slate-300 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-colors cursor-pointer"
+                  className="inline-flex min-h-[40px] sm:min-h-[36px] items-center gap-1 rounded-full px-3 py-1 font-bold text-slate-300 hover:bg-white/10 hover:text-ivory-bright active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-[transform,background-color,color] cursor-pointer"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{prevEra}</span>
@@ -387,7 +396,7 @@ export function PlaylistDetailPage() {
                     triggerHaptic('selection');
                     navigate(`/playlist/${encodeURIComponent(nextEra)}`);
                   }}
-                  className="inline-flex min-h-[40px] sm:min-h-[34px] items-center gap-1 rounded-full px-3 py-1 font-bold text-slate-300 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-colors cursor-pointer"
+                  className="inline-flex min-h-[40px] sm:min-h-[36px] items-center gap-1 rounded-full px-3 py-1 font-bold text-slate-300 hover:bg-white/10 hover:text-ivory-bright active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-[transform,background-color,color] cursor-pointer"
                 >
                   <span>{nextEra}</span>
                   <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -437,7 +446,7 @@ export function PlaylistDetailPage() {
                   background: `rgba(${rgb}, 0.14)`,
                   color: accentColor,
                 }}
-                className="inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-[0.16em] hover:brightness-115 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-all cursor-pointer"
+                className="relative inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-[0.16em] hover:brightness-115 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-[transform,filter] cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-1"
               >
                 {collectionName}
               </button>
@@ -462,7 +471,7 @@ export function PlaylistDetailPage() {
                         triggerHaptic('light');
                         navigate(`/artist/${encodeURIComponent(artist)}`);
                       }}
-                      className="font-semibold text-ivory-bright/90 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 rounded transition-colors cursor-pointer"
+                      className="relative font-semibold text-ivory-bright/90 hover:text-ivory-bright focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 rounded transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-1"
                     >
                       {artist}
                     </button>
@@ -474,7 +483,7 @@ export function PlaylistDetailPage() {
         }
         chips={
           signatureArtists.length > 0 ? (
-            <div className="flex flex-wrap items-center justify-start gap-1.5">
+            <div className="flex flex-wrap items-center justify-start gap-1.5 max-w-full">
               {signatureArtists.map((artist) => (
                 <button
                   key={artist.name}
@@ -488,9 +497,9 @@ export function PlaylistDetailPage() {
                     background: `rgba(${rgb}, 0.10)`,
                     color: accentColor,
                   }}
-                  className="inline-flex min-h-[34px] items-center rounded-full border px-3 py-1 text-[11px] font-semibold hover:brightness-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 whitespace-nowrap transition-all cursor-pointer"
+                  className="inline-flex min-h-[40px] max-w-full items-center rounded-full border px-3 py-1.5 text-[11px] font-semibold hover:brightness-125 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-[transform,filter] cursor-pointer"
                 >
-                  {artist.name}
+                  <span className="truncate">{artist.name}</span>
                 </button>
               ))}
             </div>
@@ -510,7 +519,7 @@ export function PlaylistDetailPage() {
                     triggerHaptic('light');
                     navigate(`/genre/${encodeURIComponent(primaryGenre)}`);
                   }}
-                  className="text-slate-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 rounded transition-colors cursor-pointer"
+                  className="relative text-slate-300 hover:text-ivory-bright focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 rounded transition-colors cursor-pointer before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-1"
                 >
                   {primaryGenre}
                 </button>
@@ -538,24 +547,19 @@ export function PlaylistDetailPage() {
         miniIsPlaying={miniIsPlaying}
         onMiniPlayToggle={handleMiniPlayToggle}
         activeTrackIndexInList={activeTrackIndexInList}
-        onJumpToActive={() => scrollToIndexRef.current?.(activeTrackIndexInList)}
+        onJumpToActive={handleJumpToActive}
       />
 
-      <VirtualTrackList
-        tracks={filteredTracks}
-        sourceLabel={roomName}
-        sourcePlaylist={roomName}
-        scrollToIndexRef={scrollToIndexRef}
-        emptyMessage={query ? `No tracks match "${query}".` : 'No tracks in this filter.'}
-        onEmptyReset={
-          query || activeSub !== 'All'
-            ? () => {
-                setQuery('');
-                setActiveSub('All');
-              }
-            : undefined
-        }
-      />
+      <div key={activeSub} className="hero-swap-in">
+        <VirtualTrackList
+          tracks={filteredTracks}
+          sourceLabel={roomName}
+          sourcePlaylist={roomName}
+          scrollToIndexRef={scrollToIndexRef}
+          emptyMessage={query ? `No tracks match "${query}".` : 'No tracks in this filter.'}
+          onEmptyReset={query || activeSub !== 'All' ? handleEmptyReset : undefined}
+        />
+      </div>
 
       <RoomPillRail
         title={`More in ${collectionName}`}
@@ -566,7 +570,7 @@ export function PlaylistDetailPage() {
           <button
             type="button"
             onClick={() => navigate(`/vault?col=${encodeURIComponent(collectionName)}`)}
-            className="text-[11px] font-semibold text-amber-soft hover:text-amber-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 rounded transition-colors cursor-pointer"
+            className="inline-flex min-h-[40px] items-center text-[11px] font-semibold text-amber-soft hover:text-amber-gold active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 rounded transition-[transform,color] cursor-pointer"
           >
             View all →
           </button>

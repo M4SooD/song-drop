@@ -227,6 +227,15 @@ export function ArtistDetailPage() {
     playTracks(filteredTracks, 0, { sourceLabel: artistName, shuffle: false });
   }, [filteredTracks, isFiltered, artistName, togglePlay, playTracks]);
 
+  const handleJumpToActive = useCallback(() => {
+    scrollToIndexRef.current?.(activeTrackIndexInList);
+  }, [activeTrackIndexInList]);
+
+  const handleResetFilters = useCallback(() => {
+    setQuery('');
+    setActiveYear('All');
+  }, []);
+
   if (isError && !catalog) {
     return (
       <div className="rounded-3xl border border-white/10 bg-obsidian-900/90 p-6 text-center space-y-3">
@@ -234,7 +243,7 @@ export function ArtistDetailPage() {
         <button
           type="button"
           onClick={() => location.reload()}
-          className="inline-flex min-h-10 items-center rounded-full bg-matte-ivory px-4 py-2 text-xs font-extrabold text-obsidian-950 hover:bg-white cursor-pointer"
+          className="inline-flex min-h-10 items-center rounded-full bg-matte-ivory px-4 py-2 text-xs font-extrabold text-obsidian-950 hover:bg-amber-gold active:scale-[0.97] transition-[transform,background-color] cursor-pointer"
         >
           Retry
         </button>
@@ -312,9 +321,9 @@ export function ArtistDetailPage() {
                     triggerHaptic('light');
                     navigate(`/genre/${encodeURIComponent(g)}`);
                   }}
-                  className="inline-flex min-h-[34px] items-center rounded-full border border-white/12 bg-white/[0.05] px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:border-amber-gold/45 hover:text-amber-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 whitespace-nowrap transition-colors cursor-pointer"
+                  className="inline-flex min-h-[40px] max-w-full min-w-0 items-center rounded-full border border-white/12 bg-white/[0.05] px-3 py-1.5 text-[11px] font-semibold text-slate-200 hover:border-amber-gold/45 hover:text-amber-gold active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-[transform,background-color,border-color,color] cursor-pointer"
                 >
-                  {g}
+                  <span className="truncate">{g}</span>
                 </button>
               ))}
             </div>
@@ -335,11 +344,11 @@ export function ArtistDetailPage() {
       {matchingVisuals.length > 0 && (
         <section aria-label="Screening Room appearances" className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs sm:text-sm font-extrabold uppercase tracking-[0.12em] text-slate-300">
+            <h2 className="text-xs sm:text-sm font-extrabold uppercase tracking-[0.12em] text-ivory-bright/90">
               Screening Room
             </h2>
             <span className="text-[11px] font-mono text-slate-400 tabular-nums">
-              {matchingVisuals.length} videos
+              {matchingVisuals.length} {matchingVisuals.length === 1 ? 'video' : 'videos'}
             </span>
           </div>
           <div
@@ -356,9 +365,9 @@ export function ArtistDetailPage() {
                   triggerHaptic('light');
                   openCinema(matchingVisuals, idx, v.kind);
                 }}
-                className="group w-56 sm:w-60 flex-shrink-0 text-left space-y-1.5 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 cursor-pointer"
+                className="group w-56 sm:w-60 flex-shrink-0 text-left space-y-1.5 rounded-2xl active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-transform cursor-pointer"
               >
-                <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/10 bg-obsidian-800 group-hover:border-white/25 transition-colors">
+                <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/10 ring-1 ring-inset ring-white/[0.12] bg-obsidian-800 group-hover:border-amber-gold/35 transition-colors">
                   <img
                     loading="lazy"
                     decoding="async"
@@ -379,16 +388,16 @@ export function ArtistDetailPage() {
                     className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-                  <span className="absolute top-2 left-2 rounded-full bg-black/70 border border-white/10 px-2 py-0.5 text-[9px] font-mono font-bold uppercase tracking-wider text-amber-soft">
+                  <span className="absolute top-2 left-2 rounded-full bg-obsidian-950/80 border border-white/10 px-2 py-0.5 text-[9px] font-mono font-bold uppercase tracking-wider text-amber-soft">
                     {v.kind === 'videos' ? 'MV' : 'LIVE'}
                   </span>
                   <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-obsidian-950/70 border border-white/20 text-ivory-bright backdrop-blur-sm group-hover:scale-110 group-hover:bg-matte-ivory group-hover:text-obsidian-950 transition-all">
-                      <Play className="h-3.5 w-3.5 fill-current ml-0.5" aria-hidden="true" />
+                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-obsidian-950/80 border border-white/20 text-ivory-bright shadow-lg group-hover:scale-105 group-hover:bg-amber-gold group-hover:text-obsidian-950 group-hover:border-amber-gold transition-[transform,background-color,border-color,color]">
+                      <Play className="h-4 w-4 fill-current ml-0.5" aria-hidden="true" />
                     </span>
                   </div>
                   {v.d && (
-                    <span className="absolute bottom-1.5 right-1.5 rounded bg-black/80 px-1.5 py-0.5 text-[10px] font-mono font-bold text-white tabular-nums">
+                    <span className="absolute bottom-1.5 right-1.5 rounded bg-obsidian-950/85 px-1.5 py-0.5 text-[10px] font-mono font-bold text-ivory-bright tabular-nums">
                       {v.d}
                     </span>
                   )}
@@ -422,23 +431,18 @@ export function ArtistDetailPage() {
         miniIsPlaying={miniIsPlaying}
         onMiniPlayToggle={handleMiniPlayToggle}
         activeTrackIndexInList={activeTrackIndexInList}
-        onJumpToActive={() => scrollToIndexRef.current?.(activeTrackIndexInList)}
+        onJumpToActive={handleJumpToActive}
       />
 
-      <VirtualTrackList
-        tracks={filteredTracks}
-        sourceLabel={artistName}
-        scrollToIndexRef={scrollToIndexRef}
-        emptyMessage={query ? `No drops match "${query}".` : 'No drops found.'}
-        onEmptyReset={
-          query || activeYear !== 'All'
-            ? () => {
-                setQuery('');
-                setActiveYear('All');
-              }
-            : undefined
-        }
-      />
+      <div key={activeYear} className="hero-swap-in">
+        <VirtualTrackList
+          tracks={filteredTracks}
+          sourceLabel={artistName}
+          scrollToIndexRef={scrollToIndexRef}
+          emptyMessage={query ? `No drops match "${query}".` : 'No drops found.'}
+          onEmptyReset={query || activeYear !== 'All' ? handleResetFilters : undefined}
+        />
+      </div>
 
       {/* Sonic Neighbors — Related artists sharing the most curated rooms */}
       {sonicNeighbors.length > 0 && (
@@ -447,7 +451,7 @@ export function ArtistDetailPage() {
           className="pt-4 border-t border-white/[0.08] space-y-2.5"
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-xs sm:text-sm font-extrabold uppercase tracking-[0.12em] text-slate-300">
+            <h2 className="text-xs sm:text-sm font-extrabold uppercase tracking-[0.12em] text-ivory-bright/90">
               Sonic Neighbors
             </h2>
             <span className="text-[11px] font-mono text-slate-400">Same rooms</span>
@@ -465,7 +469,7 @@ export function ArtistDetailPage() {
                   triggerHaptic('light');
                   navigate(`/artist/${encodeURIComponent(n.name)}`);
                 }}
-                className="group inline-flex min-h-[40px] items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] pl-1.5 pr-3.5 py-1 hover:border-amber-gold/40 hover:bg-amber-gold/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-colors flex-shrink-0 cursor-pointer"
+                className="group inline-flex min-h-[40px] max-w-[220px] min-w-0 items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] pl-1.5 pr-3.5 py-1 hover:border-amber-gold/40 hover:bg-amber-gold/10 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-[transform,background-color,border-color,color] flex-shrink-0 cursor-pointer"
               >
                 <img
                   loading="lazy"
@@ -475,9 +479,9 @@ export function ArtistDetailPage() {
                   src={n.img ? `/api/cover?url=${encodeURIComponent(n.img)}` : FALLBACK_COVER}
                   alt=""
                   onError={(e) => handleCoverFallback(e.currentTarget)}
-                  className="h-7 w-7 rounded-full object-cover bg-obsidian-800"
+                  className="h-7 w-7 flex-shrink-0 rounded-full object-cover bg-obsidian-800 ring-1 ring-inset ring-white/[0.12]"
                 />
-                <span className="text-xs font-bold text-ivory-bright group-hover:text-amber-gold transition-colors whitespace-nowrap">
+                <span className="truncate text-xs font-bold text-ivory-bright group-hover:text-amber-gold transition-colors">
                   {n.name}
                 </span>
               </button>

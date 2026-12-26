@@ -167,6 +167,15 @@ export function GenreDetailPage() {
     playTracks(filteredTracks, 0, { sourceLabel: genreName, shuffle: false });
   }, [filteredTracks, isFiltered, genreName, togglePlay, playTracks]);
 
+  const handleJumpToActive = useCallback(() => {
+    scrollToIndexRef.current?.(activeTrackIndexInList);
+  }, [activeTrackIndexInList]);
+
+  const handleEmptyReset = useCallback(() => {
+    setQuery('');
+    setActiveDecade('All');
+  }, []);
+
   if (isError && !catalog) {
     return (
       <div className="rounded-3xl border border-white/10 bg-obsidian-900/90 p-6 text-center space-y-3">
@@ -174,7 +183,7 @@ export function GenreDetailPage() {
         <button
           type="button"
           onClick={() => location.reload()}
-          className="inline-flex min-h-10 items-center rounded-full bg-matte-ivory px-4 py-2 text-xs font-extrabold text-obsidian-950 hover:bg-white cursor-pointer"
+          className="inline-flex min-h-10 items-center rounded-full bg-matte-ivory px-4 py-2 text-xs font-extrabold text-obsidian-950 hover:bg-ivory-bright active:scale-[0.97] transition-[transform,background-color] cursor-pointer"
         >
           Retry
         </button>
@@ -270,7 +279,7 @@ export function GenreDetailPage() {
                   triggerHaptic('light');
                   navigate(`/artist/${encodeURIComponent(a.name)}`);
                 }}
-                className="group inline-flex min-h-[40px] items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] pl-1.5 pr-3.5 py-1 hover:border-amber-gold/40 hover:bg-amber-gold/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-colors flex-shrink-0 cursor-pointer"
+                className="group inline-flex min-h-[40px] max-w-[220px] items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] pl-1.5 pr-3.5 py-1 hover:border-amber-gold/40 hover:bg-amber-gold/10 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 transition-[transform,background-color,border-color,color] flex-shrink-0 cursor-pointer"
               >
                 <img
                   loading="lazy"
@@ -280,9 +289,9 @@ export function GenreDetailPage() {
                   src={a.img ? `/api/cover?url=${encodeURIComponent(a.img)}` : FALLBACK_COVER}
                   alt=""
                   onError={(e) => handleCoverFallback(e.currentTarget)}
-                  className="h-7 w-7 rounded-full object-cover bg-obsidian-800"
+                  className="h-7 w-7 rounded-full object-cover bg-obsidian-800 flex-shrink-0"
                 />
-                <span className="text-xs font-bold text-ivory-bright group-hover:text-amber-gold transition-colors whitespace-nowrap">
+                <span className="min-w-0 truncate text-xs font-bold text-ivory-bright group-hover:text-amber-gold transition-colors">
                   {a.name}
                 </span>
               </button>
@@ -310,23 +319,18 @@ export function GenreDetailPage() {
         miniIsPlaying={miniIsPlaying}
         onMiniPlayToggle={handleMiniPlayToggle}
         activeTrackIndexInList={activeTrackIndexInList}
-        onJumpToActive={() => scrollToIndexRef.current?.(activeTrackIndexInList)}
+        onJumpToActive={handleJumpToActive}
       />
 
-      <VirtualTrackList
-        tracks={filteredTracks}
-        sourceLabel={genreName}
-        scrollToIndexRef={scrollToIndexRef}
-        emptyMessage={query ? `No drops match "${query}".` : 'No drops in this era.'}
-        onEmptyReset={
-          query || activeDecade !== 'All'
-            ? () => {
-                setQuery('');
-                setActiveDecade('All');
-              }
-            : undefined
-        }
-      />
+      <div key={activeDecade} className="hero-swap-in">
+        <VirtualTrackList
+          tracks={filteredTracks}
+          sourceLabel={genreName}
+          scrollToIndexRef={scrollToIndexRef}
+          emptyMessage={query ? `No drops match "${query}".` : 'No drops in this era.'}
+          onEmptyReset={query || activeDecade !== 'All' ? handleEmptyReset : undefined}
+        />
+      </div>
     </div>
   );
 }
