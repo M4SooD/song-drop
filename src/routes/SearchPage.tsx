@@ -42,7 +42,7 @@ type ScopeTab = 'all' | 'tracks' | 'artists' | 'rooms' | 'videos';
 const SONIC_COMPASS_SPARKS: Array<{ label: string; query: string }> = [
   { label: '90s', query: '90s' },
   { label: '2000s', query: '2000s' },
-  { label: '2025', query: '2025' },
+  { label: '2026', query: '2026' },
   { label: 'Persian', query: 'Persian' },
   { label: 'Jazz', query: 'Jazz' },
   { label: 'Rain', query: 'Rain' },
@@ -161,26 +161,37 @@ export function SearchPage() {
     if (debouncedQuery) setScope('all');
   }, [debouncedQuery]);
 
-  // Debounced multi-token Screening Room visuals search (matches title OR genre)
+  // Pre-folded Screening Room visuals index (computed once when visuals load)
+  const indexedVisuals = useMemo(() => {
+    const data = visualsQuery.data;
+    if (!data) return null;
+    const toIndexed = (items: VisualItem[], kind: 'live' | 'videos') =>
+      items.map((item) => ({
+        item: { ...item, kind },
+        hay: `${foldSearchText(item.t)} ${foldSearchText(item.g ?? '')}`,
+      }));
+    return {
+      live: toIndexed(data.live, 'live'),
+      videos: toIndexed(data.videos, 'videos'),
+    };
+  }, [visualsQuery.data]);
+
+  // Debounced multi-token Screening Room visuals search (matches pre-folded title OR genre)
   const matchingVisuals = useMemo<Array<VisualItem & { kind: 'live' | 'videos' }>>(() => {
     const q = foldSearchText(debouncedQuery);
-    const data = visualsQuery.data;
-    if (!q || !data) return [];
+    if (!q || !indexedVisuals) return [];
     const tokens = q.split(' ').filter(Boolean);
-    const matches = (v: VisualItem) => {
-      const hay = `${foldSearchText(v.t)} ${foldSearchText(v.g ?? '')}`;
-      return tokens.every((tok) => hay.includes(tok));
-    };
-    const live = data.live
+    const matches = (entry: { hay: string }) => tokens.every((tok) => entry.hay.includes(tok));
+    const live = indexedVisuals.live
       .filter(matches)
       .slice(0, 8)
-      .map((v) => ({ ...v, kind: 'live' as const }));
-    const videos = data.videos
+      .map((e) => e.item);
+    const videos = indexedVisuals.videos
       .filter(matches)
       .slice(0, 8)
-      .map((v) => ({ ...v, kind: 'videos' as const }));
+      .map((e) => e.item);
     return [...live, ...videos].slice(0, 12);
-  }, [debouncedQuery, visualsQuery.data]);
+  }, [debouncedQuery, indexedVisuals]);
 
   // Editorial Top Result computation
   const topResult = useMemo<TopResult | null>(() => {
@@ -363,13 +374,21 @@ export function SearchPage() {
               if (e.key === 'Enter' && query.trim()) {
                 recordRecentSearch(query.trim());
                 inputRef.current?.blur();
+              } else if (e.key === 'Escape' && query) {
+                e.preventDefault();
+                updateQuery('');
               }
             }}
             placeholder="Search tracks, artists, rooms, years…"
             aria-label="Search tracks, artists, rooms, or years"
-            className="w-full rounded-2xl border border-white/12 bg-obsidian-800/90 py-3 pl-11 pr-12 text-base sm:text-sm text-white placeholder:text-slate-400 focus:border-amber-gold/55 focus:outline-none transition-colors [&::-webkit-search-cancel-button]:hidden"
+            className="w-full rounded-2xl border border-white/12 bg-obsidian-800/90 py-3 pl-11 pr-12 text-base sm:text-sm text-ivory-bright placeholder:text-slate-400 focus:border-amber-gold/55 focus:outline-none transition-colors [&::-webkit-search-cancel-button]:hidden"
           />
           <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
+            {!hasQuery && (
+              <kbd className="pointer-events-none hidden sm:inline-flex h-6 items-center rounded-md border border-white/12 bg-white/[0.04] px-1.5 font-mono text-[10px] font-bold text-slate-500 mr-1.5">
+                /
+              </kbd>
+            )}
             {isSearching && (
               <Loader2
                 className="h-4 w-4 animate-spin text-amber-gold/80 mr-1"
@@ -384,7 +403,7 @@ export function SearchPage() {
                   inputRef.current?.focus();
                 }}
                 aria-label="Clear search"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:text-white transition-colors cursor-pointer"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:text-ivory-bright active:scale-[0.95] transition-[transform,color] cursor-pointer"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -437,10 +456,10 @@ export function SearchPage() {
                     triggerHaptic('light');
                     setScope(tab.id);
                   }}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 min-h-10 text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 min-h-10 text-xs font-bold whitespace-nowrap active:scale-[0.97] transition-[transform,background-color,border-color,color] cursor-pointer ${
                     active
                       ? 'bg-matte-ivory text-obsidian-950 shadow-[0_4px_14px_rgba(246,184,86,0.16)]'
-                      : 'border border-white/[0.09] bg-white/[0.045] text-slate-300 hover:text-white hover:bg-white/[0.09] hover:border-white/[0.18]'
+                      : 'border border-white/[0.09] bg-white/[0.045] text-slate-300 hover:text-ivory-bright hover:bg-white/[0.09] hover:border-white/[0.18]'
                   }`}
                 >
                   <span>{tab.label}</span>
@@ -465,7 +484,7 @@ export function SearchPage() {
                     triggerHaptic('light');
                     updateQuery(term);
                   }}
-                  className="inline-flex min-h-10 items-center pl-3.5 pr-1.5 py-2 text-xs font-semibold text-slate-200 hover:text-white whitespace-nowrap cursor-pointer"
+                  className="inline-flex min-h-10 items-center pl-3.5 pr-1.5 py-2 text-xs font-semibold text-slate-200 hover:text-ivory-bright whitespace-nowrap cursor-pointer"
                 >
                   {term}
                 </button>
@@ -473,7 +492,7 @@ export function SearchPage() {
                   type="button"
                   onClick={() => removeRecentSearch(term)}
                   aria-label={`Remove ${term} from recent searches`}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full text-slate-500 hover:text-white cursor-pointer"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full text-slate-500 hover:text-ivory-bright cursor-pointer"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -482,7 +501,7 @@ export function SearchPage() {
             <button
               type="button"
               onClick={clearRecentSearches}
-              className="inline-flex min-h-10 items-center text-[11px] font-bold text-slate-400 hover:text-white px-3 py-2 whitespace-nowrap cursor-pointer"
+              className="inline-flex min-h-10 items-center text-[11px] font-bold text-slate-400 hover:text-ivory-bright px-3 py-2 whitespace-nowrap cursor-pointer"
             >
               Clear all
             </button>
@@ -492,7 +511,7 @@ export function SearchPage() {
 
       {/* Active Search Results View */}
       {hasQuery ? (
-        <div className="space-y-6">
+        <div key={scope} className="hero-swap-in space-y-6">
           {/* Did You Mean Banner */}
           {results.didYouMean && !hasAnyResults && !isSearching && (
             <div className="rounded-2xl border border-amber-gold/25 bg-amber-gold/[0.07] px-4 py-3 text-xs text-slate-200">
@@ -515,6 +534,10 @@ export function SearchPage() {
           {scope === 'all' && topResult && (
             <section aria-label="Top Result">
               <div className="relative overflow-hidden rounded-2xl border border-amber-gold/20 bg-gradient-to-br from-amber-gold/[0.09] via-obsidian-900 to-obsidian-900 p-3.5 sm:p-4">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-gold/50 to-transparent"
+                />
                 <div className="flex items-center gap-3.5">
                   <button
                     type="button"
@@ -578,7 +601,7 @@ export function SearchPage() {
                       </div>
                       <div
                         dir="auto"
-                        className="text-base sm:text-lg font-black text-ivory-bright truncate group-hover:text-amber-gold transition-colors"
+                        className="text-base sm:text-lg font-extrabold text-ivory-bright truncate group-hover:text-amber-gold transition-colors"
                       >
                         {topResult.kind === 'artist'
                           ? topResult.artist.name
@@ -606,7 +629,7 @@ export function SearchPage() {
                           ? `Shuffle ${topResult.name}`
                           : `Play ${topResult.track.title}`
                     }
-                    className="inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-amber-gold text-obsidian-950 shadow-lg shadow-amber-gold/20 hover:bg-amber-soft active:scale-95 transition-all cursor-pointer"
+                    className="inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-amber-gold text-obsidian-950 shadow-lg shadow-amber-gold/20 hover:bg-amber-soft active:scale-95 transition-[transform,background-color] cursor-pointer"
                   >
                     <Play className="h-4.5 w-4.5 fill-current ml-0.5" aria-hidden="true" />
                   </button>
@@ -648,7 +671,7 @@ export function SearchPage() {
                       triggerHaptic('light');
                       navigate(`/artist/${encodeURIComponent(a.name)}`);
                     }}
-                    className={`group flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.035] p-2 pr-3.5 hover:border-amber-gold/40 hover:bg-white/[0.06] transition-colors text-left cursor-pointer ${
+                    className={`group flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.035] p-2 pr-3.5 hover:border-amber-gold/40 hover:bg-white/[0.06] active:scale-[0.97] transition-[transform,background-color,border-color] text-left cursor-pointer ${
                       scope === 'artists' ? 'w-full' : 'flex-shrink-0 max-w-[220px]'
                     }`}
                   >
@@ -661,7 +684,7 @@ export function SearchPage() {
                           className="h-full w-full object-cover"
                         />
                       ) : (
-                        <span className="text-xs font-black text-amber-gold/80">
+                        <span className="text-xs font-extrabold text-amber-gold/80">
                           {a.name.slice(0, 1).toUpperCase()}
                         </span>
                       )}
@@ -710,7 +733,7 @@ export function SearchPage() {
                           triggerHaptic('light');
                           navigate(`/playlist/${encodeURIComponent(pl)}`);
                         }}
-                        className={`group flex items-center gap-2.5 rounded-2xl border border-amber-gold/20 bg-amber-gold/[0.06] p-2 pr-3.5 hover:border-amber-gold/50 transition-colors text-left cursor-pointer ${
+                        className={`group flex items-center gap-2.5 rounded-2xl border border-amber-gold/20 bg-amber-gold/[0.06] p-2 pr-3.5 hover:border-amber-gold/50 active:scale-[0.97] transition-[transform,border-color] text-left cursor-pointer ${
                           scope === 'rooms' ? 'w-full' : 'flex-shrink-0 max-w-[240px]'
                         }`}
                       >
@@ -731,7 +754,7 @@ export function SearchPage() {
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="text-xs font-bold text-amber-soft group-hover:text-white truncate transition-colors">
+                          <div className="text-xs font-bold text-amber-soft group-hover:text-ivory-bright truncate transition-colors">
                             {pl}
                           </div>
                           <div className="text-[10px] font-mono text-slate-400">
@@ -751,7 +774,7 @@ export function SearchPage() {
                           triggerHaptic('light');
                           navigate(`/genre/${encodeURIComponent(gName)}`);
                         }}
-                        className="inline-flex min-h-10 items-center gap-1.5 rounded-2xl border border-white/12 bg-white/[0.04] px-3.5 py-2 text-xs font-bold text-slate-200 hover:border-amber-gold/45 hover:text-amber-gold whitespace-nowrap transition-colors flex-shrink-0 cursor-pointer"
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-2xl border border-white/12 bg-white/[0.04] px-3.5 py-2 text-xs font-bold text-slate-200 hover:border-amber-gold/45 hover:text-amber-gold active:scale-[0.97] whitespace-nowrap transition-[transform,border-color,color] flex-shrink-0 cursor-pointer"
                       >
                         <span>{gName}</span>
                         <ArrowUpRight className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
@@ -790,11 +813,11 @@ export function SearchPage() {
                       triggerHaptic('light');
                       openCinema(matchingVisuals, idx, v.kind);
                     }}
-                    className={`group text-left space-y-1.5 cursor-pointer ${
+                    className={`group text-left space-y-1.5 active:scale-[0.98] transition-transform cursor-pointer ${
                       scope === 'videos' ? 'w-full' : 'w-52 flex-shrink-0'
                     }`}
                   >
-                    <div className="relative aspect-video overflow-hidden rounded-xl border border-white/10 bg-obsidian-800">
+                    <div className="relative aspect-video overflow-hidden rounded-xl border border-white/10 ring-1 ring-inset ring-white/[0.12] bg-obsidian-800">
                       <img
                         loading="lazy"
                         src={`https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/mqdefault.jpg`}
@@ -805,17 +828,17 @@ export function SearchPage() {
                         alt={v.t}
                         className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
-                      <span className="absolute top-2 left-2 rounded-md bg-black/70 backdrop-blur-sm px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase tracking-wider text-amber-soft border border-white/10">
+                      <span className="absolute top-2 left-2 rounded-md bg-obsidian-950/85 px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase tracking-wider text-amber-soft border border-white/10">
                         {v.kind === 'live' ? 'LIVE' : 'MV'}
                       </span>
                       {v.d && (
-                        <span className="absolute bottom-2 right-2 rounded-md bg-black/75 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-white">
+                        <span className="absolute bottom-2 right-2 rounded-md bg-obsidian-950/85 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-ivory-bright">
                           {v.d}
                         </span>
                       )}
                       <span className="absolute inset-0 flex items-center justify-center bg-black/20">
-                        <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/65 text-white group-hover:bg-amber-gold group-hover:text-obsidian-950 transition-colors">
-                          <Play className="h-3.5 w-3.5 fill-current ml-0.5" aria-hidden="true" />
+                        <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-obsidian-950/80 text-ivory-bright border border-white/15 group-hover:bg-amber-gold group-hover:text-obsidian-950 transition-colors">
+                          <Play className="h-4 w-4 fill-current ml-0.5" aria-hidden="true" />
                         </span>
                       </span>
                     </div>
@@ -877,7 +900,7 @@ export function SearchPage() {
               <button
                 type="button"
                 onClick={handleCrateRoulette}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-amber-gold/15 border border-amber-gold/35 px-3.5 py-2 text-[11px] font-extrabold text-amber-soft hover:bg-amber-gold hover:text-obsidian-950 transition-colors cursor-pointer"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-amber-gold/15 border border-amber-gold/35 px-3.5 py-2 text-[11px] font-extrabold text-amber-soft hover:bg-amber-gold hover:text-obsidian-950 active:scale-[0.97] transition-[transform,background-color,color] cursor-pointer"
               >
                 <Shuffle className="h-3 w-3" aria-hidden="true" />
                 <span>Crate Roulette</span>
@@ -892,7 +915,7 @@ export function SearchPage() {
                     triggerHaptic('light');
                     updateQuery(spark.query);
                   }}
-                  className="inline-flex items-center rounded-full border border-white/[0.10] bg-obsidian-900/90 px-3.5 min-h-10 text-xs font-bold text-slate-200 hover:bg-amber-gold/12 hover:border-amber-gold/40 hover:text-amber-gold whitespace-nowrap transition-colors flex-shrink-0 cursor-pointer"
+                  className="inline-flex items-center rounded-full border border-white/[0.10] bg-obsidian-900/90 px-3.5 min-h-10 text-xs font-bold text-slate-200 hover:bg-amber-gold/12 hover:border-amber-gold/40 hover:text-amber-gold active:scale-[0.97] whitespace-nowrap transition-[transform,background-color,border-color,color] flex-shrink-0 cursor-pointer"
                 >
                   {spark.label}
                 </button>
@@ -907,7 +930,7 @@ export function SearchPage() {
                 Browse by Genre
               </h2>
               <span className="text-[11px] font-mono text-slate-500">
-                {genreEntries.length} collections
+                {genreEntries.length} genres
               </span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
@@ -924,7 +947,7 @@ export function SearchPage() {
                     style={{
                       backgroundImage: GENRE_ACCENT_WASHES[idx % GENRE_ACCENT_WASHES.length],
                     }}
-                    className="group relative overflow-hidden rounded-2xl border border-white/10 bg-obsidian-900/95 p-3.5 sm:p-4 min-h-[120px] flex flex-col justify-between text-left hover:border-amber-gold/40 transition-all cursor-pointer"
+                    className="group relative overflow-hidden rounded-2xl border border-white/10 bg-obsidian-900/95 p-3.5 sm:p-4 min-h-[120px] flex flex-col justify-between text-left hover:border-amber-gold/40 active:scale-[0.98] transition-[transform,border-color] cursor-pointer"
                   >
                     {/* Peeking 2-sleeve angled record-store crate fan */}
                     {covers.length > 0 && (
@@ -962,12 +985,12 @@ export function SearchPage() {
                     />
 
                     <div className="relative z-10 flex items-center justify-between w-full gap-2">
-                      <span className="rounded-full bg-obsidian-950/80 backdrop-blur-sm border border-amber-gold/25 px-2.5 py-0.5 text-[10px] font-mono font-bold text-amber-soft tabular-nums">
+                      <span className="rounded-full bg-obsidian-950/85 border border-amber-gold/25 px-2.5 py-0.5 text-[10px] font-mono font-bold text-amber-soft tabular-nums">
                         {info.count} drops
                       </span>
                       {covers.length === 0 && (
                         <ArrowUpRight
-                          className="h-4 w-4 text-slate-400 group-hover:text-amber-gold group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all flex-shrink-0"
+                          className="h-4 w-4 text-slate-400 group-hover:text-amber-gold group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-[transform,color] flex-shrink-0"
                           aria-hidden="true"
                         />
                       )}
@@ -978,7 +1001,7 @@ export function SearchPage() {
                       </div>
                       {covers.length > 0 && (
                         <ArrowUpRight
-                          className="h-3.5 w-3.5 text-slate-400 group-hover:text-amber-gold group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all flex-shrink-0 mb-0.5"
+                          className="h-3.5 w-3.5 text-slate-400 group-hover:text-amber-gold group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-[transform,color] flex-shrink-0 mb-0.5"
                           aria-hidden="true"
                         />
                       )}
