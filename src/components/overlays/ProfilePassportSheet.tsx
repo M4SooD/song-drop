@@ -339,7 +339,7 @@ export function ProfilePassportSheet() {
               <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-gold">
                 VINYL PASSPORT · {serialNum}
               </span>
-              <Dialog.Title className="text-base font-extrabold text-white mt-0.5">
+              <Dialog.Title className="text-base font-extrabold text-ivory-bright mt-0.5">
                 Collector Profile
               </Dialog.Title>
               <Dialog.Description className="sr-only">
@@ -348,7 +348,7 @@ export function ProfilePassportSheet() {
             </div>
             <Dialog.Close
               aria-label="Close profile"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white cursor-pointer"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-ivory-bright active:scale-[0.96] transition-[transform,background-color,color] cursor-pointer"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </Dialog.Close>
@@ -367,6 +367,10 @@ export function ProfilePassportSheet() {
                 : 'radial-gradient(circle at 90% 10%, rgba(246,184,86,0.16), transparent 55%), linear-gradient(155deg, #131622 0%, #090a0f 100%)',
             }}
           >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-gold/50 to-transparent"
+            />
             {/* Concentric Vinyl Grooves */}
             <svg
               className="pointer-events-none select-none absolute -right-10 -bottom-10 h-44 w-44 text-matte-ivory opacity-[0.09]"
@@ -395,7 +399,7 @@ export function ProfilePassportSheet() {
                 </div>
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-black text-white truncate">
+                <div className="text-sm font-extrabold text-ivory-bright truncate">
                   {user
                     ? `${user.first_name}${user.last_name ? ` ${user.last_name}` : ''}`
                     : 'Guest Collector'}
@@ -438,9 +442,9 @@ export function ProfilePassportSheet() {
                   <li key={day.key} className="flex flex-col items-center gap-1">
                     <span
                       title={`${day.key}${day.stamped ? ' — Stamped' : ' — Open'}`}
-                      className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition-all ${
+                      className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
                         day.stamped
-                          ? 'bg-gradient-to-br from-amber-gold to-amber-soft text-obsidian-950 shadow-[0_0_12px_rgba(246,184,86,0.42)] ring-1 ring-amber-gold/70'
+                          ? `bg-gradient-to-br from-amber-gold to-amber-soft text-obsidian-950 shadow-[0_0_12px_rgba(246,184,86,0.42)] ring-1 ring-amber-gold/70${day.isToday ? ' wax-stamp-press' : ''}`
                           : day.isToday
                             ? 'border border-amber-gold/40 bg-white/[0.03] shadow-[inset_0_1px_2px_rgba(0,0,0,0.65)]'
                             : 'border border-white/12 bg-white/[0.02] shadow-[inset_0_1px_2px_rgba(0,0,0,0.65)]'
@@ -472,7 +476,7 @@ export function ProfilePassportSheet() {
             {/* Passport Stats */}
             <div className="relative z-10 grid grid-cols-4 gap-2 pt-2 border-t border-white/10 text-center">
               <div>
-                <div className="text-sm font-extrabold text-white">{favorites.length}</div>
+                <div className="text-sm font-extrabold text-ivory-bright">{favorites.length}</div>
                 <div className="text-[10px] text-slate-400">Liked</div>
               </div>
               <div>
@@ -480,7 +484,9 @@ export function ProfilePassportSheet() {
                 <div className="text-[10px] text-slate-400">Stamps</div>
               </div>
               <div>
-                <div className="text-sm font-extrabold text-white">{personalPlaylists.length}</div>
+                <div className="text-sm font-extrabold text-ivory-bright">
+                  {personalPlaylists.length}
+                </div>
                 <div className="text-[10px] text-slate-400">Crates</div>
               </div>
               <div>
@@ -488,6 +494,47 @@ export function ProfilePassportSheet() {
                 <div className="text-[10px] text-slate-400">Blinds</div>
               </div>
             </div>
+
+            {(collectorIdentity.topRoom || collectorIdentity.signatureEra) && (
+              <div className="relative z-10 flex flex-wrap items-center gap-1.5 pt-2 border-t border-white/10">
+                {collectorIdentity.topRoom && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      setOpen(false);
+                      navigate(
+                        `/playlist/${encodeURIComponent(collectorIdentity.topRoom as string)}`,
+                      );
+                    }}
+                    className="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-1 text-[10px] text-slate-300 hover:border-amber-gold/40 hover:text-amber-gold active:scale-[0.97] transition-[transform,border-color,color] cursor-pointer"
+                  >
+                    <span className="font-mono uppercase tracking-wider text-slate-500">Room</span>
+                    <span className="font-bold text-ivory-bright truncate">
+                      {collectorIdentity.topRoom}
+                    </span>
+                  </button>
+                )}
+                {collectorIdentity.signatureEra && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      setOpen(false);
+                      navigate(
+                        `/playlist/${encodeURIComponent(collectorIdentity.signatureEra as string)}`,
+                      );
+                    }}
+                    className="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-1 text-[10px] text-slate-300 hover:border-amber-gold/40 hover:text-amber-gold active:scale-[0.97] transition-[transform,border-color,color] cursor-pointer"
+                  >
+                    <span className="font-mono uppercase tracking-wider text-slate-500">Era</span>
+                    <span className="font-bold text-amber-soft truncate">
+                      {collectorIdentity.signatureEra}
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
 
             <button
               type="button"
@@ -524,7 +571,7 @@ export function ProfilePassportSheet() {
                   setSharingCard(false);
                 }
               }}
-              className="relative z-10 flex w-full min-h-10 items-center justify-center gap-1.5 rounded-xl border border-amber-gold/30 bg-amber-gold/10 py-2 text-xs font-bold text-amber-gold hover:bg-amber-gold/20 transition-colors cursor-pointer disabled:opacity-50"
+              className="relative z-10 flex w-full min-h-10 items-center justify-center gap-1.5 rounded-xl border border-amber-gold/30 bg-amber-gold/10 py-2 text-xs font-bold text-amber-gold hover:bg-amber-gold/20 active:scale-[0.97] transition-[transform,background-color] cursor-pointer disabled:opacity-50"
             >
               <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{sharingCard ? 'Preparing Card…' : 'Share Passport Card'}</span>
@@ -539,7 +586,7 @@ export function ProfilePassportSheet() {
                   type="button"
                   disabled={connecting}
                   onClick={() => void handleTelegramConnect()}
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-matte-ivory py-3 text-xs font-extrabold text-obsidian-950 hover:bg-white transition-colors cursor-pointer disabled:opacity-50"
+                  className="flex w-full min-h-10 items-center justify-center gap-2 rounded-2xl bg-matte-ivory py-3 text-xs font-extrabold text-obsidian-950 hover:bg-white active:scale-[0.97] transition-[transform,background-color] cursor-pointer disabled:opacity-50"
                 >
                   <Send className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>
@@ -619,7 +666,7 @@ export function ProfilePassportSheet() {
                       }
                     });
                   }}
-                  className="flex-shrink-0 min-h-10 rounded-full bg-amber-gold px-3.5 py-2 text-[11px] font-extrabold text-obsidian-950 hover:brightness-110 transition-all cursor-pointer"
+                  className="flex-shrink-0 min-h-10 rounded-full bg-amber-gold px-3.5 py-2 text-[11px] font-extrabold text-obsidian-950 hover:brightness-110 active:scale-[0.97] transition-[transform,filter] cursor-pointer"
                 >
                   Install
                 </button>
@@ -653,6 +700,7 @@ export function ProfilePassportSheet() {
               onChange={(e) => {
                 const f = e.target.files?.[0];
                 if (f) void handleImportBackup(f);
+                e.currentTarget.value = '';
               }}
             />
           </div>
@@ -664,7 +712,7 @@ export function ProfilePassportSheet() {
                 setOpen(false);
                 navigate('/admin');
               }}
-              className="flex w-full items-center justify-center gap-1.5 py-1 text-[11px] font-semibold text-slate-400/70 hover:text-slate-200 cursor-pointer"
+              className="flex w-full min-h-10 items-center justify-center gap-1.5 py-1 text-[11px] font-semibold text-slate-400/70 hover:text-slate-200 active:scale-[0.97] transition-[transform,color] cursor-pointer"
             >
               <Shield className="h-3 w-3" aria-hidden="true" />
               <span>Curator Console</span>

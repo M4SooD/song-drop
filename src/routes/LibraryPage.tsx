@@ -13,13 +13,14 @@ import {
   Pencil,
   Play,
   Plus,
+  Search,
   Shuffle,
   Sparkles,
   Trash2,
   User,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { VirtualTrackList } from '@/components/lists/VirtualTrackList';
 import {
@@ -39,16 +40,34 @@ import { useAuthStore } from '@/stores/authStore';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { usePlayerStore } from '@/stores/playerStore';
 import { useUiStore } from '@/stores/uiStore';
+import { foldSearchText } from '@/workers/catalogEngine';
 
 const DAY_MS = 86_400_000;
 const VALID_TABS = new Set(['liked', 'playlists', 'repeat', 'offline']);
+const LIBRARY_TABS = ['liked', 'playlists', 'repeat', 'offline'] as const;
 
-function getCollectorTierName(score: number): string {
-  if (score >= 400) return 'Vault Keeper';
-  if (score >= 150) return 'Curator';
-  if (score >= 50) return 'Archivist';
-  if (score >= 15) return 'Selector';
-  return 'Initiate';
+const COLLECTOR_TIERS = [
+  { name: 'Initiate', min: 0 },
+  { name: 'Selector', min: 15 },
+  { name: 'Archivist', min: 50 },
+  { name: 'Curator', min: 150 },
+  { name: 'Vault Keeper', min: 400 },
+] as const;
+
+function getCollectorTierProgress(score: number) {
+  let current: (typeof COLLECTOR_TIERS)[number] = COLLECTOR_TIERS[0];
+  let next: (typeof COLLECTOR_TIERS)[number] | null = COLLECTOR_TIERS[1];
+  for (let i = 0; i < COLLECTOR_TIERS.length; i++) {
+    const t = COLLECTOR_TIERS[i];
+    if (t && score >= t.min) {
+      current = t;
+      next = COLLECTOR_TIERS[i + 1] ?? null;
+    }
+  }
+  const pct = next
+    ? Math.min(100, Math.round(((score - current.min) / (next.min - current.min)) * 100))
+    : 100;
+  return { name: current.name, nextName: next?.name ?? null, pct };
 }
 
 function formatTotalMinutes(tracks: Track[]): string {
@@ -155,7 +174,7 @@ function CrateActionBar({
             triggerHaptic('medium');
             playTracks(tracks, 0, { sourceLabel });
           }}
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-matte-ivory px-3.5 text-xs font-extrabold text-obsidian-950 shadow-[0_6px_18px_-4px_rgba(246,184,86,0.28)] hover:bg-white active:scale-[0.97] transition-all cursor-pointer"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-matte-ivory px-3.5 text-xs font-extrabold text-obsidian-950 shadow-[0_6px_18px_-4px_rgba(246,184,86,0.28)] hover:bg-white active:scale-[0.97] transition-[transform,background-color] cursor-pointer"
         >
           <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
           <span>Play</span>
@@ -167,7 +186,7 @@ function CrateActionBar({
             playTracks(tracks, 0, { sourceLabel, shuffle: true });
           }}
           aria-label={`Shuffle ${title}`}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.11] bg-white/[0.06] text-ivory-bright hover:border-amber-gold/35 hover:text-amber-gold transition-all cursor-pointer"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.11] bg-white/[0.06] text-ivory-bright hover:border-amber-gold/35 hover:text-amber-gold active:scale-[0.97] transition-[transform,background-color,border-color,color] cursor-pointer"
         >
           <Shuffle className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -209,6 +228,8 @@ export function LibraryPage() {
   );
 
   const [newPlName, setNewPlName] = useState('');
+  const [likedQuery, setLikedQuery] = useState('');
+  const deferredLikedQuery = useDeferredValue(likedQuery);
   const [selectedPlId, setSelectedPlId] = useState<string | null>(null);
   const [personalSort, setPersonalSort] = useState<PersonalSortMode>('added');
   const [openMenuPlId, setOpenMenuPlId] = useState<string | null>(null);
@@ -298,6 +319,24 @@ export function LibraryPage() {
     [favorites, trackMap],
   );
 
+  const likedSearchIndex = useMemo(
+    () =>
+      likedTracks.map((track) => ({
+        track,
+        folded: foldSearchText(`${track.title} ${track.artist} ${track.album ?? ''}`),
+      })),
+    [likedTracks],
+  );
+
+  const filteredLikedTracks = useMemo(() => {
+    const q = foldSearchText(deferredLikedQuery.trim());
+    if (!q) return likedTracks;
+    const tokens = q.split(/\s+/).filter(Boolean);
+    return likedSearchIndex
+      .filter((entry) => tokens.every((tok) => entry.folded.includes(tok)))
+      .map((entry) => entry.track);
+  }, [likedTracks, likedSearchIndex, deferredLikedQuery]);
+
   // Memoized personal playlist tracks so typing in the create input never recomputes
   const playlistTracksMap = useMemo(() => {
     const map = new Map<string, Track[]>();
@@ -377,7 +416,8 @@ export function LibraryPage() {
     dailyStamps.length * 5 +
     (tasteProfile.blindReveals || 0) * 3 +
     totalPlays;
-  const tierName = getCollectorTierName(collectorScore);
+  const tierProgress = getCollectorTierProgress(collectorScore);
+  const tierName = tierProgress.name;
 
   const selectedPlaylist: PersonalPlaylist | null = useMemo(
     () => personalPlaylists.find((p) => p.id === selectedPlId) ?? null,
@@ -403,28 +443,37 @@ export function LibraryPage() {
     setSelectedPlId(next);
     if (next) {
       requestAnimationFrame(() => {
-        detailPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        const reduced =
+          typeof window !== 'undefined' &&
+          window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        detailPanelRef.current?.scrollIntoView({
+          behavior: reduced ? 'auto' : 'smooth',
+          block: 'nearest',
+        });
       });
     }
   };
 
-  const handlePlayRoom = (roomName: string) => {
-    if (!catalog) {
-      navigate(`/playlist/${encodeURIComponent(roomName)}`);
-      return;
-    }
-    const roomTracks = catalog.tracks.filter((t) => !t.hidden && t.playlists.includes(roomName));
-    if (roomTracks.length > 0) {
-      triggerHaptic('medium');
-      playTracks(roomTracks, 0, {
-        sourceLabel: roomName,
-        sourcePlaylist: roomName,
-        shuffle: true,
-      });
-    } else {
-      navigate(`/playlist/${encodeURIComponent(roomName)}`);
-    }
-  };
+  const handlePlayRoom = useCallback(
+    (roomName: string) => {
+      if (!catalog) {
+        navigate(`/playlist/${encodeURIComponent(roomName)}`);
+        return;
+      }
+      const roomTracks = catalog.tracks.filter((t) => !t.hidden && t.playlists.includes(roomName));
+      if (roomTracks.length > 0) {
+        triggerHaptic('medium');
+        playTracks(roomTracks, 0, {
+          sourceLabel: roomName,
+          sourcePlaylist: roomName,
+          shuffle: true,
+        });
+      } else {
+        navigate(`/playlist/${encodeURIComponent(roomName)}`);
+      }
+    },
+    [catalog, navigate, playTracks],
+  );
 
   const trimmedNewPl = newPlName.trim();
 
@@ -439,7 +488,7 @@ export function LibraryPage() {
               triggerHaptic('light');
               setProfileSheetOpen(true);
             }}
-            className="flex-shrink-0 rounded-full bg-amber-gold px-3 py-1.5 text-[11px] font-extrabold text-obsidian-950 hover:brightness-110 cursor-pointer"
+            className="inline-flex min-h-10 flex-shrink-0 items-center rounded-full bg-amber-gold px-3.5 py-2 text-[11px] font-extrabold text-obsidian-950 hover:brightness-110 active:scale-[0.97] transition-[transform,filter] cursor-pointer"
           >
             1-Tap Connect
           </button>
@@ -453,6 +502,10 @@ export function LibraryPage() {
             'radial-gradient(circle at 92% 10%, rgba(246,184,86,0.14), transparent 55%), linear-gradient(155deg, rgba(19,22,34,0.92) 0%, rgba(9,10,15,0.96) 100%)',
         }}
       >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-gold/45 to-transparent"
+        />
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
             <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-gold/25 bg-amber-gold/10 px-2.5 py-0.5 text-[10px] font-mono font-bold uppercase tracking-widest text-amber-gold">
@@ -473,11 +526,25 @@ export function LibraryPage() {
               triggerHaptic('light');
               setProfileSheetOpen(true);
             }}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/[0.11] bg-white/[0.06] backdrop-blur-md px-3.5 text-xs font-bold text-ivory-bright/90 hover:bg-white/[0.11] hover:border-amber-gold/35 hover:text-amber-gold transition-all flex-shrink-0 cursor-pointer"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/[0.11] bg-white/[0.06] backdrop-blur-md px-3.5 text-xs font-bold text-ivory-bright/90 hover:bg-white/[0.11] hover:border-amber-gold/35 hover:text-amber-gold active:scale-[0.97] transition-[transform,background-color,border-color,color] flex-shrink-0 cursor-pointer"
           >
             <User className="h-3.5 w-3.5 text-amber-gold" aria-hidden="true" />
             <span>Passport</span>
           </button>
+        </div>
+        <div className="mt-3 pt-2.5 border-t border-white/[0.07] space-y-1">
+          <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
+            <span>Score {collectorScore}</span>
+            <span>
+              {tierProgress.nextName ? `Next: ${tierProgress.nextName}` : 'Max Tier Reached'}
+            </span>
+          </div>
+          <div className="h-1 w-full overflow-hidden rounded-full bg-white/[0.08]">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-amber-gold to-amber-soft transition-[width] duration-500"
+              style={{ width: `${tierProgress.pct}%` }}
+            />
+          </div>
         </div>
       </div>
 
@@ -544,7 +611,7 @@ export function LibraryPage() {
                     type="button"
                     onClick={() => handlePlayRoom(room.name)}
                     aria-label={`Play ${room.name}`}
-                    className="absolute top-1.5 right-1.5 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/65 backdrop-blur-md text-ivory-bright border border-white/15 hover:bg-amber-gold hover:text-obsidian-950 transition-colors cursor-pointer"
+                    className="absolute top-1.5 right-1.5 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full bg-obsidian-950/80 text-ivory-bright border border-white/15 hover:bg-amber-gold hover:text-obsidian-950 active:scale-[0.95] transition-[transform,background-color,color] cursor-pointer"
                   >
                     <Play className="h-3.5 w-3.5 fill-current ml-0.5" aria-hidden="true" />
                   </button>
@@ -560,7 +627,7 @@ export function LibraryPage() {
                       showToast(`Unpinned "${room.name}"`);
                     }}
                     aria-label={`Unpin ${room.name}`}
-                    className="absolute top-1.5 right-1.5 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full bg-obsidian-950/85 backdrop-blur-md text-rose-300 border border-rose-400/35 hover:bg-rose-500/25 hover:text-white transition-colors cursor-pointer"
+                    className="absolute top-1.5 right-1.5 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full bg-obsidian-950/85 text-rose-300 border border-rose-400/35 hover:bg-rose-500/25 hover:text-ivory-bright active:scale-[0.95] transition-[transform,background-color,color] cursor-pointer"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -571,12 +638,21 @@ export function LibraryPage() {
         </section>
       )}
 
-      {/* Zero-Clipping 4-Tab Bar */}
+      {/* Zero-Clipping 4-Tab Bar with GPU Sliding Matte-Ivory Indicator */}
       <Tabs.Root value={activeTab} onValueChange={setActiveTab} className="space-y-5">
         <Tabs.List
           aria-label="Library sections"
-          className="grid grid-cols-4 gap-1 rounded-full border border-white/[0.09] bg-white/[0.05] backdrop-blur-md p-1"
+          className="relative grid grid-cols-4 rounded-full border border-white/[0.09] bg-white/[0.05] backdrop-blur-md p-1"
         >
+          <span
+            aria-hidden="true"
+            style={{
+              width: 'calc((100% - 8px) / 4)',
+              transform: `translate3d(${Math.max(0, LIBRARY_TABS.indexOf(activeTab as (typeof LIBRARY_TABS)[number])) * 100}%, 0, 0)`,
+              transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+            }}
+            className="pointer-events-none absolute left-1 top-1 bottom-1 rounded-full bg-matte-ivory shadow-[0_4px_14px_rgba(0,0,0,0.35)]"
+          />
           {(
             [
               ['liked', 'Liked', Heart],
@@ -588,7 +664,7 @@ export function LibraryPage() {
             <Tabs.Trigger
               key={val}
               value={val}
-              className="inline-flex min-h-10 items-center justify-center gap-1 rounded-full px-1.5 sm:px-3 text-[11px] sm:text-xs font-bold text-slate-400 hover:text-white whitespace-nowrap data-[state=active]:bg-matte-ivory data-[state=active]:text-obsidian-950 data-[state=active]:shadow-[0_4px_14px_rgba(0,0,0,0.35)] transition-all cursor-pointer"
+              className="relative z-10 inline-flex min-h-10 items-center justify-center gap-1 rounded-full px-1.5 sm:px-3 text-[11px] sm:text-xs font-bold text-slate-400 hover:text-ivory-bright whitespace-nowrap data-[state=active]:text-obsidian-950 active:scale-[0.97] transition-[transform,color] cursor-pointer"
             >
               <Icon className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
               <span className="truncate">{label}</span>
@@ -598,416 +674,458 @@ export function LibraryPage() {
 
         {/* TAB 1: LIKED */}
         <Tabs.Content value="liked" className="space-y-3">
-          <CrateActionBar
-            title="Liked Songs"
-            subtitle={`${likedTracks.length} saved drops · ${formatTotalMinutes(likedTracks)}`}
-            tracks={likedTracks}
-            sourceLabel="Liked Songs"
-          />
-          <VirtualTrackList
-            tracks={likedTracks}
-            sourceLabel="Liked Songs"
-            emptyMessage="Tap the heart on any track to save it to your Liked Songs."
-          />
-          {likedTracks.length === 0 && <EmptyLibraryCtas />}
+          <div key={activeTab} className="hero-swap-in space-y-3">
+            <CrateActionBar
+              title="Liked Songs"
+              subtitle={`${filteredLikedTracks.length} saved drops · ${formatTotalMinutes(filteredLikedTracks)}`}
+              tracks={filteredLikedTracks}
+              sourceLabel="Liked Songs"
+            />
+            {likedTracks.length >= 6 && (
+              <div className="relative flex items-center">
+                <Search
+                  className="pointer-events-none absolute left-3.5 h-4 w-4 text-slate-400"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  dir="auto"
+                  value={likedQuery}
+                  onChange={(e) => setLikedQuery(e.target.value)}
+                  placeholder="Filter liked songs…"
+                  aria-label="Filter liked songs"
+                  className="w-full min-h-10 rounded-2xl border border-white/10 bg-white/[0.035] pl-10 pr-11 py-2 text-base sm:text-sm text-ivory-bright placeholder:text-slate-500 focus:border-amber-gold/45 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+                />
+                {likedQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setLikedQuery('')}
+                    aria-label="Clear liked filter"
+                    className="absolute right-1 inline-flex h-10 w-10 items-center justify-center rounded-full text-slate-400 hover:text-ivory-bright cursor-pointer"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            )}
+            <VirtualTrackList
+              tracks={filteredLikedTracks}
+              sourceLabel="Liked Songs"
+              emptyMessage={
+                likedQuery.trim()
+                  ? `No liked songs match "${likedQuery.trim()}".`
+                  : 'Tap the heart on any track to save it to your Liked Songs.'
+              }
+            />
+            {likedTracks.length === 0 && <EmptyLibraryCtas />}
+          </div>
         </Tabs.Content>
 
         {/* TAB 2: PERSONAL CRATES (PLAYLISTS) */}
         <Tabs.Content value="playlists" className="space-y-4">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!trimmedNewPl) return;
-              const duplicate = personalPlaylists.some(
-                (p) => p.name.toLowerCase() === trimmedNewPl.toLowerCase(),
-              );
-              if (duplicate) {
-                showToast(`"${trimmedNewPl}" already exists`);
-                return;
-              }
-              createPersonalPlaylist(trimmedNewPl);
-              setNewPlName('');
-              triggerHaptic('light');
-              showToast(`Created "${trimmedNewPl}"`);
-            }}
-            className="flex gap-2"
-          >
-            <input
-              type="text"
-              dir="auto"
-              maxLength={80}
-              value={newPlName}
-              onChange={(e) => setNewPlName(e.target.value)}
-              placeholder="Name a new personal crate…"
-              aria-label="Create a personal playlist"
-              className="flex-1 min-h-11 rounded-2xl border border-white/12 bg-white/[0.04] px-4 py-2.5 text-base sm:text-sm text-white placeholder:text-slate-500 focus:border-amber-gold/50 focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={!trimmedNewPl}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-2xl bg-matte-ivory px-4 py-2.5 text-xs font-extrabold text-obsidian-950 hover:bg-white disabled:opacity-40 transition-opacity cursor-pointer"
+          <div key={activeTab} className="hero-swap-in space-y-4">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!trimmedNewPl) return;
+                const duplicate = personalPlaylists.some(
+                  (p) => p.name.toLowerCase() === trimmedNewPl.toLowerCase(),
+                );
+                if (duplicate) {
+                  showToast(`"${trimmedNewPl}" already exists`);
+                  return;
+                }
+                createPersonalPlaylist(trimmedNewPl);
+                setNewPlName('');
+                triggerHaptic('light');
+                showToast(`Created "${trimmedNewPl}"`);
+              }}
+              className="flex gap-2"
             >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Create</span>
-            </button>
-          </form>
+              <input
+                type="text"
+                dir="auto"
+                maxLength={80}
+                value={newPlName}
+                onChange={(e) => setNewPlName(e.target.value)}
+                placeholder="Name a new personal crate…"
+                aria-label="Create a personal playlist"
+                className="flex-1 min-h-11 rounded-2xl border border-white/12 bg-white/[0.04] px-4 py-2.5 text-base sm:text-sm text-ivory-bright placeholder:text-slate-500 focus:border-amber-gold/50 focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={!trimmedNewPl}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-2xl bg-matte-ivory px-4 py-2.5 text-xs font-extrabold text-obsidian-950 hover:bg-white active:scale-[0.97] disabled:opacity-40 transition-[transform,opacity] cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Create</span>
+              </button>
+            </form>
 
-          {personalPlaylists.length === 0 ? (
-            <div className="rounded-2xl border border-white/8 bg-white/[0.02] py-10 px-4 text-center space-y-1.5">
-              <div className="text-xs font-bold text-ivory-bright">Your crate shelf is empty</div>
-              <p className="text-[11px] text-slate-400">
-                Create a personal crate above or tap + on any track to start curating.
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {personalPlaylists.map((pl) => {
-                const plTracks = playlistTracksMap.get(pl.id) ?? [];
-                const menuOpen = openMenuPlId === pl.id;
-                const isSelected = selectedPlId === pl.id;
-                const isRenaming = renamingPlId === pl.id;
-                const isConfirmingDelete = confirmDeletePlId === pl.id;
+            {personalPlaylists.length === 0 ? (
+              <div className="rounded-2xl border border-white/8 bg-white/[0.02] py-10 px-4 text-center space-y-1.5">
+                <div className="text-xs font-bold text-ivory-bright">Your crate shelf is empty</div>
+                <p className="text-[11px] text-slate-400">
+                  Create a personal crate above or tap + on any track to start curating.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {personalPlaylists.map((pl) => {
+                  const plTracks = playlistTracksMap.get(pl.id) ?? [];
+                  const menuOpen = openMenuPlId === pl.id;
+                  const isSelected = selectedPlId === pl.id;
+                  const isRenaming = renamingPlId === pl.id;
+                  const isConfirmingDelete = confirmDeletePlId === pl.id;
 
-                return (
-                  <div
-                    key={pl.id}
-                    className={`relative flex items-center justify-between gap-3 rounded-2xl border p-3 transition-colors ${
-                      isSelected
-                        ? 'border-amber-gold/45 bg-amber-gold/[0.08]'
-                        : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]'
-                    }`}
-                  >
-                    {/* Stretched selection button (WCAG 4.1.2 clean — zero nested buttons) */}
-                    {!isRenaming && (
-                      <button
-                        type="button"
-                        onClick={() => handleSelectPlaylist(pl.id)}
-                        aria-label={`Open ${pl.name}`}
-                        aria-expanded={isSelected}
-                        className="absolute inset-0 z-10 rounded-2xl cursor-pointer"
-                      />
-                    )}
-
-                    <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <PlaylistCoverMosaic tracks={plTracks} />
-                      <div className="min-w-0 flex-1">
-                        {isRenaming ? (
-                          <form
-                            onSubmit={(e) => {
-                              e.preventDefault();
-                              const clean = renameDraft.trim();
-                              if (clean) {
-                                renamePersonalPlaylist(pl.id, clean);
-                                showToast(`Renamed to "${clean}"`);
-                              }
-                              setRenamingPlId(null);
-                            }}
-                            className="relative z-20 flex items-center gap-1.5"
-                          >
-                            <input
-                              type="text"
-                              dir="auto"
-                              maxLength={80}
-                              value={renameDraft}
-                              onChange={(e) => setRenameDraft(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Escape') setRenamingPlId(null);
-                              }}
-                              aria-label="Rename crate"
-                              className="w-full min-w-0 rounded-lg border border-amber-gold/50 bg-obsidian-950 px-2.5 py-1.5 text-base sm:text-xs font-bold text-white focus:outline-none"
-                            />
-                            <button
-                              type="submit"
-                              aria-label="Save name"
-                              className="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-amber-gold text-obsidian-950 cursor-pointer"
-                            >
-                              <Check className="h-4 w-4" aria-hidden="true" />
-                            </button>
-                          </form>
-                        ) : (
-                          <>
-                            <h3 dir="auto" className="text-sm font-extrabold text-white truncate">
-                              {pl.name}
-                            </h3>
-                            <p className="text-[11px] font-mono text-slate-400 mt-0.5 truncate">
-                              {plTracks.length} {plTracks.length === 1 ? 'drop' : 'drops'}
-                              {plTracks.length > 0 ? ` · ${formatTotalMinutes(plTracks)}` : ''}
-                            </p>
-                          </>
-                        )}
-                      </div>
-                    </div>
-
-                    {!isRenaming && (
-                      <div className="relative z-20 flex items-center gap-1.5 flex-shrink-0">
+                  return (
+                    <div
+                      key={pl.id}
+                      className={`relative flex items-center justify-between gap-3 rounded-2xl border p-3 transition-colors ${
+                        isSelected
+                          ? 'border-amber-gold/45 bg-amber-gold/[0.08]'
+                          : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]'
+                      }`}
+                    >
+                      {/* Stretched selection button (WCAG 4.1.2 clean — zero nested buttons) */}
+                      {!isRenaming && (
                         <button
                           type="button"
-                          disabled={!plTracks.length}
-                          onClick={() => {
-                            triggerHaptic('medium');
-                            playTracks(plTracks, 0, { sourceLabel: pl.name });
-                          }}
-                          aria-label={`Play ${pl.name}`}
-                          className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 hover:bg-white disabled:opacity-35 cursor-pointer"
-                        >
-                          <Play className="h-4 w-4 fill-current ml-0.5" aria-hidden="true" />
-                        </button>
+                          onClick={() => handleSelectPlaylist(pl.id)}
+                          aria-label={`Open ${pl.name}`}
+                          aria-expanded={isSelected}
+                          className="absolute inset-0 z-10 rounded-2xl cursor-pointer"
+                        />
+                      )}
 
-                        <div className="relative" data-pl-menu>
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <PlaylistCoverMosaic tracks={plTracks} />
+                        <div className="min-w-0 flex-1">
+                          {isRenaming ? (
+                            <form
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                const clean = renameDraft.trim();
+                                if (clean) {
+                                  renamePersonalPlaylist(pl.id, clean);
+                                  showToast(`Renamed to "${clean}"`);
+                                }
+                                setRenamingPlId(null);
+                              }}
+                              className="relative z-20 flex items-center gap-1.5"
+                            >
+                              <input
+                                type="text"
+                                dir="auto"
+                                maxLength={80}
+                                value={renameDraft}
+                                onChange={(e) => setRenameDraft(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Escape') setRenamingPlId(null);
+                                }}
+                                aria-label="Rename crate"
+                                className="w-full min-w-0 rounded-lg border border-amber-gold/50 bg-obsidian-950 px-2.5 py-1.5 text-base sm:text-xs font-bold text-ivory-bright focus:outline-none"
+                              />
+                              <button
+                                type="submit"
+                                aria-label="Save name"
+                                className="inline-flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-amber-gold text-obsidian-950 active:scale-[0.96] transition-transform cursor-pointer"
+                              >
+                                <Check className="h-4 w-4" aria-hidden="true" />
+                              </button>
+                            </form>
+                          ) : (
+                            <>
+                              <h3
+                                dir="auto"
+                                className="text-sm font-extrabold text-ivory-bright truncate"
+                              >
+                                {pl.name}
+                              </h3>
+                              <p className="text-[11px] font-mono text-slate-400 mt-0.5 truncate">
+                                {plTracks.length} {plTracks.length === 1 ? 'drop' : 'drops'}
+                                {plTracks.length > 0 ? ` · ${formatTotalMinutes(plTracks)}` : ''}
+                              </p>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      {!isRenaming && (
+                        <div className="relative z-20 flex items-center gap-1.5 flex-shrink-0">
                           <button
                             type="button"
-                            aria-haspopup="menu"
-                            aria-expanded={menuOpen}
+                            disabled={!plTracks.length}
                             onClick={() => {
-                              setOpenMenuPlId(menuOpen ? null : pl.id);
-                              setConfirmDeletePlId(null);
+                              triggerHaptic('medium');
+                              playTracks(plTracks, 0, { sourceLabel: pl.name });
                             }}
-                            aria-label={`Options for ${pl.name}`}
-                            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:text-white cursor-pointer"
+                            aria-label={`Play ${pl.name}`}
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-matte-ivory text-obsidian-950 hover:bg-white disabled:opacity-35 cursor-pointer"
                           >
-                            <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                            <Play className="h-4 w-4 fill-current ml-0.5" aria-hidden="true" />
                           </button>
-                          {menuOpen && (
-                            <div
-                              role="menu"
-                              className="absolute right-0 top-11 z-30 w-44 rounded-xl border border-white/12 bg-obsidian-900 p-1.5 shadow-2xl space-y-0.5"
+
+                          <div className="relative" data-pl-menu>
+                            <button
+                              type="button"
+                              aria-haspopup="menu"
+                              aria-expanded={menuOpen}
+                              onClick={() => {
+                                setOpenMenuPlId(menuOpen ? null : pl.id);
+                                setConfirmDeletePlId(null);
+                              }}
+                              aria-label={`Options for ${pl.name}`}
+                              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:text-white cursor-pointer"
                             >
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                  setRenamingPlId(pl.id);
-                                  setRenameDraft(pl.name);
-                                  setOpenMenuPlId(null);
-                                }}
-                                className="flex w-full min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/10 cursor-pointer"
+                              <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                            {menuOpen && (
+                              <div
+                                role="menu"
+                                className="absolute right-0 top-11 z-30 w-44 rounded-xl border border-white/12 bg-obsidian-900 p-1.5 shadow-2xl space-y-0.5"
                               >
-                                <Pencil
-                                  className="h-3.5 w-3.5 text-amber-gold"
-                                  aria-hidden="true"
-                                />
-                                <span>Rename</span>
-                              </button>
-                              {plTracks.length > 0 && (
                                 <button
                                   type="button"
                                   role="menuitem"
                                   onClick={() => {
-                                    triggerHaptic('light');
-                                    playTracks(plTracks, 0, {
-                                      sourceLabel: pl.name,
-                                      shuffle: true,
-                                    });
+                                    setRenamingPlId(pl.id);
+                                    setRenameDraft(pl.name);
                                     setOpenMenuPlId(null);
                                   }}
                                   className="flex w-full min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/10 cursor-pointer"
                                 >
-                                  <Shuffle
+                                  <Pencil
                                     className="h-3.5 w-3.5 text-amber-gold"
                                     aria-hidden="true"
                                   />
-                                  <span>Shuffle Crate</span>
+                                  <span>Rename</span>
                                 </button>
-                              )}
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                  if (!isConfirmingDelete) {
-                                    setConfirmDeletePlId(pl.id);
-                                    return;
-                                  }
-                                  deletePersonalPlaylist(pl.id);
-                                  if (selectedPlId === pl.id) setSelectedPlId(null);
-                                  setOpenMenuPlId(null);
-                                  setConfirmDeletePlId(null);
-                                  showToast(`Deleted "${pl.name}"`);
-                                }}
-                                className={`flex w-full min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold cursor-pointer ${
-                                  isConfirmingDelete
-                                    ? 'bg-rose-500/20 text-rose-300'
-                                    : 'text-rose-400 hover:bg-rose-500/15'
-                                }`}
-                              >
-                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>{isConfirmingDelete ? 'Tap to confirm' : 'Delete'}</span>
-                              </button>
-                            </div>
-                          )}
+                                {plTracks.length > 0 && (
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => {
+                                      triggerHaptic('light');
+                                      playTracks(plTracks, 0, {
+                                        sourceLabel: pl.name,
+                                        shuffle: true,
+                                      });
+                                      setOpenMenuPlId(null);
+                                    }}
+                                    className="flex w-full min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/10 cursor-pointer"
+                                  >
+                                    <Shuffle
+                                      className="h-3.5 w-3.5 text-amber-gold"
+                                      aria-hidden="true"
+                                    />
+                                    <span>Shuffle Crate</span>
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => {
+                                    if (!isConfirmingDelete) {
+                                      setConfirmDeletePlId(pl.id);
+                                      return;
+                                    }
+                                    deletePersonalPlaylist(pl.id);
+                                    if (selectedPlId === pl.id) setSelectedPlId(null);
+                                    setOpenMenuPlId(null);
+                                    setConfirmDeletePlId(null);
+                                    showToast(`Deleted "${pl.name}"`);
+                                  }}
+                                  className={`flex w-full min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold cursor-pointer ${
+                                    isConfirmingDelete
+                                      ? 'bg-rose-500/20 text-rose-300'
+                                      : 'text-rose-400 hover:bg-rose-500/15'
+                                  }`}
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>{isConfirmingDelete ? 'Tap to confirm' : 'Delete'}</span>
+                                </button>
+                              </div>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
 
-          {selectedPlaylist && (
-            <div ref={detailPanelRef} className="space-y-3 pt-3 border-t border-white/8">
-              <CrateActionBar
-                title={selectedPlaylist.name}
-                subtitle={`${selectedTracks.length} ${selectedTracks.length === 1 ? 'drop' : 'drops'}${selectedTracks.length > 0 ? ` · ${formatTotalMinutes(selectedTracks)}` : ''}`}
-                tracks={selectedTracks}
-                sourceLabel={selectedPlaylist.name}
-                extraAction={
-                  <button
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic('selection');
-                      const next =
-                        PERSONAL_SORT_ORDER[
-                          (PERSONAL_SORT_ORDER.indexOf(personalSort) + 1) %
-                            PERSONAL_SORT_ORDER.length
-                        ] ?? 'added';
-                      setPersonalSort(next);
-                      showToast(`Sort: ${PERSONAL_SORT_LABELS[next]}`);
-                    }}
-                    aria-label={`Sort crate: ${PERSONAL_SORT_LABELS[personalSort]}`}
-                    className={`inline-flex h-10 items-center gap-1 rounded-full border px-2.5 text-[11px] font-bold transition-colors cursor-pointer ${
-                      personalSort !== 'added'
-                        ? 'border-amber-gold/45 bg-amber-gold/15 text-amber-gold'
-                        : 'border-white/[0.11] bg-white/[0.06] text-slate-300 hover:border-amber-gold/35 hover:text-amber-gold'
-                    }`}
-                  >
-                    <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{PERSONAL_SORT_LABELS[personalSort]}</span>
-                  </button>
-                }
-              />
-              {selectedTracks.length === 0 && (
-                <div className="flex items-center justify-between gap-2 px-1">
-                  <h3 dir="auto" className="text-sm font-extrabold text-amber-gold truncate">
-                    {selectedPlaylist.name}
-                  </h3>
-                  <span className="text-[11px] font-mono text-slate-400 flex-shrink-0">
-                    0 drops
-                  </span>
-                </div>
-              )}
-              <VirtualTrackList
-                key={selectedPlaylist.id}
-                tracks={selectedTracks}
-                sourceLabel={selectedPlaylist.name}
-                emptyMessage="This crate is empty — tap + on any track to add it here."
-                onRemoveTrack={(t) => {
-                  removeTrackFromPersonalPlaylist(selectedPlaylist.id, t.id);
-                  showToast(`Removed "${t.title}"`);
-                }}
-              />
-            </div>
-          )}
+            {selectedPlaylist && (
+              <div ref={detailPanelRef} className="space-y-3 pt-3 border-t border-white/8">
+                <CrateActionBar
+                  title={selectedPlaylist.name}
+                  subtitle={`${selectedTracks.length} ${selectedTracks.length === 1 ? 'drop' : 'drops'}${selectedTracks.length > 0 ? ` · ${formatTotalMinutes(selectedTracks)}` : ''}`}
+                  tracks={selectedTracks}
+                  sourceLabel={selectedPlaylist.name}
+                  extraAction={
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic('selection');
+                        const next =
+                          PERSONAL_SORT_ORDER[
+                            (PERSONAL_SORT_ORDER.indexOf(personalSort) + 1) %
+                              PERSONAL_SORT_ORDER.length
+                          ] ?? 'added';
+                        setPersonalSort(next);
+                        showToast(`Sort: ${PERSONAL_SORT_LABELS[next]}`);
+                      }}
+                      aria-label={`Sort crate: ${PERSONAL_SORT_LABELS[personalSort]}`}
+                      className={`inline-flex h-10 items-center gap-1 rounded-full border px-2.5 text-[11px] font-bold transition-colors cursor-pointer ${
+                        personalSort !== 'added'
+                          ? 'border-amber-gold/45 bg-amber-gold/15 text-amber-gold'
+                          : 'border-white/[0.11] bg-white/[0.06] text-slate-300 hover:border-amber-gold/35 hover:text-amber-gold'
+                      }`}
+                    >
+                      <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{PERSONAL_SORT_LABELS[personalSort]}</span>
+                    </button>
+                  }
+                />
+                {selectedTracks.length === 0 && (
+                  <div className="flex items-center justify-between gap-2 px-1">
+                    <h3 dir="auto" className="text-sm font-extrabold text-amber-gold truncate">
+                      {selectedPlaylist.name}
+                    </h3>
+                    <span className="text-[11px] font-mono text-slate-400 flex-shrink-0">
+                      0 drops
+                    </span>
+                  </div>
+                )}
+                <VirtualTrackList
+                  key={selectedPlaylist.id}
+                  tracks={selectedTracks}
+                  sourceLabel={selectedPlaylist.name}
+                  emptyMessage="This crate is empty — tap + on any track to add it here."
+                  onRemoveTrack={(t) => {
+                    removeTrackFromPersonalPlaylist(selectedPlaylist.id, t.id);
+                    showToast(`Removed "${t.title}"`);
+                  }}
+                />
+              </div>
+            )}
+          </div>
         </Tabs.Content>
 
         {/* TAB 3: PERSONAL MIXES (ON REPEAT + FORGOTTEN GEMS) */}
         <Tabs.Content value="repeat" className="space-y-6">
-          <div className="space-y-3">
-            <h2 className="text-sm font-extrabold text-ivory-bright">On Repeat</h2>
-            <CrateActionBar
-              title="Heavy Rotation"
-              subtitle="Your most-spun drops weighted by recent plays"
-              tracks={onRepeatTracks}
-              sourceLabel="On Repeat"
-            />
-            <VirtualTrackList
-              tracks={onRepeatTracks}
-              sourceLabel="On Repeat"
-              emptyMessage="Spin your favorite drops twice or more to build your On Repeat mix."
-            />
-            {onRepeatTracks.length === 0 && <EmptyLibraryCtas />}
-          </div>
-          {forgottenGems.length > 0 && (
-            <div className="space-y-3 pt-2 border-t border-white/8">
-              <h2 className="text-sm font-extrabold text-ivory-bright">Forgotten Gems</h2>
+          <div key={activeTab} className="hero-swap-in space-y-6">
+            <div className="space-y-3">
+              <h2 className="text-sm font-extrabold text-ivory-bright">On Repeat</h2>
               <CrateActionBar
-                title="Deep Cuts to Revisit"
-                subtitle="Loved drops untouched for 14+ days — drop the needle again"
-                tracks={forgottenGems}
-                sourceLabel="Forgotten Gems"
+                title="Heavy Rotation"
+                subtitle="Your most-spun drops weighted by recent plays"
+                tracks={onRepeatTracks}
+                sourceLabel="On Repeat"
               />
-              <VirtualTrackList tracks={forgottenGems} sourceLabel="Forgotten Gems" />
+              <VirtualTrackList
+                tracks={onRepeatTracks}
+                sourceLabel="On Repeat"
+                emptyMessage="Spin your favorite drops twice or more to build your On Repeat mix."
+              />
+              {onRepeatTracks.length === 0 && <EmptyLibraryCtas />}
             </div>
-          )}
+            {forgottenGems.length > 0 && (
+              <div className="space-y-3 pt-2 border-t border-white/8">
+                <h2 className="text-sm font-extrabold text-ivory-bright">Forgotten Gems</h2>
+                <CrateActionBar
+                  title="Deep Cuts to Revisit"
+                  subtitle="Loved drops untouched for 14+ days — drop the needle again"
+                  tracks={forgottenGems}
+                  sourceLabel="Forgotten Gems"
+                />
+                <VirtualTrackList tracks={forgottenGems} sourceLabel="Forgotten Gems" />
+              </div>
+            )}
+          </div>
         </Tabs.Content>
 
         {/* TAB 4: OFFLINE SANCTUARY */}
         <Tabs.Content value="offline" className="space-y-4">
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs">
-            <div className="min-w-0">
-              <div className="font-extrabold text-ivory-bright">
-                Offline Sanctuary ({offlineTracks.length})
+          <div key={activeTab} className="hero-swap-in space-y-4">
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs">
+              <div className="min-w-0">
+                <div className="font-extrabold text-ivory-bright">
+                  Offline Sanctuary ({offlineTracks.length})
+                </div>
+                <div className="text-[11px] text-slate-400 mt-0.5">
+                  Stored locally for zero-signal listening
+                </div>
               </div>
-              <div className="text-[11px] text-slate-400 mt-0.5">
-                Stored locally for zero-signal listening
-              </div>
+              <span className="font-mono font-bold text-amber-gold flex-shrink-0">
+                {(offlineBytes / (1024 * 1024)).toFixed(1)} MB
+              </span>
             </div>
-            <span className="font-mono font-bold text-amber-gold flex-shrink-0">
-              {(offlineBytes / (1024 * 1024)).toFixed(1)} MB
-            </span>
-          </div>
 
-          <CrateActionBar
-            title="Offline Sanctuary"
-            subtitle={`${offlineTracks.length} cached drops · ${formatTotalMinutes(offlineTracks)}`}
-            tracks={offlineTracks}
-            sourceLabel="Offline Sanctuary"
-          />
+            <CrateActionBar
+              title="Offline Sanctuary"
+              subtitle={`${offlineTracks.length} cached drops · ${formatTotalMinutes(offlineTracks)}`}
+              tracks={offlineTracks}
+              sourceLabel="Offline Sanctuary"
+            />
 
-          <VirtualTrackList
-            tracks={offlineTracks}
-            sourceLabel="Offline Sanctuary"
-            emptyMessage="Download tracks from the Fullscreen Player to keep them offline."
-            onRemoveTrack={async (t) => {
-              await deleteOfflineTrack(t.id);
-              const [ids, bytes] = await Promise.all([
-                listOfflineTrackIds(),
-                getOfflineUsageBytes(),
-              ]);
-              setOfflineIds(ids);
-              setOfflineBytes(bytes);
-              showToast(`Removed "${t.title}" from offline`);
-            }}
-          />
-          {offlineTracks.length === 0 && <EmptyLibraryCtas />}
+            <VirtualTrackList
+              tracks={offlineTracks}
+              sourceLabel="Offline Sanctuary"
+              emptyMessage="Download tracks from the Fullscreen Player to keep them offline."
+              onRemoveTrack={async (t) => {
+                await deleteOfflineTrack(t.id);
+                const [ids, bytes] = await Promise.all([
+                  listOfflineTrackIds(),
+                  getOfflineUsageBytes(),
+                ]);
+                setOfflineIds(ids);
+                setOfflineBytes(bytes);
+                showToast(`Removed "${t.title}" from offline`);
+              }}
+            />
+            {offlineTracks.length === 0 && <EmptyLibraryCtas />}
 
-          {(offlineIds.length > 0 || offlineBytes > 0) && (
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={async () => {
-                  if (!confirmClearOffline) {
-                    setConfirmClearOffline(true);
-                    return;
-                  }
-                  try {
-                    await clearOfflineTracks();
-                    setOfflineIds([]);
-                    setOfflineBytes(0);
-                    setConfirmClearOffline(false);
-                    showToast('Offline cache cleared');
-                  } catch {
-                    showToast('Could not clear offline cache');
-                  }
-                }}
-                className={`min-h-10 rounded-full border px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
-                  confirmClearOffline
-                    ? 'border-rose-400 bg-rose-500/25 text-rose-200'
-                    : 'border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20'
-                }`}
-              >
-                {confirmClearOffline ? 'Tap again to confirm clear' : 'Clear All Offline Audio'}
-              </button>
-              {confirmClearOffline && (
+            {(offlineIds.length > 0 || offlineBytes > 0) && (
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setConfirmClearOffline(false)}
-                  className="min-h-10 rounded-full border border-white/10 px-3.5 text-xs font-bold text-slate-300 hover:text-white cursor-pointer"
+                  onClick={async () => {
+                    if (!confirmClearOffline) {
+                      setConfirmClearOffline(true);
+                      return;
+                    }
+                    try {
+                      await clearOfflineTracks();
+                      setOfflineIds([]);
+                      setOfflineBytes(0);
+                      setConfirmClearOffline(false);
+                      showToast('Offline cache cleared');
+                    } catch {
+                      showToast('Could not clear offline cache');
+                    }
+                  }}
+                  className={`min-h-10 rounded-full border px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                    confirmClearOffline
+                      ? 'border-rose-400 bg-rose-500/25 text-rose-200'
+                      : 'border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20'
+                  }`}
                 >
-                  Cancel
+                  {confirmClearOffline ? 'Tap again to confirm clear' : 'Clear All Offline Audio'}
                 </button>
-              )}
-            </div>
-          )}
+                {confirmClearOffline && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClearOffline(false)}
+                    className="min-h-10 rounded-full border border-white/10 px-3.5 text-xs font-bold text-slate-300 hover:text-white cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </Tabs.Content>
       </Tabs.Root>
     </div>
