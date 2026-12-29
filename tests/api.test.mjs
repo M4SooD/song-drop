@@ -671,3 +671,113 @@ test("stream.js returns 503 Retry-After on Telegram forwardMessage 429", async (
     globalThis.fetch = origFetch;
   }
 });
+
+test("send-track.js includes clickable room/genre links, channel tag & Open button when catalog metadata exists", async () => {
+  const kv = createMemoryKv({
+    "user_session:valid_tok_rich_123456": JSON.stringify({ user_id: 555123 })
+  });
+  const mockCat = {
+    v: 3,
+    pl_names: ["Shadowplay", "Nocturnal Drive"],
+    g_names: ["Post-Punk", "Indie Rock"],
+    t_rows: [
+      ["track_777", "777", "Disorder", "Joy Division", "Unknown Pleasures", "1979", 212, "dz:jd/500x500.jpg", [0, 1], [0, 1], 0, "", 0]
+    ]
+  };
+  const env = {
+    BOT_TOKEN: "123:ABC",
+    APP_URL: "https://the-song-drop.masdood123.workers.dev",
+    SONGDROP_KV: kv,
+    ASSETS: {
+      fetch: async () => new Response(JSON.stringify(mockCat), { status: 200, headers: { "Content-Type": "application/json" } })
+    }
+  };
+  const origFetch = globalThis.fetch;
+  let sentBody = null;
+  globalThis.fetch = async (_url, init) => {
+    sentBody = JSON.parse(init.body);
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  };
+  try {
+    const res = await sendTrackPost({
+      request: new Request("https://the-song-drop.masdood123.workers.dev/api/send-track", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer valid_tok_rich_123456" },
+        body: JSON.stringify({ msg_id: "777" })
+      }),
+      env
+    });
+    assert.equal(res.status, 200);
+    assert.equal(sentBody.parse_mode, "HTML");
+    assert.match(sentBody.caption, /Disorder/);
+    assert.match(sentBody.caption, /@PicturesOfABrokenMind/);
+    assert.match(sentBody.caption, /\/playlist\/Shadowplay/);
+    assert.match(sentBody.caption, /\/genre\/Post-Punk/);
+    assert.equal(
+      sentBody.reply_markup.inline_keyboard[0][0].web_app.url,
+      "https://the-song-drop.masdood123.workers.dev/?track=track_777"
+    );
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
+test("webhook.js /start sends PWA guide + 3 buttons and inline_query sends rich track caption", async () => {
+  const mockCat = {
+    v: 3,
+    pl_names: ["Kinetic Indie"],
+    g_names: ["Indie Rock"],
+    t_rows: [
+      ["track_888", "888", "Reptilia", "The Strokes", "Room on Fire", "2003", 220, "dz:ts/500x500.jpg", [0], [0], 0, "", 0]
+    ]
+  };
+  const env = {
+    BOT_TOKEN: "123:ABC",
+    TELEGRAM_WEBHOOK_SECRET: "sec_123",
+    APP_URL: "https://the-song-drop.masdood123.workers.dev",
+    ASSETS: {
+      fetch: async () => new Response(JSON.stringify(mockCat), { status: 200, headers: { "Content-Type": "application/json" } })
+    }
+  };
+  const origFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), body: JSON.parse(init.body) });
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  };
+  try {
+    const startRes = await webhookPost({
+      request: new Request("https://the-song-drop.masdood123.workers.dev/api/webhook", {
+        method: "POST",
+        headers: { "X-Telegram-Bot-Api-Secret-Token": "sec_123" },
+        body: JSON.stringify({ message: { chat: { id: 42, type: "private" }, text: "/start" } })
+      }),
+      env
+    });
+    assert.equal(startRes.status, 200);
+    const startMsg = calls[0].body;
+    assert.match(startMsg.text, /Add to Home Screen/);
+    assert.equal(startMsg.reply_markup.inline_keyboard.length, 3);
+    assert.equal(startMsg.reply_markup.inline_keyboard[0][0].web_app.url, "https://the-song-drop.masdood123.workers.dev");
+    assert.equal(startMsg.reply_markup.inline_keyboard[1][0].url, "https://the-song-drop.masdood123.workers.dev");
+    assert.equal(startMsg.reply_markup.inline_keyboard[2][0].url, "https://t.me/PicturesOfABrokenMind");
+
+    const inlineRes = await webhookPost({
+      request: new Request("https://the-song-drop.masdood123.workers.dev/api/webhook", {
+        method: "POST",
+        headers: { "X-Telegram-Bot-Api-Secret-Token": "sec_123" },
+        body: JSON.stringify({ inline_query: { id: "iq_1", query: "Reptilia" } })
+      }),
+      env
+    });
+    assert.equal(inlineRes.status, 200);
+    const inlineBody = calls[1].body;
+    assert.equal(inlineBody.results.length, 1);
+    const msgText = inlineBody.results[0].input_message_content.message_text;
+    assert.match(msgText, /@PicturesOfABrokenMind/);
+    assert.match(msgText, /\/playlist\/Kinetic%20Indie/);
+    assert.match(msgText, /\/genre\/Indie%20Rock/);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});

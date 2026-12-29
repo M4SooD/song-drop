@@ -1,4 +1,5 @@
 import { getAllowedOrigin, verifyInitData } from "../_shared/auth.js";
+import { formatTelegramTrackCaption, getCatalogIndex } from "../_shared/catalogMemo.js";
 
 export async function onRequestOptions({ request, env }) {
   return new Response(null, {
@@ -66,15 +67,53 @@ export async function onRequestPost(context) {
     const numericMsgId = Number(isVaultTrack ? strId.slice(2) : strId);
     const tgServer = (env.TG_BOT_API_URL || "https://api.telegram.org").replace(/\/+$/, "");
     const tgApiBase = `${tgServer}/bot${env.BOT_TOKEN}`;
+    const reqUrl = new URL(request.url);
+    const baseUrl = String(env.APP_URL || `${reqUrl.protocol}//${reqUrl.host}`).replace(/\/+$/, "");
+
+    let trackMeta = null;
+    try {
+      const index = await getCatalogIndex(env, baseUrl);
+      trackMeta = index?.tracksByMsgId?.get(strId) || index?.tracksById?.get(`track_${strId}`) || null;
+    } catch {
+      // ignore catalog lookup failure
+    }
+    if (!trackMeta && env.SONGDROP_KV) {
+      try {
+        const rawNew = await env.SONGDROP_KV.get("new_tracks_list");
+        if (rawNew) {
+          const list = JSON.parse(rawNew);
+          if (Array.isArray(list)) {
+            trackMeta = list.find((t) => t && String(t.message_id) === strId) || null;
+          }
+        }
+      } catch {
+        // ignore KV lookup failure
+      }
+    }
+
+    const copyPayload = {
+      chat_id: user.id,
+      from_chat_id: sourceChatId,
+      message_id: numericMsgId
+    };
+    if (trackMeta) {
+      const trackId = trackMeta.id || `track_${strId}`;
+      copyPayload.caption = formatTelegramTrackCaption(trackMeta, baseUrl);
+      copyPayload.parse_mode = "HTML";
+      copyPayload.reply_markup = {
+        inline_keyboard: [[
+          {
+            text: "▶️ Open in The Song Drop",
+            web_app: { url: `${baseUrl}/?track=${encodeURIComponent(trackId)}` }
+          }
+        ]]
+      };
+    }
 
     const copyRes = await fetch(`${tgApiBase}/copyMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: user.id,
-        from_chat_id: sourceChatId,
-        message_id: numericMsgId
-      })
+      body: JSON.stringify(copyPayload)
     });
     const copyData = await copyRes.json();
 

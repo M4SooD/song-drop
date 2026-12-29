@@ -1,15 +1,8 @@
 import { timingSafeEqualStr } from "../_shared/auth.js";
-import { unpackCoverUrl } from "../_shared/catalogMemo.js";
+import { escHtml, formatTelegramTrackCaption, unpackCoverUrl } from "../_shared/catalogMemo.js";
 
 const INLINE_CATALOG_MEMO_TTL_MS = 300_000;
 let inlineCatalogMemo = { loadedAt: 0, tracks: null };
-
-function escHtml(s) {
-  return String(s || "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-}
 
 async function getInlineCatalogTracks(env, appUrl) {
   const now = Date.now();
@@ -23,6 +16,8 @@ async function getInlineCatalogTracks(env, appUrl) {
     const cat = await assetRes.json();
     let tracks = [];
     if (Array.isArray(cat.t_rows)) {
+      const plNames = Array.isArray(cat.pl_names) ? cat.pl_names : [];
+      const gNames = Array.isArray(cat.g_names) ? cat.g_names : [];
       const dailyOrder = new Map();
       if (Array.isArray(cat.daily_ids)) {
         cat.daily_ids.forEach((id, idx) => dailyOrder.set(String(id), idx));
@@ -34,12 +29,16 @@ async function getInlineCatalogTracks(env, appUrl) {
         const title = String(r[2] || "Unknown Track");
         const artist = String(r[3] || "Unknown Artist");
         const album = String(r[4] || "");
+        const year = String(r[5] ?? "");
         const cover = unpackCoverUrl(String(r[7] || ""));
         tracks.push({
           id,
           title,
           artist,
           album,
+          year,
+          playlists: (r[8] || []).map((i) => plNames[i]).filter(Boolean),
+          genres: (r[9] || []).map((i) => gNames[i]).filter(Boolean),
           cover: cover.startsWith("https://") ? cover : "",
           haystack: `${title} ${artist} ${album}`.toLowerCase(),
           dailyRank: dailyOrder.has(id) ? dailyOrder.get(id) : 999999,
@@ -53,12 +52,16 @@ async function getInlineCatalogTracks(env, appUrl) {
           const title = String(t.title || "Unknown Track");
           const artist = String(t.artist || "Unknown Artist");
           const album = String(t.album || "");
+          const year = String(t.year ?? "");
           const cover = unpackCoverUrl(String(t.cover_url || ""));
           return {
             id,
             title,
             artist,
             album,
+            year,
+            playlists: Array.isArray(t.playlists) ? t.playlists.filter(Boolean) : [],
+            genres: Array.isArray(t.genres) ? t.genres.filter(Boolean) : [],
             cover: cover.startsWith("https://") ? cover : "",
             haystack: `${title} ${artist} ${album}`.toLowerCase(),
             dailyRank: 999999,
@@ -106,7 +109,7 @@ async function handleInlineQuery(env, inlineQuery, tgApiBase, appUrl) {
       description: desc.slice(0, 160),
       thumbnail_url: t.cover || fallbackThumb,
       input_message_content: {
-        message_text: `🎧 <b>${escHtml(t.title)}</b> — ${escHtml(t.artist)}\n${dropUrl}`,
+        message_text: formatTelegramTrackCaption(t, baseUrl, { includeDropUrl: true }),
         parse_mode: "HTML",
       },
       reply_markup: {
@@ -227,8 +230,8 @@ export async function onRequestPost(context) {
           }
           const welcome =
             `🎧 <b>The Song Drop</b>\n\n` +
-            `Welcome to the Master Vault.\n` +
-            `Browse 8,900+ curated tracks, 45 listening rooms, and 650+ live performances directly inside Telegram.`;
+            `Your private vinyl-grade music vault — curated listening rooms, live sessions, synced lyrics, and timeless discoveries.\n\n` +
+            `📱 <b>Install as an App (PWA):</b> Open in Safari or Chrome and tap <b>Add to Home Screen</b> for full background playback, offline-ready speed, and instant lock-screen controls.`;
 
           await fetch(`${tgApiBase}/sendMessage`, {
             method: "POST",
@@ -241,8 +244,14 @@ export async function onRequestPost(context) {
                 inline_keyboard: [
                   [
                     {
-                      text: payload ? "▶️ Play Shared Track" : "🎵 Open Music Player",
+                      text: payload ? "▶️ Play Shared Track" : "🎵 Open in Telegram",
                       web_app: { url: launchUrl }
+                    }
+                  ],
+                  [
+                    {
+                      text: "🌐 Open Web / Install App (PWA)",
+                      url: launchUrl
                     }
                   ],
                   [
