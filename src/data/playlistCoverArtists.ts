@@ -34,7 +34,7 @@ export const PLAYLIST_COVER_ARTISTS: Record<string, string | readonly string[]> 
   'Grand Odysseys': 'Pink Floyd',
   'City Pop': 'Miki Matsubara',
   'Avant-Latino': 'ROSALÍA',
-  Chansons: 'Stromae',
+  Chansons: 'Angèle',
   Reimagined: 'James Blake',
   'Cinema & Scores': 'Michael Kiwanuka',
   'Persian Classics': 'Googoosh',
