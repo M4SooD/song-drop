@@ -58,11 +58,11 @@ export const PLAYLIST_COVER_ARTISTS: Record<string, string | readonly string[]> 
   '2014': 'Christine and the Queens',
   '2013': 'Lorde',
   '2012': 'Green Day',
-  '2011': 'Björk',
+  '2011': 'Anathema',
   '2010': 'Beach House',
   '2000s': 'Muse',
   '90s': 'Fiona Apple',
-  Classics: 'The Smiths',
+  Classics: 'Leonard Cohen',
 };
 
 export function getCoverFeaturedArtists(playlistName: string): readonly string[] {

@@ -1,7 +1,7 @@
 import type { Track } from '@shared/types';
 import { isEraPlaylist, isPersianPlaylist } from '@/workers/catalogEngine';
 
-export const COVER_VERSION = 'v=18';
+export const COVER_VERSION = 'v=19';
 
 export type MoodGenreTag = string | readonly [label: string, slug: string];
 
