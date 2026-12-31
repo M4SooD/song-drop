@@ -1075,7 +1075,6 @@ export function VaultPage() {
                   className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-[11px] font-bold text-slate-200 hover:border-amber-gold/40 hover:text-amber-gold active:scale-[0.98] whitespace-nowrap flex-shrink-0 transition-[transform,border-color,color] cursor-pointer"
                 >
                   <span>{chapter.title}</span>
-                  <span className="font-mono text-[10px] text-slate-400">{chapter.span}</span>
                 </button>
               ))}
             </div>
