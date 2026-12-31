@@ -355,7 +355,7 @@ test("v2 SPA shell & Service Worker P0 invariants hold", () => {
 
   assert.match(html, /<script src="\/assets\/telegram-web-app\.js"><\/script>/);
   assert.doesNotMatch(html, /<script defer src="\/assets\/telegram-web-app\.js"><\/script>/);
-  assert.match(html, /href="\/data\/boot\.json\?v=8"/);
+  assert.match(html, /href="\/data\/boot\.json\?v=9"/);
   assert.match(sw, /cached \|\| new Response\("", \{ status: 503 \}\)/);
 });
 
@@ -368,9 +368,33 @@ test("catalog.json and boot.json playlists values are finite numbers (never obje
     for (const [name, val] of entries) {
       assert.equal(typeof val, "number", `${file} playlists["${name}"] must be a number`);
       assert.ok(Number.isFinite(val), `${file} playlists["${name}"] must be finite`);
-      if (val > 0) nonZeroCount += 1;
+      if (val > 0) {
+        nonZeroCount += 1;
+        const cfg = data.playlist_config?.[name];
+        assert.ok(cfg?.cover, `${file} playlist_config["${name}"].cover must exist`);
+        assert.ok(
+          fs.existsSync(path.resolve("public", cfg.cover.replace(/^\//, ""))),
+          `${file} cover file missing for "${name}": ${cfg.cover}`,
+        );
+      }
     }
     assert.ok(nonZeroCount > 40, `${file} should have > 40 non-zero playlists`);
+
+    const cols = data.collections ?? {};
+    assert.equal(Object.keys(cols).length, 7, `${file} should have 7 collections`);
+    assert.ok(cols["The Persian Sanctuary"], `${file} must include The Persian Sanctuary`);
+    for (const [colName, col] of Object.entries(cols)) {
+      for (const pl of col.playlists ?? []) {
+        assert.ok(
+          (data.playlists?.[pl] ?? 0) > 0,
+          `${file} collection "${colName}" references empty/missing playlist "${pl}"`,
+        );
+        assert.ok(
+          data.playlist_config?.[pl],
+          `${file} collection "${colName}" missing playlist_config for "${pl}"`,
+        );
+      }
+    }
   }
 });
 
