@@ -355,8 +355,23 @@ test("v2 SPA shell & Service Worker P0 invariants hold", () => {
 
   assert.match(html, /<script src="\/assets\/telegram-web-app\.js"><\/script>/);
   assert.doesNotMatch(html, /<script defer src="\/assets\/telegram-web-app\.js"><\/script>/);
-  assert.match(html, /href="\/data\/boot\.json\?v=7"/);
+  assert.match(html, /href="\/data\/boot\.json\?v=8"/);
   assert.match(sw, /cached \|\| new Response\("", \{ status: 503 \}\)/);
+});
+
+test("catalog.json and boot.json playlists values are finite numbers (never objects)", () => {
+  for (const file of ["public/data/catalog.json", "public/data/boot.json"]) {
+    const data = JSON.parse(fs.readFileSync(path.resolve(file), "utf8"));
+    const entries = Object.entries(data.playlists ?? {});
+    assert.ok(entries.length > 40, `${file} should have > 40 playlists`);
+    let nonZeroCount = 0;
+    for (const [name, val] of entries) {
+      assert.equal(typeof val, "number", `${file} playlists["${name}"] must be a number`);
+      assert.ok(Number.isFinite(val), `${file} playlists["${name}"] must be finite`);
+      if (val > 0) nonZeroCount += 1;
+    }
+    assert.ok(nonZeroCount > 40, `${file} should have > 40 non-zero playlists`);
+  }
 });
 
 test("auth/telegram.js verifies Telegram Login Widget HMAC-SHA256 and rejects tampered/expired payloads", async () => {

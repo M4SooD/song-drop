@@ -146,13 +146,23 @@ export function hydrateCompactCatalog(raw: CompactCatalogV3): HydratedCatalog {
     img: unpackCoverUrl(a[2] || ''),
   }));
 
+  const playlists: Record<string, number> = {};
+  for (const [k, v] of Object.entries(raw.playlists ?? {})) {
+    playlists[k] =
+      typeof v === 'number'
+        ? v
+        : typeof v === 'object' && v !== null && 'count' in v
+          ? Number((v as { count?: unknown }).count) || 0
+          : Number(v) || 0;
+  }
+
   return {
     v: 3,
     is_boot: raw.is_boot,
     tracks,
     all_artists,
     daily_ids: raw.daily_ids ?? [],
-    playlists: raw.playlists ?? {},
+    playlists,
     genres: raw.genres ?? {},
     years: raw.years ?? {},
     playlist_config: raw.playlist_config ?? {},
