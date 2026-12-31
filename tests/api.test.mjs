@@ -355,7 +355,7 @@ test("v2 SPA shell & Service Worker P0 invariants hold", () => {
 
   assert.match(html, /<script src="\/assets\/telegram-web-app\.js"><\/script>/);
   assert.doesNotMatch(html, /<script defer src="\/assets\/telegram-web-app\.js"><\/script>/);
-  assert.match(html, /href="\/data\/boot\.json\?v=13"/);
+  assert.match(html, /href="\/data\/boot\.json\?v=14"/);
   assert.match(sw, /cached \|\| new Response\("", \{ status: 503 \}\)/);
 });
 
@@ -394,6 +394,25 @@ test("catalog.json and boot.json playlists values are finite numbers (never obje
           `${file} collection "${colName}" missing playlist_config for "${pl}"`,
         );
       }
+    }
+
+    const artistFoldMap = new Map();
+    for (const row of data.a_rows ?? []) {
+      const name = String(row[0] ?? "");
+      assert.doesNotMatch(name, /[\u200b-\u200f\ufeff\u00a0]/, `${file} artist "${name}" has invisible char`);
+      const folded = name
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[&+]/g, " and ")
+        .replace(/\$/g, "s")
+        .replace(/[^a-z0-9\u0600-\u06ff]+/g, "");
+      if (!folded) continue;
+      assert.ok(
+        !artistFoldMap.has(folded),
+        `${file} duplicate artist variant: "${artistFoldMap.get(folded)}" vs "${name}"`,
+      );
+      artistFoldMap.set(folded, name);
     }
   }
 });
