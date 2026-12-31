@@ -355,7 +355,7 @@ test("v2 SPA shell & Service Worker P0 invariants hold", () => {
 
   assert.match(html, /<script src="\/assets\/telegram-web-app\.js"><\/script>/);
   assert.doesNotMatch(html, /<script defer src="\/assets\/telegram-web-app\.js"><\/script>/);
-  assert.match(html, /href="\/data\/boot\.json\?v=9"/);
+  assert.match(html, /href="\/data\/boot\.json\?v=10"/);
   assert.match(sw, /cached \|\| new Response\("", \{ status: 503 \}\)/);
 });
 
